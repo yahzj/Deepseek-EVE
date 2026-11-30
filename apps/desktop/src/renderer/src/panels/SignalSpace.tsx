@@ -1,6 +1,6 @@
 import { PreparationFleetCards } from '../features/combat/PreparationFleetCards'
 import { RangeEwFleet, SignalRangeEwPreview } from '../features/combat/RangeEwPanel'
-import { commandBudgetOf } from '@whale/core'
+import { commandBudgetOf, fleetRangeOf } from '@whale/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { holdTone, hexRingOf, explorationNumber as n, useCountUp, grabOffsetOf, WhGlyph, WhNebulaGlyph } from './explorationShared'
 import { currentSpaceBg, spaceBgUrlAt } from '../ui/spaceBg'
@@ -148,6 +148,7 @@ export function SignalSpacePanel({
         ? [state.shipId]
         : [],
   )
+  const desireInput = useRef<HTMLInputElement>(null)
   const [mainAsk, setMainAsk] = useState(false)
   const [autoComputing, setAutoComputing] = useState(false)
   const autoRequest = useRef<AbortController | null>(null)
@@ -426,7 +427,9 @@ export function SignalSpacePanel({
       return
     }
     setEnterHaulAsk(false)
-    const r = stockId ? engine.wormholeEnterFromStock(stockId, picked) : engine.wormholeEnter(picked)
+    const input = desireInput.current
+    const desireM = input && (input.value !== '' || input.validity.badInput) ? input.valueAsNumber : undefined
+    const r = stockId ? engine.wormholeEnterFromStock(stockId, picked, desireM) : engine.wormholeEnter(picked, desireM)
     if (!r.ok) onToast(cmdText(r) || tr('ui.Wormhole.296'), true)
     else {
       onToast(tr("ui.Wormhole.065"))
@@ -1130,6 +1133,15 @@ export function SignalSpacePanel({
                   </span>
                 </div>
               </div>
+              {!auto && !run ? (
+                <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--wui-sp-8)', flexWrap: 'wrap' }}>
+                  <span>{tr('ui.signalSpace.116')}</span>
+                  <input ref={desireInput} className="app-input" type="number" inputMode="numeric"
+                    min={ctx.balance.battle.minDistanceM} step={1}
+                    placeholder={String(fleetRangeOf(state, picked)?.desireM ?? tr('ui.fleetRange.003'))}
+                    style={{ width: 150, maxWidth: '100%' }} />
+                </label>
+              ) : null}
               <CommandBudget engine={engine} ships={picked} special />
               <RangeEwFleet state={state} ctx={ctx} ids={picked} />
               <PreparationFleetCards engine={engine} rows={whShown} auto={auto} handoverName={autoHandover?.toName} togglePick={togglePick} />

@@ -23,7 +23,8 @@ import { addShipToFleet, loseShip } from '../src/shipyard'
 import { pilotUnavailableReason } from '../src/activityGate'
 import { addWare, countWare } from '../src/inventory'
 import { advanceBattleFor, battleOpenM, createFoeSpecs, createPlayerSpec, desiredRangeFor, foeDesiredRange, foeShipTierOf, foeUnitNameOf, startFleetBattleFor, wormholeDerivedAnomaly } from '../src/combat'
-import { battleTacticDesire } from '../src/expedition'
+import { battleTacticDesire, setBattleDesire } from '../src/expedition'
+import { confirmBattleRange } from '../src/combat/battleRangeConfirm'
 import { buildMyUnitSpecs } from '../src/combat/fleetSpecs'
 import { foeRangeEwSpecsOf } from '../src/combat/foeRange'
 import { resolvedBattleAnomaly } from '../src/combat/cards'
@@ -94,12 +95,12 @@ function fresh(seed = 21): GameState {
 }
 
 /** 起一趟（2×T3 = 7,000 质量 ⇒ 76 回合），并返回状态 */
-function enterRun(seed = 21): GameState {
+function enterRun(seed = 21, desireM?: number): GameState {
   const state = fresh(seed)
   const a = addShipToFleet(state, T3)
   const b = addShipToFleet(state, T3)
   state.shipId = a
-  const r = wormholeEnter(state, ctx, [a, b], seed)
+  const r = wormholeEnter(state, ctx, [a, b], seed, { desireM })
   expect(r.ok).toBe(true)
   return state
 }
@@ -1067,6 +1068,77 @@ describe('虫洞 · 战斗收口（F 批）', () => {
     expect(wormholeExtract(run).ok).toBe(true)
     advanceWormhole(state, ctx)
     expect(state.wormhole.run).toBeNull()
+  })
+})
+
+describe('信号空间 · 本趟期望距离', () => {
+  it('临时舰队入场可指定距离，不读取旧编队的偏好，也不反复要求确认', () => {
+    const state = enterRun(21, 2_300)
+    const run = state.wormhole.run!
+    state.fleetRange = { shipIds: [run.fleet[0]!], desireM: 3_100, maxRangeM: 1 }
+    standOnPlace(run, 'ship')
+    expect(wormholeStartBattle(state, ctx, 'node').ok).toBe(true)
+    expect(run.battle!.myDesireM).toBe(2_300)
+    expect(run.battle!.rangeMemory?.fleetPresetId).toBeUndefined()
+    expect(state.pendingBattleRange).toBeUndefined()
+    expect(state.fleetRange.desireM).toBe(3_100)
+  })
+
+  it('战中调整随档保留并用于下一场，撤离后不带到下一趟', () => {
+    const state = enterRun(21, 2_300)
+    const run = state.wormhole.run!
+    standOnPlace(run, 'ship')
+    expect(wormholeStartBattle(state, ctx, 'node').ok).toBe(true)
+    expect(setBattleDesire(state, 2_800, ctx).ok).toBe(true)
+    expect(run.battle!.myDesireM).toBe(2_800)
+    winBattle(state)
+    settleBattle(state)
+
+    const loaded = loadSaveFile(serializeSaveFile(state, 0)).state
+    const resumed = loaded.wormhole.run!
+    expect(resumed.desireM).toBe(2_800)
+    standAtExit(resumed)
+    expect(wormholeStartBattle(loaded, ctx, 'boss').ok).toBe(true)
+    expect(resumed.battle!.myDesireM).toBe(2_800)
+    winBattle(loaded)
+    settleBattle(loaded)
+    expect(wormholeExtract(resumed).ok).toBe(true)
+    advanceWormhole(loaded, ctx)
+    expect(loaded.wormhole.run).toBeNull()
+    const next = wormholeEnter(loaded, ctx, resumed.fleet, 22)
+    expect(next.ok).toBe(true)
+    expect(next.run!.desireM).toBeUndefined()
+  })
+
+  it('入场留空时仍沿用编队默认，战前确认的距离也可在本趟沿用', () => {
+    const state = enterRun()
+    const run = state.wormhole.run!
+    expect(run.desireM).toBeUndefined()
+    state.fleetRange = { shipIds: [...run.fleet], desireM: 3_100, maxRangeM: 1 }
+    standOnPlace(run, 'ship')
+    expect(wormholeStartBattle(state, ctx, 'node').rangeConfirmation).toBe(true)
+    expect(state.pendingBattleRange?.desireM).toBe(3_100)
+    expect(confirmBattleRange(state, ctx, 2_500, 0).ok).toBe(true)
+    expect(run.desireM).toBe(2_500)
+    expect(state.fleetRange.desireM).toBe(3_100)
+  })
+
+  it('当前战斗限制过远目标，但不会把本趟记忆值一并压低', () => {
+    const state = enterRun(21, 100_000)
+    const run = state.wormhole.run!
+    standOnPlace(run, 'ship')
+    expect(wormholeStartBattle(state, ctx, 'node').ok).toBe(true)
+    expect(run.battle!.myDesireM).toBeLessThan(100_000)
+    expect(run.desireM).toBe(100_000)
+  })
+
+  it.each([0, 2_000.5, NaN, Infinity])('拒绝无效的入场距离 %s，不改状态', (desireM) => {
+    const state = fresh()
+    const uid = addShipToFleet(state, T3)
+    state.shipId = uid
+    const before = structuredClone(state)
+    expect(enterWormhole(state, ctx, [uid], 21, { desireM })).toMatchObject({ ok: false, errorId: 'core.fleetRange.001' })
+    expect(state).toEqual(before)
   })
 })
 

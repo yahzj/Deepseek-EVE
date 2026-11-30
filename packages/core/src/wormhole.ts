@@ -1041,8 +1041,11 @@ export function wormholeEnter(
   ctx: SimContext,
   shipIds: readonly string[],
   seed: number,
-  origin?: { depth?: number; archetype?: WormholeArchetype; family?: WormholeFamily; expeditionRules?: number; automatic?: true },
+  origin?: { depth?: number; archetype?: WormholeArchetype; family?: WormholeFamily; expeditionRules?: number; automatic?: true; desireM?: number },
 ): WormholeStartResult {
+  const desireM = origin?.desireM
+  if (desireM !== undefined && (!Number.isSafeInteger(desireM) || desireM < ctx.balance.battle.minDistanceM))
+    return { ok: false, errorId: 'core.fleetRange.001', errorParams: { p1: ctx.balance.battle.minDistanceM } }
   const departureFrom = departureOrigin(state, ctx)
   if (state.wormhole.run) return { ok: false, error: '已经在虫洞里了：先撤离或结算本趟。', errorId: 'core.wormhole.026' }
   const budget = commandBudgetOf(state, ctx, shipIds, true)
@@ -1062,6 +1065,7 @@ export function wormholeEnter(
   r.run.archetype = origin?.archetype ?? wormholeArchetypeOf(seed)
   r.run.family = origin?.family ?? wormholeFamilyOfSeed(seed)
   if (origin?.expeditionRules !== undefined) r.run.expeditionRules = origin.expeditionRules
+  else if (desireM !== undefined && !origin?.automatic) r.run.desireM = desireM
   state.wormhole.run = r.run
   if (!origin?.automatic) beginDeparture(state, ctx, 'wormhole', departureFrom.galaxy, departureFrom)
   delete state.wormhole.lastSettle

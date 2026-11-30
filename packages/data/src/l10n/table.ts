@@ -7878,6 +7878,8 @@ export const L10N: Readonly<Record<string, L10nEntry>> = {
   "ui.signalSpace.113": {"zh":"\n势力徽记＝这一处整趟都是「{famName}」（上面的敌人就是它）。","en":"\nThe faction crest means this whole Signal Space belongs to the {famName} (the hostiles shown above are them)."},
   "ui.signalSpace.114": {"zh":"自动派最多 {WORMHOLE_AUTO_MAX_SHIPS} 条船去探（每次自动探索占 1 枚 AI 核心，约 {p2} 分钟）——打开与主控探索同一个准备页选编队","en":"Sends up to {WORMHOLE_AUTO_MAX_SHIPS} ships to explore automatically (each run takes 1 AI core, about {p2} minutes) — it opens the same preparation page as a manual explore, where you pick the formation"},
   "ui.signalSpace.115": {"zh":"已放弃这一处信号空间。","en":"That Signal Space was given up."},
+  "ui.signalSpace.116": { zh: '本次期望距离（米）', en: '', enDeferred: true },
+  "ui.signalSpace.117": { zh: '向左拖拉开距离，向右拖接近；本次信号空间内后续战斗沿用。', en: '', enDeferred: true },
   "core.signalSpace.035": {"zh":"本趟信号空间探索还没收场：先撤离，才能切换主控活动。","en":"This Signal Space run is still open: extract before switching the command-ship activity."},
   "ano.hpStation.001": { zh: "舰船血量提升与作业优化", en: "Ship Durability and Operations Update",},
   "ano.hpStation.002": { zh: "数值", en: "Balance",},

@@ -79,7 +79,8 @@ export function wormholeStartBattleMutable(state: GameState, ctx: SimContext, ki
           kind: battleKind,
           nodeIndex: grid ? gridContentIndex(grid, grid.pos) : run.nodeIndex,
         })
-  const battle = startFleetBattleFor(state, ctx, run.fleet, cardId, atGameMs, run.automaticBattleRanges ? null : undefined, {
+  const desireM = run.automaticBattleRanges ? null : run.expeditionRules === undefined ? run.desireM : undefined
+  const battle = startFleetBattleFor(state, ctx, run.fleet, cardId, atGameMs, desireM, {
     depth: run.depth,
     kind: battleKind,
     waves,

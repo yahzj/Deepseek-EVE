@@ -2409,16 +2409,16 @@ export class GameEngine {
     return s === 0 ? 1 : s
   }
 
-  wormholeEnter(shipIds: readonly string[]): CommandResult {
-    const r = wormholeEnter(this.state, this.ctx, shipIds, this.freshLayerSeed())
+  wormholeEnter(shipIds: readonly string[], desireM?: number): CommandResult {
+    const r = wormholeEnter(this.state, this.ctx, shipIds, this.freshLayerSeed(), { desireM })
     if (r.ok) {
       void this.persist()
       this.notify()
     }
-    return { ok: r.ok, error: r.error }
+    return r
   }
 
-  wormholeEnterFromStock(stockId: string, shipIds: readonly string[]): CommandResult {
+  wormholeEnterFromStock(stockId: string, shipIds: readonly string[], desireM?: number): CommandResult {
     const item = wormholeStockOf(this.state).find((x) => x.id === stockId)
     if (!item) return { ok: false, error: tr("ui.engine.038") }
     if (item.expeditionRules !== undefined) return { ok: false, code: 'unsupported-rules' }
@@ -2426,8 +2426,9 @@ export class GameEngine {
       depth: item.depth,
       archetype: item.archetype ?? wormholeArchetypeOf(item.seed),
       family: item.family ?? wormholeFamilyOfSeed(item.seed),
+      desireM,
     })
-    if (!r.ok) return { ok: false, error: r.error }
+    if (!r.ok) return r
     const run = this.state.wormhole.run
     if (run) run.depth = Math.max(1, Math.min(9, item.depth))
     wormholeStockTake(this.state, stockId)

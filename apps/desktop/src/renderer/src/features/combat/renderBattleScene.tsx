@@ -40,6 +40,9 @@ export function renderBattleScene({
     applyTactic,
   }: BattleSceneProps) {
   const memory = battle.rangeMemory
+  const signalRun = state.wormhole.run
+  const remembersSignalRange = inWormhole && signalRun?.battle === battle
+    && signalRun.expeditionRules === undefined && !signalRun.automaticBattleRanges
   const sourcePreset = memory?.sourceVersion === 1 && memory.shipIds
     ? engine.state.fleetPresets?.find(preset => preset.id === memory.fleetPresetId
       && preset.shipIds.length === memory.shipIds!.length
@@ -737,7 +740,7 @@ return (
                   onPointerCancel={flushDrag}
                   onBlur={flushDrag}
                   onKeyUp={flushDrag}
-                  title={tr('ui.fleetRange.017')}
+                  title={tr(remembersSignalRange ? 'ui.signalSpace.117' : 'ui.fleetRange.017')}
                 />
               </div>
             </div>
@@ -760,7 +763,7 @@ return (
             <span className="app-dim app-bts-note">
               {ended
                 ? tr("ui.BattleScreen.076")
-                : tr('ui.fleetRange.018')}
+                : tr(remembersSignalRange ? 'ui.BattleScreen.077' : 'ui.fleetRange.018')}
             </span>
           </div>}
         </div>

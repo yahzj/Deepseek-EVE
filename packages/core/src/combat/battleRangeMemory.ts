@@ -104,6 +104,8 @@ export function withBattleRangeCheck<T extends { ok: boolean }>(state: GameState
   if (!result.ok) return result
   const battle = newlyOpened(state, staged, result)
   const snapshot = battle?.rangeMemory
+  const signalRun = battle && battle === staged.wormhole.run?.battle && staged.wormhole.run.expeditionRules === undefined
+  const runDesire = signalRun ? staged.wormhole.run?.desireM : undefined
   if (battle && snapshot) {
     const old = intent.kind === 'expedition-arrival' ? state.expedition.sortie?.range ?? fleetRangeOf(state, snapshot.shipIds) : fleetRangeOf(state, snapshot.shipIds)
     const ids = battle.myFleet?.map(row => row.shipId) ?? [intent.kind === 'encounter' ? (state.encounter.shipId ?? state.shipId) : state.shipId]
@@ -113,12 +115,12 @@ export function withBattleRangeCheck<T extends { ok: boolean }>(state: GameState
     }), Object.entries(state.skills.trained).filter(([, level]) => level > 0).sort(([a], [b]) => a.localeCompare(b)),
       state.wormhole.run ? [state.wormhole.run.seed, state.wormhole.run.depth, state.wormhole.run.grid?.pos, state.wormhole.run.hold] : null,
       intent.kind === 'flagship' ? state.weekendEvent?.seq : null,
-      [snapshot.sourceVersion, snapshot.fleetPresetId, old?.desireM]])
+      [snapshot.sourceVersion, snapshot.fleetPresetId, runDesire ?? old?.desireM]])
     const confirmation = confirmations.get(state)
     const accepted = confirmation?.cardId === snapshot.cardId && confirmation.signature === snapshot.signature && confirmation.maxRangeM === snapshot.maxRangeM
     const fleetChanged = !!old?.shipIds && !!snapshot.shipIds && !sameShipRoster(old.shipIds, snapshot.shipIds)
-    if (!accepted && (consent || old?.maxRangeM !== undefined && (old.maxRangeM !== snapshot.maxRangeM || fleetChanged))) {
-      state.pendingBattleRange = { ...snapshot, desireM: old?.desireM ?? snapshot.desireM, previousRangeM: old?.maxRangeM ?? snapshot.maxRangeM,
+    if (!accepted && (consent || runDesire === undefined && old?.maxRangeM !== undefined && (old.maxRangeM !== snapshot.maxRangeM || fleetChanged))) {
+      state.pendingBattleRange = { ...snapshot, desireM: runDesire ?? old?.desireM ?? snapshot.desireM, previousRangeM: old?.maxRangeM ?? snapshot.maxRangeM,
         ...(old?.shipIds ? { previousShipIds: [...old.shipIds] } : {}), ...(fleetChanged ? { fleetChanged: true } : {}), intent }
       return { ok: false, rangeConfirmation: true } as unknown as T
     }
@@ -135,6 +137,8 @@ export function withBattleRangeCheck<T extends { ok: boolean }>(state: GameState
   if (opened?.rangeMemory) {
     if (consent && consent.cardId === opened.rangeMemory.cardId) {
       opened.rangeMemory.desireM = opened.myDesireM
+      const run = state.wormhole.run
+      if (signalRun && run?.battle === opened) run.desireM = opened.myDesireM
     }
     rememberBattleRange(state, opened.rangeMemory)
     if (intent.kind === 'expedition' && state.expedition.sortie?.range) {

@@ -61,6 +61,9 @@ export function setBattleDesire(state: GameState, desireM: number, ctx: SimConte
   if (battle.rangeMemory) {
     battle.rangeMemory.desireM = clamped
   }
+  if (whRun && battle === whBattle && !battle.ended && whRun.expeditionRules === undefined && !whRun.automaticBattleRanges) {
+    whRun.desireM = clamped
+  }
   return { ok: true }
 }
 
