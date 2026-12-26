@@ -1,6 +1,6 @@
 import type { Unsubscribe } from '../client'
 import { ExchangeError } from '../errors'
-import { readCloudPreferences } from '../../cloud/preferences'
+import { DEFAULT_CLOUD_SERVER, readCloudPreferences } from '../../cloud/preferences'
 import {
   ExchangeAuthError,
   ExchangeOfflineError,
@@ -54,8 +54,9 @@ function notifyExchangeReconnect(): void {
 
 const FRAME_CACHE_PREFIX = 'frame:'
 
-const PERSISTED_FRAME_TYPES = new Set(['round', 'stocks', 'book', 'account', 'orders', 'agents'])
+const PERSISTED_FRAME_TYPES = new Set(['round', 'stocks', 'book', 'agents'])
 
+const publicMarketPath = (path: string) => /^\/api\/exchange\/(bootstrap|stocks|book|trades(?!\/mine)|klines|news|companies|company-reports|agents)(?:[/?]|$)/.test(path)
 const RESYNC_MAX_PATHS = 64
 
 const RESYNC_DELAY_MS = 150
@@ -167,6 +168,9 @@ export class RendererTransport implements Transport {
     this.reconnectBaseMs = Math.max(100, options.reconnectBaseMs ?? 1_000)
     this.reconnectMaxMs = Math.max(this.reconnectBaseMs, options.reconnectMaxMs ?? 30_000)
     this.cache = options.cache ?? marketCache
+    for (const key of this.cache.paths()) {
+      if (!publicMarketPath(key) && !(key.startsWith(FRAME_CACHE_PREFIX) && PERSISTED_FRAME_TYPES.has(key.slice(FRAME_CACHE_PREFIX.length)))) this.cache.drop(key)
+    }
   }
 
 
@@ -174,8 +178,8 @@ export class RendererTransport implements Transport {
     const token =
       req.anonymous === true ? '' : this.allowAnonymous ? this.optionalToken() : this.requireToken()
     if (token === '' && req.method !== 'GET') throw new ExchangeAuthError()
-    const cacheable = req.method === 'GET'
-    const servers = this.fallbackServerUrl === null
+    const cacheable = req.method === 'GET' && publicMarketPath(req.path)
+    const servers = this.fallbackServerUrl === null || token !== '' || !cacheable
       ? [this.serverUrl]
       : [this.serverUrl, this.fallbackServerUrl]
     const headers: Record<string, string> = {
@@ -288,7 +292,15 @@ export class RendererTransport implements Transport {
     }
   }
 
+  clearMarketCache(): void {
+    for (const key of this.cache.paths()) this.cache.drop(key)
+    this.recentGetPaths.clear()
+    this.lastFrames.clear()
+    this.cache.flush()
+  }
+
   getCached<T>(path: string, maxAgeMs: number): T | undefined {
+    if (!publicMarketPath(path)) return undefined
     return this.cache.getFresh<T>(path, maxAgeMs)
   }
 
@@ -324,7 +336,7 @@ export class RendererTransport implements Transport {
     } catch {
       return null
     }
-    return origin === this.serverUrl ? null : origin
+    return this.serverUrl !== normalizeServerUrl(DEFAULT_CLOUD_SERVER) || origin === this.serverUrl ? null : origin
   }
 
   private httpUrlOf(path: string, serverUrl: string = this.serverUrl): string {
@@ -343,8 +355,10 @@ export class RendererTransport implements Transport {
     if (fallback === null || handle.serverUrl === fallback) return false
     const target = new URL(fallback)
     const url = new URL(handle.url)
+    if (url.searchParams.has('token')) return false
     url.protocol = target.protocol === 'https:' ? 'wss:' : 'ws:'
-    url.host = target.host
+    url.hostname = target.hostname
+    url.port = target.port
     handle.serverUrl = fallback
     handle.url = url.toString()
     return true
@@ -395,7 +409,7 @@ export class RendererTransport implements Transport {
     const seen = new Set<string>()
     const paths: string[] = []
     const push = (path: string): void => {
-      if (path === '' || path.startsWith(FRAME_CACHE_PREFIX) || seen.has(path)) return
+      if (!publicMarketPath(path) || seen.has(path)) return
       seen.add(path)
       paths.push(path)
     }

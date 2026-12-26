@@ -186,6 +186,8 @@ function normalizeOrder(raw: unknown): ExchangeOrder | null {
     status,
     createdAt: num(raw.createdAt),
     source,
+    tif: raw.tif as ExchangeOrder['tif'],
+    expiresAt: num(raw.expiresAt),
     filledQty: num(raw.filledQty),
     reduceOnly: raw.reduceOnly === true,
   }
@@ -299,6 +301,7 @@ function normalizeHolding(raw: unknown): SpotHolding | null {
   if (typeof raw.availableQty === 'number' && Number.isFinite(raw.availableQty)) {
     holding.availableQty = raw.availableQty
   }
+  if (typeof raw.ownedQty === 'number' && Number.isFinite(raw.ownedQty)) holding.ownedQty = raw.ownedQty
   return holding
 }
 
@@ -568,6 +571,41 @@ export class HttpExchangeClient implements ExchangeClient {
   }
 
 
+  pvpRequest<T>(path: string, body?: unknown): Promise<T> {
+    return body === undefined ? this.get<T>(path, this.guest) : this.post<T>(path, body)
+  }
+
+  syncMarketId(id: string): void {
+    if (!id || this.syncedMarket === id) return
+    try {
+      const key = 'whale-idle:exch-market-id'
+      if (!this.syncedMarket && window.localStorage.getItem(key) === id) {
+        this.syncedMarket = id
+        return
+      }
+      window.localStorage.removeItem(INDEX_BASE_KEY)
+      window.localStorage.removeItem(HttpExchangeClient.CHART_CACHE_KEY)
+      window.localStorage.setItem(key, id)
+    } catch {
+    }
+    this.syncedMarket = id
+    this.transport.clearMarketCache?.()
+    this.chartRequestedAt.clear()
+    this.lastVolume24h.clear()
+    this.lastTradesSync = 0
+    this.news = []
+    this.agents = []
+    this.chartCache.clear()
+    this.chartCachedAt.clear()
+    this.books.clear()
+    this.trades.clear()
+    this.indexState = this.loadIndexState()
+    this.myTrades = []
+    this.refreshCharts()
+  }
+
+  private syncedMarket = ''
+
   private get<T>(path: string, anonymous = false): Promise<T> {
     return this.transport.request<T>({
       method: 'GET',
@@ -638,7 +676,7 @@ export class HttpExchangeClient implements ExchangeClient {
     if (typeof document !== 'undefined' && document.hidden === true) return
     this.privateRefreshing = true
     try {
-      await Promise.all([this.getAccount(), this.getOrders()])
+      await Promise.all([this.getAccount(), this.getOrders(), this.loadPersonalTrades()])
       this.notePrivateSync(false)
       this.emitTick()
     } catch (err) {
@@ -754,6 +792,7 @@ export class HttpExchangeClient implements ExchangeClient {
             this.getAccount(),
             this.getOrders().catch((): ExchangeOrder[] => []),
             this.listStrategies().catch((): StrategySpec[] => []),
+            this.loadPersonalTrades(),
             this.getRound().catch(() => null),
             this.loadBond().catch(() => undefined),
             this.loadFund().catch(() => undefined),
@@ -824,7 +863,7 @@ export class HttpExchangeClient implements ExchangeClient {
   private seedFromCache(): void {
     if (this.seeded) return
     this.seeded = true
-    const getCached = this.transport.getCached
+    const getCached = this.transport.getCached?.bind(this.transport)
     if (typeof getCached !== 'function') return
     try {
       const cachedStocks = getCached<unknown>(this.basePath + '/stocks', SEED_MAX_AGE_MS)
@@ -991,7 +1030,14 @@ export class HttpExchangeClient implements ExchangeClient {
           : isRecord(data) && Array.isArray(data.orders)
             ? data.orders
             : null
-        if (list !== null) this.orders = list.map(normalizeOrder).filter(isPresent)
+        if (list !== null) {
+          const rows = list.map(normalizeOrder).filter(isPresent)
+          for (const order of rows) this.upsertOrder(order)
+          if (rows.some(order => (order.filledQty ?? 0) > 0)) {
+            this.lastTradesSync = 0
+            void this.loadPersonalTrades().then(() => this.emitTick())
+          }
+        }
         break
       }
       case 'agents': {
@@ -1440,6 +1486,19 @@ export class HttpExchangeClient implements ExchangeClient {
     const next = [...this.orders]
     next[index] = order
     this.orders = next
+  }
+
+  private lastTradesSync = 0
+
+  private async loadPersonalTrades(): Promise<void> {
+    if (this.guest || Date.now() - this.lastTradesSync < 15000) return
+    this.lastTradesSync = Date.now()
+    try {
+      const result = await this.get<unknown>('/trades/mine?limit=100')
+      if (Array.isArray(result)) this.appendMyTrades(result)
+    } catch {
+      return
+    }
   }
 
   private appendMyTrades(rows: unknown[]): void {

@@ -1,0 +1,169 @@
+.xd-stage .xd-seat {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgb(var(--seat) / 0.12), transparent 23%, transparent 78%, rgb(var(--seat) / 0.07)),
+    linear-gradient(115deg, rgb(var(--wui-bg-panel) / 0.84), rgb(var(--wui-bg-field) / 0.7));
+  box-shadow:
+    inset 0 1px rgb(var(--seat) / 0.2),
+    inset 0 -2px rgb(var(--wui-bg-deep) / 0.52);
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.xd-stage .xd-seat::before {
+  content: '';
+  position: absolute;
+  height: 3px;
+  width: 39%;
+  top: -1px;
+  right: 8px;
+  background: repeating-linear-gradient(110deg, rgb(var(--seat) / 0.45) 0 5px, transparent 5px 8px);
+}
+.xd-stage .xd-seat.is-infiltrated {
+  box-shadow:
+    inset 0 1px 12px rgb(var(--wui-gold) / 0.08),
+    inset 0 -2px rgb(var(--wui-gold) / 0.55);
+}
+.xd-stage .xd-seat.is-infiltrated::before {
+  background: repeating-linear-gradient(110deg, rgb(var(--seat)) 0 5px, transparent 5px 8px);
+}
+.xd-stage .xd-seat .xd-art {
+  border-block: 1px solid rgb(var(--seat) / 0.14);
+  background-color: rgb(var(--wui-bg-deep) / 0.4);
+  background-image:
+    radial-gradient(ellipse, rgb(var(--seat) / 0.13), transparent 72%),
+    linear-gradient(rgb(var(--seat) / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--seat) / 0.045) 1px, transparent 1px);
+  background-size:
+    auto,
+    16px 16px,
+    16px 16px;
+}
+.xd-stage .xd-votes i {
+  height: 8px;
+  background: rgb(var(--wui-bg-deep) / 0.74);
+  box-shadow:
+    inset 0 1px 2px rgb(var(--wui-bg-deep) / 0.7),
+    0 1px rgb(var(--seat) / 0.25);
+}
+.xd-stage .xd-votes .is-cast {
+  background: linear-gradient(
+      180deg,
+      rgb(var(--wui-text-hi) / 0.35),
+      transparent 46%,
+      rgb(var(--wui-bg-deep) / 0.2)
+    )
+    rgb(var(--seat));
+  box-shadow: 0 0 6px rgb(var(--seat) / 0.25);
+  animation: xd-ballot-on 0.19s ease-out;
+}
+.xd-stage .xd-adjust b {
+  color: rgb(var(--seat));
+  font-size: var(--wui-fs-2xl);
+}
+.xd-live .xd-payout:not(.xd-good, .xd-danger) {
+  color: var(--xd-gold);
+}
+.xd-live .xd-lane {
+  border-radius: 3px;
+  position: relative;
+}
+.xd-live .xd-lane:not(.xd-sealed) {
+  animation: xd-ballot-lock 0.26s cubic-bezier(0.17, 0.9, 0.28, 1.1);
+}
+.xd-live .xd-lane.is-mine {
+  background: linear-gradient(90deg, rgb(var(--wui-tone-gain) / 0.14), transparent 60%);
+  box-shadow: inset 2px 0 rgb(var(--wui-tone-gain));
+}
+.xd-live .xd-lane.is-theirs {
+  background: linear-gradient(270deg, rgb(var(--wui-tone-loss) / 0.13), transparent 60%);
+  box-shadow: inset -2px 0 rgb(var(--wui-tone-loss));
+}
+.xd-sealed {
+  color: var(--xd-muted);
+}
+.xd-sealed.is-opening {
+  color: var(--xd-gold);
+}
+.xd-sealed i {
+  display: block;
+  width: 44px;
+  height: 20px;
+  border-radius: 4px;
+  opacity: 0.6;
+  background: repeating-linear-gradient(115deg, rgb(var(--wui-border-bright) / 0.3) 0 5px, transparent 5px 8px);
+  background-size: 18px 100%;
+}
+.xd-sealed.is-opening i {
+  background-image: repeating-linear-gradient(115deg, rgb(var(--wui-gold) / 0.7) 0 5px, transparent 5px 8px);
+  animation: xd-sealed-shift 0.32s ease-out;
+}
+.xd-reveal-track {
+  display: flex;
+  height: 3.5em;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.xd-reveal-track i {
+  height: 5px;
+  width: 23px;
+  border-radius: 2px;
+  background: var(--xd-line);
+}
+.xd-reveal-track .is-lit {
+  background: var(--xd-gold);
+}
+.xd-live.xd-done .xd-payout,
+.xd-live.xd-done .xd-combatants strong {
+  animation: xd-ballot-lock 0.22s ease-out;
+}
+@keyframes xd-ballot-on {
+  0% {
+    transform: scaleY(0.25);
+    opacity: 0.35;
+  }
+  75% {
+    transform: scaleY(1.15);
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@keyframes xd-sealed-shift {
+  from {
+    transform: translateY(-3px);
+    opacity: 0.35;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 0.85;
+  }
+}
+@keyframes xd-ballot-lock {
+  0% {
+    transform: translateY(-6px);
+    opacity: 0.35;
+  }
+  72% {
+    transform: translateY(1px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xd-stage .xd-seat {
+    transition: none;
+  }
+  .xd-stage .xd-votes .is-cast,
+  .xd-live .xd-lane:not(.xd-sealed),
+  .xd-sealed.is-opening i,
+  .xd-live.xd-done .xd-payout,
+  .xd-live.xd-done .xd-combatants strong {
+    animation: none;
+  }
+}

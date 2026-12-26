@@ -89,7 +89,7 @@ export function estimateSimpleBet(inputCash: number, currentPrice: number, feeRa
   let qty = Math.floor(inputCash / (1 + rate) / currentPrice)
   while (qty > 0 && qty * currentPrice + Math.ceil(qty * currentPrice * rate) > inputCash) qty -= 1
   const gross = qty * currentPrice
-  const fee = gross > 0 ? Math.ceil(gross * rate) : 0
+  const fee = gross > 0 ? Math.floor(gross * rate) : 0
   const spend = gross + fee
   return {
     qty,

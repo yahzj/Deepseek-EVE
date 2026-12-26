@@ -2,7 +2,7 @@ export { ExchangeError } from './errors'
 
 export type Side = 'buy' | 'sell'
 export type OrderType = 'limit' | 'market' | 'stop' | 'take_profit' | 'conditional'
-export type Tif = 'GTC' | 'IOC'
+export type Tif = 'GTC' | 'IOC' | '1d' | '3d' | '7d'
 
 export type OrderSource = 'manual' | 'strategy' | 'conditional' | 'liquidation'
 
@@ -65,6 +65,7 @@ export interface CompanyFlowsResult {
 }
 
 export interface SpotHolding {
+  ownedQty?: number
   code: string
   qty: number
   avgCost: number
@@ -119,6 +120,8 @@ export interface PlaceOrderRequest {
 }
 
 export interface ExchangeOrder {
+  expiresAt?: number
+  tif?: Tif
   id: string
   clientOrderId: string
   code: string
@@ -367,6 +370,8 @@ export interface MarginCallPayload {
 }
 
 export interface ExchangeClient {
+  pvpRequest?<T>(path: string, body?: unknown): Promise<T>
+  syncMarketId?(id: string): void
   readonly contractVersion: number
   readonly maxOrderQty?: number
   getStocks(): Promise<StockQuote[]>

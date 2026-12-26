@@ -571,7 +571,7 @@ export function ActivityBar({
               }
               onClick={() => {
                 // 2026-11-06 船长令：左侧点债券/基金要直接落到「简单投资 · 理财与基金」
-                jumpExchangePage('simple', 'finance')
+                jumpExchangePage('pro', 'finance')
                 onGoPage?.('exchange')
               }}
             >
@@ -598,7 +598,7 @@ export function ActivityBar({
                   : `深空对冲基金：本金 ${money(exchSummary.funds.principal)}，累计收益 ${exchSummary.funds.accrued >= 0 ? '+' : ''}${money(exchSummary.funds.accrued)}。点击直达交易所基金`
               }
               onClick={() => {
-                jumpExchangePage('simple', 'finance')
+                jumpExchangePage('pro', 'finance')
                 onGoPage?.('exchange')
               }}
             >

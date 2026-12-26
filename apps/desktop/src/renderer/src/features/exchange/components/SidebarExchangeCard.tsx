@@ -6,6 +6,7 @@ import { createExchangeClient } from '../factory'
 import { CLOUD_SESSION_CHANGE_EVENT } from '../../cloud/preferences'
 import { price, pct, amount } from '../format'
 import { DEFAULT_EXCHANGE_CODE, setExchangeSelectedCode } from '../selectedCode'
+import { jumpExchangePage } from '../viewPrefs'
 import '../exchange.css'
 
 interface SidebarExchangeCardProps {
@@ -91,6 +92,7 @@ export function SidebarExchangeCard({ onGoPage }: SidebarExchangeCardProps) {
 
   const handleClick = () => {
     setExchangeSelectedCode(summary.primaryCode)
+    jumpExchangePage('pro', 'spot')
     onGoPage?.('exchange')
   }
 
