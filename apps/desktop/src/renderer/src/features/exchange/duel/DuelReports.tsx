@@ -8,8 +8,7 @@ import { D } from './duelText'
 import type { DuelReport, Seat } from './duelTypes'
 
 const tone = (delta: number) => (delta > 0 ? 'xd-good' : delta < 0 ? 'xd-danger' : '')
-const kind = (report: DuelReport) =>
-  report.opponent === 'bot' ? D.robot : report.opponent === 'ai' ? D.ai : D.human
+const kind = (report: DuelReport) => (report.opponent === 'bot' ? D.robot : D.human)
 const earned = (n: number) => (n > 0 ? D.winQty(amount(n)) : n < 0 ? D.loseQty(amount(-n)) : D.drawQty)
 
 function why(report: DuelReport) {

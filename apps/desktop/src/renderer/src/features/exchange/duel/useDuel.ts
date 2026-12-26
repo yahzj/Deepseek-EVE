@@ -139,7 +139,7 @@ export function useDuel({ client, snap, guest, onToast, onRefresh }: DuelProps) 
     }
   }, [client, poll])
 
-  const interval = data?.queue ? 2500 : problem || data?.bot?.enabled ? 8000 : 30000
+  const interval = data?.queue ? 1000 : problem || data?.bot?.enabled ? 8000 : 30000
   useEffect(() => {
     if (guest) return
     const check = () => {
