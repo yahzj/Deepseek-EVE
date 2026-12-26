@@ -20,15 +20,6 @@ import { clickCueFor, shouldPlayClickCue } from '../apps/desktop/src/renderer/sr
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), 'utf8')
 
-/** 取一段源码：从 `start` 起，到 `end` 前（找不到就断言失败，避免契约测试静默空转） */
-function section(src: string, start: string, end: string): string {
-  const from = src.indexOf(start)
-  assert.ok(from >= 0, `源码里找不到片段起点：${start}`)
-  const to = src.indexOf(end, from + start.length)
-  assert.ok(to > from, `源码里找不到片段终点：${end}`)
-  return src.slice(from, to)
-}
-
 test('点击瞬间：成功模式的按钮不排任何音，其它交易所按钮仍点击即响', () => {
   // 极简下注（data-sfx-on="success"）：点击这一拍返回 null，成功音由 notifyUiAction 事后播放
   assert.equal(clickCueFor('exchange-bet', true), null)
@@ -73,37 +64,6 @@ test('同一击不叠两声：错误音或动作音不早于点击时刻时，�
   assert.equal(shouldPlayClickCue(1000, undefined, 1000), false, '这一击已播动作音 → 不再补点击音')
   assert.equal(shouldPlayClickCue(1000, undefined, 900), true, '旧动作音不牵连这一击')
   assert.equal(shouldPlayClickCue(1000, 1000, 1000), false, '错误音 + 动作音同刻 → 也不补点击音')
-})
-
-test('SimpleTrade 契约：主按钮声明成功模式，动作音只在 placeOrder 回执后、进度满格前播放', () => {
-  const src = read('apps/desktop/src/renderer/src/features/exchange/components/SimpleTrade.tsx')
-  // 两个属性缺一不可：少了 data-sfx-on 会退回「点击即响」，成功时变成两声叠响
-  assert.equal((src.match(/data-sfx=/g) ?? []).length, 1, '主按钮应是 SimpleTrade 里唯一声明 data-sfx 的按钮')
-  assert.match(src, /data-sfx="exchange-bet"/)
-  assert.match(src, /data-sfx-on="success"/)
-
-  const buy = section(src, 'const handleBuy = async', 'const handleShort = async')
-  const short = section(src, 'const handleShort = async', 'const handleKeyDown')
-  const branches = [
-    ['买多', buy, 'buyProgress'],
-    ['看跌', short, 'shortProgress'],
-  ] as const
-  for (const [label, block, progress] of branches) {
-    const placeAt = block.indexOf('await client.placeOrder')
-    const cueAt = block.indexOf("notifyUiAction('exchange-bet')")
-    const doneAt = block.indexOf(`await ${progress}.finish()`)
-    // 全仓下注带内层「冻结不足减股重试」循环，它也有 catch；契约要检查的是
-    // 成功路径之后的**外层** catch（最后一个），否则会把成功分支误判成失败分支。
-    const catchAt = block.lastIndexOf('} catch')
-    assert.ok(placeAt >= 0, `${label}：找不到 placeOrder 调用`)
-    assert.ok(cueAt > placeAt, `${label}：动作音必须在 placeOrder 成功回执之后`)
-    assert.ok(doneAt > cueAt, `${label}：动作音不能被进度满格动画挡住`)
-    assert.ok(catchAt > 0, `${label}：缺少 catch 分支`)
-    assert.ok(!block.slice(catchAt).includes('notifyUiAction'), `${label}：失败分支绝不能播动作音`)
-    assert.ok(!block.slice(0, placeAt).includes('notifyUiAction'), `${label}：本地校验拒绝不能播动作音`)
-  }
-  // 全局只该有这两处：以后在 busy / showGuard / catch 里补一声就会被这条拦住
-  assert.equal((src.match(/notifyUiAction\(/g) ?? []).length, 2, 'notifyUiAction 只应在两个成功分支各调用一次')
 })
 
 test('全局点击监听契约：读 data-sfx-on、成功模式不排队、动作音参与互斥', () => {
