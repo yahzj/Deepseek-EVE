@@ -87,7 +87,11 @@ export function chooseAction(props: DuelProps): { text: string; hint: string; ru
   if (ipoPhase === 'loading') return { text: D.refreshing, hint: '' }
   if (!code) return { text: D.noCode, hint: D.noCode }
   if (ipoPhase === 'failed') return { text: D.checkMarket, hint: D.failedIpo, run }
-  if (ipoPhase === 'open') return { text: D.toIpo, hint: D.ipo, run }
+  if (ipoPhase === 'open') {
+    const bid = props.myBid
+    if (bid?.status === 'active') return { text: D.viewIpo, hint: D.bidOpen(amount(bid.qty), amount(bid.frozen)), run }
+    return { text: D.toIpo, hint: D.ipo, run }
+  }
   if (snap.stocks.find((item) => item.code === code)?.halted) return { text: D.checkMarket, hint: D.halted, run }
   if (h.available > 0) return null
   if (h.pending) return { text: D.checkBuy, hint: D.waitBuy, run: props.onOrders ?? run }

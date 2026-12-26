@@ -294,6 +294,25 @@ describe('第一股与参战入口', () => {
     offer?.run?.()
     expect(actions).toEqual(['login', 'XJZG'])
   })
+  it('已提交申购时提示冻结进度，不重复引导申购', () => {
+    const { actions, p } = pageState()
+    const active = chooseAction({
+      ...p,
+      ipoPhase: 'open',
+      myBid: { price: 50000, qty: 2, frozen: 100000, allocated: 0, paid: 0, status: 'active' },
+    })
+    expect(active?.text).toBe('查看申购')
+    expect(active?.hint).toContain('2')
+    expect(active?.hint).toContain('100,000')
+    active?.run?.()
+    expect(actions).toEqual(['XJZG'])
+    const cancelled = chooseAction({
+      ...p,
+      ipoPhase: 'open',
+      myBid: { price: 50000, qty: 2, frozen: 0, allocated: 0, paid: 0, status: 'cancelled' },
+    })
+    expect(cancelled?.text).toBe('去申购')
+  })
   it('上市无持仓时引导买入，有待成交买单时直达委托', () => {
     const { actions, p } = pageState()
     const buy = chooseAction(p)

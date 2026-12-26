@@ -498,6 +498,8 @@ export const L10N: Readonly<Record<string, L10nEntry>> = {
   'ui.exchangeDuel.037': { zh: '去登录', en: '', enDeferred: true },
   'ui.exchangeDuel.038': { zh: '先申购。获配的股票到账后，就能参加夺股战。', en: '', enDeferred: true },
   'ui.exchangeDuel.039': { zh: '去申购', en: '', enDeferred: true },
+  'ui.exchangeDuel.272': { zh: '已申请 {p1} 股，冻结 {p2} 信用点。截止后获配的股票到账，就能参加夺股战。', en: '', enDeferred: true },
+  'ui.exchangeDuel.273': { zh: '查看申购', en: '', enDeferred: true },
   'ui.exchangeDuel.040': { zh: '本次发行未满额，暂时不能参战。', en: '', enDeferred: true },
   'ui.exchangeDuel.041': { zh: '查看行情', en: '', enDeferred: true },
   'ui.exchangeDuel.042': { zh: '这只股票已停牌，换一只再试。', en: '', enDeferred: true },

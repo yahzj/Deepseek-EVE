@@ -92,6 +92,7 @@ export function ExchangeDesk(props: Props) {
     onOrders: () => go('orders'),
     onBuy,
     ipoPhase: phase as Issue['phase'] | 'loading',
+    myBid: issue.data?.myBid,
   }
   const tabs = keys.filter((k) => (old ? !['bot', 'ipo', 'lending', 'contracts'].includes(k) : k !== 'legacy'))
   const selected =

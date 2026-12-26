@@ -49,6 +49,8 @@
 | `ui.exchangeDuel.267` | 看一局怎么扳回 | 待本地化 |
 | `ui.exchangeDuel.268` | 有 {p1} 局靠内应取胜或保平。 | 待本地化 |
 | `ui.exchangeDuel.269` | 只统计已结束的对战。换个位置重新推演，实际结果不变。 | 待本地化 |
+| `ui.exchangeDuel.272` | 已申请 {p1} 股，冻结 {p2} 信用点。截止后获配的股票到账，就能参加夺股战。 | 待本地化 |
+| `ui.exchangeDuel.273` | 查看申购 | 待本地化 |
 | `ui.stockReports.001` | 正在读取企业周报… | 待本地化 |
 | `ui.stockReports.002` | 刷新财报 | 待本地化 |
 | `ui.stockReports.003` | 本期营收 | 待本地化 |

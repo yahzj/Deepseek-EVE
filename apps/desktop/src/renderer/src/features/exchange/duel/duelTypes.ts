@@ -1,4 +1,5 @@
 import type { ExchangeClient, ExchangeSnapshot } from '../client'
+import type { Issue } from '../trading/market'
 
 export interface DuelProps {
   client: ExchangeClient
@@ -13,6 +14,7 @@ export interface DuelProps {
   onOrders?: () => void
   onRefresh: () => void
   ipoPhase?: 'disabled' | 'open' | 'listed' | 'failed' | 'loading'
+  myBid?: Issue['myBid']
 }
 
 export type Seat = 0 | 1 | 2
