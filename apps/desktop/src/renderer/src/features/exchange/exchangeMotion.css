@@ -23,19 +23,29 @@
   body:not(.no-fx) .pvs-page :is(.pvs-spot > .pvs-panel, .xd-grid > .xd-panel, .pvipo-grid > .pvs-panel, .pvl-grid > .pvs-panel,
     .xd-bot-grid > .xd-panel, .pvs-journal > .pvs-panel, .pvs-stage > .pvs-scroll, .pvs-stage > .pvs-empty) {
     transform-origin: top center;
-    animation: ex-panel-in 360ms var(--ex-ease) backwards;
+    transition: opacity 250ms var(--ex-ease), transform 360ms var(--ex-ease);
+
+    @starting-style {
+      opacity: 0.65;
+      transform: scale(0.985);
+    }
   }
   body:not(.no-fx) .pvs-page :is(.pvs-spot > .pvs-book, .xd-grid > .xd-supply, .pvipo-bid, .pvl-ledger, .xd-bot-grid > :nth-child(2)) {
-    animation-delay: 45ms;
+    transition-delay: 45ms;
   }
   body:not(.no-fx) .pvs-page :is(.pvs-spot > .pvs-ticket, .xd-grid > .xd-history, .xd-bot-grid > :nth-child(3)) {
-    animation-delay: 90ms;
+    transition-delay: 90ms;
   }
   body:not(.no-fx) .pvs-page :is(.pvs-help[open], .xd-modal[open], .ex-modal) {
     animation: ex-dialog-in 280ms var(--ex-ease);
   }
   body:not(.no-fx) .pvs-page :is(.pvipo-verify, .pvs-pool-preview, .pvs-estimate, .pvs-ticket > .pvs-form, .pvs-pool-market) {
-    animation: ex-panel-in 240ms var(--ex-ease);
+    transition: opacity 200ms var(--ex-ease), transform 240ms var(--ex-ease);
+
+    @starting-style {
+      opacity: 0.65;
+      transform: scale(0.985);
+    }
   }
   body:not(.no-fx) .pvs-page :is(.pvs-btn, .pvs-mode button, .pvs-tabs button, .xd-button, .xd-step, .xd-chip, .xd-agent) {
     transition: background-color 130ms, color 130ms, border-color 130ms, scale 150ms var(--ex-ease);
@@ -77,16 +87,6 @@
   }
   body:not(.no-fx) .xd-stage .xd-seat:hover .xd-art {
     scale: 1.025;
-  }
-}
-@keyframes ex-panel-in {
-  from {
-    opacity: 0;
-    transform: scale(0.978);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
   }
 }
 @keyframes ex-dialog-in {
