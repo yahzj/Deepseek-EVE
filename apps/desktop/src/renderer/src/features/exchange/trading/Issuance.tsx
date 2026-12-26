@@ -14,8 +14,7 @@ const credits = (n: number) => tr('ui.stockOffer.063', { p1: fmt(n) })
 function OfferOverview({ offer }: { offer: Issue }) {
   const open = offer.phase === 'open'
   const listed = offer.phase === 'listed'
-  const ratio = Math.max(0, offer.subscribedQty / Math.max(1, offer.offeredQty))
-  const threshold = offer.minQty / Math.max(1, offer.offeredQty)
+  const progress = Math.min(100, (offer.subscribedQty / Math.max(1, offer.minQty)) * 100)
   const missing = offer.minQty - offer.subscribedQty
   return (
     <section className="pvs-panel pvipo-info">
@@ -48,27 +47,26 @@ function OfferOverview({ offer }: { offer: Issue }) {
       <div className="pvipo-progress">
         <div className="pvipo-row">
           <strong>{tr('ui.stockOffer.014', { p1: fmt(offer.subscribedQty) })}</strong>
-          <span>{fmt(ratio * 100)}%</span>
+          <span>{tr('ui.stockOffer.072')} {fmt(progress)}%</span>
         </div>
         <div
           className="pvipo-track"
           role="meter"
           aria-label={tr('ui.stockOffer.072')}
           aria-valuemin={0}
-          aria-valuemax={offer.offeredQty}
-          aria-valuenow={Math.min(offer.offeredQty, offer.subscribedQty)}
+          aria-valuemax={offer.minQty}
+          aria-valuenow={Math.min(offer.minQty, offer.subscribedQty)}
           aria-valuetext={shares(offer.subscribedQty)}
         >
-          <span style={{ width: `${Math.min(100, ratio * 100)}%` }} />
-          <i style={{ left: `${threshold * 100}%` }} />
+          <span style={{ width: `${progress}%` }} />
         </div>
         <div className="pvipo-row pvipo-note">
           <span>
-            {tr('ui.stockOffer.017', { p1: fmt(offer.minQty) })} · {fmt(threshold * 100)}%
+            {tr('ui.stockOffer.017', { p1: fmt(offer.minQty) })}
           </span>
           <b>{missing > 0 ? tr('ui.stockOffer.015', { p1: fmt(missing) }) : tr('ui.stockOffer.016')}</b>
         </div>
-        {open && ratio >= 1 && <p className="pvipo-note">{tr('ui.stockOffer.073')}</p>}
+        {open && offer.subscribedQty >= offer.offeredQty && <p className="pvipo-note">{tr('ui.stockOffer.073')}</p>}
       </div>
       <ol className="pvipo-rules">
         <li>{tr('ui.stockOffer.018')}</li>

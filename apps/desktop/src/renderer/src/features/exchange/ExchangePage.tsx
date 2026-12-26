@@ -15,6 +15,7 @@ import './exchange.css'
 import './trading/exchangeDesk.css'
 import './components/companyReports.css'
 import './exchangeMotion.css'
+import './exchangeModern.css'
 
 export function ExchangePage({ engine, onToast, onOpenSettings }: PageProps) {
   useEffect(() => {

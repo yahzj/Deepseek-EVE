@@ -168,13 +168,6 @@
   background: rgb(var(--wui-accent));
 }
 
-.pvipo-track i {
-  position: absolute;
-  inset-block: -4px;
-  width: 2px;
-  background: rgb(var(--wui-text-hi));
-}
-
 .pvipo-rules {
   padding-inline-start: 1.4em;
   display: grid;
