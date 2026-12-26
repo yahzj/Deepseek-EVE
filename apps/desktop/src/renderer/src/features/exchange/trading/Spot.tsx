@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChartCandlestick } from '@carbon/icons-react'
 import { tr } from '../../../i18n/locale'
 import { notifyUiAction } from '../../../game/audio/uiFeedback'
 import type { BookLevel, ExchangeOrder, Side, Tif } from '../client'
 import { Chart } from '../components/Chart'
-import { ReferenceHistory } from './ReferenceHistory'
 import { NewsTicker } from '../components/NewsTicker'
-import { stockName } from '../texts'
+import { stockName, T } from '../texts'
 import { formatShareUnits, pct } from '../format'
 import { errText, fmt, type MarketProps, parseQty, when } from './market'
 import { PoolMarket } from './PoolMarket'
@@ -33,9 +33,10 @@ function Depth({ rows, side, pick }: { rows: BookLevel[]; side: Side; pick: (pri
   )
 }
 
-export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; marketId?: string }) {
+export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean }) {
   const { client, snap, code, guest, legacy } = p
   const quote = snap.stocks.find((it) => it.code === code)
+  const hasChart = !!quote && (legacy || snap.klines.length > 0 || snap.trades.length > 0 || quote.volume24h > 0)
   const own = snap.account.holdings.find((h) => h.code === code)
   const held = own?.qty ?? 0
   const canSell = own?.availableQty ?? held
@@ -43,6 +44,7 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
   const book = snap.book.code === code ? snap.book : { bids: [], asks: [] }
   const hasPool = !!p.pool?.enabled && p.pool.code === code
   const [side, setSide] = useState<Side>('buy')
+  const [marketView, setMarketView] = useState<'chart' | 'book'>('chart')
   const [channel, setChannel] = useState<'pool' | 'book'>(hasPool ? 'pool' : 'book')
   const [raw, setRaw] = useState('')
   const [shares, setShares] = useState('1')
@@ -84,6 +86,12 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
     setConfirm(false)
     setError('')
   }
+  function pickPrice(value: number) {
+    if (busy || guest) return
+    setChannel('book')
+    setRaw(String(value))
+    reset()
+  }
   const choose = (v: Side) => {
     setSide(v)
     setRaw(String((v === 'buy' ? book.asks : book.bids)[0]?.price ?? quote?.price ?? ''))
@@ -124,39 +132,49 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
     }
   }
   return (
-    <div className="pvs-spot">
+    <div className="pvs-spot" data-market-view={marketView}>
+      <div className="app-subtabs pvs-work-tabs" role="group" aria-label={T.chartTitle}>
+        <button type="button" className={'app-subtab' + (marketView === 'chart' ? ' is-active' : '')} aria-pressed={marketView === 'chart'} onClick={() => setMarketView('chart')}>
+          {T.chartTitle}
+        </button>
+        <button type="button" className={'app-subtab' + (marketView === 'book' ? ' is-active' : '')} aria-pressed={marketView === 'book'} onClick={() => setMarketView('book')}>
+          {tr('ui.stockRebuild.050')}
+        </button>
+      </div>
       <section className="pvs-graph pvs-panel">
         <div className="pvs-row pvs-quote">
-          {snap.stocks.length > 1 ? (
-            <select
-              value={code}
-              className="pvs-input"
-              aria-label={tr('ui.stockRebuild.042')}
-              onChange={(e) => p.onSelectCode(e.target.value)}
-            >
-              {snap.stocks.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {stockName(s.code, s.nameKey)}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <strong>{quote ? stockName(code, quote.nameKey) : code}</strong>
-          )}
-          <span className="ex-dim">{code}</span>
-          {!legacy && code && <ReferenceHistory client={client} code={code} marketId={p.marketId}/>}
+          <div className="pvs-quote-title">
+            {snap.stocks.length > 1 ? (
+              <select
+                value={code}
+                className="pvs-input"
+                aria-label={tr('ui.stockRebuild.042')}
+                onChange={(e) => p.onSelectCode(e.target.value)}
+              >
+                {snap.stocks.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {stockName(s.code, s.nameKey)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <strong>{quote ? stockName(code, quote.nameKey) : code}</strong>
+            )}
+            <span className="ex-dim ex-num">{code}</span>
+          </div>
           {quote && (
-            <>
+            <div className="pvs-last">
               <b className="ex-num">{fmt(quote.price)}</b>
-              <span className={quote.changePct >= 0 ? 'is-up' : 'is-down'}>{pct(quote.changePct)}</span>
-            </>
+              <span className={'ex-num ' + (quote.changePct >= 0 ? 'is-up' : 'is-down')}>{pct(quote.changePct)}</span>
+            </div>
           )}
         </div>
         <div className="pvs-chart ex-pro-chart-wrap">
-          {quote && (legacy || snap.klines.length > 0 || snap.trades.length > 0 || quote.volume24h > 0) ? (
+          {hasChart ? (
             <Chart code={code} quote={quote} client={client} tick={snap.tick} />
           ) : (
             <div className="pvs-empty">
+              <ChartCandlestick size={36} aria-hidden />
               <b>{quote ? tr('ui.stockRebuild.043') : tr('ui.stockRebuild.044')}</b>
               {quote && <span>{tr('ui.stockRebuild.045')}</span>}
             </div>
@@ -184,27 +202,9 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
           <span>{tr('ui.stockRebuild.052')}</span>
           <span>{tr('ui.stockRebuild.053')}</span>
         </div>
-        <Depth
-          rows={book.asks}
-          side="sell"
-          pick={(v) => {
-            if (!busy) {
-              setRaw(String(v))
-              reset()
-            }
-          }}
-        />
+        <Depth rows={book.asks} side="sell" pick={pickPrice} />
         <div className="pvs-split">{tr('ui.stockRebuild.054')}</div>
-        <Depth
-          rows={book.bids}
-          side="buy"
-          pick={(v) => {
-            if (!busy) {
-              setRaw(String(v))
-              reset()
-            }
-          }}
-        />
+        <Depth rows={book.bids} side="buy" pick={pickPrice} />
       </div>
       <section className="pvs-panel pvs-ticket">
         <div className="pvs-row">
@@ -254,11 +254,11 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
               void submit()
             }}
           >
-            <div className="pvs-switch">
-              <button type="button" disabled={busy} aria-pressed={side === 'buy'} onClick={() => choose('buy')}>
+            <div className="pvs-switch pvs-side" role="group" aria-label={tr('ui.stockRebuild.055')}>
+              <button type="button" className="is-buy" disabled={busy} aria-pressed={side === 'buy'} onClick={() => choose('buy')}>
                 {tr('ui.stockRebuild.061')}
               </button>
-              <button type="button" disabled={busy} aria-pressed={side === 'sell'} onClick={() => choose('sell')}>
+              <button type="button" className="is-sell" disabled={busy} aria-pressed={side === 'sell'} onClick={() => choose('sell')}>
                 {tr('ui.stockRebuild.062')}
               </button>
             </div>
@@ -310,14 +310,16 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
                 )}
               </select>
             </label>
-            <div className="pvs-row">
-              <span>{tr('ui.stockRebuild.071')}</span>
-              <b className="ex-num">{fmt(cost)}</b>
-            </div>
-            <div className="ex-dim">
-              {side === 'buy'
-                ? tr('ui.stockRebuild.072', { p1: fmt(reserved) })
-                : tr('ui.stockRebuild.073', { p1: fmt(canSell) })}
+            <div className="pvs-estimate">
+              <div className="pvs-row">
+                <span>{tr('ui.stockRebuild.071')}</span>
+                <b className="ex-num">{fmt(cost)}</b>
+              </div>
+              <div className="ex-dim">
+                {side === 'buy'
+                  ? tr('ui.stockRebuild.072', { p1: fmt(reserved) })
+                  : tr('ui.stockRebuild.073', { p1: fmt(canSell) })}
+              </div>
             </div>
             {(error || invalid) && (
               <div role="alert" className="pvs-warn">
@@ -335,7 +337,7 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
               </div>
             )}
             {more ? (
-              <button type="button" className="pvs-btn is-primary" onClick={p.onDeposit}>
+              <button type="button" className="pvs-btn is-deposit" onClick={p.onDeposit}>
                 {tr('ui.stockRebuild.077')}
               </button>
             ) : (

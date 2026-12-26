@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Analytics, Book, Portfolio, Wallet } from '@carbon/icons-react'
 import { tr } from '../../../i18n/locale'
 import { EXCH_PREF, EXCHANGE_PREF_EVENT, readExchangeChoice, writeExchangePref } from '../viewPrefs'
+import { useExchangeIndicator } from '../useExchangeMotion'
 import { BondCard } from '../components/BondCard'
 import { FundCard } from '../components/FundCard'
 import { CompanyPanel } from '../components/CompanyPanel'
@@ -117,6 +118,8 @@ export function ExchangeDesk(props: Props) {
       : !tabs.includes(page)
         ? 'spot'
         : page
+  const modeBar = useExchangeIndicator(mode)
+  const tabsBar = useExchangeIndicator(pro ? selected : '')
   const login = (
     <div className="pvs-empty">
       <Wallet size={28} />
@@ -204,7 +207,7 @@ export function ExchangeDesk(props: Props) {
           />
         )
       default:
-        return <Spot {...shared} key={code + String(firstBuy)} firstBuy={firstBuy} legacy={old} marketId={issue.data?.marketId} />
+        return <Spot {...shared} key={code + String(firstBuy)} firstBuy={firstBuy} legacy={old} />
     }
   }
   return (
@@ -222,30 +225,37 @@ export function ExchangeDesk(props: Props) {
           >
             <path d="M4 9 15 3 26 9v12L15 27 4 21z M4 9l11 6 11-6M15 15v12M9 6l11 6v7l-5 3-6-3v-7L21 6" />
           </svg>
-          {tr('ui.stockRebuild.020')}
+          <div className="pvs-brand-copy">
+            <strong>{tr('ui.stockRebuild.020')}</strong>
+            {pro && <span>{labels[selected]}</span>}
+          </div>
         </div>
-        <div className="pvs-switch" role="group" aria-label={tr('ui.stockRebuild.021')}>
+        <div ref={modeBar} className="app-subtabs pvs-switch pvs-mode" role="group" aria-label={tr('ui.stockRebuild.021')}>
           <button type="button" aria-pressed={!pro} onClick={onArena}>
             <Portfolio size={16} />
             {tr('ui.stockRebuild.022')}
+            {!pro && <span className="pvs-indicator" aria-hidden />}
           </button>
           <button type="button" aria-pressed={pro} onClick={() => setView('pro')}>
             <Analytics size={16} />
             {tr('ui.stockRebuild.023')}
+            {pro && <span className="pvs-indicator" aria-hidden />}
           </button>
         </div>
         <span className="pvs-spacer" />
-        {pro && !guest && (
+        {!guest && (
           <div className="pvs-account">
-            <span>
-              {tr('ui.stockRebuild.024')} <b className="ex-num">{fmt(snap.account.cash)}</b>
+            <span className="pvs-balance">
+              <span>{tr('ui.stockRebuild.024')}</span>
+              <b className="ex-num" title={fmt(snap.account.cash)}>{fmt(snap.account.cash)}</b>
             </span>
-            <span>
-              {tr('ui.stockRebuild.025')} <b className="ex-num">{fmt(snap.account.frozen)}</b>
+            <span className="pvs-balance is-frozen">
+              <span>{tr('ui.stockRebuild.025')}</span>
+              <b className="ex-num" title={fmt(snap.account.frozen)}>{fmt(snap.account.frozen)}</b>
             </span>
             <button
               type="button"
-              className="pvs-btn is-primary"
+              className="pvs-btn is-deposit"
               data-sfx="exchange-withdraw"
               onClick={() => openCashier('deposit')}
             >
@@ -253,7 +263,7 @@ export function ExchangeDesk(props: Props) {
             </button>
             <button
               type="button"
-              className="pvs-btn"
+              className="pvs-btn is-withdraw"
               data-sfx="exchange-deposit"
               onClick={() => openCashier('withdraw')}
             >
@@ -266,20 +276,34 @@ export function ExchangeDesk(props: Props) {
             {tr('ui.stockRebuild.028')}
           </button>
         )}
-        <button type="button" className="pvs-btn" onClick={() => setHelp(true)}>
-          <Book size={16} />
-          {tr('ui.stockRebuild.029')}
+        <button
+          type="button"
+          className="pvs-btn pvs-help-trigger"
+          aria-label={tr('ui.stockRebuild.029')}
+          title={tr('ui.stockRebuild.029')}
+          onClick={() => setHelp(true)}
+        >
+          <Book size={16} aria-hidden />
+          <span>{tr('ui.stockRebuild.029')}</span>
         </button>
       </header>
       {pro && (
         <nav className="pvs-nav" aria-label={tr('ui.stockRebuild.023')}>
-          {tabs.map((k) => (
-            <button key={k} type="button" aria-current={selected === k ? 'page' : undefined} onClick={() => go(k)}>
-              {labels[k]}
-              {k === 'orders' && snap.orders.length ? ' · ' + snap.orders.length : ''}
-            </button>
-          ))}
-          <span className="pvs-spacer" />
+          <div ref={tabsBar} className="app-subtabs pvs-tabs">
+            {tabs.map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={'app-subtab' + (selected === k ? ' is-active' : '')}
+                aria-current={selected === k ? 'page' : undefined}
+                onClick={() => go(k)}
+              >
+                {labels[k]}
+                {selected === k && <span className="pvs-indicator" aria-hidden />}
+                {k === 'orders' && snap.orders.length ? ' · ' + snap.orders.length : ''}
+              </button>
+            ))}
+          </div>
           <RoundBadge client={client} onNewRound={onRefresh} onRefreshMarket={onRefresh} />
         </nav>
       )}

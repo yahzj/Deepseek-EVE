@@ -106,7 +106,7 @@ export function DuelBoard({
           {locked ? D.seal : D.board}
         </div>
         <div className="xd-tools">
-          <span className={left ? 'xd-warn' : 'xd-good'} role="status">
+          <span className={left ? 'xd-warn' : ''} role="status">
             {left ? D.left(left) : D.ready}
           </span>
           {!locked && (
@@ -128,7 +128,7 @@ export function DuelBoard({
           const count = layout.votes[i]
           const sent = i === layout.insider
           return (
-            <div key={i} className={'xd-seat' + (sent ? ' is-infiltrated' : '')}>
+            <div key={i} className={'xd-seat' + (sent ? ' is-infiltrated' : '')} role="group" aria-label={name}>
               <div className="xd-seat-name">
                 <span aria-hidden>0{i + 1}</span>
                 <b>{name}</b>
@@ -145,6 +145,7 @@ export function DuelBoard({
                     type="button"
                     className="xd-step"
                     aria-label={D.remove(name)}
+                    title={D.remove(name)}
                     disabled={count === 0}
                     onClick={() => onChange(vote(layout, i, -1))}
                   >

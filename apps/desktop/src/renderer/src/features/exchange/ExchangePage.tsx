@@ -10,9 +10,11 @@ import { T, TF } from './texts'
 import { Cashier } from './components/Cashier'
 import { getExchangeSelectedCode, setExchangeSelectedCode, subscribeExchangeSelectedCode } from './selectedCode'
 import { setCrtBusy } from '../../ui/crtEffect'
+import { useExchangeMotion } from './useExchangeMotion'
 import './exchange.css'
 import './trading/exchangeDesk.css'
 import './components/companyReports.css'
+import './exchangeMotion.css'
 
 export function ExchangePage({ engine, onToast, onOpenSettings }: PageProps) {
   useEffect(() => {
@@ -81,6 +83,7 @@ function ExchangeBody({
   onToast: PageProps['onToast']
   onOpenSettings?: PageProps['onOpenSettings']
 }) {
+  const page = useExchangeMotion()
   const client = bundle.client
   const guest = bundle.source.auth === 'guest'
   const requireLogin = (): void => {
@@ -147,7 +150,7 @@ function ExchangeBody({
   }, [client, code, snap.stocks.length, selectCode])
 
   return (
-    <div className="page-stack page-fill ex-page pvs-page">
+    <div ref={page} className="page-stack page-fill ex-page pvs-page">
       <ExchangeDesk
         client={client}
         snap={snap}

@@ -1,0 +1,109 @@
+.pvs-page :is(.pvs-tabs, .pvs-mode, .pvs-tabs button, .pvs-mode button) {
+  position: relative;
+}
+.pvs-indicator {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  pointer-events: none;
+  background: rgb(var(--wui-accent));
+  box-shadow: 0 -2px 9px rgb(var(--wui-accent) / 0.32);
+  transform-origin: left;
+}
+.pvs-page :is(.pvs-btn, .ex-primary).is-deposit:focus-visible {
+  outline-color: rgb(var(--wui-gold));
+}
+.pvs-page :is(.pvs-btn, .ex-primary).is-withdraw:focus-visible {
+  outline-color: rgb(var(--wui-danger));
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.no-fx) .pvs-page {
+    --ex-ease: cubic-bezier(0.2, 0, 0, 1);
+  }
+  body:not(.no-fx) .pvs-page :is(.pvs-spot > .pvs-panel, .xd-grid > .xd-panel, .pvipo-grid > .pvs-panel, .pvl-grid > .pvs-panel,
+    .xd-bot-grid > .xd-panel, .pvs-journal > .pvs-panel, .pvs-stage > .pvs-scroll, .pvs-stage > .pvs-empty) {
+    transform-origin: top center;
+    animation: ex-panel-in 360ms var(--ex-ease) backwards;
+  }
+  body:not(.no-fx) .pvs-page :is(.pvs-spot > .pvs-book, .xd-grid > .xd-supply, .pvipo-bid, .pvl-ledger, .xd-bot-grid > :nth-child(2)) {
+    animation-delay: 45ms;
+  }
+  body:not(.no-fx) .pvs-page :is(.pvs-spot > .pvs-ticket, .xd-grid > .xd-history, .xd-bot-grid > :nth-child(3)) {
+    animation-delay: 90ms;
+  }
+  body:not(.no-fx) .pvs-page :is(.pvs-help[open], .xd-modal[open], .ex-modal) {
+    animation: ex-dialog-in 280ms var(--ex-ease);
+  }
+  body:not(.no-fx) .pvs-page :is(.pvipo-verify, .pvs-pool-preview, .pvs-estimate, .pvs-ticket > .pvs-form, .pvs-pool-market) {
+    animation: ex-panel-in 240ms var(--ex-ease);
+  }
+  body:not(.no-fx) .pvs-page :is(.pvs-btn, .pvs-mode button, .pvs-tabs button, .xd-button, .xd-step, .xd-chip, .xd-agent) {
+    transition: background-color 130ms, color 130ms, border-color 130ms, scale 150ms var(--ex-ease);
+  }
+  body:not(.no-fx) .pvs-page :is(.pvs-btn, .xd-button, .xd-step, .xd-chip):enabled:active {
+    scale: 0.96;
+  }
+  body:not(.no-fx) .xd-stage .xd-art {
+    transition: color 200ms, scale 340ms var(--ex-ease);
+  }
+  body:not(.no-fx) .xd-stage .xd-seat:focus-within .xd-art {
+    scale: 1.025;
+  }
+  body:not(.no-fx) .xd-stage .xd-seat.is-infiltrated .xd-agent {
+    animation: ex-insider-lock 450ms ease-out;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body:not(.no-fx) .pvs-page :is(.pvs-panel, .pvs-bar, .xd-supply, .xd-history, .xd-bot-grid > .xd-panel) {
+    position: relative;
+  }
+  body:not(.no-fx) .pvs-page :where(.xd-stage .xd-seat, .xd-supply, .xd-history, .pvs-panel, .pvs-bar, .xd-bot-grid > .xd-panel)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border: 1px solid transparent;
+    border-image: radial-gradient(180px circle at var(--ex-light-x) var(--ex-light-y),
+      rgb(var(--seat, var(--wui-accent)) / 0.85), transparent) 1;
+    background: radial-gradient(230px circle at var(--ex-light-x) var(--ex-light-y),
+      rgb(var(--seat, var(--wui-accent)) / 0.095), transparent);
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  body:not(.no-fx) .pvs-page [data-lit]::after {
+    transform: translateY(var(--ex-light-scroll, 0px));
+    opacity: 1;
+    transition-duration: 140ms;
+  }
+  body:not(.no-fx) .xd-stage .xd-seat:hover .xd-art {
+    scale: 1.025;
+  }
+}
+@keyframes ex-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.978);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes ex-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes ex-insider-lock {
+  from {
+    box-shadow: inset 0 0 0 1px rgb(var(--wui-gold) / 0.85), 0 0 16px rgb(var(--wui-gold) / 0.24);
+  }
+  to {
+    box-shadow: inset 0 0 0 1px transparent, 0 0 16px transparent;
+  }
+}

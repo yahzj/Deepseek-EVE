@@ -1,7 +1,6 @@
 import { useId, useState } from 'react'
 import { tr } from '../../../i18n/locale'
 import { stockName } from '../texts'
-import { ReferenceHistory } from './ReferenceHistory'
 import { fmt, parseQty, when, type Issue, type MarketProps, type useMarketResource } from './market'
 import './issuance.css'
 
@@ -12,7 +11,7 @@ type Intent = 'bid' | 'cancel'
 const shares = (n: number) => tr('ui.stockOffer.013', { p1: fmt(n) })
 const credits = (n: number) => tr('ui.stockOffer.063', { p1: fmt(n) })
 
-function OfferOverview({ offer, client }: { offer: Issue; client: MarketProps['client'] }) {
+function OfferOverview({ offer }: { offer: Issue }) {
   const open = offer.phase === 'open'
   const listed = offer.phase === 'listed'
   const ratio = Math.max(0, offer.subscribedQty / Math.max(1, offer.offeredQty))
@@ -24,7 +23,6 @@ function OfferOverview({ offer, client }: { offer: Issue; client: MarketProps['c
         <h3>
           {stockName(offer.code)} <span>{offer.code}</span>
         </h3>
-        <ReferenceHistory client={client} code={offer.code} marketId={offer.marketId}/>
         <span className={open ? 'pvipo-open' : listed ? 'pvipo-listed' : 'pvipo-end'}>
           {open ? tr('ui.stockOffer.005') : listed ? tr('ui.stockOffer.006') : tr('ui.stockOffer.007')}
         </span>
@@ -218,7 +216,7 @@ function OfferForm({ offer, issue, onDeposit, onRefresh, onToast, snap }: Loaded
             </button>
           )}
           {short && (
-            <button className="pvs-btn" type="button" disabled={busy} onClick={onDeposit}>
+            <button className="pvs-btn is-deposit" type="button" disabled={busy} onClick={onDeposit}>
               {tr('ui.stockOffer.031')}
             </button>
           )}
@@ -346,7 +344,7 @@ export function Issuance(p: Props) {
         </div>
       )}
       <div className="pvipo-grid">
-        <OfferOverview offer={offer} client={p.client} />
+        <OfferOverview offer={offer} />
         {offer.phase !== 'open' ? (
           <OfferResult {...p} offer={offer} />
         ) : guest ? (

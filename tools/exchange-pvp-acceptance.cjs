@@ -308,11 +308,11 @@ async function accept({ page, button, click, read, responses }) {
   }
   await click('股市指南')
   await page.keyboard.press('Escape')
-  for (const [index, sound] of [
-    [0, 'bet'],
-    [2, 'allin'],
+  for (const [qty, sound] of [
+    ['1', 'bet'],
+    ['10', 'allin'],
   ]) {
-    await page.locator('.xd-presets button').nth(index).click()
+    await page.locator('.xd-stepper input').fill(qty)
     await click('匹配对手')
     await click('确认并匹配')
     await expectSound(sound)
@@ -348,6 +348,13 @@ async function accept({ page, button, click, read, responses }) {
     await page.waitForTimeout(190)
     assert.deepEqual(await read(name), [])
   }
+  await page.setViewportSize({ width: 950, height: 555 })
+  await click('买卖报价')
+  await page.locator('.pvs-depth.is-ask button').first().click()
+  assert.equal(await button('玩家委托').getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('.pvs-ticket input').first().inputValue(), '50500')
+  await click('行情图')
+  await page.setViewportSize({ width: 1250, height: 700 })
   for (const buy of [true, false]) {
     if (!buy) await click('卖出持股')
     await page

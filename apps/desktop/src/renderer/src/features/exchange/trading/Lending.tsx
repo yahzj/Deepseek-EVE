@@ -142,7 +142,7 @@ function LoanConfirm({
         <div className="pvl-row pvl-warn" role="alert">
           <span>{warning.message}</span>
           {cashNeeded && (
-            <button type="button" className="pvs-btn" onClick={deposit}>
+            <button type="button" className="pvs-btn is-deposit" onClick={deposit}>
               {tr('ui.stockLoan.078')}
             </button>
           )}

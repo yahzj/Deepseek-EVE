@@ -1,46 +1,57 @@
 .xd-stage .xd-seat {
   position: relative;
   background:
-    linear-gradient(180deg, rgb(var(--seat) / 0.12), transparent 23%, transparent 78%, rgb(var(--seat) / 0.07)),
-    linear-gradient(115deg, rgb(var(--wui-bg-panel) / 0.84), rgb(var(--wui-bg-field) / 0.7));
+    linear-gradient(90deg, transparent, rgb(var(--seat) / 0.12) 50%, transparent) 50% 46% / 100% 1px no-repeat,
+    radial-gradient(ellipse at 50% 42%, rgb(var(--seat) / 0.17), transparent 62%),
+    linear-gradient(180deg, rgb(var(--seat) / 0.12), transparent 24%, transparent 78%, rgb(var(--seat) / 0.06)),
+    linear-gradient(115deg, rgb(var(--wui-bg-panel) / 0.9), rgb(var(--wui-bg-field) / 0.74));
   box-shadow:
     inset 0 1px rgb(var(--seat) / 0.2),
     inset 0 -2px rgb(var(--wui-bg-deep) / 0.52);
   transition:
-    border-color 0.18s,
-    box-shadow 0.18s;
+    background-color 130ms ease,
+    border-color 130ms ease,
+    box-shadow 130ms ease;
 }
 .xd-stage .xd-seat::before {
   content: '';
   position: absolute;
-  height: 3px;
-  width: 39%;
-  top: -1px;
-  right: 8px;
-  background: repeating-linear-gradient(110deg, rgb(var(--seat) / 0.45) 0 5px, transparent 5px 8px);
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgb(var(--seat) / 0.95), rgb(var(--seat) / 0.18) 72%, transparent);
+  pointer-events: none;
 }
 .xd-stage .xd-seat.is-infiltrated {
+  background:
+    linear-gradient(90deg, transparent, rgb(var(--wui-gold) / 0.16) 50%, transparent) 50% 46% / 100% 1px no-repeat,
+    radial-gradient(ellipse at 50% 42%, rgb(var(--wui-gold) / 0.16), transparent 62%),
+    linear-gradient(180deg, rgb(var(--wui-gold) / 0.13), transparent 24%, transparent 76%, rgb(var(--wui-gold) / 0.07)),
+    linear-gradient(115deg, rgb(var(--wui-bg-panel) / 0.94), rgb(var(--wui-bg-field) / 0.78));
   box-shadow:
-    inset 0 1px 12px rgb(var(--wui-gold) / 0.08),
-    inset 0 -2px rgb(var(--wui-gold) / 0.55);
+    inset 0 0 0 1px rgb(var(--wui-gold) / 0.62),
+    inset 0 -2px rgb(var(--wui-gold) / 0.54),
+    inset 0 1px 12px rgb(var(--wui-gold) / 0.08);
 }
 .xd-stage .xd-seat.is-infiltrated::before {
-  background: repeating-linear-gradient(110deg, rgb(var(--seat)) 0 5px, transparent 5px 8px);
+  background: linear-gradient(90deg, rgb(var(--wui-gold)), rgb(var(--wui-gold) / 0.42) 74%, transparent);
 }
 .xd-stage .xd-seat .xd-art {
   border-block: 1px solid rgb(var(--seat) / 0.14);
-  background-color: rgb(var(--wui-bg-deep) / 0.4);
+  background-color: rgb(var(--wui-bg-deep) / 0.48);
   background-image:
-    radial-gradient(ellipse, rgb(var(--seat) / 0.13), transparent 72%),
-    linear-gradient(rgb(var(--seat) / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(var(--seat) / 0.045) 1px, transparent 1px);
+    radial-gradient(ellipse at 50% 48%, rgb(var(--seat) / 0.18), transparent 68%),
+    linear-gradient(rgb(var(--seat) / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--seat) / 0.055) 1px, transparent 1px);
   background-size:
     auto,
-    16px 16px,
-    16px 16px;
+    18px 18px,
+    18px 18px;
+  background-position: center;
 }
 .xd-stage .xd-votes i {
-  height: 8px;
+  height: 7px;
   background: rgb(var(--wui-bg-deep) / 0.74);
   box-shadow:
     inset 0 1px 2px rgb(var(--wui-bg-deep) / 0.7),
@@ -65,7 +76,7 @@
   color: var(--xd-gold);
 }
 .xd-live .xd-lane {
-  border-radius: 3px;
+  border-radius: var(--xd-radius);
   position: relative;
 }
 .xd-live .xd-lane:not(.xd-sealed) {
@@ -87,9 +98,9 @@
 }
 .xd-sealed i {
   display: block;
-  width: 44px;
-  height: 20px;
-  border-radius: 4px;
+  width: 46px;
+  height: 18px;
+  border-radius: 1px;
   opacity: 0.6;
   background: repeating-linear-gradient(115deg, rgb(var(--wui-border-bright) / 0.3) 0 5px, transparent 5px 8px);
   background-size: 18px 100%;
@@ -100,15 +111,15 @@
 }
 .xd-reveal-track {
   display: flex;
-  height: 3.5em;
+  height: 2.5em;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
 .xd-reveal-track i {
-  height: 5px;
-  width: 23px;
-  border-radius: 2px;
+  height: 4px;
+  width: 24px;
+  border-radius: 1px;
   background: var(--xd-line);
 }
 .xd-reveal-track .is-lit {

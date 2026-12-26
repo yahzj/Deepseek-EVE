@@ -13,6 +13,10 @@
   align-items: start;
 }
 
+.pvipo-root .pvipo-info {
+  border-top-color: rgb(var(--wui-accent) / 0.55);
+  background: linear-gradient(135deg, rgb(var(--wui-accent) / 0.045), transparent 55%), rgb(var(--wui-bg-panel) / 0.94);
+}
 .pvipo-root .pvipo-info,
 .pvipo-root .pvipo-bid,
 .pvipo-root .pvipo-result,
@@ -46,6 +50,16 @@
   gap: 6px 12px;
 }
 
+.pvipo-head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgb(var(--wui-border) / 0.7);
+}
+.pvipo-head > :is(.pvipo-open, .pvipo-listed, .pvipo-end) {
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  font-size: var(--wui-fs-xs);
+  background: rgb(var(--wui-bg-deep) / 0.3);
+}
 .pvipo-head h3 {
   font-size: var(--wui-fs-lg);
   font-weight: 600;
@@ -105,6 +119,22 @@
   font-size: var(--wui-fs-md);
 }
 
+.pvipo-metrics > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+.pvipo-metrics > div:first-child dd {
+  color: rgb(var(--wui-accent));
+  font-size: var(--wui-fs-lg);
+  font-weight: 600;
+}
+.pvipo-metrics dd,
+.pvipo-list dd,
+.pvipo-progress .pvipo-row > span {
+  font-family: var(--wui-mono);
+  font-variant-numeric: tabular-nums;
+}
 .pvipo-metrics,
 .pvipo-fields {
   display: grid;
@@ -116,9 +146,9 @@
 .pvipo-metrics,
 .pvipo-verify {
   padding: 12px;
-  background: rgb(var(--wui-bg-sunken));
+  background: rgb(var(--wui-bg-deep) / 0.35);
   border-left: 2px solid rgb(var(--wui-border-bright));
-  border-radius: 3px;
+  border-radius: 2px;
 }
 
 .pvipo-verify {

@@ -196,18 +196,13 @@ export function PoolMarket({
           <span>{P.reserveCash}</span>
           <b className="ex-num">{fmt(pool.cashReserve ?? 0)}</b>
         </div>
-        <div>
-          <span>{P.price}</span>
-          <b className="ex-num">{fmtPrice(pool.price ?? 0)}</b>
-        </div>
       </div>
-      <p className="pvs-pool-rule">{P.rule}</p>
-      <div className="pvs-switch">
-        <button type="button" aria-pressed={side === 'buy'} disabled={busy} onClick={() => chooseSide('buy')}>
+      <div className="pvs-switch pvs-side">
+        <button type="button" className="is-buy" aria-pressed={side === 'buy'} disabled={busy} onClick={() => chooseSide('buy')}>
           <ArrowDownToLine size={14} aria-hidden />
           {P.buy}
         </button>
-        <button type="button" aria-pressed={side === 'sell'} disabled={busy} onClick={() => chooseSide('sell')}>
+        <button type="button" className="is-sell" aria-pressed={side === 'sell'} disabled={busy} onClick={() => chooseSide('sell')}>
           <ArrowUpFromLine size={14} aria-hidden />
           {P.sell}
         </button>
@@ -372,6 +367,7 @@ export function PoolMarket({
           </button>
         ) : null}
       </form>
+      <p className="pvs-pool-rule">{P.rule}</p>
       <div className="pvs-pool-trades">
         <h4>{P.recent}</h4>
         {(pool.trades ?? []).length === 0 ? (

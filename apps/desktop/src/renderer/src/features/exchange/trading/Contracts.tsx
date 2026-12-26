@@ -131,7 +131,7 @@ export function Contracts(p: MarketProps) {
           <span>{tr('ui.stockRebuild.124')}</span>
         ) : null}
         {insufficient ? (
-          <button type="button" className="pvs-btn" onClick={p.onDeposit}>
+          <button type="button" className="pvs-btn is-deposit" onClick={p.onDeposit}>
             {tr('ui.stockRebuild.125')}
           </button>
         ) : (

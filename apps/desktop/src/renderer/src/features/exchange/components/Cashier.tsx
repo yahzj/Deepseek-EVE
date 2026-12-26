@@ -320,7 +320,7 @@ export function Cashier({
           </button>
           <button
             type="button"
-            className="ex-primary ex-primary-small"
+            className={'ex-primary ex-primary-small ' + (mode === 'deposit' ? 'is-deposit' : 'is-withdraw')}
             data-sfx={mode === 'deposit' ? 'exchange-withdraw-confirm' : 'exchange-deposit-confirm'}
             disabled={busy}
             onClick={submit}
