@@ -6,8 +6,10 @@ import { Chart } from '../components/Chart'
 import { ReferenceHistory } from './ReferenceHistory'
 import { NewsTicker } from '../components/NewsTicker'
 import { stockName } from '../texts'
-import { pct } from '../format'
+import { formatShareUnits, pct } from '../format'
 import { errText, fmt, type MarketProps, parseQty, when } from './market'
+import { PoolMarket } from './PoolMarket'
+import { P } from './poolText'
 
 function Depth({ rows, side, pick }: { rows: BookLevel[]; side: Side; pick: (price: number) => void }) {
   const max = Math.max(1, ...rows.map((x) => x.qty))
@@ -37,8 +39,11 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
   const own = snap.account.holdings.find((h) => h.code === code)
   const held = own?.qty ?? 0
   const canSell = own?.availableQty ?? held
+  const heldText = own?.qtyText ?? fmt(held)
   const book = snap.book.code === code ? snap.book : { bids: [], asks: [] }
+  const hasPool = !!p.pool?.enabled && p.pool.code === code
   const [side, setSide] = useState<Side>('buy')
+  const [channel, setChannel] = useState<'pool' | 'book'>(hasPool ? 'pool' : 'book')
   const [raw, setRaw] = useState('')
   const [shares, setShares] = useState('1')
   const [tif, setTif] = useState<Tif>(legacy ? 'IOC' : '3d')
@@ -52,6 +57,11 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
   useEffect(() => {
     if (best > 0 && raw === '') setRaw(String(best))
   }, [best])
+  useEffect(() => {
+    setChannel(hasPool ? 'pool' : 'book')
+    setConfirm(false)
+    setError('')
+  }, [code, hasPool])
   const price = parseQty(raw),
     qty = parseQty(shares)
   const cost = price * qty
@@ -199,8 +209,18 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
       <section className="pvs-panel pvs-ticket">
         <div className="pvs-row">
           <h3>{tr('ui.stockRebuild.055')}</h3>
-          <span className="ex-dim">{tr('ui.stockRebuild.056', { p1: fmt(held) })}</span>
+          <span className="ex-dim">{tr('ui.stockRebuild.056', { p1: heldText })}</span>
         </div>
+        {hasPool && !guest && p.pool && (
+          <div className="pvs-switch pvs-pool-channel">
+            <button type="button" aria-pressed={channel === 'pool'} onClick={() => setChannel('pool')}>
+              {P.title}
+            </button>
+            <button type="button" aria-pressed={channel === 'book'} onClick={() => setChannel('book')}>
+              {P.book}
+            </button>
+          </div>
+        )}
         {p.firstBuy && (
           <div className="pvs-call">
             {(own?.ownedQty ?? canSell) > 0
@@ -214,6 +234,18 @@ export function Spot(p: MarketProps & { firstBuy: boolean; legacy: boolean; mark
           <button type="button" className="pvs-btn is-primary" onClick={p.onRequireLogin}>
             {tr('ui.stockRebuild.060')}
           </button>
+        ) : hasPool && p.pool && channel === 'pool' && client.pvpRequest ? (
+          <PoolMarket
+            client={client}
+            snap={snap}
+            code={code}
+            guest={guest}
+            pool={p.pool}
+            onToast={p.onToast}
+            onRefresh={p.onRefresh}
+            onPoolRefresh={p.refreshPool ?? (() => undefined)}
+            onRequireLogin={p.onRequireLogin}
+          />
         ) : (
           <form
             className="pvs-form"
@@ -379,8 +411,15 @@ export function Journal(p: MarketProps) {
         {snap.account.holdings.map((h) => (
           <div className="pvs-record" key={h.code}>
             <b>{stockName(h.code, '')}</b>
-            <span>{tr('ui.stockRebuild.056', { p1: fmt(h.qty) })}</span>
-            <span>{tr('ui.stockRebuild.088', { p1: fmt(h.ownedQty ?? h.availableQty ?? h.qty) })}</span>
+            <span>{tr('ui.stockRebuild.056', { p1: h.qtyText ?? fmt(h.qty) })}</span>
+            <span>
+              {tr('ui.stockRebuild.088', {
+                p1:
+                  Number.isSafeInteger(h.availableUnits)
+                    ? formatShareUnits(h.availableUnits!)
+                    : fmt(h.ownedQty ?? h.availableQty ?? h.qty),
+              })}
+            </span>
             <span>{tr('ui.stockRebuild.089', { p1: fmt(h.value) })}</span>
             <span>{tr('ui.stockRebuild.090', { p1: fmt(h.avgCost) })}</span>
             <button

@@ -68,6 +68,9 @@ export interface SpotHolding {
   ownedQty?: number
   code: string
   qty: number
+  units?: number
+  availableUnits?: number
+  qtyText?: string
   avgCost: number
   value: number
   availableQty?: number

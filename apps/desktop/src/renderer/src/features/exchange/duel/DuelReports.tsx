@@ -3,7 +3,7 @@ import './duelReveal.css'
 import { amount, shortTime } from '../format'
 import { stockName } from '../texts'
 import { seatName } from './DuelBoard'
-import { moveInsider, score, seats, summarizeReports } from './duelModel'
+import { moveInsider, reportDelta, reportQuantity, score, seats, summarizeReports } from './duelModel'
 import { D } from './duelText'
 import type { DuelReport, Seat } from './duelTypes'
 
@@ -39,17 +39,18 @@ export function ReportDetail({
   const done = step >= 4
   const { mine, theirs } = score(report.seats)
   const alternate = moveInsider(report)
+  const delta = reportDelta(report)
   return (
     <article className={'xd-details' + (animate ? ' xd-live' : '') + (done ? ' xd-done' : '')}>
       <div className="xd-line" role="status">
         {done ? (
-          <strong className={'xd-payout ' + tone(report.delta)}>{earned(report.delta)}</strong>
+          <strong className={'xd-payout ' + tone(delta)}>{earned(delta)}</strong>
         ) : (
           <strong className="xd-payout">{step < 3 ? D.revealing(step + 1) : D.reveal}</strong>
         )}
         <span>{shortTime(report.ts)}</span>
       </div>
-      <div>{D.duelSummary(stockName(report.code), report.name || kind(report), amount(report.qty))}</div>
+      <div>{D.duelSummary(stockName(report.code), report.name || kind(report), amount(reportQuantity(report)))}</div>
       <div className="xd-combatants">
         <span>
           {D.mine} · {report.auto ? D.auto : D.normal}
@@ -195,28 +196,31 @@ export function ReportList({
         )}
         {!short && <span>{D.recapNote}</span>}
       </div>
-      {reports.slice(0, short ? 3 : undefined).map((r) => (
-        <button type="button" key={r.id} onClick={() => open(r)} className="xd-record">
-          <span className={'xd-emblem ' + tone(r.delta)}>
-            {r.delta > 0 && <Trophy size={13} aria-hidden />}
-            {r.delta > 0 ? D.won : r.delta < 0 ? D.lost : D.draw}
-          </span>
-          <span className="xd-record-title">
-            <span>
-              <b>{stockName(r.code)}</b>
-              <strong className={tone(r.delta)}>
-                {r.delta > 0 ? '+' : ''}
-                {D.shares(amount(r.delta))}
-              </strong>
+      {reports.slice(0, short ? 3 : undefined).map((r) => {
+        const delta = reportDelta(r)
+        return (
+          <button type="button" key={r.id} onClick={() => open(r)} className="xd-record">
+            <span className={'xd-emblem ' + tone(delta)}>
+              {delta > 0 && <Trophy size={13} aria-hidden />}
+              {delta > 0 ? D.won : delta < 0 ? D.lost : D.draw}
             </span>
-            <span>
-              <span>{r.auto ? D.auto : D.normal}</span>
-              <time>{shortTime(r.ts)}</time>
+            <span className="xd-record-title">
+              <span>
+                <b>{stockName(r.code)}</b>
+                <strong className={tone(delta)}>
+                  {delta > 0 ? '+' : ''}
+                  {D.shares(amount(delta))}
+                </strong>
+              </span>
+              <span>
+                <span>{r.auto ? D.auto : D.normal}</span>
+                <time>{shortTime(r.ts)}</time>
+              </span>
             </span>
-          </span>
-          <ChevronRight size={13} aria-hidden />
-        </button>
-      ))}
+            <ChevronRight size={13} aria-hidden />
+          </button>
+        )
+      })}
     </div>
   )
 }

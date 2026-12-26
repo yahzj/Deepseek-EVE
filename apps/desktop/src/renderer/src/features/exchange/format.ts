@@ -16,7 +16,39 @@ export function pnlMoney(n: number): string {
 
 export function amount(n: number): string {
   if (!Number.isFinite(n)) return '—'
-  return Math.round(n).toLocaleString('zh-CN')
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: 6 })
+}
+
+export const SHARE_UNITS = 1_000_000
+export const MAX_SHARE_UNITS = 10_000_000 * SHARE_UNITS
+
+export function shareUnits(value: number): number {
+  if (!Number.isFinite(value) || value < 0 || value > 10_000_000) return NaN
+  const units = Math.round(value * SHARE_UNITS)
+  return Number.isSafeInteger(units) && units <= MAX_SHARE_UNITS ? units : NaN
+}
+
+export function parseShareUnits(raw: string): number {
+  const value = raw.trim()
+  const match = /^(\d+)(?:\.(\d{1,6}))?$/.exec(value)
+  if (!match) return NaN
+  const whole = Number(match[1])
+  const frac = Number((match[2] ?? '').padEnd(6, '0'))
+  if (!Number.isSafeInteger(whole) || whole > 10_000_000) return NaN
+  const units = whole * SHARE_UNITS + frac
+  return Number.isSafeInteger(units) && units <= MAX_SHARE_UNITS ? units : NaN
+}
+
+export function formatShareUnits(units: number): string {
+  if (!Number.isSafeInteger(units) || units < 0) return '—'
+  return amount(units / SHARE_UNITS)
+}
+
+export function shareUnitsText(units: number): string {
+  if (!Number.isSafeInteger(units) || units < 0 || units > MAX_SHARE_UNITS) return ''
+  const whole = Math.floor(units / SHARE_UNITS)
+  const frac = String(units % SHARE_UNITS).padStart(6, '0').replace(/0+$/, '')
+  return frac ? `${whole}.${frac}` : String(whole)
 }
 
 export function price(n: number): string {

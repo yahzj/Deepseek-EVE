@@ -1,5 +1,6 @@
 import type { ExchangeClient, ExchangeSnapshot } from '../client'
 import type { Issue } from '../trading/market'
+import type { PoolQuote } from '../trading/poolModel'
 
 export interface DuelProps {
   client: ExchangeClient
@@ -15,6 +16,8 @@ export interface DuelProps {
   onRefresh: () => void
   ipoPhase?: 'disabled' | 'open' | 'listed' | 'failed' | 'loading'
   myBid?: Issue['myBid']
+  offer?: Pick<Issue, 'endAt' | 'offeredQty' | 'subscribedQty'>
+  pool?: PoolQuote
 }
 
 export type Seat = 0 | 1 | 2
@@ -28,6 +31,7 @@ export interface Layout {
 export interface DuelEntry extends Layout {
   code: string
   qty: number
+  units?: number
 }
 
 export interface DuelQueue extends DuelEntry {
@@ -71,6 +75,7 @@ export interface DuelReport {
   ts: number
   code: string
   qty: number
+  units?: number
   auto: boolean
   opponent: 'human' | 'bot' | 'ai'
   name: string

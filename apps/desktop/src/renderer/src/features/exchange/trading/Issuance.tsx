@@ -70,7 +70,7 @@ function OfferOverview({ offer, client }: { offer: Issue; client: MarketProps['c
           </span>
           <b>{missing > 0 ? tr('ui.stockOffer.015', { p1: fmt(missing) }) : tr('ui.stockOffer.016')}</b>
         </div>
-        {ratio > 1 && <p className="pvipo-note">{tr('ui.stockOffer.073')}</p>}
+        {open && ratio >= 1 && <p className="pvipo-note">{tr('ui.stockOffer.073')}</p>}
       </div>
       <ol className="pvipo-rules">
         <li>{tr('ui.stockOffer.018')}</li>

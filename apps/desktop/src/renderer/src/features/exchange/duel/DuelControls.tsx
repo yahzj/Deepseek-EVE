@@ -1,9 +1,12 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertCircle, ChevronLeft, ChevronRight, Minus, Plus, X } from 'lucide-react'
-import { amount } from '../format'
+import { amount, MAX_SHARE_UNITS, SHARE_UNITS, shareUnits } from '../format'
 import { stockName } from '../texts'
-import { maxShares, natural, sharesOf } from './duelModel'
+import { when } from '../trading/market'
+import { poolTierLabel } from '../trading/poolModel'
+import { P } from '../trading/poolText'
+import { maxShares, shareQuantity, sharesOf } from './duelModel'
 import { D } from './duelText'
 import type { DuelProps } from './duelTypes'
 import type { DuelSession } from './useDuel'
@@ -88,9 +91,15 @@ export function chooseAction(props: DuelProps): { text: string; hint: string; ru
   if (!code) return { text: D.noCode, hint: D.noCode }
   if (ipoPhase === 'failed') return { text: D.checkMarket, hint: D.failedIpo, run }
   if (ipoPhase === 'open') {
-    const bid = props.myBid
-    if (bid?.status === 'active') return { text: D.viewIpo, hint: D.bidOpen(amount(bid.qty), amount(bid.frozen)), run }
-    return { text: D.toIpo, hint: D.ipo, run }
+    const { myBid: bid, offer } = props
+    const deadline = offer && offer.endAt > 0 ? when(offer.endAt) : ''
+    if (bid?.status === 'active') {
+      const qty = amount(bid.qty)
+      const frozen = amount(bid.frozen)
+      return { text: D.viewIpo, hint: deadline ? D.bidUntil(qty, frozen, deadline) : D.bidOpen(qty, frozen), run }
+    }
+    const full = offer && offer.offeredQty > 0 && offer.subscribedQty >= offer.offeredQty
+    return { text: D.toIpo, hint: full && deadline ? D.fullOffer(deadline) : D.ipo, run }
   }
   if (snap.stocks.find((item) => item.code === code)?.halted) return { text: D.checkMarket, hint: D.halted, run }
   if (h.available > 0) return null
@@ -100,8 +109,11 @@ export function chooseAction(props: DuelProps): { text: string; hint: string; ru
 }
 
 export function stakeIssue(qty: number, available: number): string {
-  if (!(qty >= 1 && qty <= maxShares && Number.isInteger(qty))) return D.qtyError(amount(maxShares))
-  return qty > available ? D.notEnough(amount(qty), amount(available)) : ''
+  const units = shareUnits(qty)
+  const availableUnits = shareUnits(available)
+  if (!(qty > 0 && units > 0 && units <= MAX_SHARE_UNITS)) return D.qtyError(amount(maxShares))
+  if (!Number.isFinite(availableUnits)) return D.notEnough(amount(qty), amount(available))
+  return units > availableUnits ? D.notEnough(amount(qty), amount(available)) : ''
 }
 
 export function StockAndStake({
@@ -119,10 +131,15 @@ export function StockAndStake({
 }) {
   const { snap, code, onSelectCode } = props
   const shares = sharesOf(snap, code)
-  const qty = natural(text)
+  const qty = shareQuantity(text)
+  const units = shareUnits(qty)
   const limit = Math.min(shares.available, maxShares)
+  const limitUnits = shareUnits(limit)
   const issue = !locked && canEdit ? stakeIssue(qty, limit) : ''
-  const clamped = Number.isFinite(qty) ? Math.max(1, Math.min(qty, limit)) : 1
+  const step = Math.min(1, limit)
+  const hasQty = Number.isFinite(qty) && qty > 0
+  const clamped = hasQty ? Math.min(qty, limit) : step
+  const tiers = props.pool?.enabled ? props.pool.tiers ?? [] : []
   const statusId = useId()
   return (
     <div className="xd-stake">
@@ -157,7 +174,7 @@ export function StockAndStake({
         </span>
         <span>
           {D.locked}
-          <strong>{amount(shares.total - shares.available)}</strong>
+          <strong>{amount(Math.max(0, shares.total - shares.available))}</strong>
         </span>
       </div>
       {locked ? (
@@ -172,47 +189,64 @@ export function StockAndStake({
             <button
               type="button"
               aria-label={D.minusQty}
-              disabled={locked || !canEdit || qty <= 1}
-              onClick={() => setText(String(Math.max(1, clamped - 1)))}
+              disabled={locked || !canEdit || !hasQty || qty <= step}
+              onClick={() => setText(String(Math.max(step, clamped - 1)))}
             >
               <Minus size={15} aria-hidden />
             </button>
             <input
               aria-label={D.stake}
-              inputMode="numeric"
+              inputMode="decimal"
               autoComplete="off"
-              maxLength={8}
+              maxLength={18}
               value={text}
               disabled={locked || !canEdit}
               aria-describedby={statusId}
               aria-invalid={!!issue}
-              onChange={(e) => setText(e.target.value.replace(/[^0-9]/g, ''))}
+              onChange={(e) => {
+                const next = e.target.value.replace(/[^0-9.]/g, '')
+                if (/^\d{0,8}(?:\.\d{0,6})?$/.test(next)) setText(next)
+              }}
             />
             <button
               type="button"
               aria-label={D.moreQty}
-              disabled={locked || !canEdit || qty >= limit}
-              onClick={() => setText(String(Math.min(limit, Number.isFinite(qty) ? qty + 1 : 1)))}
+              disabled={locked || !canEdit || limit <= 0 || (hasQty && qty >= limit)}
+              onClick={() => setText(String(Math.min(limit, hasQty ? qty + 1 : step)))}
             >
               <Plus size={15} aria-hidden />
             </button>
           </div>
-          {!locked && canEdit && limit > 1 && (
-            <div className="xd-presets">
-              {[1, 5, 10, 50, 100]
-                .filter((n) => n <= limit)
-                .map((n) => (
+          {!locked && canEdit && (limit > 1 || (tiers.length > 0 && limit > 0)) && (
+            <div className="xd-presets" aria-label={tiers.length ? P.quickTier : undefined}>
+              {tiers.length
+                ? tiers.map((tier) => (
                   <button
                     type="button"
-                    key={n}
+                    key={tier.credits}
                     className="xd-chip"
-                    aria-label={D.switchQty(n)}
-                    aria-pressed={qty === n}
-                    onClick={() => setText(String(n))}
+                    aria-label={D.switchQty(amount(tier.units / SHARE_UNITS))}
+                    aria-pressed={units === tier.units}
+                    disabled={tier.units > limitUnits}
+                    onClick={() => setText(tier.qtyText)}
                   >
-                    {n}
+                    {poolTierLabel(tier.credits)}
                   </button>
-                ))}
+                ))
+                : [1, 5, 10, 50, 100]
+                  .filter((n) => n <= limit)
+                  .map((n) => (
+                    <button
+                      type="button"
+                      key={n}
+                      className="xd-chip"
+                      aria-label={D.switchQty(n)}
+                      aria-pressed={qty === n}
+                      onClick={() => setText(String(n))}
+                    >
+                      {n}
+                    </button>
+                  ))}
             </div>
           )}
         </div>

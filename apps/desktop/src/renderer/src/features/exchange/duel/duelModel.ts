@@ -1,5 +1,7 @@
 import type { ExchangeSnapshot } from '../client'
-import type { BotConfig, DuelEntry, DuelReport, DuelView, Layout, Seat, StopLimits, Votes } from './duelTypes'
+import { MAX_SHARE_UNITS, SHARE_UNITS, parseShareUnits, shareUnits, shareUnitsText } from '../format'
+import { reportDelta as reportDeltaShares, stakeUnits } from '../trading/poolModel'
+import type { BotConfig, DuelBot, DuelEntry, DuelReport, DuelView, Layout, Seat, StopLimits, Votes } from './duelTypes'
 
 export const seats = [0, 1, 2] as const
 export const limitNames = ['lossLimit', 'netLimit', 'drawdownLimit', 'streakLimit', 'roundLimit'] as const
@@ -13,10 +15,59 @@ export function natural(value: string): number {
   return Number.isSafeInteger(n) && n <= maxShares ? n : NaN
 }
 
+export function shareQuantity(value: string): number {
+  const units = parseShareUnits(value)
+  return Number.isFinite(units) ? units / SHARE_UNITS : NaN
+}
+
+export function entryQuantity(entry: { qty: number; units?: number }): number {
+  return stakeUnits(entry) / SHARE_UNITS
+}
+
+export function reportQuantity(report: { qty: number; units?: number }): number {
+  return entryQuantity(report)
+}
+
+export function reportDelta(report: DuelReport): number {
+  return reportDeltaShares(report)
+}
+
+export function botView(bot: DuelBot | null | undefined): DuelBot | null | undefined {
+  const units = bot?.units
+  if (!bot || typeof units !== 'number' || !Number.isSafeInteger(units) || units <= 0) return bot
+  const { units: _units, ...rest } = bot
+  const shares = (value: number) => value / SHARE_UNITS
+  return {
+    ...rest,
+    qty: shares(units),
+    lossLimit: shares(bot.lossLimit),
+    netLimit: shares(bot.netLimit),
+    drawdownLimit: shares(bot.drawdownLimit),
+    net: shares(bot.net),
+    lost: shares(bot.lost),
+    peak: shares(bot.peak),
+    drawdown: shares(bot.drawdown),
+  }
+}
+
+export function restoredStake(text: string, available: number): string {
+  const qty = shareQuantity(text)
+  if (qty > 0 && qty <= available) return text
+  const fallback = shareUnits(Math.min(1, Math.max(0, available)))
+  return fallback > 0 ? shareUnitsText(fallback) : '1'
+}
+
 export function sharesOf(snap: ExchangeSnapshot, code: string) {
   const h = snap.account.holdings.find((item) => item.code === code)
-  const total = Math.max(0, Math.floor(h?.qty ?? 0))
-  const available = Math.max(0, Math.min(total, Math.floor(h?.ownedQty ?? h?.availableQty ?? total)))
+  const totalUnits = Number.isSafeInteger(h?.units)
+    ? Math.max(0, h!.units!)
+    : Math.max(0, Math.round((h?.qty ?? 0) * SHARE_UNITS))
+  let availableUnits = Number.isSafeInteger(h?.availableUnits)
+    ? Math.max(0, Math.min(totalUnits, h!.availableUnits!))
+    : Math.max(0, Math.round((h?.availableQty ?? h?.qty ?? 0) * SHARE_UNITS))
+  if (!Number.isSafeInteger(h?.units) && h?.ownedQty !== undefined) {
+    availableUnits = Math.min(availableUnits, Math.max(0, Math.round(h.ownedQty * SHARE_UNITS)))
+  }
   const pending = snap.orders.some(
     (o) =>
       o.code === code &&
@@ -27,7 +78,7 @@ export function sharesOf(snap: ExchangeSnapshot, code: string) {
       o.qtyRemaining > 0 &&
       ['queued', 'open', 'partial'].includes(o.status),
   )
-  return { available, total, pending }
+  return { available: availableUnits / SHARE_UNITS, total: totalUnits / SHARE_UNITS, pending }
 }
 
 export function votesLeft(layout: Layout): number {
@@ -65,9 +116,12 @@ export function layoutValid(v: unknown): v is Layout {
 }
 
 export function limitsValid(limits: StopLimits): 'invalid' | 'none' | 'small' | null {
-  const values = limitNames.map((k) => limits[k])
-  if (!values.every((v) => Number.isInteger(v) && v >= 0 && v <= maxShares)) return 'invalid'
-  if (!values.some((v) => v > 0)) return 'none'
+  const shareLimits = [limits.lossLimit, limits.netLimit, limits.drawdownLimit]
+  const roundLimits = [limits.streakLimit, limits.roundLimit]
+  if (!shareLimits.every((v) => v >= 0 && Number.isFinite(shareUnits(v)) && (v === 0 || shareUnits(v) > 0)))
+    return 'invalid'
+  if (!roundLimits.every((v) => Number.isInteger(v) && v >= 0 && v <= maxShares)) return 'invalid'
+  if (!limitNames.some((key) => limits[key] > 0)) return 'none'
   return null
 }
 
@@ -79,19 +133,20 @@ export function stopError(config: BotConfig): ReturnType<typeof limitsValid> {
 }
 
 function entryValid(v: unknown): v is DuelEntry {
+  if (!isRecord(v) || typeof v.code !== 'string' || !v.code || typeof v.qty !== 'number' || !layoutValid(v)) return false
+  if (v.units !== undefined) {
+    if (!Number.isSafeInteger(v.units) || (v.units as number) <= 0 || (v.units as number) > MAX_SHARE_UNITS) return false
+    return v.qty === 0
+  }
   return (
-    isRecord(v) &&
-    typeof v.code === 'string' &&
-    !!v.code &&
-    typeof v.qty === 'number' &&
     Number.isInteger(v.qty) &&
     v.qty > 0 &&
-    v.qty <= maxShares &&
-    layoutValid(v)
+    v.qty <= maxShares
   )
 }
 
 function reportValid(v: unknown): v is DuelReport {
+  const units = isRecord(v) ? v.units : undefined
   return (
     isRecord(v) &&
     typeof v.code === 'string' &&
@@ -100,6 +155,8 @@ function reportValid(v: unknown): v is DuelReport {
     typeof v.auto === 'boolean' &&
     ['human', 'bot', 'ai'].includes(String(v.opponent)) &&
     numbers(v, ['ts', 'qty', 'delta']) &&
+    (units === undefined ||
+      (typeof units === 'number' && Number.isSafeInteger(units) && units > 0 && units <= MAX_SHARE_UNITS)) &&
     layoutValid(v.mine) &&
     layoutValid(v.theirs) &&
     Array.isArray(v.seats) &&
@@ -181,12 +238,13 @@ export function summarizeReports(history: readonly DuelReport[], code: string) {
     if (r.code !== code || seen.has(r.id)) continue
     seen.add(r.id)
     reports.push(r)
-    net += r.delta
-    if (r.delta > 0) wins++
-    if (r.delta < 0) losses++
+    const delta = reportDelta(r)
+    net += delta
+    if (delta > 0) wins++
+    if (delta < 0) losses++
     locations[r.theirs.insider]++
     const without = (i: Seat) => Math.sign(r.mine.votes[i] - r.theirs.votes[i]) || -Number(r.theirs.insider === i)
-    if (score([without(0), without(1), without(2)]).result < Math.sign(r.delta)) helped++
+    if (score([without(0), without(1), without(2)]).result < Math.sign(delta)) helped++
     if (moveInsider(r)) opportunities.push(r)
   }
   const most = seats.filter((i) => locations[i] === Math.max(...locations))

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ExchangeClient } from '../client'
 import { ExchangeError } from '../errors'
+import { SHARE_UNITS } from '../format'
+import { stakeUnits } from '../trading/poolModel'
 import { playCue } from '../../../game/audio/player'
 import { notifyUiAction } from '../../../game/audio/uiFeedback'
 import { sharesOf, validDuel } from './duelModel'
@@ -44,6 +46,40 @@ function playAllIn() {
   const clear = () => window.clearTimeout(timer)
   audio.addEventListener('ended', clear, { once: true })
   audio.addEventListener('error', clear, { once: true })
+}
+
+export function wireDuelCommand(command: DuelCommand): DuelCommand {
+  if (command.path === '/duel/cancel') return command
+  if (command.path === '/duel/join') {
+    const units = stakeUnits(command.body)
+    if (units <= 0) return command
+    if (units % SHARE_UNITS === 0) {
+      const { units: _units, ...rest } = command.body
+      return { path: '/duel/join', body: { ...rest, qty: units / SHARE_UNITS } }
+    }
+    return { path: '/duel/join', body: { ...command.body, qty: 0, units } }
+  }
+  if (command.path !== '/duel/bot' || command.body.action === 'stop') return command
+  const body = command.body
+  const units = stakeUnits(body)
+  if (units <= 0) return command
+  const fractionalLimits = [body.lossLimit, body.netLimit, body.drawdownLimit].some((value) => value % 1 !== 0)
+  if (units % SHARE_UNITS === 0 && !fractionalLimits) {
+    const { units: _units, ...rest } = body
+    return { path: '/duel/bot', body: { ...rest, qty: units / SHARE_UNITS } }
+  }
+  const scale = (value: number) => (value > 0 ? Math.round(value * SHARE_UNITS) : 0)
+  return {
+    path: command.path,
+    body: {
+      ...body,
+      qty: 0,
+      units,
+      lossLimit: scale(body.lossLimit),
+      netLimit: scale(body.netLimit),
+      drawdownLimit: scale(body.drawdownLimit),
+    },
+  }
 }
 
 export function useDuel({ client, snap, guest, onToast, onRefresh }: DuelProps) {
@@ -169,7 +205,7 @@ export function useDuel({ client, snap, guest, onToast, onRefresh }: DuelProps) 
       setBusy(true)
       try {
         const available = command?.path === '/duel/join' ? sharesOf(snap, command.body.code).available : 0
-        const { path, body } = request.command
+        const { path, body } = wireDuelCommand(request.command)
         const view = await client.pvpRequest<unknown>(path, { ...body, nonce: request.nonce })
         if (id === version.current) receive(view, command, available)
         if (pending.get(client) === request) pending.delete(client)

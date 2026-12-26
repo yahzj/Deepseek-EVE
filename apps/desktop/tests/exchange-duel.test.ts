@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { ExchangeSnapshot } from '../src/renderer/src/features/exchange/client'
 import {
+  botView,
   defaultLayout,
   elapsed,
   layoutValid,
   moveInsider,
   natural,
+  restoredStake,
+  shareQuantity,
   score,
   seats,
   sharesOf,
@@ -15,12 +18,13 @@ import {
   vote,
   votesLeft,
 } from '../src/renderer/src/features/exchange/duel/duelModel'
-import { chooseAction } from '../src/renderer/src/features/exchange/duel/DuelControls'
+import { chooseAction, stakeIssue } from '../src/renderer/src/features/exchange/duel/DuelControls'
 import {
   acceptedStake,
   mayDropRetry,
   newManualReport,
 } from '../src/renderer/src/features/exchange/duel/duelFeedback'
+import { wireDuelCommand } from '../src/renderer/src/features/exchange/duel/useDuel'
 import type {
   BotConfig,
   DuelBot,
@@ -32,6 +36,19 @@ import type {
   Layout,
   Votes,
 } from '../src/renderer/src/features/exchange/duel/duelTypes'
+import {
+  formatShareUnits,
+  parseShareUnits,
+  shareUnitsText,
+} from '../src/renderer/src/features/exchange/format'
+import {
+  type PoolQuote,
+  quotePoolBuy,
+  quotePoolSell,
+  reportDelta,
+  stakeUnits,
+  validPool,
+} from '../src/renderer/src/features/exchange/trading/poolModel'
 
 const bot: BotConfig = {
   ...defaultLayout,
@@ -313,10 +330,73 @@ describe('第一股与参战入口', () => {
     })
     expect(cancelled?.text).toBe('去申购')
   })
+  it('满额仍能出价，已申购的玩家能看到截止时间和冻结金额', () => {
+    const { p, actions } = pageState()
+    const offer = { offeredQty: 2000, subscribedQty: 2000, endAt: new Date(2026, 11, 28, 20, 13).getTime() }
+    const open = { ...p, ipoPhase: 'open' as const, offer }
+    const full = chooseAction(open)
+    expect(full?.hint).toContain('20:13')
+    expect(full?.hint).toContain('还能出价')
+    full?.run?.()
+    expect(actions).toEqual(['XJZG'])
+    expect(chooseAction({ ...open, offer: { ...offer, subscribedQty: 1999 } })?.hint).not.toContain('已满')
+    expect(chooseAction({ ...open, offer: { ...offer, subscribedQty: 2200 } })?.hint).toContain('还能出价')
+    const bid = { price: 50000, qty: 1, frozen: 50000, allocated: 0, paid: 0, status: 'active' }
+    const active = chooseAction({ ...open, myBid: bid })
+    expect(active?.text).toBe('查看申购')
+    expect(active?.hint).toContain('20:13')
+    expect(active?.hint).toContain('50,000')
+    expect(chooseAction({ ...open, guest: true, myBid: bid })?.hint).not.toContain('50,000')
+  })
+  it('回到牌桌时保留有效押股数，旧押注超出余额时回到一股，不自动全押', () => {
+    expect(restoredStake('10', 10)).toBe('10')
+    expect(restoredStake('10', 8)).toBe('1')
+    expect(restoredStake('10', 1)).toBe('1')
+    expect(restoredStake('10', 0)).toBe('1')
+    expect(restoredStake('', 10)).toBe('1')
+    expect(restoredStake('0.5', 0.5)).toBe('0.5')
+    expect(restoredStake('3', 0.5)).toBe('0.5')
+    expect(restoredStake('3', 0)).toBe('1')
+    const fractional = botView({
+      ...bot,
+      ...{
+        qty: 0,
+        units: 500_000,
+        lossLimit: 1_000_000,
+        netLimit: 750_000,
+        drawdownLimit: 500_000,
+        enabled: true,
+        rounds: 2,
+        wins: 1,
+        losses: 1,
+        draws: 0,
+        net: -250_000,
+        lost: 750_000,
+        peak: 250_000,
+        drawdown: 500_000,
+        streak: 1,
+        reason: '',
+        nextAt: 0,
+        startedAt: 0,
+      },
+    })
+    expect(fractional).toMatchObject({
+      qty: 0.5,
+      lossLimit: 1,
+      netLimit: 0.75,
+      drawdownLimit: 0.5,
+      net: -0.25,
+      lost: 0.75,
+      peak: 0.25,
+      drawdown: 0.5,
+      rounds: 2,
+      roundLimit: 5,
+    })
+  })
   it('上市无持仓时引导买入，有待成交买单时直达委托', () => {
     const { actions, p } = pageState()
     const buy = chooseAction(p)
-    expect(buy?.text).toBe('去买 1 股')
+    expect(buy?.text).toBe('去买股票')
     buy?.run?.()
     p.snap.orders = [
       { code: 'XJZG', side: 'buy', status: 'queued', qtyRemaining: 1, leverage: 1 },
@@ -386,5 +466,170 @@ describe('夺股托管与资产边界', () => {
         queue: { code: 'XJZG', qty: 1, ticket: 'm', auto: false, queuedAt: 10, aiAt: 60010, ...defaultLayout },
       }),
     ).toBe(true)
+  })
+  it('零碎股按六位小数校验，队列和战报沿用同一最小单位', () => {
+    expect(shareQuantity('0.5')).toBe(0.5)
+    expect(shareQuantity('0.000001')).toBe(0.000001)
+    expect(shareQuantity('0.0000001')).toBeNaN()
+    expect(stakeIssue(0.5, 0.5)).toBe('')
+    expect(stakeIssue(0.500001, 0.5)).not.toBe('')
+    expect(stakeIssue(0, 1)).not.toBe('')
+    const snap = {
+      account: { holdings: [{ code: 'XJZG', qty: 2, units: 2_500_000, availableUnits: 1_500_000 }] },
+      orders: [],
+    } as unknown as ExchangeSnapshot
+    expect(sharesOf(snap, 'XJZG')).toEqual({ available: 1.5, total: 2.5, pending: false })
+    const entry = { ...defaultLayout, code: 'XJZG', qty: 0, units: 500_000 }
+    const view = {
+      now: 20,
+      queue: { ...entry, ticket: 'fraction', auto: false, queuedAt: 10, aiAt: 60010 },
+      bot: null,
+      reports: [
+        {
+          ...sample,
+          id: 'fraction-report',
+          qty: 0,
+          units: 500_000,
+          delta: 500_000,
+        },
+      ],
+    }
+    expect(validDuel(view)).toBe(true)
+    expect(reportDelta(view.reports[0])).toBe(0.5)
+    expect(validDuel({ ...view, queue: { ...view.queue, qty: 1 } })).toBe(false)
+    expect(
+      validDuel({
+        ...view,
+        queue: null,
+        bot: {
+          ...bot,
+          qty: 0,
+          units: 500_000,
+          lossLimit: 1_000_000,
+          netLimit: 750_000,
+          drawdownLimit: 500_000,
+          streakLimit: 0,
+          roundLimit: 5,
+          enabled: true,
+          rounds: 2,
+          wins: 1,
+          losses: 1,
+          draws: 0,
+          net: -250_000,
+          lost: 750_000,
+          peak: 250_000,
+          drawdown: 500_000,
+          streak: 1,
+          reason: '',
+          nextAt: 0,
+          startedAt: 0,
+        },
+      }),
+    ).toBe(true)
+    expect(
+      acceptedStake(
+        { now: 1, queue: null, bot: null, reports: [] },
+        view,
+        { ...defaultLayout, code: 'XJZG', qty: 0.5 },
+        1,
+      ),
+    ).toBe('exchange-bet')
+    expect(
+      acceptedStake(
+        { now: 1, queue: null, bot: null, reports: [] },
+        view,
+        { ...defaultLayout, code: 'XJZG', qty: 0.5 },
+        0.5,
+      ),
+    ).toBe('exchange-allin')
+  })
+})
+
+describe('资金池报价与零碎股', () => {
+  const pool: PoolQuote = {
+    enabled: true,
+    code: 'XJZG',
+    shareReserveUnits: 10_000_000_000_000,
+    cashReserve: 500_000_000_000,
+    price: 50_000,
+    feeBp: 30,
+    tiers: [],
+    trades: [],
+  }
+
+  it('六位小数输入按最小单位精确换算，不经过浮点乘法', () => {
+    expect(parseShareUnits('0.000001')).toBe(1)
+    expect(parseShareUnits('12.345678')).toBe(12_345_678)
+    expect(parseShareUnits('10000000')).toBe(10_000_000_000_000)
+    expect(parseShareUnits('0.0000001')).toBeNaN()
+    expect(parseShareUnits('10000000.000001')).toBeNaN()
+    expect(shareUnitsText(12_345_678)).toBe('12.345678')
+    expect(shareUnitsText(12_340_000)).toBe('12.34')
+    expect(formatShareUnits(12_345_678)).toBe('12.345678')
+    expect(formatShareUnits(11_000_000_000_000)).toBe('11,000,000')
+    expect(validPool(pool)).toBe(true)
+    expect(validPool({ enabled: false })).toBe(true)
+    expect(validPool({ ...pool, shareReserveUnits: 0 })).toBe(false)
+    expect(validPool({ ...pool, feeBp: Number.NaN })).toBe(false)
+  })
+
+  it('买入先扣 0.3% 池内手续费，再按恒定乘积给股数', () => {
+    expect(quotePoolBuy(pool, 1_000_000_000)).toEqual({
+      units: 19_900_318_764,
+      fee: 3_000_000,
+      averagePrice: 50_100,
+      price: 50_199,
+    })
+    expect(quotePoolBuy(pool, 1)?.units).toBe(19)
+    expect(quotePoolBuy(pool, 0)).toBeNull()
+    expect(quotePoolBuy({ ...pool, shareReserveUnits: 1 }, 1_000_000_000)).toBeNull()
+  })
+
+  it('卖出按池内当前储备计价，手续费留在池内并压低下一口池价', () => {
+    expect(quotePoolSell(pool, 1_000_000)).toEqual({
+      gross: 49_999,
+      fee: 149,
+      payout: 49_850,
+      averagePrice: 49_999,
+      price: 49_999,
+    })
+    expect(quotePoolSell(pool, 1)).toBeNull()
+    expect(quotePoolSell(pool, 0)).toBeNull()
+  })
+
+  it('新旧夺股回执分别按整数股与最小单位换算', () => {
+    expect(stakeUnits({ qty: 3 })).toBe(3_000_000)
+    expect(stakeUnits({ qty: 0, units: 500_000 })).toBe(500_000)
+    expect(reportDelta({ delta: -2 })).toBe(-2)
+    expect(reportDelta({ delta: -500_000, units: 500_000 })).toBe(-0.5)
+  })
+
+  it('报名按整数股或最小单位提交，零碎股托管连止损额度一起换算', () => {
+    const whole = wireDuelCommand({ path: '/duel/join', body: { ...defaultLayout, code: 'XJZG', qty: 2 } })
+    expect(whole.body).toMatchObject({ qty: 2 })
+    expect('units' in whole.body).toBe(false)
+    const fractional = wireDuelCommand({
+      path: '/duel/join',
+      body: { ...defaultLayout, code: 'XJZG', qty: 0.5 },
+    })
+    expect(fractional.body).toMatchObject({ qty: 0, units: 500_000 })
+    const botCommand = wireDuelCommand({
+      path: '/duel/bot',
+      body: { action: 'start', ...bot, qty: 0.5, lossLimit: 2, netLimit: 1, drawdownLimit: 1 },
+    })
+    expect(botCommand.body).toMatchObject({
+      qty: 0,
+      units: 500_000,
+      lossLimit: 2_000_000,
+      netLimit: 1_000_000,
+      drawdownLimit: 1_000_000,
+      streakLimit: 0,
+      roundLimit: 5,
+    })
+    const halfShareLimit = wireDuelCommand({
+      path: '/duel/bot',
+      body: { action: 'start', ...bot, qty: 2, lossLimit: 0.5 },
+    })
+    expect(halfShareLimit.body).toMatchObject({ qty: 0, units: 2_000_000, lossLimit: 500_000 })
   })
 })

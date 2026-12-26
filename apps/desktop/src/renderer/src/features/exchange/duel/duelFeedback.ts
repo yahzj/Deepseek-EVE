@@ -1,5 +1,7 @@
 import { different } from './duelModel'
 import type { DuelCommand, DuelEntry, DuelReport, DuelView } from './duelTypes'
+import { shareUnits } from '../format'
+import { stakeUnits } from '../trading/poolModel'
 
 export function confirmedJoinCue(qty: number, available: number) {
   return qty > 0 && qty === available ? 'exchange-allin' : 'exchange-bet'
@@ -22,7 +24,14 @@ export function newManualReport(
   )
     return
   if (result.ts < previous.now || result.ts > view.now) return
-  if (result.code === seat.code && result.qty === seat.qty && !different(result.mine, seat)) return result
+  const stake = stakeUnits(seat)
+  if (
+    result.code === seat.code &&
+    stake > 0 &&
+    stakeUnits(result) === stake &&
+    !different(result.mine, seat)
+  )
+    return result
 }
 
 export function mayDropRetry(before: DuelView, next: DuelView, command: DuelCommand): boolean {
@@ -43,7 +52,9 @@ export function mayDropRetry(before: DuelView, next: DuelView, command: DuelComm
 }
 
 export function acceptedStake(previous: DuelView | undefined, view: DuelView, entry: DuelEntry, available: number) {
-  if (!previous || previous.queue || !Number.isSafeInteger(available) || entry.qty < 1 || entry.qty > available)
+  const stake = stakeUnits(entry)
+  const availableUnits = shareUnits(available)
+  if (!previous || previous.queue || !Number.isSafeInteger(availableUnits) || stake <= 0 || stake > availableUnits)
     return null
   const queue = view.queue
   const confirmed =
@@ -53,8 +64,8 @@ export function acceptedStake(previous: DuelView | undefined, view: DuelView, en
     queue.queuedAt >= previous.now &&
     queue.queuedAt <= view.now &&
     queue.code === entry.code &&
-    queue.qty === entry.qty &&
+    stakeUnits(queue) === stake &&
     !different(queue, entry)
   if (!confirmed && !newManualReport(previous, view, entry)) return null
-  return confirmedJoinCue(entry.qty, available)
+  return confirmedJoinCue(stake, availableUnits)
 }

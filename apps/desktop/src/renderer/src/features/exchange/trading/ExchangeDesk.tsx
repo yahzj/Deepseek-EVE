@@ -16,6 +16,7 @@ import { Contracts } from './Contracts'
 import { ExchangeHelp } from './ExchangeHelp'
 import { Spot, Journal } from './Spot'
 import { type MarketPage, type MarketProps, type Issue, fmt, useMarketResource } from './market'
+import { type PoolQuote, validPool } from './poolModel'
 
 type Props = Omit<MarketProps, 'onDeposit' | 'onArena' | 'go'> & {
   openCashier: (mode: 'deposit' | 'withdraw') => void
@@ -48,6 +49,12 @@ export function ExchangeDesk(props: Props) {
   const issue = useMarketResource<Issue>(client, '/ipo', true, 10000)
   const phase = issue.data?.phase ?? 'loading'
   const old = phase === 'disabled'
+  const pool = useMarketResource<PoolQuote>(
+    client,
+    '/pool?code=' + encodeURIComponent(code),
+    !old && phase === 'listed',
+    6000,
+  )
   const was = useRef<string>('')
   const labels = names()
   const pro = mode === 'pro'
@@ -85,7 +92,15 @@ export function ExchangeDesk(props: Props) {
     go(phase === 'open' || phase === 'failed' ? 'ipo' : 'spot')
     setFirstBuy(true)
   }
-  const shared: MarketProps = { ...props, onDeposit: () => openCashier('deposit'), go, onArena }
+  const shared: MarketProps = {
+    ...props,
+    onDeposit: () => openCashier('deposit'),
+    go,
+    onArena,
+    pool: validPool(pool.data) ? pool.data : undefined,
+    poolFailure: pool.failure,
+    refreshPool: pool.refresh,
+  }
   const arena = {
     ...shared,
     onBot: () => go('bot'),
@@ -93,6 +108,7 @@ export function ExchangeDesk(props: Props) {
     onBuy,
     ipoPhase: phase as Issue['phase'] | 'loading',
     myBid: issue.data?.myBid,
+    offer: issue.data,
   }
   const tabs = keys.filter((k) => (old ? !['bot', 'ipo', 'lending', 'contracts'].includes(k) : k !== 'legacy'))
   const selected =

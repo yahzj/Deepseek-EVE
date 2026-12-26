@@ -110,6 +110,9 @@ export const D = {
   get toIpo() {
     return tr('ui.exchangeDuel.039')
   },
+  bidUntil: (p1: string, p2: string, p3: string) => tr('ui.exchangeDuel.274', { p1, p2, p3 }),
+  fullOffer: (p1: string) => tr('ui.exchangeDuel.275', { p1 }),
+  tryInsider: (p1: string) => tr('ui.exchangeDuel.276', { p1 }),
   get viewIpo() {
     return tr('ui.exchangeDuel.273')
   },

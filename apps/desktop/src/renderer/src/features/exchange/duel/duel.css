@@ -210,6 +210,26 @@
   flex: 1;
   overflow-wrap: anywhere;
 }
+.xd-pool-strip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 5px 10px;
+  border: 1px solid rgb(var(--wui-accent) / 0.26);
+  border-radius: 5px;
+  background: rgb(var(--wui-accent) / 0.045);
+  color: var(--xd-muted);
+  font-size: var(--wui-fs-xs);
+}
+.xd-pool-strip b {
+  color: var(--xd-key);
+  font-weight: 650;
+}
+.xd-pool-strip span:last-child {
+  margin-left: auto;
+}
 .xd-arena,
 .xd-bot {
   display: flex;

@@ -4,7 +4,20 @@ const path = require('node:path')
 
 const root = path.resolve(__dirname, '..')
 const backend = path.resolve(process.env.EXCHANGE_GO_ROOT || path.join(root, '..', 'deepseek-EVE-Background', 'exchange-server-go'))
-const names = ['TestExchangeAssetConservation', 'TestExchangeSettlementIdempotency', 'TestReferenceHistoryNeverTouchesLiveMarket']
+const names = [
+  'TestExchangeAssetConservation',
+  'TestExchangeSettlementIdempotency',
+  'TestReferenceHistoryNeverTouchesLiveMarket',
+  'TestPoolFractionalBuySellConservesAssetsAndReplaysOnce',
+  'TestPoolTradeRollbackKeepsReserveAndAccountUnchanged',
+  'TestBackfillReserveFundsAIFromSharesAndCash',
+  'TestPoolFractionalHoldingsSurviveRestart',
+  'TestPoolDeepLiquidityAndFractionalDuelFee',
+  'TestDuelFeeRollsBackAndSurvivesRestart',
+  'TestPoolHTTPContractAndReplay',
+  'TestPoolMarketAcceptsLateGameWallet',
+  'TestPoolStressAcrossTenHundredAndThousandPlayers',
+]
 const mode = process.argv[2] || 'all'
 
 function run(cwd, file, args) {

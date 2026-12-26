@@ -5,12 +5,14 @@ import { stockName } from '../texts'
 import { DuelBoard, layoutText } from './DuelBoard'
 import { chooseAction, DuelModal, DuelNotice, stakeIssue, StockAndStake } from './DuelControls'
 import {
+  botView,
   defaultLayout,
   different,
   elapsed,
   layoutValid,
   limitNames,
   natural,
+  shareQuantity,
   sharesOf,
   spareLayout,
   stopError,
@@ -47,6 +49,10 @@ function defaults(bot?: DuelBot | null): Fields {
 
 function unit(key: Limit, n: number) {
   return key === 'streakLimit' || key === 'roundLimit' ? D.streakCount(amount(n)) : D.shares(amount(n))
+}
+
+function parseLimit(key: Limit, value: string): number {
+  return key === 'streakLimit' || key === 'roundLimit' ? natural(value) : shareQuantity(value)
 }
 
 function progress(bot: DuelBot): StopLimits {
@@ -88,12 +94,19 @@ function LimitEditor({ fields, change }: { fields: Fields; change: (next: Fields
           <span className="xd-input">
             <input
               value={fields[key]}
-              inputMode="numeric"
+              inputMode={key === 'streakLimit' || key === 'roundLimit' ? 'numeric' : 'decimal'}
               autoComplete="off"
-              maxLength={8}
+              maxLength={key === 'streakLimit' || key === 'roundLimit' ? 8 : 18}
               aria-label={names[key][0]}
-              aria-invalid={!Number.isFinite(natural(fields[key]))}
-              onChange={(e) => change({ ...fields, [key]: e.target.value.replace(/[^0-9]/g, '') })}
+              aria-invalid={!Number.isFinite(parseLimit(key, fields[key]))}
+              onChange={(e) => {
+                const next = e.target.value.replace(/[^0-9.]/g, '')
+                if (key === 'streakLimit' || key === 'roundLimit') {
+                  change({ ...fields, [key]: next.replace(/\./g, '') })
+                } else if (/^\d{0,8}(?:\.\d{0,6})?$/.test(next)) {
+                  change({ ...fields, [key]: next })
+                }
+              }}
             />
             <span>{key === 'streakLimit' || key === 'roundLimit' ? D.roundUnit : D.shareUnit}</span>
           </span>
@@ -141,16 +154,16 @@ function BotEditor({
   const [confirm, setConfirm] = useState(false)
   const { code, snap } = props
   const action = chooseAction(props)
-  const qty = natural(qtyInput)
+  const qty = shareQuantity(qtyInput)
   const held = sharesOf(snap, code)
   const config: BotConfig = {
     code,
     qty,
     ...layout,
     ...(useSpare ? { alternate: spare, alternateMode: mode } : {}),
-    lossLimit: natural(fields.lossLimit),
-    netLimit: natural(fields.netLimit),
-    drawdownLimit: natural(fields.drawdownLimit),
+    lossLimit: parseLimit('lossLimit', fields.lossLimit),
+    netLimit: parseLimit('netLimit', fields.netLimit),
+    drawdownLimit: parseLimit('drawdownLimit', fields.drawdownLimit),
     streakLimit: natural(fields.streakLimit),
     roundLimit: natural(fields.roundLimit),
   }
@@ -345,7 +358,7 @@ export function DuelBotPanel(props: DuelProps) {
   const [info, setInfo] = useState(false)
   const [history, setHistory] = useState(false)
   const [report, setReport] = useState<DuelReport>()
-  const bot = session.data?.bot
+  const bot = botView(session.data?.bot)
   const reports = (session.data?.reports ?? []).filter((r) => r.auto)
   return (
     <div className="xd xd-bot">

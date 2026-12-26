@@ -123,6 +123,7 @@ describe('交易所传输与账户隔离', () => {
 
   it.each([
     '/duel',
+    '/pool?code=XJZG',
     '/desk',
     '/lending',
     '/ipo',
@@ -206,6 +207,7 @@ describe('缓存清理与重新发行', () => {
     const keep = [base + '/stocks', base + '/trades/XJZG?limit=50', base + '/klines/XJZG?interval=1m', 'frame:book']
     const remove = [
       base + '/duel',
+      base + '/pool?code=XJZG',
       base + '/ipo',
       base + '/orders',
       base + '/trades/mine?limit=10',

@@ -21,6 +21,14 @@ function chapters(): Chapter[] {
       example: tr('ui.stockRebuild.155'),
     },
     {
+      name: tr('ui.stockPool.053'),
+      title: tr('ui.stockPool.054'),
+      page: 'spot',
+      action: tr('ui.stockPool.060'),
+      body: [tr('ui.stockPool.055'), tr('ui.stockPool.056'), tr('ui.stockPool.057'), tr('ui.stockPool.058')],
+      example: tr('ui.stockPool.059'),
+    },
+    {
       name: tr('ui.stockRebuild.022'),
       title: tr('ui.stockRebuild.156'),
       page: 'arena',
@@ -93,7 +101,9 @@ export function ExchangeHelp({
   onPage: (to: MarketPage | 'arena') => void
 }) {
   const root = useRef<HTMLDialogElement>(null)
-  const [index, select] = useState(pro ? 0 : 1)
+  const [index, select] = useState(() =>
+    pro ? 0 : Math.max(0, chapters().findIndex((chapter) => chapter.page === 'arena')),
+  )
   const id = useId()
   useEffect(() => {
     const d = root.current

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { tr } from '../../../i18n/locale'
 import type { ExchangeClient, ExchangeSnapshot } from '../client'
+import type { PoolQuote } from './poolModel'
 
 export type MarketPage =
   | 'spot'
@@ -25,6 +26,9 @@ export type MarketProps = {
   onDeposit: () => void
   onArena: () => void
   go: (page: MarketPage) => void
+  pool?: PoolQuote
+  poolFailure?: string
+  refreshPool?: () => void
 }
 
 export type Issue = {

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, Bot, Crosshair, History, Hourglass, Shield } from 'lucide-react'
 import type { ExchangeClient } from '../client'
-import { amount } from '../format'
+import { amount, formatShareUnits, price as fmtPrice, shareUnits, shareUnitsText } from '../format'
 import { stockName, T } from '../texts'
+import { P } from '../trading/poolText'
 import { confirmedJoinCue } from './duelFeedback'
-import { DuelBoard, layoutText } from './DuelBoard'
+import { DuelBoard, layoutText, seatName } from './DuelBoard'
 import {
   chooseAction,
   DuelModal,
@@ -14,7 +15,17 @@ import {
   stakeIssue,
   StockAndStake,
 } from './DuelControls'
-import { defaultLayout, elapsed, layoutValid, natural, sharesOf, votesLeft } from './duelModel'
+import {
+  defaultLayout,
+  elapsed,
+  entryQuantity,
+  layoutValid,
+  moveInsider,
+  restoredStake,
+  shareQuantity,
+  sharesOf,
+  votesLeft,
+} from './duelModel'
 import { ReportDetail, ReportList } from './DuelReports'
 import { D } from './duelText'
 import type { DuelEntry, DuelProps, DuelQueue, DuelReport, Layout } from './duelTypes'
@@ -30,8 +41,12 @@ interface Draft {
 
 const drafts = new WeakMap<ExchangeClient, Map<string, Draft>>()
 
-function getDraft(client: ExchangeClient, code: string): Draft {
-  return drafts.get(client)?.get(code) ?? { layout: defaultLayout, qty: '1' }
+function getDraft({ client, code, snap }: DuelProps): Draft {
+  const saved = drafts.get(client)?.get(code)
+  return {
+    layout: saved?.layout ?? defaultLayout,
+    qty: restoredStake(saved?.qty ?? '1', sharesOf(snap, code).available),
+  }
 }
 
 function MatchTimer({ queue, serverNow, receivedAt }: { queue: DuelQueue; serverNow: number; receivedAt: number }) {
@@ -61,12 +76,14 @@ function ResultModal({
   fresh,
   close,
   reuse,
+  next,
   archive,
 }: {
   report: DuelReport
   fresh: boolean
   close: () => void
   reuse?: (layout: Layout) => void
+  next?: ReturnType<typeof chooseAction>
   archive: boolean
 }) {
   const [step, setStep] = useState(() =>
@@ -76,6 +93,7 @@ function ResultModal({
   )
   const [skipped, setSkipped] = useState(step === 4)
   const revealing = step < 4
+  const alternate = reuse && !next ? moveInsider(report) : undefined
   const finish = () => {
     setSkipped(true)
     setStep(4)
@@ -109,11 +127,31 @@ function ResultModal({
             <button type="button" className="xd-button" onClick={close}>
               {archive ? D.back : D.close}
             </button>
-            {reuse && (
+            {reuse && alternate && (
+              <button
+                type="button"
+                className="xd-button"
+                onClick={() => reuse({ ...report.mine, insider: alternate.seat })}
+              >
+                {D.tryInsider(seatName(alternate.seat))}
+              </button>
+            )}
+            {next?.run ? (
+              <button
+                type="button"
+                className="xd-button xd-primary"
+                onClick={() => {
+                  close()
+                  next.run?.()
+                }}
+              >
+                {next.text}
+              </button>
+            ) : reuse ? (
               <button type="button" className="xd-button xd-primary" onClick={() => reuse(report.mine)}>
                 {D.preset}
               </button>
-            )}
+            ) : null}
           </>
         )
       }
@@ -131,7 +169,7 @@ function ArenaStage(props: DuelProps) {
   const { code, client, snap, onBot } = props
   const session = useDuel(props)
   const { data, result, dismiss, ready, busy, submit } = session
-  const [draft, setDraft] = useState(() => getDraft(client, code))
+  const [draft, setDraft] = useState(() => getDraft(props))
   const [guide, setGuide] = useState<number | null>(null)
   const [confirm, setConfirm] = useState<DuelEntry>()
   const [archive, setArchive] = useState(false)
@@ -143,17 +181,13 @@ function ArenaStage(props: DuelProps) {
   const selection = selected === code ? props : { ...props, code: selected }
   const held = sharesOf(snap, selected)
   const entry = queue ?? draft.layout
-  const qty = natural(draft.qty)
+  const qty = shareQuantity(draft.qty)
   const prompt = chooseAction(props)
   const canPlay = !prompt && !queue && !bot && ready
   const current = result ?? report
   const issue = stakeIssue(qty, held.available)
   const reports = data?.reports.filter((item) => item.code === selected) ?? []
   const closeGuide = () => setGuide(null)
-  const closeReport = () => {
-    dismiss()
-    setReport(undefined)
-  }
   const change = (updates: Partial<Draft>) => {
     const next = { ...draft, ...updates }
     let map = drafts.get(client)
@@ -163,6 +197,11 @@ function ArenaStage(props: DuelProps) {
     }
     map.set(code, next)
     setDraft(next)
+  }
+  const closeReport = () => {
+    if (result && result.code === code && issue) change({ qty: restoredStake('1', held.available) })
+    dismiss()
+    setReport(undefined)
   }
   const enter = () => {
     if (!canPlay || !layoutValid(draft.layout) || issue) return
@@ -174,9 +213,13 @@ function ArenaStage(props: DuelProps) {
     void submit({ path: '/duel/join', body: confirm })
   }
   const reuse = (layout: Layout) => {
-    change({ layout: { votes: [...layout.votes], insider: layout.insider } })
+    change({
+      layout: { votes: [...layout.votes], insider: layout.insider },
+      qty: restoredStake(draft.qty, held.available),
+    })
     setArchive(false)
-    closeReport()
+    dismiss()
+    setReport(undefined)
   }
   return (
     <div className="xd xd-arena">
@@ -204,11 +247,22 @@ function ArenaStage(props: DuelProps) {
         </div>
       </div>
       <DuelNotice session={session} />
+      {props.pool?.enabled && (
+        <div className="xd-pool-strip">
+          <span>
+            {P.poolPrice} <b className="ex-num">{fmtPrice(props.pool.price ?? 0)}</b>
+          </span>
+          <span>
+            {P.poolReserve} <b className="ex-num">{formatShareUnits(props.pool.shareReserveUnits ?? 0)}</b>
+          </span>
+          <span>{P.poolRule}</span>
+        </div>
+      )}
       <div className="xd-grid">
         <section className="xd-panel xd-supply" aria-label={D.stockGroup}>
           <StockAndStake
             props={selection}
-            text={queue ? String(queue.qty) : draft.qty}
+            text={queue ? shareUnitsText(shareUnits(entryQuantity(queue))) : draft.qty}
             setText={(v) => change({ qty: v })}
             locked={!!queue}
             canEdit={!prompt && !bot && ready}
@@ -367,7 +421,8 @@ function ArenaStage(props: DuelProps) {
           report={current}
           fresh={!!result}
           close={closeReport}
-          reuse={queue || bot ? undefined : reuse}
+          reuse={queue || bot || current.code !== code ? undefined : reuse}
+          next={result && !queue && !bot && current.code === code ? prompt : null}
           archive={archive}
         />
       )}
