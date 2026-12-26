@@ -5,6 +5,8 @@ import { ExchangeError } from '../errors'
 import type { ToastFn } from '../../../pages/common'
 import { amount, money } from '../format'
 import { T, TF } from '../texts'
+import { DEFAULT_CLOUD_SERVER, readCloudPreferences } from '../../cloud/preferences'
+import { pendingTransferKey, readPendingTransfer, writePendingTransfer } from './pendingTransfer'
 
 export type CashierMode = 'deposit' | 'withdraw'
 
@@ -26,10 +28,41 @@ type TransferRef = { current: { nonce: string; amount: number } | null }
 type CashTransfers = { deposit: TransferRef; withdraw: TransferRef; writing: boolean }
 const transfers = new WeakMap<ExchangeClient, CashTransfers>()
 
+function transferStorage(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage
+  } catch {
+    return null
+  }
+}
+
+function transferScope(): string {
+  try {
+    const prefs = readCloudPreferences()
+    return `${prefs.server.trim() || DEFAULT_CLOUD_SERVER}|${prefs.session?.playerId ?? 'anon'}`
+  } catch {
+    return 'local|anon'
+  }
+}
+
+function readStoredTransfer(kind: CashierMode): { nonce: string; amount: number } | null {
+  const store = transferStorage()
+  return store ? readPendingTransfer(store, pendingTransferKey(transferScope(), kind)) : null
+}
+
+function writeStoredTransfer(kind: CashierMode, value: { nonce: string; amount: number } | null): void {
+  const store = transferStorage()
+  if (store) writePendingTransfer(store, pendingTransferKey(transferScope(), kind), value)
+}
+
 function pendingCashTransfers(client: ExchangeClient): CashTransfers {
   const saved = transfers.get(client)
   if (saved) return saved
-  const state: CashTransfers = { deposit: { current: null }, withdraw: { current: null }, writing: false }
+  const state: CashTransfers = {
+    deposit: { current: readStoredTransfer('deposit') },
+    withdraw: { current: readStoredTransfer('withdraw') },
+    writing: false,
+  }
   transfers.set(client, state)
   return state
 }
@@ -95,6 +128,12 @@ export function Cashier({
   const valid = Number.isSafeInteger(value) && value > 0
   const allCash = Math.floor(cash)
 
+  const putPending = (kind: CashierMode, next: { nonce: string; amount: number } | null): void => {
+    const ref = kind === 'deposit' ? pendingDeposit : pendingWithdraw
+    ref.current = next
+    writeStoredTransfer(kind, next)
+  }
+
   const submit = (): void => {
     if (busy || locked()) return
     if (!valid) {
@@ -122,24 +161,25 @@ export function Cashier({
             return
           }
           const nonce = pendingDeposit.current?.nonce ?? crypto.randomUUID()
-          if (!replay) pendingDeposit.current = { nonce, amount: value }
+          if (!replay) putPending('deposit', { nonce, amount: value })
           try {
             const result = await client.deposit(value, nonce)
-            pendingDeposit.current = null
+            putPending('deposit', null)
             onToast(TF.cashierDepositDone(amount(result.applied)))
           } catch (err) {
             if (isAmbiguousFailure(err)) {
               onToast(T.cashierDepositPending, true)
               return
             }
-            if (pendingDeposit.current !== null) onLocalDelta(pendingDeposit.current.amount)
-            pendingDeposit.current = null
+            const pending = pendingDeposit.current
+            putPending('deposit', null)
+            if (pending !== null) onLocalDelta(pending.amount)
             throw err
           }
         } else {
           const replay = pendingWithdraw.current !== null
           const nonce = pendingWithdraw.current?.nonce ?? crypto.randomUUID()
-          if (!replay) pendingWithdraw.current = { nonce, amount: value }
+          if (!replay) putPending('withdraw', { nonce, amount: value })
           try {
             const result = await client.withdraw(value, nonce)
             const credited =
@@ -148,14 +188,14 @@ export function Cashier({
               onToast(T.cashierWithdrawLocalFail, true)
               return
             }
-            pendingWithdraw.current = null
+            putPending('withdraw', null)
             onToast(TF.cashierWithdrawDone(amount(result.amount)))
           } catch (err) {
             if (isAmbiguousFailure(err)) {
               onToast(T.cashierWithdrawPending, true)
               return
             }
-            pendingWithdraw.current = null
+            putPending('withdraw', null)
             throw err
           }
         }
