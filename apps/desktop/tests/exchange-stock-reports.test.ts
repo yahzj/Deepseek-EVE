@@ -61,6 +61,28 @@ describe('企业财报', () => {
       expect(html).toContain(value)
     expect(html).not.toMatch(/看涨|看跌|估值|本周|下周|内在价值/)
   })
+  it('展示本周尚未结算的经营汇总和现价，不等正式周报', () => {
+    const week = {
+      weekKey: '2026-12-21',
+      revenue: 120_000,
+      cost: 95_000,
+      gross: 25_000,
+      trades: 7,
+      settleAt: 1798502400000,
+    }
+    const html = renderToStaticMarkup(
+      createElement(panel.CompanyRow, { company: { ...company, week }, price: 50_500 }),
+    )
+    for (const value of ['本周进行中', '未结算', '本周营收', '120,000', '95,000', '25,000', '7 笔', '现价', '50,500'])
+      expect(html).toContain(value)
+    expect(html).toContain('每周一早上 8 点（北京时间）结算上一周')
+    expect(html).not.toContain('已结算财报')
+  })
+  it('本周没有记录且没有周报时说明结算时间，不编造数字', () => {
+    const html = renderToStaticMarkup(createElement(panel.CompanyRow, { company }))
+    expect(html).toContain('本周还没有经营记录。')
+    expect(html).not.toMatch(/<dd/)
+  })
 })
 
 describe('自动交易', () => {

@@ -184,7 +184,7 @@ export function ExchangeDesk(props: Props) {
       case 'company':
         return (
           <div className="pvs-scroll ex-simple-companies">
-            <CompanyPanel client={client} />
+            <CompanyPanel client={client} stocks={snap.stocks} />
           </div>
         )
       case 'funds':

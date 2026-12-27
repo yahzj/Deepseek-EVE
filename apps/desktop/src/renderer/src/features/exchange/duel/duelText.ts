@@ -558,4 +558,111 @@ export const D = {
   get recapNote() {
     return tr('ui.exchangeDuel.269')
   },
+  wizardStep: (p1: number | string, p2: number | string) => tr('ui.exchangeDuel.315', { p1, p2 }),
+  get stepStake() {
+    return tr('ui.exchangeDuel.316')
+  },
+  get stakeLead() {
+    return tr('ui.exchangeDuel.317')
+  },
+  get stepMain() {
+    return tr('ui.exchangeDuel.318')
+  },
+  get layoutLead() {
+    return tr('ui.exchangeDuel.319')
+  },
+  get stepSpare() {
+    return tr('ui.exchangeDuel.255')
+  },
+  get spareQuestion() {
+    return tr('ui.exchangeDuel.320')
+  },
+  get spareLead() {
+    return tr('ui.exchangeDuel.321')
+  },
+  get whenSwitch() {
+    return tr('ui.exchangeDuel.322')
+  },
+  get switchLose() {
+    return tr('ui.exchangeDuel.323')
+  },
+  get switchEven() {
+    return tr('ui.exchangeDuel.324')
+  },
+  get altLoseLead() {
+    return tr('ui.exchangeDuel.325')
+  },
+  get altEvenLead() {
+    return tr('ui.exchangeDuel.326')
+  },
+  get stepLimits() {
+    return tr('ui.exchangeDuel.327')
+  },
+  get limitsLead() {
+    return tr('ui.exchangeDuel.328')
+  },
+  get limitPresets() {
+    return tr('ui.exchangeDuel.329')
+  },
+  get presetCalm() {
+    return tr('ui.exchangeDuel.330')
+  },
+  get presetNormal() {
+    return tr('ui.exchangeDuel.331')
+  },
+  get presetLong() {
+    return tr('ui.exchangeDuel.332')
+  },
+  get setupSummary() {
+    return tr('ui.exchangeDuel.333')
+  },
+  perRound: (p1: number | string) => tr('ui.exchangeDuel.334', { p1 }),
+  maxLoss: (p1: number | string) => tr('ui.exchangeDuel.335', { p1 }),
+  maxRounds: (p1: number | string) => tr('ui.exchangeDuel.336', { p1 }),
+  get checkStart() {
+    return tr('ui.exchangeDuel.337')
+  },
+  maxCanLose: (p1: number | string) => tr('ui.exchangeDuel.338', { p1 }),
+  limitLeft: (p1: number | string) => tr('ui.exchangeDuel.339', { p1 }),
+  get limitReached() {
+    return tr('ui.exchangeDuel.340')
+  },
+  get nextGame() {
+    return tr('ui.exchangeDuel.341')
+  },
+  get readyNext() {
+    return tr('ui.exchangeDuel.342')
+  },
+  roundsDone: (p1: number | string) => tr('ui.exchangeDuel.343', { p1 }),
+  get runNote() {
+    return tr('ui.exchangeDuel.344')
+  },
+  get runEnded() {
+    return tr('ui.exchangeDuel.345')
+  },
+  get stakeFrozenNote() {
+    return tr('ui.exchangeDuel.346')
+  },
+  get pickStake() {
+    return tr('ui.exchangeDuel.347')
+  },
+  needVotesLeft: (p1: number | string) => tr('ui.exchangeDuel.348', { p1 }),
+  get spareNeedVotes() {
+    return tr('ui.exchangeDuel.349')
+  },
+  get spareSame() {
+    return tr('ui.exchangeDuel.350')
+  },
+  get noLimit() {
+    return tr('ui.exchangeDuel.351')
+  },
+  get limitOverStake() {
+    return tr('ui.exchangeDuel.352')
+  },
+  get limitInvalid() {
+    return tr('ui.exchangeDuel.353')
+  },
+  get wizardIntro() {
+    return tr('ui.exchangeDuel.354')
+  },
 }

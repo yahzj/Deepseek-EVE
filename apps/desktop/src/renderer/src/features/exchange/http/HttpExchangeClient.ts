@@ -9,6 +9,7 @@ import type {
   CompanyFlowsResult,
   CompanyInfo,
   CompanyReport,
+  CompanyWeek,
   DepositResult,
   DividendRecord,
   ExchangeAccount,
@@ -265,6 +266,21 @@ function normalizeCompanyReport(raw: Record<string, unknown>): CompanyReport {
     grossDeltaBp: num(raw.grossDeltaBp),
     anchorShiftBp: num(raw.anchorShiftBp),
     trades: num(raw.trades),
+  }
+}
+
+function normalizeCompanyWeek(raw: unknown): CompanyWeek | undefined {
+  if (!isRecord(raw)) return undefined
+  const weekKey = text(raw.weekKey)
+  const settleAt = num(raw.settleAt, Number.NaN)
+  if (weekKey === '' || !Number.isFinite(settleAt) || settleAt <= 0) return undefined
+  return {
+    weekKey,
+    revenue: num(raw.revenue),
+    cost: num(raw.cost),
+    gross: num(raw.gross),
+    trades: num(raw.trades),
+    settleAt,
   }
 }
 
@@ -1323,6 +1339,7 @@ export class HttpExchangeClient implements ExchangeClient {
       anchorShiftBp: Number(row.anchorShiftBp ?? 0),
       anchorPrice: Number(row.anchorPrice ?? 0),
       lastReport: isRecord(row.lastReport) ? normalizeCompanyReport(row.lastReport) : undefined,
+      week: normalizeCompanyWeek(row.week),
     }))
   }
 

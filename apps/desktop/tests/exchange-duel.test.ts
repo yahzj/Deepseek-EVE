@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { ExchangeSnapshot } from '../src/renderer/src/features/exchange/client'
 import {
   botView,
@@ -702,3 +702,53 @@ describe('资金池报价与零碎股', () => {
     expect(halfShareLimit.body).toMatchObject({ qty: 0, units: 2_000_000, lossLimit: 500_000 })
   })
 })
+
+describe('夺股托管向导', () => {
+  it('一键方案随押股数缩放，并封顶在允许的最大股数', async () => {
+    const { presetFields } = await import('../src/renderer/src/features/exchange/duel/DuelBotPanel')
+    expect(presetFields(2, 0)).toEqual({ lossLimit: '8', netLimit: '0', drawdownLimit: '0', streakLimit: '2', roundLimit: '5' })
+    expect(presetFields(2, 1)).toEqual({ lossLimit: '20', netLimit: '0', drawdownLimit: '0', streakLimit: '3', roundLimit: '10' })
+    expect(presetFields(2, 2)).toEqual({ lossLimit: '40', netLimit: '0', drawdownLimit: '0', streakLimit: '5', roundLimit: '20' })
+    expect(presetFields(0, 0).lossLimit).toBe('4')
+    expect(presetFields(10_000_000, 2).lossLimit).toBe('10000000')
+  })
+  it('第一步先选股票和押股，并显示步骤进度与下一步', async () => {
+    const { createElement } = await import('react')
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { BotWizard } = await import('../src/renderer/src/features/exchange/duel/DuelBotPanel')
+    vi.stubGlobal('localStorage', { getItem: (key: string) => (key === 'whale-idle:locale' ? 'zh' : null) })
+    const snap = {
+      stocks: [{ code: 'XJZG', nameKey: '', sector: '军工', price: 50_000 }],
+      account: { cash: 1_000_000, holdings: [{ code: 'XJZG', qty: 10, availableQty: 10, ownedQty: 10 }] },
+      orders: [],
+    } as unknown as ExchangeSnapshot
+    const props = {
+      client: {},
+      snap,
+      code: 'XJZG',
+      onSelectCode: () => {},
+      onToast: () => {},
+      guest: false,
+      onRequireLogin: () => {},
+      onDeposit: () => {},
+      onBuy: () => {},
+      onBot: () => {},
+      onRefresh: () => {},
+    } as unknown as DuelProps
+    const session = {
+      data: { now: 1, queue: null, bot: null, reports: [] },
+      ready: true,
+      busy: false,
+      problem: '',
+      receivedAt: 0,
+      submit: () => {},
+    } as unknown as Parameters<typeof BotWizard>[0]['session']
+    const html = renderToStaticMarkup(createElement(BotWizard, { props, session }))
+    expect(html).toContain('选股票和押股')
+    expect(html).toContain('第 1 步 · 共 4 步')
+    expect(html).toContain('下一步')
+    expect(html).toContain('每局押几股，就先冻结几股')
+  })
+})
+
+afterAll(() => vi.unstubAllGlobals())

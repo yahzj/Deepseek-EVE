@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { tr } from '../../../i18n/locale'
-import type { CompanyInfo, ExchangeClient } from '../client'
+import type { CompanyInfo, CompanyReport, CompanyWeek, ExchangeClient, StockQuote } from '../client'
 import { money } from '../format'
 import { T } from '../texts'
 
@@ -14,8 +14,89 @@ export function reportPeriod(weekKey: string): string {
   return tr('ui.stockReports.008', { p1: weekKey, p2: end.toISOString().slice(0, 10) })
 }
 
-export function CompanyRow({ company }: { company: CompanyInfo }) {
+function Figures({
+  revenue,
+  cost,
+  gross,
+  trades,
+  labels,
+}: {
+  revenue: number
+  cost: number
+  gross: number
+  trades: number
+  labels: { revenue: string; cost: string; gross: string }
+}) {
+  return (
+    <dl className="xr-values">
+      <div>
+        <dt>{labels.revenue}</dt>
+        <dd>{money(revenue)}</dd>
+      </div>
+      <div>
+        <dt>{labels.cost}</dt>
+        <dd>{money(cost)}</dd>
+      </div>
+      <div>
+        <dt>{labels.gross}</dt>
+        <dd className={gross > 0 ? 'xr-positive' : gross < 0 ? 'xr-negative' : ''}>{money(gross)}</dd>
+      </div>
+      <div>
+        <dt>{tr('ui.stockReports.006')}</dt>
+        <dd>{tr('ui.stockReports.007', { p1: money(trades) })}</dd>
+      </div>
+    </dl>
+  )
+}
+
+function WeekFigures({ week }: { week: CompanyWeek }) {
+  return (
+    <section className="xr-week" aria-label={tr('ui.stockReports.054')}>
+      <header className="xr-subhead">
+        <strong>{tr('ui.stockReports.054')}</strong>
+        <span className="xr-tag">{tr('ui.stockReports.055')}</span>
+      </header>
+      <Figures
+        revenue={week.revenue}
+        cost={week.cost}
+        gross={week.gross}
+        trades={week.trades}
+        labels={{
+          revenue: tr('ui.stockReports.059'),
+          cost: tr('ui.stockReports.060'),
+          gross: tr('ui.stockReports.061'),
+        }}
+      />
+      <p className="xr-note">{tr('ui.stockReports.056')}</p>
+    </section>
+  )
+}
+
+function ReportFigures({ report }: { report: CompanyReport }) {
+  return (
+    <section className="xr-settled" aria-label={tr('ui.stockReports.063')}>
+      <header className="xr-subhead">
+        <strong>{tr('ui.stockReports.063')}</strong>
+        <span>{reportPeriod(report.weekKey)}</span>
+      </header>
+      <Figures
+        revenue={report.revenue}
+        cost={report.cost}
+        gross={report.gross}
+        trades={report.trades}
+        labels={{
+          revenue: tr('ui.stockReports.003'),
+          cost: tr('ui.stockReports.004'),
+          gross: tr('ui.stockReports.005'),
+        }}
+      />
+    </section>
+  )
+}
+
+export function CompanyRow({ company, price }: { company: CompanyInfo; price?: number }) {
   const report = company.lastReport
+  const week = company.week
   return (
     <article className="xr-company">
       <header className="xr-summary">
@@ -25,35 +106,32 @@ export function CompanyRow({ company }: { company: CompanyInfo }) {
             {company.company} · {company.sector}
           </span>
         </h4>
-        <span>{report ? reportPeriod(report.weekKey) : tr('ui.stockReports.010')}</span>
+        {price !== undefined && Number.isFinite(price) && price > 0 && (
+          <span className="xr-price">
+            {tr('ui.stockReports.058')}
+            <strong className="ex-num">{money(price)}</strong>
+          </span>
+        )}
       </header>
-      {report && (
-        <dl className="xr-values">
-          <div>
-            <dt>{tr('ui.stockReports.003')}</dt>
-            <dd>{money(report.revenue)}</dd>
-          </div>
-          <div>
-            <dt>{tr('ui.stockReports.004')}</dt>
-            <dd>{money(report.cost)}</dd>
-          </div>
-          <div>
-            <dt>{tr('ui.stockReports.005')}</dt>
-            <dd className={report.gross > 0 ? 'xr-positive' : report.gross < 0 ? 'xr-negative' : ''}>
-              {money(report.gross)}
-            </dd>
-          </div>
-          <div>
-            <dt>{tr('ui.stockReports.006')}</dt>
-            <dd>{tr('ui.stockReports.007', { p1: money(report.trades) })}</dd>
-          </div>
-        </dl>
+      {week && <WeekFigures week={week} />}
+      {report && <ReportFigures report={report} />}
+      {!week && !report && (
+        <div className="xr-empty">
+          <p>{tr('ui.stockReports.010')}</p>
+          <p className="xr-note">{tr('ui.stockReports.057')}</p>
+        </div>
       )}
     </article>
   )
 }
 
-export function CompanyPanel({ client }: { client: ExchangeClient }) {
+export function CompanyPanel({
+  client,
+  stocks,
+}: {
+  client: ExchangeClient
+  stocks?: readonly StockQuote[]
+}) {
   const [companies, setCompanies] = useState<CompanyInfo[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -88,7 +166,7 @@ export function CompanyPanel({ client }: { client: ExchangeClient }) {
     }
   }, [client, attempt])
 
-  const hasReports = companies?.some((company) => company.lastReport !== undefined)
+  const priceOf = (code: string) => stocks?.find((stock) => stock.code === code)?.price
   return (
     <section className="ex-company-panel xr-panel" aria-label={T.companyTitle} aria-busy={loading}>
       <div className="xr-summary">
@@ -114,21 +192,15 @@ export function CompanyPanel({ client }: { client: ExchangeClient }) {
       ) : (
         <>
           <div className="xr-about">
-            {hasReports ? (
-              <>
-                <p>{T.companyHint}</p>
-                <p>
-                  {tr('ui.stockReports.013')} {tr('ui.stockReports.014')}
-                </p>
-              </>
-            ) : (
-              <p role="status">{tr('ui.exchangeTexts.521')}</p>
-            )}
-            <p>{tr('ui.stockReports.015')}</p>
+            <p>{T.companyHint}</p>
+            <p>{tr('ui.stockReports.056')}</p>
+            <p>
+              {tr('ui.stockReports.013')} {tr('ui.stockReports.014')}
+            </p>
           </div>
           <div className="xr-reports">
             {companies.map((company) => (
-              <CompanyRow key={company.company} company={company} />
+              <CompanyRow key={company.company} company={company} price={priceOf(company.company)} />
             ))}
           </div>
         </>

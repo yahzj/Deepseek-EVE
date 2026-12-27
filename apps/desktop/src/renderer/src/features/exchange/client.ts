@@ -42,6 +42,15 @@ export interface CompanyReport {
   trades: number
 }
 
+export interface CompanyWeek {
+  weekKey: string
+  revenue: number
+  cost: number
+  gross: number
+  trades: number
+  settleAt: number
+}
+
 export interface CompanyInfo {
   company: string
   name: string
@@ -49,6 +58,7 @@ export interface CompanyInfo {
   anchorShiftBp: number
   anchorPrice: number
   lastReport?: CompanyReport
+  week?: CompanyWeek
 }
 
 export interface CompanyFlowEntry {

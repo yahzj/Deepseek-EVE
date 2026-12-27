@@ -2524,3 +2524,58 @@
 | `ui.stockPool.059` | 池里约有 1000 万股、池价 5 万。投入 10 亿后，池内股票只剩约 998 万股，池价会涨到 5.02 万左右。 | 待本地化 |
 | `ui.stockPool.060` | 去资金池 | 待本地化 |
 | `ui.stockPool.061` | 刷新资金池 | 待本地化 |
+
+## 企业财报与夺股托管（2026-12-27）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stockReports.054` | 本周进行中 | 待本地化 |
+| `ui.stockReports.055` | 未结算 | 待本地化 |
+| `ui.stockReports.056` | 每周一早上 8 点（北京时间）结算上一周，结算后成为正式财报。 | 待本地化 |
+| `ui.stockReports.057` | 本周还没有经营记录。 | 待本地化 |
+| `ui.stockReports.058` | 现价 | 待本地化 |
+| `ui.stockReports.059` | 本周营收 | 待本地化 |
+| `ui.stockReports.060` | 本周开支 | 待本地化 |
+| `ui.stockReports.061` | 本周毛利 | 待本地化 |
+| `ui.stockReports.062` | 本周成交 | 待本地化 |
+| `ui.stockReports.063` | 已结算财报 | 待本地化 |
+| `ui.exchangeDuel.315` | 第 {p1} 步 · 共 4 步 | 待本地化 |
+| `ui.exchangeDuel.316` | 选股票和押股 | 待本地化 |
+| `ui.exchangeDuel.317` | 每局押几股，就先冻结几股。赢了拿对手同样多的股，输了扣掉同样多的股。 | 待本地化 |
+| `ui.exchangeDuel.318` | 布置常用布阵 | 待本地化 |
+| `ui.exchangeDuel.319` | 把 5 张票分到 3 个席位。票多的一方拿下这个席位；票数一样时，派了内应的一方赢。先拿下 2 个席位就赢一局。 | 待本地化 |
+| `ui.exchangeDuel.320` | 要不要准备备用布阵？ | 待本地化 |
+| `ui.exchangeDuel.321` | 准备了，打到某几局时会自动换一套布阵。 | 待本地化 |
+| `ui.exchangeDuel.322` | 什么时候换备用布阵 | 待本地化 |
+| `ui.exchangeDuel.323` | 上一局输了才换 | 待本地化 |
+| `ui.exchangeDuel.324` | 双数局换 | 待本地化 |
+| `ui.exchangeDuel.325` | 上一局输了就用备用布阵，赢或平后换回常用布阵。 | 待本地化 |
+| `ui.exchangeDuel.326` | 第 2、4、6 局用备用布阵，单数局用常用布阵。 | 待本地化 |
+| `ui.exchangeDuel.327` | 什么时候自动停 | 待本地化 |
+| `ui.exchangeDuel.328` | 任意一条到达就会停。下一局如果会超过上限，也会提前停。填 0 表示不用这条。 | 待本地化 |
+| `ui.exchangeDuel.329` | 预填常用方案 | 待本地化 |
+| `ui.exchangeDuel.330` | 稳一点 | 待本地化 |
+| `ui.exchangeDuel.331` | 普通 | 待本地化 |
+| `ui.exchangeDuel.332` | 多打几局 | 待本地化 |
+| `ui.exchangeDuel.333` | 照这样设置 | 待本地化 |
+| `ui.exchangeDuel.334` | 每局押 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.335` | 最多输 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.336` | 最多打 {p1} 局 | 待本地化 |
+| `ui.exchangeDuel.337` | 检查并启动 | 待本地化 |
+| `ui.exchangeDuel.338` | 最多能输 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.339` | 距离上限还差 {p1} | 待本地化 |
+| `ui.exchangeDuel.340` | 已到上限 | 待本地化 |
+| `ui.exchangeDuel.341` | 下次开赛 | 待本地化 |
+| `ui.exchangeDuel.342` | 准备下一局 | 待本地化 |
+| `ui.exchangeDuel.343` | 已打完 {p1} 局 | 待本地化 |
+| `ui.exchangeDuel.344` | 每分钟最多打一局，退出游戏也会继续。 | 待本地化 |
+| `ui.exchangeDuel.345` | 这次托管已经结束。 | 待本地化 |
+| `ui.exchangeDuel.346` | 开始前会冻结本局的押股。 | 待本地化 |
+| `ui.exchangeDuel.347` | 先选好每局押几股。 | 待本地化 |
+| `ui.exchangeDuel.348` | 票还没分完，还剩 {p1} 张。 | 待本地化 |
+| `ui.exchangeDuel.349` | 备用布阵还没有分完 5 张票。 | 待本地化 |
+| `ui.exchangeDuel.350` | 备用布阵和常用布阵一样，先改一处再继续。 | 待本地化 |
+| `ui.exchangeDuel.351` | 至少保留一项自动停止条件。 | 待本地化 |
+| `ui.exchangeDuel.352` | 每局押股不能超过停止条件，先把押股调小或把上限调大。 | 待本地化 |
+| `ui.exchangeDuel.353` | 停止条件里请填 0 到 10,000,000 之间的数字，0 表示不用。 | 待本地化 |
+| `ui.exchangeDuel.354` | 分 4 步设置，按“下一步”就能完成。 | 待本地化 |
