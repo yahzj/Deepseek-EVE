@@ -2,6 +2,16 @@
 
 > 本页记录当前规则维护，不是开工必读。历史流水已移入`归档区/docs/archive/`；无船长明确查阅要求禁止读取或检索，包括Git历史。
 
+## 2026-12-27 夺股战新手入场与分批卖回（船长令）
+
+- 船长确认 C 方案并要求把 AI 长期囤股导致新手买不起的情况固化成检查。沿用股市域的 `tools/exchange-check.cjs` 和后台交易所 CI。
+- `TestExchangeNewcomerLiquidity` 对新旧盘各连续施加 6000 次顶档买入和 AI 赢股，逐笔核对最低档与守恒。`TestExchangeBackfillBatch` 检查阈值、批量和间隔。`TestExchangeBackfillAtomic` 检查事务回滚、重试、重启和 10 信用点入场。运行 `npm run exchange:ledger` 可单独复核。
+
+## 2026-12-27 夺股战入场与补位专项（船长令）
+
+- 依据船长「这三个都固化成检查吧」，沿用股市域的 `tools/exchange-check.cjs` 和后台交易所 CI，核对显式零费率、同档真人撮合、大额耗尽后新手补位。涉及交易所的 T1/T2 由 `npm run exchange:check` 执行，也可单跑 `npm run exchange:ledger`。
+- 详见 `docs/design/exchange-ai-stress-20261227.md`。检查直接验证当前后台，暴露未满足的条件时阻断通过。策略实验不改变正式账本和玩法。
+
 ## 2026-12-27 新增样式层叠护栏（船长令：把现货页页签错位固化成检查）
 
 - 依据：船长「固化成检查」。背景：现货页工作页签 `.pvs-work-tabs` 的 `display: none` 被运行时后加载的布局样式 `.app-subtabs { display: flex }` 同特异性覆盖，页签顶进网格第一格导致右侧大片空白。

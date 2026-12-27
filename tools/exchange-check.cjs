@@ -17,6 +17,16 @@ const names = [
   'TestPoolHTTPContractAndReplay',
   'TestPoolMarketAcceptsLateGameWallet',
   'TestPoolStressAcrossTenHundredAndThousandPlayers',
+  'TestExchangeZeroFees',
+  'TestExchangeSameTierMatch',
+  'TestExchangeSmallStakeBackfill',
+  'TestExchangeBalancedAI',
+  'TestExchangeTierQuoteProtection',
+  'TestExchangeLegacyPoolRestart',
+  'TestExchangeTopTierMovesBeforeAI',
+  'TestExchangeNewcomerLiquidity',
+  'TestExchangeBackfillBatch',
+  'TestExchangeBackfillAtomic',
 ]
 const mode = process.argv[2] || 'all'
 
@@ -25,7 +35,16 @@ function run(cwd, file, args) {
   if (result.error) throw result.error
   if (result.stderr) process.stderr.write(result.stderr)
   if (result.status !== 0) {
-    process.stderr.write(result.stdout)
+    if (file === 'go') {
+      for (const line of result.stdout.trim().split(/\r?\n/)) {
+        try {
+          const event = JSON.parse(line)
+          if (event.Action === 'output') process.stderr.write(event.Output)
+        } catch {
+          process.stderr.write(line + '\n')
+        }
+      }
+    } else process.stderr.write(result.stdout)
     throw new Error(`${file} 检查未通过，退出码 ${result.status}`)
   }
   return result.stdout
@@ -69,8 +88,15 @@ function audio() {
 
 try {
   if (!['all', 'audio', 'ledger'].includes(mode)) throw new Error('仅支持 all、audio、ledger')
-  if (mode !== 'audio') ledger()
-  if (mode !== 'ledger') audio()
+  for (const [name, check] of [['ledger', ledger], ['audio', audio]]) {
+    if (mode !== 'all' && mode !== name) continue
+    try {
+      check()
+    } catch (err) {
+      console.error(name, err.message)
+      process.exitCode = 1
+    }
+  }
 } catch (err) {
   console.error(err.message)
   process.exitCode = 1

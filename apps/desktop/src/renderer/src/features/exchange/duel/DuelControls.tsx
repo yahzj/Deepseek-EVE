@@ -126,7 +126,7 @@ export function StockAndStake({
 }: {
   props: DuelProps
   text: string
-  setText: (value: string) => void
+  setText: (value: string, tierCredits?: number) => void
   locked?: boolean
   canEdit?: boolean
   extra?: ReactNode
@@ -230,7 +230,7 @@ export function StockAndStake({
                     aria-label={D.switchQty(amount(tier.units / SHARE_UNITS))}
                     aria-pressed={units === tier.units}
                     disabled={tier.units > limitUnits}
-                    onClick={() => setText(tier.qtyText)}
+                    onClick={() => setText(tier.qtyText, props.pool?.tierMatching ? tier.credits : undefined)}
                   >
                     {poolTierLabel(tier.credits)}
                   </button>

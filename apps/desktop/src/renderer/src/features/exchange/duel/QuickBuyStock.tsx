@@ -6,7 +6,7 @@ import { formatShareUnits, money, SHARE_UNITS } from '../format'
 import { notifyUiAction } from '../../../game/audio/uiFeedback'
 import { tr } from '../../../i18n/locale'
 import { errText, fmt } from '../trading/market'
-import { quotePoolBuy, type PoolQuote, type PoolTradeResult } from '../trading/poolModel'
+import { budgetForUnits, poolTierLabel, quotePoolBuy, type PoolQuote, type PoolTradeResult } from '../trading/poolModel'
 import { P } from '../trading/poolText'
 import './quickBuy.css'
 
@@ -34,18 +34,7 @@ function qtyLabel(shares: number): string {
 }
 
 export function budgetForShares(pool: PoolQuote, shares = 1): number {
-  const target = Math.max(1, Math.round(shares * SHARE_UNITS))
-  const fits = (budget: number) => (quotePoolBuy(pool, budget)?.units ?? 0) >= target
-  let low = 1
-  let high = Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, Math.ceil((pool.price ?? 1) * shares * 2 + 1000)))
-  while (!fits(high) && high < Number.MAX_SAFE_INTEGER) high = Math.min(Number.MAX_SAFE_INTEGER, high * 2)
-  if (!fits(high)) return high
-  while (low < high) {
-    const mid = Math.floor((low + high) / 2)
-    if (fits(mid)) high = mid
-    else low = mid + 1
-  }
-  return low
+  return budgetForUnits(pool, Math.round(shares * SHARE_UNITS))
 }
 
 export function QuickBuyStock({
@@ -57,6 +46,7 @@ export function QuickBuyStock({
   onRefresh,
   refreshPool,
   onDeposit,
+  onPurchased,
 }: {
   client: ExchangeClient
   snap: ExchangeSnapshot
@@ -66,9 +56,13 @@ export function QuickBuyStock({
   onRefresh: () => void
   refreshPool?: () => void
   onDeposit: () => void
+  onPurchased: (qty: string, credits: number) => void
 }) {
-  const budgets = useMemo(() => QUICK_SHARES.map((shares) => budgetForShares(pool, shares)), [pool])
-  const [selected, setSelected] = useState(1)
+  const choices = useMemo(() => pool.tierMatching && pool.tiers?.length
+    ? pool.tiers.map(({ credits, units }) => ({ credits, units, label: poolTierLabel(credits), budget: budgetForUnits(pool, units) }))
+    : QUICK_SHARES.map((shares) => ({ credits: 0, units: shares * SHARE_UNITS, label: qtyLabel(shares), budget: budgetForShares(pool, shares) })),
+  [pool])
+  const [selected, setSelected] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const active = useRef(true)
@@ -84,9 +78,8 @@ export function QuickBuyStock({
     setError('')
   }, [pool.updatedAt, code, selected])
 
-  const index = Math.max(0, QUICK_SHARES.indexOf(selected as (typeof QUICK_SHARES)[number]))
-  const shares = QUICK_SHARES[index]!
-  const budget = budgets[index]!
+  const choice = choices[selected] ?? choices[0]!
+  const { budget, units: target } = choice
   const quote = useMemo(() => quotePoolBuy(pool, budget), [pool, budget])
   const cash = Math.max(0, Math.floor(snap.account.cash))
   const short = budget > cash
@@ -96,7 +89,8 @@ export function QuickBuyStock({
   const submit = async () => {
     const request = client.pvpRequest?.bind(client)
     if (!ready || !request) return
-    const key = JSON.stringify(['buy', code, budget])
+    const minUnits = pool.tierMatching ? target : undefined
+    const key = JSON.stringify(['buy', code, budget, minUnits])
     if (pendingTrades.get(client)?.key !== key) pendingTrades.set(client, { key, nonce: crypto.randomUUID() })
     const pending = pendingTrades.get(client)!
     setBusy(true)
@@ -105,18 +99,23 @@ export function QuickBuyStock({
       const result = await request<PoolTradeResult>('/pool/buy', {
         code,
         budget,
+        minUnits,
         nonce: pending.nonce,
       })
       pendingTrades.delete(client)
       if (!active.current) return
       notifyUiAction('exchange-buy')
       onToast(P.bought(formatShareUnits(result.units), money(result.cash)))
-      setSelected(1)
+      const tier = result.pool?.tiers?.find((t) => t.credits === choice.credits)
+      if (tier && tier.units <= result.units) onPurchased(tier.qtyText, tier.credits)
       refreshPool?.()
       onRefresh()
     } catch (err) {
       if (!uncertainTrade(err)) pendingTrades.delete(client)
-      if (active.current) setError(errText(err))
+      if (active.current) {
+        setError(errText(err))
+        if (err instanceof ExchangeError && err.code === 'pool_price_changed') refreshPool?.()
+      }
     } finally {
       if (active.current) setBusy(false)
     }
@@ -134,23 +133,23 @@ export function QuickBuyStock({
           <b className="ex-num">{fmt(buyPrice)}</b>
         </span>
       </div>
-      <div className="xd-quick-qty" role="group" aria-label={tr('ui.stockQuickBuy.003')}>
-        {QUICK_SHARES.map((qty, i) => (
+      <div className="xd-quick-qty" role="group" aria-label={pool.tierMatching ? P.quickTier : tr('ui.stockQuickBuy.003')}>
+        {choices.map((item, i) => (
           <button
             type="button"
-            key={qty}
+            key={item.label}
             className="xd-chip"
-            aria-pressed={selected === qty}
-            disabled={busy || budgets[i]! > cash}
-            onClick={() => setSelected(qty)}
+            aria-pressed={choice === item}
+            disabled={busy || !Number.isFinite(item.budget) || item.budget > cash}
+            onClick={() => setSelected(i)}
           >
-            {qtyLabel(qty)}
+            {item.label}
           </button>
         ))}
       </div>
       <div className="xd-quick-foot">
         <span className="xd-quick-cost">
-          {tr('ui.stockQuickBuy.004', { p1: fmt(budget) })}
+          {quote ? tr('ui.stockQuickBuy.004', { p1: fmt(budget) }) : P.tooSmall}
           <small>{P.availableCash(fmt(cash))}</small>
         </span>
         {short ? (
@@ -166,7 +165,7 @@ export function QuickBuyStock({
             data-sfx-on="success"
             onClick={() => void submit()}
           >
-            {busy ? P.submitting : tr('ui.stockQuickBuy.005', { p1: qtyLabel(shares) })}
+            {busy ? P.submitting : tr('ui.stockQuickBuy.005', { p1: formatShareUnits(quote?.units ?? target) })}
           </button>
         )}
       </div>

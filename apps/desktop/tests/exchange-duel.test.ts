@@ -43,6 +43,7 @@ import {
 } from '../src/renderer/src/features/exchange/format'
 import {
   type PoolQuote,
+  budgetForUnits,
   quotePoolBuy,
   quotePoolSell,
   reportDelta,
@@ -158,6 +159,11 @@ describe('手动参战音效与揭晓', () => {
     expect(acceptedStake(idle, waiting, { ...entry, code: 'XMWL' }, 10)).toBeNull()
   })
   it('只揭晓本局，历史、托管和重复轮询只读成绩', () => {
+    const reduced = { ...sample, qty: 0, units: 900_000, requestedUnits: 1_000_000 }
+    const matched = { ...settled, reports: [reduced] }
+    expect(newManualReport(waiting, matched)).toBe(reduced)
+    expect(acceptedStake(idle, matched, entry, 1)).toBe('exchange-bet')
+    expect(newManualReport(idle, matched, { ...entry, qty: 2 })).toBeUndefined()
     expect(newManualReport(idle, settled, entry)).toBe(sample)
     expect(newManualReport(waiting, settled)).toBe(sample)
     expect(newManualReport(idle, settled)).toBeUndefined()
@@ -640,6 +646,19 @@ describe('资金池报价与零碎股', () => {
     expect(validPool({ enabled: false })).toBe(true)
     expect(validPool({ ...pool, shareReserveUnits: 0 })).toBe(false)
     expect(validPool({ ...pool, feeBp: Number.NaN })).toBe(false)
+  })
+
+  it('零费池每档反算最少预算，不能差一个最小单位', () => {
+    const market = { ...pool, feeBp: 0, shareReserveUnits: 60_000_000_000_000, cashReserve: 3_000_000_000_000 }
+    for (const credits of [10, 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 5e9, 1e10]) {
+      const target = credits * 20
+      const budget = budgetForUnits(market, target)
+      expect(quotePoolBuy(market, budget)?.units).toBeGreaterThanOrEqual(target)
+      expect(quotePoolBuy(market, budget - 1)?.units).toBeLessThan(target)
+      expect(quotePoolBuy(market, budget)?.fee).toBe(0)
+    }
+    expect(budgetForUnits(market, 2000)).toBe(101)
+    expect(budgetForUnits(market, market.shareReserveUnits)).toBeNaN()
   })
 
   it('买入先扣 0.3% 池内手续费，再按恒定乘积给股数', () => {

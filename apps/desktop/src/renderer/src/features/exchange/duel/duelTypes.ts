@@ -31,6 +31,7 @@ export interface Layout {
 }
 
 export interface DuelEntry extends Layout {
+  tierCredits?: number
   code: string
   qty: number
   units?: number
@@ -73,6 +74,7 @@ export interface DuelBot extends BotConfig {
 }
 
 export interface DuelReport {
+  requestedUnits?: number
   id: string
   ts: number
   code: string

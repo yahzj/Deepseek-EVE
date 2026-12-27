@@ -40,6 +40,7 @@ import './duelReveal.css'
 import './autoNext.css'
 
 interface Draft {
+  tierCredits?: number
   layout: Layout
   qty: string
 }
@@ -262,6 +263,7 @@ function ArenaStage(props: DuelProps) {
   const closeGuide = () => setGuide(null)
   const change = (updates: Partial<Draft>) => {
     const next = { ...draft, ...updates }
+    if (updates.qty !== undefined && updates.qty !== draft.qty) next.tierCredits = updates.tierCredits
     if (
       updates.layout &&
       layoutValid(updates.layout) &&
@@ -284,7 +286,7 @@ function ArenaStage(props: DuelProps) {
   }
   const enter = () => {
     if (!canPlay || !layoutValid(draft.layout) || issue) return
-    const next = { ...draft.layout, code, qty }
+    const next = { ...draft.layout, code, qty, tierCredits: draft.tierCredits }
     if (joinAcknowledged(client)) {
       setBoardAccepted(true)
       void submit({ path: '/duel/join', body: next })
@@ -320,7 +322,7 @@ function ArenaStage(props: DuelProps) {
     if (!ready || !canPlay || nextIssue || nextQty <= 0 || !layoutValid(nextLayout)) return
     acknowledgeJoin(client)
     setBoardAccepted(true)
-    void submit({ path: '/duel/join', body: { ...nextLayout, code, qty: nextQty } })
+    void submit({ path: '/duel/join', body: { ...nextLayout, code, qty: nextQty, tierCredits: stakeText === draft.qty ? draft.tierCredits : undefined } })
   }
   const autoNextAction =
     result && result.code === code && reportDelta(result) > 0 && !queue && !bot
@@ -380,7 +382,7 @@ function ArenaStage(props: DuelProps) {
           <StockAndStake
             props={selection}
             text={queue ? shareUnitsText(shareUnits(entryQuantity(queue))) : draft.qty}
-            setText={(v) => change({ qty: v })}
+            setText={(v, tierCredits) => change({ qty: v, tierCredits })}
             locked={!!queue}
             canEdit={!prompt && !bot && ready}
             extra={
@@ -390,6 +392,7 @@ function ArenaStage(props: DuelProps) {
                   snap={snap}
                   code={selected}
                   pool={quickPool}
+                  onPurchased={(qty, tierCredits) => change({ qty, tierCredits })}
                   onToast={selection.onToast}
                   onRefresh={selection.onRefresh}
                   refreshPool={selection.refreshPool}
@@ -543,7 +546,7 @@ function ArenaStage(props: DuelProps) {
             </>
           }
         >
-          {D.queueRefund(amount(queue.qty))}
+          {D.queueRefund(amount(entryQuantity(queue)))}
         </DuelModal>
       )}
       {current && (

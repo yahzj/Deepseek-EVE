@@ -18,6 +18,7 @@ export interface PoolTrade {
 }
 
 export interface PoolQuote {
+  tierMatching?: boolean
   enabled: boolean
   code: string
   shareReserveUnits?: number
@@ -31,6 +32,7 @@ export interface PoolQuote {
 }
 
 export interface PoolTradeResult {
+  pool?: PoolQuote
   code: string
   side: 'buy' | 'sell'
   units: number
@@ -152,6 +154,20 @@ export function stakeUnits(entry: { qty: number; units?: number }): number {
 
 export function reportDelta(report: { delta: number; units?: number }): number {
   return Number.isSafeInteger(report.units) && report.units! > 0 ? report.delta / SHARE_UNITS : report.delta
+}
+
+export function budgetForUnits(pool: PoolQuote, target: number): number {
+  if (!Number.isSafeInteger(target) || target <= 0 || target >= (pool.shareReserveUnits ?? 0)) return NaN
+  const fits = (budget: number) => (quotePoolBuy(pool, budget)?.units ?? 0) >= target
+  let low = 1
+  let high = 500_000_000_000
+  if (!fits(high)) return NaN
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2)
+    if (fits(mid)) high = mid
+    else low = mid + 1
+  }
+  return low
 }
 
 export function poolTierLabel(credits: number): string {

@@ -124,7 +124,7 @@ export function PoolMarket({
       setConfirm(true)
       return
     }
-    const payload = side === 'buy' ? { code, budget } : { code, units }
+    const payload = side === 'buy' ? { code, budget, minUnits: pool.tierMatching ? buyQuote?.units : undefined } : { code, units }
     const key = JSON.stringify([side, payload])
     if (pendingTrades.get(client)?.key !== key) pendingTrades.set(client, { key, nonce: crypto.randomUUID() })
     const pending = pendingTrades.get(client)!
@@ -149,6 +149,7 @@ export function PoolMarket({
       if (!active.current) return
       if (!uncertainTrade(err)) pendingTrades.delete(client)
       setError(errText(err))
+      if (err instanceof ExchangeError && err.code === 'pool_price_changed') onPoolRefresh()
     } finally {
       if (active.current) setBusy(false)
     }

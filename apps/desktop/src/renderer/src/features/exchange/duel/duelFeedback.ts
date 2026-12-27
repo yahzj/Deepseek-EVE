@@ -25,10 +25,11 @@ export function newManualReport(
     return
   if (result.ts < previous.now || result.ts > view.now) return
   const stake = stakeUnits(seat)
+  const actual = stakeUnits(result)
   if (
     result.code === seat.code &&
     stake > 0 &&
-    stakeUnits(result) === stake &&
+    actual > 0 && actual <= stake && (result.requestedUnits ?? actual) === stake &&
     !different(result.mine, seat)
   )
     return result
@@ -66,6 +67,7 @@ export function acceptedStake(previous: DuelView | undefined, view: DuelView, en
     queue.code === entry.code &&
     stakeUnits(queue) === stake &&
     !different(queue, entry)
-  if (!confirmed && !newManualReport(previous, view, entry)) return null
-  return confirmedJoinCue(stake, availableUnits)
+  if (confirmed) return confirmedJoinCue(stake, availableUnits)
+  const report = newManualReport(previous, view, entry)
+  return report ? confirmedJoinCue(stakeUnits(report), availableUnits) : null
 }
