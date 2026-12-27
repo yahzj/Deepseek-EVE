@@ -15,6 +15,8 @@ import {
   TrendingDown,
 } from 'lucide-react'
 import { amount, shortTime } from '../format'
+import { tr } from '../../../i18n/locale'
+import { DuelHall, ProfileButton, StakePreview } from './DuelCommunity'
 import { stockName } from '../texts'
 import { DuelBoard, layoutText } from './DuelBoard'
 import { chooseAction, DuelModal, DuelNotice, stakeIssue, StockAndStake } from './DuelControls'
@@ -210,6 +212,7 @@ function Program({ config }: { config: BotConfig }) {
   return (
     <div className="xd-program">
       <h3>{D.confirmStake(stockName(config.code), amount(config.qty))}</h3>
+      <StakePreview qty={config.qty} />
       <strong>{D.mainLayout}</strong>
       <span>{layoutText(config)}</span>
       {config.alternate && (
@@ -242,6 +245,7 @@ export function BotWizard({
   const [qtyInput, setQtyInput] = useState(() => prior && Number.isSafeInteger(prior.qty) ? String(prior.qty) : '1')
   const [fields, setFields] = useState<Fields>(() => defaults(prior))
   const [confirm, setConfirm] = useState(false)
+  const [publish, setPublish] = useState(true)
   const { code, snap } = props
   const action = chooseAction(props)
   const qty = natural(qtyInput)
@@ -249,6 +253,7 @@ export function BotWizard({
   const config: BotConfig = {
     code,
     qty,
+    publish,
     ...layout,
     ...(useSpare ? { alternate: spare, alternateMode: mode } : {}),
     lossLimit: parseLimit('lossLimit', fields.lossLimit),
@@ -323,7 +328,12 @@ export function BotWizard({
         {step === 0 && (
           <>
             <h3>{D.stepStake}</h3>
-            <p className="xd-lead">{D.stakeLead}</p>
+            {publish && <p className="xd-lead">{D.stakeLead}</p>}
+            <label className="xd-check">
+              <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.currentTarget.checked)} />
+              <span>{tr('ui.duelHall.033')}</span>
+            </label>
+            <p className="xd-small">{publish ? tr('ui.duelHall.034') : tr('ui.duelHall.035')}</p>
             <StockAndStake
               props={props}
               text={qtyInput}
@@ -341,7 +351,7 @@ export function BotWizard({
               </button>
             )}
             <p className="xd-small">{D.botHold}</p>
-            <p className="xd-small">{D.stakeFrozenNote}</p>
+            <StakePreview qty={qty} />
           </>
         )}
         {step === 1 && (
@@ -477,6 +487,7 @@ export function BotWizard({
           }
         >
           <Program config={config} />
+          <p>{publish ? tr('ui.duelHall.034') : tr('ui.duelHall.035')}</p>
           <LiveLimits config={config} />
           <p>{D.botRivals}</p>
           <strong className="xd-warn">{D.botRisk(amount(qty))}</strong>
@@ -504,6 +515,9 @@ function RunSummary({ bot, session }: { bot: DuelBot; session: DuelSession }) {
           <span className={bot.enabled ? 'xd-good' : 'xd-warn'}>{bot.enabled ? D.botActive : D.botStopped}</span>
         </div>
         <p>{D.runSince(shortTime(bot.startedAt))}</p>
+        {bot.enabled && <p className="xd-small">{bot.challenge
+          ? tr('ui.duelHall.036', { p1: amount(bot.qty) })
+          : tr('ui.duelHall.035')}</p>}
         <strong className={bot.net < 0 ? 'xd-danger xd-run-net' : 'xd-good xd-run-net'}>
           {bot.net > 0 ? D.botWon(amount(bot.net)) : bot.net < 0 ? D.botLost(amount(-bot.net)) : D.noChanges}
         </strong>
@@ -580,6 +594,8 @@ function RunSummary({ bot, session }: { bot: DuelBot; session: DuelSession }) {
 
 export function DuelBotPanel(props: DuelProps) {
   const session = useDuel(props)
+  const [manage, setManage] = useState(false)
+  const hall = props.ipoPhase === 'listed' && !props.guest
   const [info, setInfo] = useState(false)
   const [history, setHistory] = useState(false)
   const [report, setReport] = useState<DuelReport>()
@@ -593,6 +609,12 @@ export function DuelBotPanel(props: DuelProps) {
           {D.bot}
         </div>
         <div className="xd-tools">
+          {hall && (
+            <button type="button" className="xd-button" onClick={() => setManage(!manage)}>
+              {manage ? tr('ui.duelHall.018') : tr('ui.duelHall.037')}
+            </button>
+          )}
+          <ProfileButton {...props} />
           <button type="button" className="xd-button" onClick={() => setHistory(true)}>
             <History size={15} aria-hidden />
             {D.botReports}
@@ -604,7 +626,12 @@ export function DuelBotPanel(props: DuelProps) {
         </div>
       </div>
       <DuelNotice session={session} />
-      <div className="xd-bot-scroll">
+      {hall && !manage && (
+        <div className="xd-bot-scroll">
+          <DuelHall key={props.code} props={props} session={session} onConfigure={() => setManage(true)} />
+        </div>
+      )}
+      <div className="xd-bot-scroll" hidden={hall && !manage}>
         <p>
           {D.botIntro} {D.botRivals}
         </p>
@@ -634,6 +661,7 @@ export function DuelBotPanel(props: DuelProps) {
           <div className="xd-guide">
             <p>{D.botIntro}</p>
             <p>{D.botRivals}</p>
+            <p>{D.stakeFrozenNote}</p>
             <p>{D.runRules}</p>
             <p>{D.limitExample}</p>
             <strong>{D.limits}</strong>

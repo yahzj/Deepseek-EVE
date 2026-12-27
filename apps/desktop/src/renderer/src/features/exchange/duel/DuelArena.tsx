@@ -10,7 +10,7 @@ import { budgetForShares, QuickBuyStock, SmallDuel } from './QuickBuyStock'
 import { duelStart } from '../journey'
 import { tr } from '../../../i18n/locale'
 import { confirmedJoinCue } from './duelFeedback'
-import { DuelBoard, layoutText, seatName } from './DuelBoard'
+import { DuelBoard, layoutText } from './DuelBoard'
 import {
   chooseAction,
   DuelModal,
@@ -26,13 +26,13 @@ import {
   elapsed,
   entryQuantity,
   layoutValid,
-  moveInsider,
   restoredStake,
   natural,
   sharesOf,
   votesLeft,
 } from './duelModel'
-import { ReportDetail, ReportList } from './DuelReports'
+import { ReportDetail, ReportList, strategyReminder } from './DuelReports'
+import { ProfileButton } from './DuelCommunity'
 import { D } from './duelText'
 import type { DuelEntry, DuelProps, DuelQueue, DuelReport, Layout } from './duelTypes'
 import { useDuel } from './useDuel'
@@ -102,6 +102,7 @@ function ResultModal({
   fresh,
   close,
   reuse,
+  warning,
   next,
   archive,
   autoNext,
@@ -112,6 +113,7 @@ function ResultModal({
   fresh: boolean
   close: () => void
   reuse?: (layout: Layout) => void
+  warning?: string
   next?: ReturnType<typeof chooseAction>
   archive: boolean
   autoNext?: () => void
@@ -125,7 +127,6 @@ function ResultModal({
   )
   const [skipped, setSkipped] = useState(step === 4)
   const revealing = step < 4
-  const alternate = reuse && !next ? moveInsider(report) : undefined
   const canAutoNext = step === 4 && !!autoNext && !!onAutoNextChange
   const autoNextRef = useRef(autoNext)
   autoNextRef.current = autoNext
@@ -180,15 +181,6 @@ function ResultModal({
             <button type="button" className="xd-button" onClick={close}>
               {archive ? D.back : D.close}
             </button>
-            {reuse && alternate && (
-              <button
-                type="button"
-                className="xd-button"
-                onClick={() => reuse({ ...report.mine, insider: alternate.seat })}
-              >
-                {D.tryInsider(seatName(alternate.seat))}
-              </button>
-            )}
             {next?.run ? (
               <button
                 type="button"
@@ -213,7 +205,8 @@ function ResultModal({
         )
       }
     >
-      <ReportDetail report={report} step={step} animate={!skipped} />
+      <ReportDetail report={report} step={step} animate={!skipped} onTry={reuse} />
+      {!revealing && warning && <div role="status" className="xd-form-note">{warning}</div>}
       {canAutoNext && onAutoNextChange && (
         <label className="xd-auto-next">
           <input
@@ -297,6 +290,7 @@ function ArenaStage(props: DuelProps) {
   const prompt = entryAction ?? chooseAction(props)
   const canPlay = !prompt && !queue && !bot && ready
   const reports = data?.reports.filter((item) => item.code === selected) ?? []
+  const warning = strategyReminder(data?.reports ?? [], code, draft.layout)
   const closeGuide = () => setGuide(null)
   const change = (updates: Partial<Draft>) => {
     const next = { ...draft, ...updates }
@@ -340,7 +334,6 @@ function ArenaStage(props: DuelProps) {
   const reuse = (layout: Layout) => {
     change({
       layout: { votes: [...layout.votes], insider: layout.insider },
-      qty: restoredStake(draft.qty, held.available),
     })
     setArchive(false)
     dismiss()
@@ -375,13 +368,14 @@ function ArenaStage(props: DuelProps) {
           <span className="xd-nav-note">{queue ? D.queuedBadge : bot ? D.botActive : D.turn}</span>
         </div>
         <div className="xd-tools">
+          <ProfileButton {...selection} />
           <button type="button" className="xd-button xd-open-log" onClick={() => setArchive(true)}>
             <History size={15} aria-hidden />
             {D.report}
           </button>
           <button type="button" className="xd-button" onClick={onBot}>
             <Bot size={15} aria-hidden />
-            {D.bot}
+            {tr('ui.duelHall.032')}
           </button>
           <button type="button" className="xd-button" onClick={() => setGuide(0)}>
             <BookOpen size={15} aria-hidden />
@@ -494,7 +488,11 @@ function ArenaStage(props: DuelProps) {
         </section>
         <section className="xd-panel xd-stage">
           <DuelBoard layout={entry} locked={!!queue} onChange={(v) => change({ layout: v })} />
-          <div className="xd-footnote">{queue ? D.waitHint : D.tie}</div>
+          {!queue && !bot && warning ? (
+            <div className="xd-form-note" role="status">{warning}</div>
+          ) : (
+            <div className="xd-footnote">{queue ? D.waitHint : D.tie}</div>
+          )}
         </section>
         <aside className="xd-panel xd-history">
           <div className="xd-line">
@@ -519,6 +517,7 @@ function ArenaStage(props: DuelProps) {
           {...selection}
           pool={quickPool}
           layout={draft.layout}
+          warning={warning}
           ready={ready}
           onClose={() => setSmallOpen(false)}
           onFunded={openSmall}
@@ -578,6 +577,7 @@ function ArenaStage(props: DuelProps) {
             {confirm.qty === held.total && <b className="xd-danger">{D.allIn(stockName(code))}</b>}
             <p>{D.confirmLock}</p>
             <p>{D.matchRule}</p>
+            {warning && <div className="xd-form-note">{warning}</div>}
             {!ready && <p role="alert">{session.problem || D.refreshing}</p>}
           </div>
         </DuelModal>
@@ -613,8 +613,9 @@ function ArenaStage(props: DuelProps) {
           key={current.id}
           report={current}
           fresh={!!result}
+          warning={result && !queue && !bot && current.code === code ? warning : undefined}
           close={closeReport}
-          reuse={queue || bot || current.code !== code ? undefined : reuse}
+          reuse={queue || bot || current.code !== code || !ready ? undefined : reuse}
           next={result && !queue && !bot && current.code === code
             ? result.tierCredits === 10 && canOpenSmall
               ? { text: D.smallEntry, hint: '', run: () => setSmallOpen(true) }

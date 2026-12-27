@@ -1,4 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { ReportDetail, strategyReminder } from '../src/renderer/src/features/exchange/duel/DuelReports'
 import type { ExchangeSnapshot } from '../src/renderer/src/features/exchange/client'
 import {
   botView,
@@ -6,6 +9,9 @@ import {
   elapsed,
   layoutValid,
   moveInsider,
+  moveVote,
+  recentDuelForm,
+  replaySeats,
   natural,
   restoredStake,
   shareQuantity,
@@ -110,22 +116,94 @@ describe('夺股战布票与复盘', () => {
         for (const insider of seats) layouts.push({ votes: [i, j, 5 - i - j], insider })
     let draws = 0
     let checked = 0
+    const improvements = { lossToWin: 0, lossToDraw: 0, drawToWin: 0 }
     for (const mine of layouts)
       for (const theirs of layouts) {
         const results = outcome(mine, theirs)
         const now = score(results)
         if (!now.result) draws++
-        const change = moveInsider({ ...sample, mine, theirs, seats: results, delta: now.result })
+        const report = { ...sample, mine, theirs, seats: results, delta: now.result }
+        const change = moveInsider(report)
         const best = Math.max(...seats.map((insider) => score(outcome({ ...mine, insider }, theirs)).result))
         expect(change?.result ?? now.result).toBe(best)
         if (change) {
           expect(score(outcome({ ...mine, insider: change.seat }, theirs)).result).toBe(change.result)
           checked++
         }
+        expect(replaySeats(mine, theirs)).toEqual(results)
+        const move = moveVote(report)
+        let bestVote = now.result
+        for (const candidate of layouts) {
+          if (candidate.insider !== mine.insider) continue
+          const distance = seats.reduce<number>((sum, i) => sum + Math.abs(candidate.votes[i] - mine.votes[i]), 0)
+          if (distance === 2) bestVote = Math.max(bestVote, score(outcome(candidate, theirs)).result)
+        }
+        expect(move?.result ?? now.result).toBe(bestVote)
+        if (move) {
+          expect(move.result).toBeGreaterThan(now.result)
+          expect(layoutValid(move.layout)).toBe(true)
+          expect(move.layout.insider).toBe(mine.insider)
+          expect(move.layout.votes.map((n, i) => n - mine.votes[i])).toEqual(
+            seats.map((i) => Number(i === move.to) - Number(i === move.from)),
+          )
+          expect(move.after).toEqual(outcome(move.layout, theirs))
+          expect(score(move.after).result).toBe(move.result)
+          if (now.result === 0) improvements.drawToWin++
+          else if (move.result === 1) improvements.lossToWin++
+          else improvements.lossToDraw++
+        }
       }
     expect(layouts).toHaveLength(63)
     expect(draws).toBe(1239)
     expect(checked).toBeGreaterThan(0)
+    expect(improvements).toEqual({ lossToWin: 654, lossToDraw: 456, drawToWin: 1074 })
+  })
+  it('优先从仍能守住的席位挪票，保持战报、押股和内应不变', () => {
+    const loss: DuelReport = {
+      ...sample, theirs: { votes: [3, 2, 0], insider: 2 }, seats: [-1, -1, 1], delta: -200004000, units: 200004000,
+    }
+    const original = JSON.stringify(loss)
+    expect(moveVote(loss)).toEqual({
+      from: 2, to: 1, layout: { votes: [2, 2, 1], insider: 1 }, after: [-1, 1, 1], result: 1,
+    })
+    expect(moveInsider(loss)).toBeUndefined()
+    expect(summarizeReports([loss], loss.code).opportunities).toEqual([loss])
+    const onTry = vi.fn()
+    const render = (step: number) => renderToStaticMarkup(createElement(ReportDetail, { report: loss, step, onTry }))
+    expect(render(3)).not.toContain('试试这套布阵')
+    expect(render(4)).toContain('这局能赢')
+    expect(render(4)).toContain('试试这套布阵')
+    expect(renderToStaticMarkup(createElement(ReportDetail, { report: loss }))).not.toContain('试试这套布阵')
+    expect(onTry).not.toHaveBeenCalled()
+    expect(JSON.stringify(loss)).toBe(original)
+  })
+  it('复盘区分仅能扳平、无解和内应破平', () => {
+    const render = (report: DuelReport) => renderToStaticMarkup(createElement(ReportDetail, { report }))
+    const loss: DuelReport = { ...sample, theirs: { votes: [3, 2, 0], insider: 1 }, seats: [-1, -1, 1], delta: -1 }
+    expect(render(loss)).toContain('这局能扳平')
+    expect(render({ ...loss, mine: { votes: [0, 0, 5], insider: 0 }, theirs: defaultLayout })).toContain('无法改善')
+    expect(render(sample)).toContain('内应破平')
+    expect(render(sample)).toContain('你拿下了研发部和商会')
+    expect(render(sample)).not.toContain('挪 1 票')
+  })
+  it('只统计当前股票最新连续手动战报，重复回执不累计，平局截断连败', () => {
+    const lost = { ...sample, delta: -1 }
+    const prev = { ...lost, id: 'prev' }
+    const draw = { ...lost, id: 'tie', delta: 0 }
+    expect(recentDuelForm([], sample.code)).toMatchObject({ losses: 0 })
+    expect(recentDuelForm([lost, lost], sample.code)).toEqual({ losses: 1, repeatedLayout: undefined })
+    expect(recentDuelForm([lost, lost, prev, draw, { ...lost, id: 'old' }], sample.code))
+      .toEqual({ losses: 2, repeatedLayout: defaultLayout })
+    expect(strategyReminder([lost, prev], sample.code, defaultLayout)).toContain('最近 2 局都输了')
+    expect(strategyReminder([lost, prev], sample.code, defaultLayout)).toContain('连用了两局')
+    expect(strategyReminder([lost, prev], sample.code, { ...defaultLayout, insider: 0 })).not.toContain('连用了两局')
+    expect(strategyReminder([lost], sample.code, defaultLayout)).toBe('')
+    expect(recentDuelForm([draw, lost, prev], sample.code)).toEqual({ losses: 0, repeatedLayout: defaultLayout })
+    expect(recentDuelForm([lost, { ...prev, mine: { ...defaultLayout, insider: 2 } }], sample.code))
+      .toEqual({ losses: 2, repeatedLayout: undefined })
+    for (const boundary of [{ ...draw, code: 'OTHER' }, { ...draw, auto: true }]) {
+      expect(recentDuelForm([lost, boundary, prev], sample.code)).toEqual({ losses: 1, repeatedLayout: undefined })
+    }
   })
   it('按服务端时间显示等待秒数，不受负时差影响', () => {
     expect(elapsed(-1234)).toBe('00:00')
@@ -786,7 +864,21 @@ describe('夺股托管向导', () => {
     expect(html).toContain('选股票和押股')
     expect(html).toContain('第 1 步 · 共 4 步')
     expect(html).toContain('下一步')
-    expect(html).toContain('每局押几股，就先冻结几股')
+    expect(html).toContain('在挑战大厅匿名发布')
+    expect(html).toContain('每次只锁一局')
+    expect(html).toContain('不会把赢到的股票加到下局押注')
+  })
+  it('公开挑战保留原始股数和票号，单局拿回金额含本金', async () => {
+    const { StakePreview, shareholderTitle } = await import('../src/renderer/src/features/exchange/duel/DuelCommunity')
+    const html = renderToStaticMarkup(createElement(StakePreview, { qty: 20 }))
+    expect(html).toContain('每人押 20 股')
+    expect(html).toContain('胜方拿回 40 股（含本金，净赢 20 股）')
+    expect(html).toContain('输了扣 20 股')
+    const join = wireDuelCommand({ path: '/duel/join', body: { code: 'XJZG', qty: 20, ticket: 'once', ...defaultLayout } })
+    expect(join.body).toMatchObject({ ticket: 'once', qty: 20 })
+    const start = wireDuelCommand({ path: '/duel/bot', body: { ...bot, action: 'start', publish: true } })
+    expect(start.body).toMatchObject({ qty: 2, publish: true })
+    expect([1, 2, 10, 11, 0].map(shareholderTitle)).toEqual(['第一大股东', '前十股东', '前十股东', '股东', '暂未持股'])
   })
 })
 

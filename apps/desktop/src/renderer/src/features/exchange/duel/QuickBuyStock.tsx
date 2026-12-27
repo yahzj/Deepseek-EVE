@@ -161,6 +161,7 @@ export function QuickBuyStock(props: BuyProps & { onPurchased: (qty: string) => 
 
 export function SmallDuel(props: BuyProps & {
   layout: Layout
+  warning?: string
   ready: boolean
   onClose: () => void
   onJoin: (entry: DuelEntry) => void
@@ -210,6 +211,7 @@ export function SmallDuel(props: BuyProps & {
         <p>{enough ? tr('ui.stockEntry.004') : purchased ? tr('ui.stockEntry.005') : tr('ui.stockQuickBuy.009')}</p>
         <p>{D.available} · {D.shares(amount(available))}　{P.availableCash(fmt(snap.account.cash))}</p>
         <strong className="xd-warn">{layoutValid(layout) ? layoutText(layout) : D.needVotes(votesLeft(layout))}</strong>
+        {props.warning && <div className="xd-form-note">{props.warning}</div>}
         {error && <p role="alert" className="xd-warn">{error}</p>}
       </div>
     </DuelModal>

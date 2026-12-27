@@ -54,11 +54,13 @@ export interface StopLimits {
 }
 
 export interface BotConfig extends DuelEntry, StopLimits {
+  publish?: boolean
   alternate?: Layout
   alternateMode?: 'loss' | 'even'
 }
 
 export interface DuelBot extends BotConfig {
+  challenge?: string
   enabled: boolean
   rounds: number
   wins: number
@@ -99,6 +101,6 @@ export interface DuelView {
 }
 
 export type DuelCommand =
-  | { path: '/duel/join'; body: DuelEntry }
+  | { path: '/duel/join'; body: DuelEntry & { ticket?: string } }
   | { path: '/duel/cancel'; body: { ticket: string } }
   | { path: '/duel/bot'; body: (BotConfig & { action: 'start' }) | { action: 'stop' } }

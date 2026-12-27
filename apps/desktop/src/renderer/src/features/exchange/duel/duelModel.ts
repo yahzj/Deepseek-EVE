@@ -212,15 +212,73 @@ export function score(seatValues: Votes) {
   return { mine, theirs, result: mine >= 2 ? 1 : theirs >= 2 ? -1 : 0 }
 }
 
+export function replaySeats(mine: Layout, theirs: Layout): Votes {
+  const compare = (i: Seat) =>
+    Math.sign(mine.votes[i] - theirs.votes[i]) || Number(i === mine.insider) - Number(i === theirs.insider)
+  return [compare(0), compare(1), compare(2)]
+}
+
+export interface VoteMove {
+  from: Seat
+  to: Seat
+  layout: Layout
+  after: Votes
+  result: number
+}
+
+export function moveVote(report: DuelReport): VoteMove | undefined {
+  const { mine, theirs, delta } = report
+  if (delta > 0) return
+  let best: VoteMove | undefined
+  let bestMargin = -Infinity
+  let bestSurplus = -Infinity
+  for (const from of seats) {
+    if (!mine.votes[from]) continue
+    for (const to of seats) {
+      if (to === from) continue
+      const layout = vote(vote(mine, from, -1), to, 1)
+      const after = replaySeats(layout, theirs)
+      const { result, mine: won, theirs: lost } = score(after)
+      if (result <= Math.sign(delta)) continue
+      const margin = won - lost
+      const surplus = mine.votes[from] - theirs.votes[from]
+      if (!best || result > best.result ||
+          (result === best.result && (margin > bestMargin || (margin === bestMargin && surplus > bestSurplus)))) {
+        best = { from, to, layout, after, result }
+        bestMargin = margin
+        bestSurplus = surplus
+      }
+    }
+  }
+  return best
+}
+
+export function recentDuelForm(history: readonly DuelReport[], code: string) {
+  const recent: DuelReport[] = []
+  const seen = new Set<string>()
+  for (const report of history) {
+    if (seen.has(report.id)) continue
+    if (report.code !== code || report.auto) break
+    seen.add(report.id)
+    recent.push(report)
+  }
+  const [last, previous] = recent
+  const repeatedLayout = last && previous && !different(last.mine, previous.mine) ? last.mine : undefined
+  let losses = 0
+  for (const report of recent) {
+    if (report.delta >= 0) break
+    losses++
+  }
+  return { repeatedLayout, losses }
+}
+
 export function moveInsider(report: DuelReport): { seat: Seat; result: number } | undefined {
   const { mine, theirs, delta } = report
   if (delta > 0) return
   let best: { seat: Seat; result: number } | undefined
   for (const seat of seats) {
     if (seat === mine.insider || mine.votes[seat] !== theirs.votes[seat]) continue
-    const compare = (i: Seat) =>
-      Math.sign(mine.votes[i] - theirs.votes[i]) || Number(i === seat) - Number(i === theirs.insider)
-    const { result } = score([compare(0), compare(1), compare(2)])
+    const { result } = score(replaySeats({ ...mine, insider: seat }, theirs))
     if (result > (best?.result ?? Math.sign(delta))) best = { seat, result }
   }
   return best
@@ -246,7 +304,7 @@ export function summarizeReports(history: readonly DuelReport[], code: string) {
     locations[r.theirs.insider]++
     const without = (i: Seat) => Math.sign(r.mine.votes[i] - r.theirs.votes[i]) || -Number(r.theirs.insider === i)
     if (score([without(0), without(1), without(2)]).result < Math.sign(delta)) helped++
-    if (moveInsider(r)) opportunities.push(r)
+    if (moveInsider(r) || moveVote(r)) opportunities.push(r)
   }
   const most = seats.filter((i) => locations[i] === Math.max(...locations))
   const frequent = reports.length >= 3 && most.length === 1 ? most[0] : null

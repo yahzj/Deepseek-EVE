@@ -1,0 +1,102 @@
+.xd-bot .xd-bot-scroll[hidden] {
+  display: none;
+}
+.xd-hall,
+.xd-profile {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  align-content: start;
+}
+.xd-hall {
+  padding: var(--xd-pad);
+  background: var(--xd-tint);
+  border: 1px solid var(--xd-line);
+}
+.xd-hall .xd-line,
+.xd-profile .xd-line {
+  flex-wrap: wrap;
+}
+.xd-hall-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 22px 12px;
+  border: 1px dashed var(--xd-line);
+  color: var(--xd-muted);
+}
+.xd-hall-row,
+.xd-profile-grid,
+.xd-leaders li {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  padding: 10px;
+  background: rgb(var(--wui-bg-panel) / 0.75);
+  border: 1px solid var(--xd-line);
+  border-radius: var(--xd-radius);
+  overflow-wrap: anywhere;
+}
+.xd-profile-grid {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  margin: 8px 0;
+  background: var(--xd-tint);
+}
+.xd-profile-grid b,
+.xd-hall-row small {
+  display: block;
+  margin-top: 3px;
+}
+.xd-profile-grid b {
+  font-size: var(--wui-fs-lg);
+}
+.xd-hall-row small {
+  font-size: var(--wui-fs-sm);
+  color: var(--xd-muted);
+}
+.xd-hall-row strong,
+.xd-stake-return strong {
+  color: var(--xd-key);
+}
+.xd-stake-return {
+  display: flex;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 9px 12px;
+  border-left: 2px solid var(--xd-key);
+  background: rgb(var(--wui-accent) / 0.06);
+  grid-column: 1 / -1;
+}
+.xd-leaders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xd-leaders li {
+  grid-template-columns: 3em 1fr minmax(0, 40%);
+  border: 0;
+  border-bottom: 1px solid var(--xd-line);
+}
+.xd-leaders strong {
+  text-align: right;
+}
+.xd-leaders .is-mine {
+  background: rgb(var(--wui-accent) / 0.14);
+  color: var(--xd-key);
+}
+@media (max-width: 560px) {
+  .xd-hall-row {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .xd-hall-row button {
+    grid-column: 1 / -1;
+  }
+}
+@media (pointer: coarse) {
+  .xd-hall button {
+    min-height: 44px;
+  }
+}
