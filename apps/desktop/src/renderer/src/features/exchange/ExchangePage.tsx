@@ -7,7 +7,7 @@ import { createExchangeClient } from './factory'
 import { CLOUD_SESSION_CHANGE_EVENT } from '../cloud/preferences'
 import { amount } from './format'
 import { T, TF } from './texts'
-import { Cashier } from './components/Cashier'
+import { Cashier, type CashierMode, type DepositIntent } from './components/Cashier'
 import { getExchangeSelectedCode, setExchangeSelectedCode, subscribeExchangeSelectedCode } from './selectedCode'
 import { setCrtBusy } from '../../ui/crtEffect'
 import { useExchangeMotion } from './useExchangeMotion'
@@ -96,7 +96,7 @@ function ExchangeBody({
   const codeRef = useRef(code)
   codeRef.current = code
   useEffect(() => subscribeExchangeSelectedCode(setCode), [])
-  const [cashier, setCashier] = useState<'deposit' | 'withdraw' | null>(null)
+  const [cashier, setCashier] = useState<{ mode: CashierMode; intent?: DepositIntent } | null>(null)
 
   const toastRef = useRef(onToast)
   toastRef.current = onToast
@@ -161,11 +161,13 @@ function ExchangeBody({
         onRefresh={refresh}
         onSelectCode={selectCode}
         onRequireLogin={requireLogin}
-        openCashier={(mode) => (guest ? requireLogin() : setCashier(mode))}
+        cashierOpen={cashier !== null}
+        openCashier={(mode, intent) => (guest ? requireLogin() : setCashier({ mode, intent }))}
       />
       {cashier !== null ? (
         <Cashier
-          mode={cashier}
+          mode={cashier.mode}
+          intent={cashier.intent}
           cash={snap.account.cash}
           client={client}
           localIsk={engine.state.wallet.isk}

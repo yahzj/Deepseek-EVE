@@ -45,7 +45,7 @@ export function budgetForShares(pool: PoolQuote, shares = 1): number {
   return budgetForUnits(pool, shares * SHARE_UNITS)
 }
 
-type BuyProps = Pick<DuelProps, 'client' | 'snap' | 'code' | 'onRefresh' | 'onToast' | 'onDeposit' | 'refreshPool'> & {
+type BuyProps = Pick<DuelProps, 'client' | 'snap' | 'code' | 'onRefresh' | 'onToast' | 'onDeposit' | 'onTopUp' | 'refreshPool'> & {
   pool: PoolQuote
 }
 
@@ -140,10 +140,11 @@ export function QuickBuyStock(props: BuyProps & { onPurchased: (qty: string) => 
       <div className="xd-quick-foot">
         <span className="xd-quick-cost">
           {valid ? tr('ui.stockQuickBuy.004', { p1: fmt(budget) }) : qty > 0 ? tr('ui.stockQuickBuy.011') : D.qtyError(fmt(maxShares))}
-          <small>{P.availableCash(fmt(cash))}</small>
+          <small>{short ? tr('ui.stockEntry.003', { p1: fmt(budget - cash) }) : P.availableCash(fmt(cash))}</small>
         </span>
         {short ? (
-          <button type="button" className="xd-button xd-quick-deposit" disabled={busy} onClick={onDeposit}>
+          <button type="button" className="xd-button xd-quick-deposit" disabled={busy}
+            onClick={() => props.onTopUp ? props.onTopUp(budget - cash) : onDeposit()}>
             {tr('ui.stockJourney.021')}
           </button>
         ) : (
@@ -163,6 +164,7 @@ export function SmallDuel(props: BuyProps & {
   ready: boolean
   onClose: () => void
   onJoin: (entry: DuelEntry) => void
+  onFunded: () => void
 }) {
   const { pool, snap, code, layout, onClose, onJoin, ready } = props
   const { busy, error, buy } = useQuickPurchase(props)
@@ -188,7 +190,11 @@ export function SmallDuel(props: BuyProps & {
             {P.refresh}
           </button>
         ) : snap.account.cash < 10 ? (
-          <button type="button" className="xd-button" onClick={() => { onClose(); props.onDeposit() }}>
+          <button type="button" className="xd-button xd-primary" onClick={() => {
+            onClose()
+            if (props.onTopUp) props.onTopUp(10 - Math.floor(snap.account.cash), props.onFunded)
+            else props.onDeposit()
+          }}>
             {tr('ui.stockJourney.021')}
           </button>
         ) : (
@@ -201,7 +207,7 @@ export function SmallDuel(props: BuyProps & {
     }>
       <div className="xd-guide">
         {tier ? <h3>{D.confirmStake(stockName(code), formatShareUnits(tier.units))}</h3> : <p>{P.tooSmall}</p>}
-        <p>{tr('ui.stockQuickBuy.009')}</p>
+        <p>{enough ? tr('ui.stockEntry.004') : purchased ? tr('ui.stockEntry.005') : tr('ui.stockQuickBuy.009')}</p>
         <p>{D.available} · {D.shares(amount(available))}　{P.availableCash(fmt(snap.account.cash))}</p>
         <strong className="xd-warn">{layoutValid(layout) ? layoutText(layout) : D.needVotes(votesLeft(layout))}</strong>
         {error && <p role="alert" className="xd-warn">{error}</p>}

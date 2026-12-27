@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Bot, Crosshair, History, Hourglass, Shield } from 'lucide-react'
 import type { ExchangeClient } from '../client'
 import { DuelJourney } from '../components/ExchangeJourney'
-import { amount, formatShareUnits, price as fmtPrice, shareUnits, shareUnitsText } from '../format'
+import { amount, formatShareUnits, price as fmtPrice, SHARE_UNITS, shareUnits, shareUnitsText } from '../format'
 import { stockName, T } from '../texts'
 import { P } from '../trading/poolText'
 import { reportDelta } from '../trading/poolModel'
-import { QuickBuyStock, SmallDuel } from './QuickBuyStock'
+import { budgetForShares, QuickBuyStock, SmallDuel } from './QuickBuyStock'
+import { duelStart } from '../journey'
+import { tr } from '../../../i18n/locale'
 import { confirmedJoinCue } from './duelFeedback'
 import { DuelBoard, layoutText, seatName } from './DuelBoard'
 import {
@@ -253,13 +255,47 @@ function ArenaStage(props: DuelProps) {
   const held = sharesOf(snap, selected)
   const entry = queue ?? draft.layout
   const qty = natural(draft.qty)
-  const prompt = chooseAction(props)
-  const canPlay = !prompt && !queue && !bot && ready
   const current = result ?? report
   const issue = stakeIssue(qty, held.available)
   const quickPool =
     !queue && !props.guest && selection.ipoPhase === 'listed' && selection.pool?.enabled ? selection.pool : undefined
-  const canOpenSmall = !!quickPool?.tierMatching && !bot && !snap.stocks.find((s) => s.code === code)?.halted
+  const supply = useRef<HTMLElement>(null)
+  const availablePool = quickPool?.code === selected && !bot && !snap.stocks.find((s) => s.code === selected)?.halted
+  const smallTier = availablePool && quickPool?.tierMatching
+    ? quickPool.tiers?.find((tier) => tier.credits === 10)
+    : undefined
+  const canOpenSmall = !!smallTier
+  const oneShare = useMemo(() => quickPool ? budgetForShares(quickPool) : NaN, [quickPool])
+  const start = availablePool && quickPool && !(held.total > 0 && held.available === 0)
+    ? duelStart(snap.account.cash, held.available, held.pending, oneShare, (smallTier?.units ?? 0) / SHARE_UNITS)
+    : null
+  const openSmall = () => setSmallOpen(true)
+  const focusBuy = () => {
+    const input = supply.current?.querySelector<HTMLInputElement>('.xd-quick-buy input')
+    input?.focus({ preventScroll: true })
+    input?.select()
+    input?.closest('.xd-quick-buy')?.scrollIntoView({ block: 'nearest' })
+  }
+  const entryAction = (() => {
+    if (!start) return null
+    if (start.kind === 'quick') return {
+      text: tr('ui.stockEntry.006'),
+      hint: tr('ui.stockEntry.007', { p1: fmtPrice(start.cost) }),
+      run: focusBuy,
+    }
+    if (start.kind === 'topUp') return {
+      text: tr('ui.stockRebuild.077'),
+      hint: tr('ui.stockEntry.008', { p1: fmtPrice(start.missing) }),
+      run: () => props.onTopUp ? props.onTopUp(start.missing, openSmall) : props.onDeposit(),
+    }
+    return {
+      text: D.smallEntry,
+      hint: start.hasStake ? tr('ui.stockEntry.004') : tr('ui.stockEntry.009'),
+      run: openSmall,
+    }
+  })()
+  const prompt = entryAction ?? chooseAction(props)
+  const canPlay = !prompt && !queue && !bot && ready
   const reports = data?.reports.filter((item) => item.code === selected) ?? []
   const closeGuide = () => setGuide(null)
   const change = (updates: Partial<Draft>) => {
@@ -362,6 +398,9 @@ function ArenaStage(props: DuelProps) {
           queued={!!queue}
           joinConfirmed={joinAcknowledged(client)}
           matchDisabled={!canPlay || !!issue || !layoutValid(entry)}
+          entryAction={entryAction}
+          needsDeposit={start?.kind === 'topUp'}
+          busy={!ready}
           onReview={() => setBoardAccepted(true)}
           onMatch={enter}
         />
@@ -383,7 +422,7 @@ function ArenaStage(props: DuelProps) {
         </div>
       )}
       <div className="xd-grid">
-        <section className="xd-panel xd-supply" aria-label={D.stockGroup}>
+        <section ref={supply} className="xd-panel xd-supply" aria-label={D.stockGroup}>
           <StockAndStake
             props={selection}
             text={queue ? shareUnitsText(shareUnits(entryQuantity(queue))) : draft.qty}
@@ -402,6 +441,7 @@ function ArenaStage(props: DuelProps) {
                   onRefresh={selection.onRefresh}
                   refreshPool={selection.refreshPool}
                   onDeposit={selection.onDeposit}
+                  onTopUp={selection.onTopUp}
                 />
               ) : undefined
             }
@@ -428,7 +468,7 @@ function ArenaStage(props: DuelProps) {
               <button
                 type="button"
                 className="xd-button xd-primary xd-block"
-                disabled={!prompt.run}
+                disabled={!prompt.run || (!!entryAction && !ready)}
                 onClick={prompt.run}
               >
                 {prompt.text}
@@ -481,6 +521,7 @@ function ArenaStage(props: DuelProps) {
           layout={draft.layout}
           ready={ready}
           onClose={() => setSmallOpen(false)}
+          onFunded={openSmall}
           onJoin={(body) => {
             setSmallOpen(false)
             void submit({ path: '/duel/join', body })

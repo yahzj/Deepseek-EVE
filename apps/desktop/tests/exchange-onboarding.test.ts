@@ -1,6 +1,8 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { transferAmount } from '../src/renderer/src/features/exchange/components/Cashier'
+import { duelJourney, duelStart } from '../src/renderer/src/features/exchange/journey'
 import { StockProTour, StockWelcome } from '../src/renderer/src/features/exchange/components/StockOnboarding'
 import {
   ONBOARDING_KEYS,
@@ -78,6 +80,38 @@ describe('股市新手引导状态', () => {
   })
 })
 
+describe('初次进入股市', () => {
+  it('只提示补足小额场的差额，不把冻结现金当作可用余额', () => {
+    expect(duelStart(0, 0, false, 50001, 0.000199)).toEqual({ kind: 'topUp', missing: 10 })
+    expect(duelStart(7, 0, false, 50001, 0.000199)).toEqual({ kind: 'topUp', missing: 3 })
+    expect(duelJourney({
+      cash: 7, frozen: 100000, available: 0, pendingBuy: false, hasAnyHolding: false,
+      activeBid: false, phase: 'listed', halted: false, reviewed: false, queued: false, needsDeposit: true,
+    }).fund).toBe('active')
+  })
+
+  it('小额场先用已有零碎股，不重复买入', () => {
+    expect(duelStart(0, 0.0002, false, 50001, 0.000199)).toEqual({ kind: 'small', hasStake: true })
+    expect(duelStart(10, 0, false, 50001, 0.000199)).toEqual({ kind: 'small', hasStake: false })
+    expect(duelStart(10000, 0, false, 50001, 0.000199)?.kind).toBe('small')
+  })
+
+  it('能买整股时提示当前报价，有挂单或整股时不重复引导', () => {
+    expect(duelStart(50001, 0, false, 50001, 0.0002)).toEqual({ kind: 'quick', cost: 50001 })
+    expect(duelStart(50001, 0, true, 50001, 0.0002)).toBeNull()
+    expect(duelStart(50001, 1, false, 50001, 0.0002)).toBeNull()
+    expect(duelStart(10, 0, false, 50001, 0)).toBeNull()
+  })
+
+  it('转账保留分组整数，拒绝小数、负数和错误分隔，避免改变原意', () => {
+    expect(transferAmount(' 10 ')).toBe(10)
+    expect(transferAmount('50,001')).toBe(50001)
+    for (const invalid of ['1.5', '-1', '1,5', '', '0', '1e4', '10abc', '9007199254740992']) {
+      expect(transferAmount(invalid)).toBeNaN()
+    }
+  })
+})
+
 describe('专业界面导览气泡定位', () => {
   const view = { width: 950, height: 555 }
   const bubble = { width: 380, height: 160 }
@@ -137,12 +171,24 @@ describe('股市新手引导界面', () => {
       }),
     )
     expect(html).toContain('role="dialog"')
-    expect(html).toContain('这里是玩家和玩家抢股票')
+    expect(html).toContain('先选你想玩的方式')
+    expect(html).toContain('夺股战')
+    expect(html).toContain('专业交易')
     expect(html).toContain('全服玩家共用同一个交易所')
     expect(html).toContain('1 / 5')
     expect(html).toContain('跳过')
     expect(html).toContain('下一步')
     expect(html).not.toContain('ui.stockWelcome.')
+  })
+
+  it('已上市时提示小额入口，申购期只提供申购入口', () => {
+    const props = { hasStock: false, onClose: noop, onDeposit: noop, onBuyStock: noop, onArena: noop }
+    const listed = renderToStaticMarkup(createElement(StockWelcome, { ...props, listed: true, smallAvailable: true }))
+    expect(listed).toContain('10 信用点就能试一局')
+    const open = renderToStaticMarkup(createElement(StockWelcome, { ...props, listed: false }))
+    expect(open).toContain('新股申购')
+    expect(open).not.toContain('10 信用点就能试一局')
+    expect(open).not.toContain('专业交易')
   })
 
   it('专业界面导览首步渲染高亮气泡与步骤内容', () => {

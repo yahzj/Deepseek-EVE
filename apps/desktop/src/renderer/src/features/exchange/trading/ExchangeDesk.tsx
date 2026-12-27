@@ -11,6 +11,7 @@ import { RoundBadge } from '../components/RoundBadge'
 import { NewsTicker } from '../components/NewsTicker'
 import { AutoTrade } from '../components/AutoTrade'
 import { DuelArena } from '../duel/DuelArena'
+import type { DepositIntent } from '../components/Cashier'
 import { DuelBotPanel } from '../duel/DuelBotPanel'
 import { sharesOf } from '../duel/duelModel'
 import { StockProTour, StockWelcome } from '../components/StockOnboarding'
@@ -31,7 +32,8 @@ import { type MarketPage, type MarketProps, type Issue, fmt, useMarketResource }
 import { type PoolQuote, validPool } from './poolModel'
 
 type Props = Omit<MarketProps, 'onDeposit' | 'onArena' | 'go'> & {
-  openCashier: (mode: 'deposit' | 'withdraw') => void
+  openCashier: (mode: 'deposit' | 'withdraw', intent?: DepositIntent) => void
+  cashierOpen: boolean
 }
 const names = () => ({
   spot: tr('ui.stockRebuild.002'),
@@ -106,7 +108,8 @@ export function ExchangeDesk(props: Props) {
     go(phase === 'open' || phase === 'failed' ? 'ipo' : 'spot')
     setFirstBuy(true)
   }
-  const toursReady = !guest && !old && phase !== 'loading'
+  const canShowTour = !props.cashierOpen && !help
+  const toursReady = !guest && !old && phase !== 'loading' && canShowTour
   useEffect(() => {
     if (!toursReady) return
     if (welcomeTourDue({ guest, ready: toursReady, seen: seen.welcome, active: onboarding !== null })) {
@@ -130,7 +133,7 @@ export function ExchangeDesk(props: Props) {
   const finishOnboarding = () => {
     if (onboarding === null) return
     markOnboardingSeen(onboarding)
-    setSeen(readOnboardingSeen())
+    setSeen((prev) => ({ ...prev, [onboarding]: true }))
     setOnboarding(null)
   }
   const onboardingBuy = () => {
@@ -170,6 +173,7 @@ export function ExchangeDesk(props: Props) {
   const arena = {
     ...shared,
     onBot: () => go('bot'),
+    onTopUp: (amount: number, onFunded?: () => void) => openCashier('deposit', { amount, onFunded }),
     onOrders: () => go('orders'),
     onBuy,
     ipoPhase: phase as Issue['phase'] | 'loading',
@@ -398,16 +402,19 @@ export function ExchangeDesk(props: Props) {
           }}
         />
       )}
-      {onboarding === 'welcome' && (
+      {onboarding === 'welcome' && canShowTour && (
         <StockWelcome
-          hasStock={sharesOf(snap, issue.data?.code ?? code).available > 0}
+          listed={phase === 'listed'}
+          hasStock={sharesOf(snap, issue.data?.code ?? code).available >= 1}
+          cash={snap.account.cash}
+          smallAvailable={!!shared.pool?.tierMatching && !!shared.pool.tiers?.some((t) => t.credits === 10)}
           onClose={finishOnboarding}
           onDeposit={onboardingDeposit}
           onBuyStock={onboardingBuy}
           onArena={onboardingArena}
         />
       )}
-      {onboarding === 'pro' && mode === 'pro' && (
+      {onboarding === 'pro' && mode === 'pro' && canShowTour && (
         <StockProTour onDone={finishOnboarding} onGoSpot={onboardingGoSpot} />
       )}
     </>

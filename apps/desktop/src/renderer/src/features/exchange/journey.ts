@@ -9,6 +9,23 @@ export type DuelStockCase =
   | 'failed'
   | 'waiting'
 
+export type DuelStart =
+  | { kind: 'topUp'; missing: number }
+  | { kind: 'small'; hasStake: boolean }
+  | { kind: 'quick'; cost: number }
+
+export function duelStart(
+  cash: number, available: number, pendingBuy: boolean, wholeCost: number, smallStake: number,
+): DuelStart | null {
+  if (available >= 1 || pendingBuy || !Number.isFinite(cash) || !Number.isFinite(available)) return null
+  if (smallStake > 0 && available >= smallStake) return { kind: 'small', hasStake: true }
+  if (Number.isSafeInteger(wholeCost) && wholeCost > 0 && cash >= wholeCost) {
+    return { kind: 'quick', cost: wholeCost }
+  }
+  if (!(smallStake > 0)) return null
+  return cash >= 10 ? { kind: 'small', hasStake: false } : { kind: 'topUp', missing: 10 - Math.floor(cash) }
+}
+
 export interface DuelJourneyInput {
   cash: number
   frozen: number
@@ -20,6 +37,7 @@ export interface DuelJourneyInput {
   halted: boolean
   reviewed: boolean
   queued: boolean
+  needsDeposit?: boolean
 }
 
 export interface DuelJourneyModel {
@@ -34,6 +52,7 @@ export function duelJourney(input: DuelJourneyInput): DuelJourneyModel {
   if (input.queued) {
     return { fund: 'done', stock: 'done', stockCase: 'owned', board: 'done', match: 'active' }
   }
+  if (input.needsDeposit) return { fund: 'active', stock: 'todo', stockCase: 'waiting', board: 'todo', match: 'todo' }
   const owned = input.available > 0
   const funded =
     input.cash > 0 || input.frozen > 0 || input.hasAnyHolding || input.activeBid || input.pendingBuy

@@ -64,7 +64,7 @@ function JourneyRail({
         ))}
       </ol>
       <div className="ex-journey-now">
-        <p>{detail}</p>
+        <p role="status">{detail}</p>
         {action && (
           <button
             type="button"
@@ -87,6 +87,9 @@ export function DuelJourney({
   queued,
   joinConfirmed,
   matchDisabled,
+  entryAction,
+  needsDeposit,
+  busy,
   onReview,
   onMatch,
 }: {
@@ -96,6 +99,9 @@ export function DuelJourney({
   queued: boolean
   joinConfirmed: boolean
   matchDisabled: boolean
+  entryAction: { text: string; hint: string; run: () => void } | null
+  needsDeposit: boolean
+  busy: boolean
   onReview: () => void
   onMatch: () => void
 }) {
@@ -105,6 +111,7 @@ export function DuelJourney({
   const quote = snap.stocks.find((item) => item.code === code)
   const bid = props.myBid?.status === 'active' ? props.myBid : undefined
   const model = duelJourney({
+    needsDeposit,
     cash: snap.account.cash,
     frozen: snap.account.frozen,
     hasAnyHolding: snap.account.holdings.some((item) => Math.max(item.qty ?? 0, item.units ?? 0) > 0),
@@ -140,7 +147,10 @@ export function DuelJourney({
   const current = steps.find((step) => step.state === 'active') ?? steps.find((step) => step.state === 'todo') ?? steps[3]!
   let detail = ''
   let action: Action | undefined
-  if (current.id === 'fund') {
+  if (entryAction && !queued && (current.id === 'fund' || current.id === 'stock')) {
+    detail = entryAction.hint
+    action = { label: entryAction.text, onClick: entryAction.run, tone: needsDeposit ? 'gold' : 'primary', disabled: busy }
+  } else if (current.id === 'fund') {
     detail = tr('ui.stockJourney.008')
     action = { label: tr('ui.stockJourney.021'), onClick: props.onDeposit, tone: 'gold' }
   } else if (current.id === 'stock') {

@@ -13,7 +13,9 @@ import {
   X,
 } from 'lucide-react'
 import { tr } from '../../../i18n/locale'
+import { money } from '../format'
 import { tourPlacement, type TourPlacement } from '../onboarding'
+import { keepDialogFocus } from './keepDialogFocus'
 import './exchangeOnboarding.css'
 
 interface WelcomeStep {
@@ -34,12 +36,18 @@ function welcomeSteps(): WelcomeStep[] {
 
 export function StockWelcome({
   hasStock,
+  listed = true,
+  cash = 0,
+  smallAvailable = false,
   onClose,
   onDeposit,
   onBuyStock,
   onArena,
 }: {
   hasStock: boolean
+  listed?: boolean
+  cash?: number
+  smallAvailable?: boolean
   onClose: () => void
   onDeposit: () => void
   onBuyStock: () => void
@@ -57,10 +65,7 @@ export function StockWelcome({
     cardRef.current?.focus()
     return () => previous?.focus?.()
   }, [])
-  const finish = () => {
-    if (hasStock) onArena()
-    else onBuyStock()
-  }
+  const finish = listed ? onArena : onBuyStock
   return (
     <div className="ex-ob" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div className="ex-ob-scrim" aria-hidden="true" />
@@ -69,6 +74,7 @@ export function StockWelcome({
         className="ex-ob-card"
         tabIndex={-1}
         onKeyDown={(event) => {
+          keepDialogFocus(event)
           if (event.key === 'Escape') {
             event.preventDefault()
             onClose()
@@ -96,6 +102,25 @@ export function StockWelcome({
           </span>
           <h2 id={titleId}>{current.title}</h2>
           <p>{current.body}</p>
+          {step === 0 && (
+            <div className="ex-ob-paths">
+              {listed && (
+                <button type="button" className="ex-ob-path is-arena" onClick={onArena}>
+                  <Swords size={18} aria-hidden />
+                  <strong>{tr('ui.stockRebuild.022')}</strong>
+                  <small>{hasStock ? tr('ui.stockEntry.010') : smallAvailable ? tr('ui.stockEntry.011') : tr('ui.stockEntry.012')}</small>
+                  <ChevronRight size={15} aria-hidden />
+                </button>
+              )}
+              <button type="button" className="ex-ob-path" onClick={onBuyStock}>
+                <LayoutGrid size={18} aria-hidden />
+                <strong>{listed ? tr('ui.stockWelcome.012') : tr('ui.stockRebuild.004')}</strong>
+                <small>{listed ? tr('ui.stockEntry.013') : tr('ui.stockEntry.014')}</small>
+                <ChevronRight size={15} aria-hidden />
+              </button>
+            </div>
+          )}
+          {step === 1 && <strong className="ex-ob-wallet ex-num">{tr('ui.stockJourney.009', { p1: money(cash) })}</strong>}
           {step === 1 && (
             <button type="button" className="ex-ob-link" onClick={onDeposit}>
               {tr('ui.stockRebuild.077')}
@@ -124,7 +149,7 @@ export function StockWelcome({
             )}
             {last ? (
               <button type="button" className="ex-ob-btn is-primary" onClick={finish}>
-                {tr(hasStock ? 'ui.stockWelcome.013' : 'ui.stockWelcome.012')}
+                {listed ? tr('ui.stockWelcome.013') : tr('ui.stockJourney.022')}
               </button>
             ) : (
               <button
@@ -222,6 +247,7 @@ export function StockProTour({ onDone, onGoSpot }: { onDone: () => void; onGoSpo
         tabIndex={-1}
         style={layout ? { left: layout.bubble.left, top: layout.bubble.top } : { left: 12, top: 12, visibility: 'hidden' }}
         onKeyDown={(event) => {
+          keepDialogFocus(event)
           if (event.key === 'Escape') {
             event.preventDefault()
             onDone()
