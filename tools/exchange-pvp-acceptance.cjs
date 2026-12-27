@@ -330,7 +330,7 @@ async function accept({ page, button, click, read, responses }) {
     ['1', 'bet'],
     ['10', 'allin'],
   ].entries()) {
-    await page.locator('.xd-stepper input').fill(qty)
+    await page.locator('input[aria-label="本局押股"]').fill(qty)
     await click('匹配对手')
     if (index === 0) {
       await page

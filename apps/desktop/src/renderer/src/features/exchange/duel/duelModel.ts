@@ -1,5 +1,5 @@
 import type { ExchangeSnapshot } from '../client'
-import { MAX_SHARE_UNITS, SHARE_UNITS, parseShareUnits, shareUnits, shareUnitsText } from '../format'
+import { MAX_SHARE_UNITS, SHARE_UNITS, parseShareUnits, shareUnits } from '../format'
 import { reportDelta as reportDeltaShares, stakeUnits } from '../trading/poolModel'
 import type { BotConfig, DuelBot, DuelEntry, DuelReport, DuelView, Layout, Seat, StopLimits, Votes } from './duelTypes'
 
@@ -51,10 +51,8 @@ export function botView(bot: DuelBot | null | undefined): DuelBot | null | undef
 }
 
 export function restoredStake(text: string, available: number): string {
-  const qty = shareQuantity(text)
-  if (qty > 0 && qty <= available) return text
-  const fallback = shareUnits(Math.min(1, Math.max(0, available)))
-  return fallback > 0 ? shareUnitsText(fallback) : '1'
+  const qty = natural(text)
+  return qty > 0 && qty <= Math.floor(available) ? String(qty) : '1'
 }
 
 export function sharesOf(snap: ExchangeSnapshot, code: string) {
@@ -65,8 +63,11 @@ export function sharesOf(snap: ExchangeSnapshot, code: string) {
   let availableUnits = Number.isSafeInteger(h?.availableUnits)
     ? Math.max(0, Math.min(totalUnits, h!.availableUnits!))
     : Math.max(0, Math.round((h?.availableQty ?? h?.qty ?? 0) * SHARE_UNITS))
-  if (!Number.isSafeInteger(h?.units) && h?.ownedQty !== undefined) {
-    availableUnits = Math.min(availableUnits, Math.max(0, Math.round(h.ownedQty * SHARE_UNITS)))
+  if (Number.isSafeInteger(h?.ownedUnits)) {
+    availableUnits = Math.min(availableUnits, Math.max(0, h!.ownedUnits!))
+  } else if (h?.ownedQty !== undefined) {
+    const fraction = Number.isSafeInteger(h.availableUnits) ? availableUnits % SHARE_UNITS : 0
+    availableUnits = Math.min(availableUnits, Math.max(0, Math.round(h.ownedQty * SHARE_UNITS) + fraction))
   }
   const pending = snap.orders.some(
     (o) =>

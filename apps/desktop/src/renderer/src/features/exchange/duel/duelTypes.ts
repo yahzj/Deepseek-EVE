@@ -74,6 +74,7 @@ export interface DuelBot extends BotConfig {
 }
 
 export interface DuelReport {
+  tierCredits?: number
   requestedUnits?: number
   id: string
   ts: number

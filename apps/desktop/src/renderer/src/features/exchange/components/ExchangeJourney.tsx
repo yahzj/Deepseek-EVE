@@ -108,7 +108,7 @@ export function DuelJourney({
     cash: snap.account.cash,
     frozen: snap.account.frozen,
     hasAnyHolding: snap.account.holdings.some((item) => Math.max(item.qty ?? 0, item.units ?? 0) > 0),
-    available: held.available,
+    available: queued ? held.available : Math.floor(held.available),
     pendingBuy: held.pending,
     activeBid: !!bid,
     phase: props.ipoPhase ?? 'loading',

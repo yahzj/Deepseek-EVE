@@ -76,6 +76,7 @@ export interface CompanyFlowsResult {
 
 export interface SpotHolding {
   ownedQty?: number
+  ownedUnits?: number
   code: string
   qty: number
   units?: number

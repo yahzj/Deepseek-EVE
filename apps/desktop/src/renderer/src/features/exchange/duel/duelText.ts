@@ -77,6 +77,9 @@ export const D = {
   get tie() {
     return tr('ui.exchangeDuel.026')
   },
+  get sharesLabel() { return tr('ui.stockQuickBuy.012') },
+  get needWhole() { return tr('ui.stockQuickBuy.007') },
+  get smallEntry() { return tr('ui.stockQuickBuy.008') },
   get emptyHint() {
     return tr('ui.exchangeDuel.029')
   },

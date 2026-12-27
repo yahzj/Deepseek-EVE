@@ -318,6 +318,11 @@ function normalizeHolding(raw: unknown): SpotHolding | null {
     holding.availableQty = raw.availableQty
   }
   if (typeof raw.ownedQty === 'number' && Number.isFinite(raw.ownedQty)) holding.ownedQty = raw.ownedQty
+  for (const key of ['units', 'availableUnits', 'ownedUnits'] as const) {
+    const value = raw[key]
+    if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) holding[key] = value
+  }
+  if (typeof raw.qtyText === 'string') holding.qtyText = raw.qtyText
   return holding
 }
 

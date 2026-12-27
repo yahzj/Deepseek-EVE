@@ -6,7 +6,7 @@ import { amount, formatShareUnits, price as fmtPrice, shareUnits, shareUnitsText
 import { stockName, T } from '../texts'
 import { P } from '../trading/poolText'
 import { reportDelta } from '../trading/poolModel'
-import { QuickBuyStock } from './QuickBuyStock'
+import { QuickBuyStock, SmallDuel } from './QuickBuyStock'
 import { confirmedJoinCue } from './duelFeedback'
 import { DuelBoard, layoutText, seatName } from './DuelBoard'
 import {
@@ -26,7 +26,7 @@ import {
   layoutValid,
   moveInsider,
   restoredStake,
-  shareQuantity,
+  natural,
   sharesOf,
   votesLeft,
 } from './duelModel'
@@ -40,7 +40,6 @@ import './duelReveal.css'
 import './autoNext.css'
 
 interface Draft {
-  tierCredits?: number
   layout: Layout
   qty: string
 }
@@ -242,6 +241,7 @@ function ArenaStage(props: DuelProps) {
   )
   const [guide, setGuide] = useState<number | null>(null)
   const [confirm, setConfirm] = useState<DuelEntry>()
+  const [smallOpen, setSmallOpen] = useState(false)
   const [archive, setArchive] = useState(false)
   const [report, setReport] = useState<DuelReport>()
   const [autoNextEnabled, setAutoNextEnabled] = useState(false)
@@ -252,18 +252,18 @@ function ArenaStage(props: DuelProps) {
   const selection = selected === code ? props : { ...props, code: selected }
   const held = sharesOf(snap, selected)
   const entry = queue ?? draft.layout
-  const qty = shareQuantity(draft.qty)
+  const qty = natural(draft.qty)
   const prompt = chooseAction(props)
   const canPlay = !prompt && !queue && !bot && ready
   const current = result ?? report
   const issue = stakeIssue(qty, held.available)
   const quickPool =
     !queue && !props.guest && selection.ipoPhase === 'listed' && selection.pool?.enabled ? selection.pool : undefined
+  const canOpenSmall = !!quickPool?.tierMatching && !bot && !snap.stocks.find((s) => s.code === code)?.halted
   const reports = data?.reports.filter((item) => item.code === selected) ?? []
   const closeGuide = () => setGuide(null)
   const change = (updates: Partial<Draft>) => {
     const next = { ...draft, ...updates }
-    if (updates.qty !== undefined && updates.qty !== draft.qty) next.tierCredits = updates.tierCredits
     if (
       updates.layout &&
       layoutValid(updates.layout) &&
@@ -286,7 +286,7 @@ function ArenaStage(props: DuelProps) {
   }
   const enter = () => {
     if (!canPlay || !layoutValid(draft.layout) || issue) return
-    const next = { ...draft.layout, code, qty, tierCredits: draft.tierCredits }
+    const next = { ...draft.layout, code, qty }
     if (joinAcknowledged(client)) {
       setBoardAccepted(true)
       void submit({ path: '/duel/join', body: next })
@@ -313,7 +313,7 @@ function ArenaStage(props: DuelProps) {
   const reuseAndMatch = (layout: Layout) => {
     const nextLayout: Layout = { votes: [...layout.votes], insider: layout.insider }
     const stakeText = restoredStake(draft.qty, held.available)
-    const nextQty = shareQuantity(stakeText)
+    const nextQty = natural(stakeText)
     const nextIssue = stakeIssue(nextQty, held.available)
     change({ layout: nextLayout, qty: stakeText })
     setArchive(false)
@@ -322,10 +322,10 @@ function ArenaStage(props: DuelProps) {
     if (!ready || !canPlay || nextIssue || nextQty <= 0 || !layoutValid(nextLayout)) return
     acknowledgeJoin(client)
     setBoardAccepted(true)
-    void submit({ path: '/duel/join', body: { ...nextLayout, code, qty: nextQty, tierCredits: stakeText === draft.qty ? draft.tierCredits : undefined } })
+    void submit({ path: '/duel/join', body: { ...nextLayout, code, qty: nextQty } })
   }
   const autoNextAction =
-    result && result.code === code && reportDelta(result) > 0 && !queue && !bot
+    result && result.code === code && result.tierCredits !== 10 && Number.isInteger(entryQuantity(result)) && reportDelta(result) > 0 && !queue && !bot
       ? () => reuseAndMatch(result.mine)
       : undefined
   return (
@@ -374,6 +374,11 @@ function ArenaStage(props: DuelProps) {
           <span>
             {P.poolReserve} <b className="ex-num">{formatShareUnits(props.pool.shareReserveUnits ?? 0)}</b>
           </span>
+          {canOpenSmall && (
+            <button type="button" className="xd-button xd-small-entry" disabled={!ready} onClick={() => setSmallOpen(true)}>
+              {D.smallEntry}
+            </button>
+          )}
           <span>{P.poolRule}</span>
         </div>
       )}
@@ -382,7 +387,7 @@ function ArenaStage(props: DuelProps) {
           <StockAndStake
             props={selection}
             text={queue ? shareUnitsText(shareUnits(entryQuantity(queue))) : draft.qty}
-            setText={(v, tierCredits) => change({ qty: v, tierCredits })}
+            setText={(v) => change({ qty: v })}
             locked={!!queue}
             canEdit={!prompt && !bot && ready}
             extra={
@@ -392,7 +397,7 @@ function ArenaStage(props: DuelProps) {
                   snap={snap}
                   code={selected}
                   pool={quickPool}
-                  onPurchased={(qty, tierCredits) => change({ qty, tierCredits })}
+                  onPurchased={(qty) => change({ qty })}
                   onToast={selection.onToast}
                   onRefresh={selection.onRefresh}
                   refreshPool={selection.refreshPool}
@@ -469,6 +474,19 @@ function ArenaStage(props: DuelProps) {
           )}
         </aside>
       </div>
+      {smallOpen && canOpenSmall && quickPool && !current && (
+        <SmallDuel
+          {...selection}
+          pool={quickPool}
+          layout={draft.layout}
+          ready={ready}
+          onClose={() => setSmallOpen(false)}
+          onJoin={(body) => {
+            setSmallOpen(false)
+            void submit({ path: '/duel/join', body })
+          }}
+        />
+      )}
       {guide !== null && (
         <DuelModal
           title={D.guide}
@@ -556,7 +574,11 @@ function ArenaStage(props: DuelProps) {
           fresh={!!result}
           close={closeReport}
           reuse={queue || bot || current.code !== code ? undefined : reuse}
-          next={result && !queue && !bot && current.code === code ? prompt : null}
+          next={result && !queue && !bot && current.code === code
+            ? result.tierCredits === 10 && canOpenSmall
+              ? { text: D.smallEntry, hint: '', run: () => setSmallOpen(true) }
+              : prompt
+            : null}
           archive={archive}
           autoNext={autoNextAction}
           autoNextChecked={autoNextEnabled}

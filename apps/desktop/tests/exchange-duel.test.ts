@@ -24,6 +24,7 @@ import {
   mayDropRetry,
   newManualReport,
 } from '../src/renderer/src/features/exchange/duel/duelFeedback'
+import { budgetForShares } from '../src/renderer/src/features/exchange/duel/QuickBuyStock'
 import { wireDuelCommand } from '../src/renderer/src/features/exchange/duel/useDuel'
 import type {
   BotConfig,
@@ -361,8 +362,10 @@ describe('第一股与参战入口', () => {
     expect(restoredStake('10', 1)).toBe('1')
     expect(restoredStake('10', 0)).toBe('1')
     expect(restoredStake('', 10)).toBe('1')
-    expect(restoredStake('0.5', 0.5)).toBe('0.5')
-    expect(restoredStake('3', 0.5)).toBe('0.5')
+    expect(restoredStake('0.5', 0.5)).toBe('1')
+    expect(restoredStake('3', 0.5)).toBe('1')
+    expect(restoredStake('1.5', 3)).toBe('1')
+    expect(restoredStake('2', 2.5)).toBe('2')
     expect(restoredStake('3', 0)).toBe('1')
     const fractional = botView({
       ...bot,
@@ -542,11 +545,14 @@ describe('夺股托管与资产边界', () => {
       }),
     ).toBe(true)
   })
-  it('零碎股按六位小数校验，队列和战报沿用同一最小单位', () => {
+  it('常规押股只收正整数，已有小额队列和战报保留六位小数', () => {
     expect(shareQuantity('0.5')).toBe(0.5)
     expect(shareQuantity('0.000001')).toBe(0.000001)
     expect(shareQuantity('0.0000001')).toBeNaN()
-    expect(stakeIssue(0.5, 0.5)).toBe('')
+    expect(stakeIssue(0.5, 0.5)).not.toBe('')
+    expect(stakeIssue(1.5, 2)).not.toBe('')
+    expect(stakeIssue(1, 1.5)).toBe('')
+    expect(stakeIssue(2, 1.5)).not.toBe('')
     expect(stakeIssue(0.500001, 0.5)).not.toBe('')
     expect(stakeIssue(0, 1)).not.toBe('')
     const snap = {
@@ -646,6 +652,20 @@ describe('资金池报价与零碎股', () => {
     expect(validPool({ enabled: false })).toBe(true)
     expect(validPool({ ...pool, shareReserveUnits: 0 })).toBe(false)
     expect(validPool({ ...pool, feeBp: Number.NaN })).toBe(false)
+  })
+
+  it('快速买入只按整股报价，10 信用点小额场仍按最小单位报价', () => {
+    const market = { ...pool, feeBp: 0, shareReserveUnits: 60_000_000_000_000, cashReserve: 3_000_000_000_000 }
+    for (const qty of [-1, 0, 0.5, 1.1, NaN, Infinity, 10_000_001]) {
+      expect(budgetForShares(market, qty)).toBeNaN()
+    }
+    expect(budgetForShares(market)).toBe(50_001)
+    expect(budgetForShares(market, 3)).toBe(150_001)
+    expect(quotePoolBuy(market, 10)?.units).toBe(199)
+    const small = wireDuelCommand({
+      path: '/duel/join', body: { ...defaultLayout, code: 'XJZG', tierCredits: 10, qty: 0, units: 199 },
+    })
+    expect(small.body).toMatchObject({ qty: 0, units: 199, tierCredits: 10 })
   })
 
   it('零费池每档反算最少预算，不能差一个最小单位', () => {

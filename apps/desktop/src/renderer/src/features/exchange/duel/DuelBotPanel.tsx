@@ -239,12 +239,12 @@ export function BotWizard({
   const [spare, setSpare] = useState<Layout>(prior?.alternate ?? spareLayout)
   const [useSpare, setUseSpare] = useState(!!prior?.alternate)
   const [mode, setMode] = useState<'loss' | 'even'>(prior?.alternateMode === 'even' ? 'even' : 'loss')
-  const [qtyInput, setQtyInput] = useState(String(prior?.qty ?? 1))
+  const [qtyInput, setQtyInput] = useState(() => prior && Number.isSafeInteger(prior.qty) ? String(prior.qty) : '1')
   const [fields, setFields] = useState<Fields>(() => defaults(prior))
   const [confirm, setConfirm] = useState(false)
   const { code, snap } = props
   const action = chooseAction(props)
-  const qty = shareQuantity(qtyInput)
+  const qty = natural(qtyInput)
   const held = sharesOf(snap, code)
   const config: BotConfig = {
     code,
