@@ -7,6 +7,13 @@ const root = path.resolve(__dirname, '..')
 const renderer = path.join(root, 'apps/desktop/src/renderer/src')
 const base = path.join(renderer, 'features/exchange')
 const preview = process.argv.includes('--preview')
+const layout = process.argv.includes('--classic')
+  ? 'classic'
+  : process.argv.includes('--modern') || process.env.EXCHANGE_LAYOUT === 'modern'
+    ? 'modern'
+    : process.env.EXCHANGE_LAYOUT === 'classic'
+      ? 'classic'
+      : ''
 
 const fixture = `
 import {HttpExchangeClient} from './http/HttpExchangeClient'
@@ -66,7 +73,8 @@ function notify(message,bad){
   window.clearTimeout(toastTimer)
   toastTimer=window.setTimeout(()=>{target.hidden=true},3500)
 }
-window.__root.render(<ExchangePage engine={engine} onToast={notify} onOpenSettings={()=>{window.__requireLogin=true}} />)
+const page = <ExchangePage engine={engine} onToast={notify} onOpenSettings={()=>{window.__requireLogin=true}} />
+window.__root.render(${layout ? `<div className="app-root is-layout-${layout}">{page}</div>` : 'page'})
 `
 
 async function bundle() {
@@ -131,6 +139,9 @@ async function bundle() {
     fs.readFileSync(path.join(renderer, 'styles.css'), 'utf8'),
     outputFiles.find((f) => f.path.endsWith('.css')).text,
     '#root{display:flex;flex-direction:column;box-sizing:border-box;height:100%;width:100%}',
+    layout
+      ? `#root>.app-root{flex:1;min-width:0;min-height:0;width:100%;height:100%;display:flex;flex-direction:column}.app-page-content{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}.app-page-content>.ex-page{flex:1;min-width:0;min-height:0}`
+      : '',
   ].join('\n')
   return { js, css }
 }
@@ -233,7 +244,7 @@ async function run(runInteractions) {
       const overflow = await page.evaluate(() =>
         Array.from(
           document.querySelectorAll(
-            '.ex-page,.pvs-bar,.pvs-stage,.pvs-nav,.xd-arena,.xd-panel,.xd-stake,.xd-seat,.xd-agent,.xd-records,.xd-bot-grid,.xd-bot-run,.xd-nav',
+            '.ex-page,.pvs-bar,.pvs-stage,.pvs-nav,.ex-journey,.xd-arena,.xd-panel,.xd-stake,.xd-seat,.xd-agent,.xd-records,.xd-bot-grid,.xd-bot-run,.xd-nav',
           ),
         )
           .filter((el) => {
@@ -285,6 +296,7 @@ async function accept({ page, button, click, read, responses }) {
   }
   await page.setViewportSize({ width: 1250, height: 700 })
   if (process.env.WEBFIXTURE_GUEST === '1') {
+    assert.equal(await page.locator('.ex-journey').count(), 0)
     await click('专业交易')
     await click('登录后买卖')
     assert.equal(await page.evaluate(() => window.__requireLogin), true)
@@ -295,10 +307,14 @@ async function accept({ page, button, click, read, responses }) {
     return
   }
   if (process.env.WEBFIXTURE === 'open') {
+    await button('去申购新股').waitFor()
     await click('去申购')
+    await page.getByRole('button', { name: '提交申购', exact: true }).waitFor()
+    assert.match(await page.locator('.ex-journey').innerText(), /提交申购/)
     await click('提交申购')
     await click('确认申购')
     await button('撤回申购').waitFor()
+    assert.match(await page.locator('.ex-journey').innerText(), /等待配股/)
     await page.waitForFunction(() => document.querySelector('.pvs-account')?.textContent.includes('99,950,000'))
     await click('撤回申购')
     await click('确认撤回')
@@ -306,6 +322,8 @@ async function accept({ page, button, click, read, responses }) {
     await page.waitForFunction(() => document.querySelector('.pvs-account')?.textContent.includes('100,000,000'))
     return
   }
+  await click('按当前布票继续')
+  await button('确认并匹配').waitFor()
   await click('股市指南')
   await page.keyboard.press('Escape')
   for (const [qty, sound] of [
@@ -314,7 +332,10 @@ async function accept({ page, button, click, read, responses }) {
   ]) {
     await page.locator('.xd-stepper input').fill(qty)
     await click('匹配对手')
-    await click('确认并匹配')
+    await page
+      .locator('dialog[open]')
+      .getByRole('button', { name: '确认并匹配', exact: true })
+      .click()
     await expectSound(sound)
     await click('撤回报名')
     await button('撤回报名').last().click()

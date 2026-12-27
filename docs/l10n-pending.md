@@ -54,6 +54,49 @@
 | `ui.exchangeDuel.274` | 已申购 {p1} 股，冻结 {p2} 信用点。{p3} 截止，分到股票就能参战。 | 待本地化 |
 | `ui.exchangeDuel.275` | 申购量已满，{p1} 前还能出价。出价高的先分，同价按申购股数分。 | 待本地化 |
 | `ui.exchangeDuel.276` | 试试把内应派到{p1} | 待本地化 |
+| `ui.stockJourney.001` | 首股路径 | 待本地化 |
+| `ui.stockJourney.002` | 申购路径 | 待本地化 |
+| `ui.stockJourney.003` | 已完成 | 待本地化 |
+| `ui.stockJourney.004` | 准备信用点 | 待本地化 |
+| `ui.stockJourney.005` | 拿到股票 | 待本地化 |
+| `ui.stockJourney.006` | 布好暗票 | 待本地化 |
+| `ui.stockJourney.007` | 报名参战 | 待本地化 |
+| `ui.stockJourney.008` | 把挖矿、制造或战斗赚来的信用点转入交易所。 | 待本地化 |
+| `ui.stockJourney.009` | 交易所可用 {p1} 信用点。 | 待本地化 |
+| `ui.stockJourney.010` | 本期新股正在申购，截止后按出价和股数配股。 | 待本地化 |
+| `ui.stockJourney.011` | 已冻结 {p1} 信用点，截止后获配的股票到账才能参战。 | 待本地化 |
+| `ui.stockJourney.012` | 买单已提交，成交后才有可用股票。 | 待本地化 |
+| `ui.stockJourney.013` | 到现货买入 1 股，资金池成交后马上到账。 | 待本地化 |
+| `ui.stockJourney.014` | 可用 {p1} 股，可以拿去押注。 | 待本地化 |
+| `ui.stockJourney.015` | 本期没有达到上市门槛，申购款已退回。 | 待本地化 |
+| `ui.stockJourney.016` | 改票或按当前 2 / 1 / 2 继续，再选一名内应。 | 待本地化 |
+| `ui.stockJourney.017` | 本局布票已确认。 | 待本地化 |
+| `ui.stockJourney.018` | 已报名，等待同押股数的对手。 | 待本地化 |
+| `ui.stockJourney.019` | 双方押一样多才会开局，平局退回押股。 | 待本地化 |
+| `ui.stockJourney.020` | 布票确认后，再报名匹配。 | 待本地化 |
+| `ui.stockJourney.021` | 入金 | 待本地化 |
+| `ui.stockJourney.022` | 去申购新股 | 待本地化 |
+| `ui.stockJourney.023` | 查看申购进度 | 待本地化 |
+| `ui.stockJourney.024` | 去买 1 股 | 待本地化 |
+| `ui.stockJourney.025` | 查看委托 | 待本地化 |
+| `ui.stockJourney.026` | 按当前布票继续 | 待本地化 |
+| `ui.stockJourney.027` | 确认并匹配 | 待本地化 |
+| `ui.stockJourney.028` | 准备资金 | 待本地化 |
+| `ui.stockJourney.029` | 提交申购 | 待本地化 |
+| `ui.stockJourney.030` | 等待配股 | 待本地化 |
+| `ui.stockJourney.031` | 参加夺股战 | 待本地化 |
+| `ui.stockJourney.032` | 按底价申购 1 股需要 {p1} 信用点。 | 待本地化 |
+| `ui.stockJourney.033` | 填好出价和股数，确认后冻结对应资金。 | 待本地化 |
+| `ui.stockJourney.034` | 已申购 {p1} 股，冻结 {p2} 信用点。 | 待本地化 |
+| `ui.stockJourney.035` | 本期申购已经结束。 | 待本地化 |
+| `ui.stockJourney.036` | 截止后先看是否达到上市门槛，再按出价和股数配股。 | 待本地化 |
+| `ui.stockJourney.037` | 已上市，获配 {p1} 股。 | 待本地化 |
+| `ui.stockJourney.038` | 股票已经到账，可以去夺股战押股。 | 待本地化 |
+| `ui.stockJourney.039` | 这次没有获配，可以到现货买入，再参加夺股战。 | 待本地化 |
+| `ui.stockJourney.040` | 去夺股战 | 待本地化 |
+| `ui.stockJourney.041` | 去现货 | 待本地化 |
+| `ui.stockJourney.042` | 当前市场暂不可交易，稍后再试。 | 待本地化 |
+| `ui.stockJourney.044` | 先把 5 张票分完，再确认布票。 | 待本地化 |
 | `ui.stockReports.001` | 正在读取企业周报… | 待本地化 |
 | `ui.stockReports.002` | 刷新财报 | 待本地化 |
 | `ui.stockReports.003` | 本期营收 | 待本地化 |

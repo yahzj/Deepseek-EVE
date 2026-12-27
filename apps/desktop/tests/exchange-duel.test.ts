@@ -49,6 +49,7 @@ import {
   stakeUnits,
   validPool,
 } from '../src/renderer/src/features/exchange/trading/poolModel'
+import { duelJourney, offerJourney } from '../src/renderer/src/features/exchange/journey'
 
 const bot: BotConfig = {
   ...defaultLayout,
@@ -415,6 +416,74 @@ describe('第一股与参战入口', () => {
     expect(chooseAction(p)).toBeNull()
     p.snap.stocks[0].halted = true
     expect(chooseAction(p)).not.toBeNull()
+  })
+})
+
+describe('首股路径引导', () => {
+  const base = {
+    cash: 0,
+    frozen: 0,
+    hasAnyHolding: false,
+    available: 0,
+    pendingBuy: false,
+    activeBid: false,
+    phase: 'listed' as const,
+    halted: false,
+    reviewed: false,
+    queued: false,
+  }
+  it('没有信用点时先引入金，入金后再指向申购或买股', () => {
+    expect(duelJourney(base)).toMatchObject({ fund: 'active', stock: 'todo', board: 'todo', match: 'todo' })
+    expect(duelJourney({ ...base, cash: 50_000, phase: 'open' })).toMatchObject({
+      fund: 'done',
+      stock: 'active',
+      stockCase: 'open-new',
+      board: 'todo',
+    })
+    expect(duelJourney({ ...base, cash: 50_000, pendingBuy: true })).toMatchObject({
+      stock: 'active',
+      stockCase: 'listed-pending',
+    })
+    expect(duelJourney({ ...base, cash: 50_000 }).stockCase).toBe('listed-buy')
+  })
+  it('已申购后指向配股等待，暂停或到期失败不会误导买入', () => {
+    expect(duelJourney({ ...base, activeBid: true, phase: 'open' })).toMatchObject({
+      fund: 'done',
+      stock: 'active',
+      stockCase: 'open-bid',
+    })
+    expect(duelJourney({ ...base, cash: 100, phase: 'failed' }).stockCase).toBe('failed')
+    expect(duelJourney({ ...base, cash: 100, halted: true })).toMatchObject({ stock: 'todo', stockCase: 'waiting' })
+    expect(duelJourney({ ...base, cash: 100, phase: 'loading' })).toMatchObject({
+      stock: 'todo',
+      stockCase: 'waiting',
+    })
+  })
+  it('拿到可用股票后先确认布票，确认后才开放报名匹配', () => {
+    const owned = { ...base, cash: 1000, available: 1 }
+    expect(duelJourney(owned)).toMatchObject({ stock: 'done', board: 'active', match: 'todo' })
+    expect(duelJourney({ ...owned, reviewed: true })).toMatchObject({ board: 'done', match: 'active' })
+    expect(duelJourney({ ...owned, queued: true })).toMatchObject({ board: 'done', match: 'active' })
+  })
+  it('申购路径按资金、申购、配股、夺股逐级推进，配股失败引导到现货', () => {
+    expect(offerJourney({ cash: 0, floorPrice: 50000, phase: 'open', activeBid: false, allocated: 0 })).toMatchObject({
+      fund: 'active',
+      apply: 'todo',
+      allot: 'todo',
+      duel: 'todo',
+    })
+    expect(
+      offerJourney({ cash: 50000, floorPrice: 50000, phase: 'open', activeBid: false, allocated: 0 }),
+    ).toMatchObject({ fund: 'done', apply: 'active', allot: 'todo' })
+    expect(
+      offerJourney({ cash: 0, floorPrice: 50000, phase: 'open', activeBid: true, allocated: 0 }),
+    ).toMatchObject({ fund: 'done', apply: 'done', allot: 'active' })
+    expect(
+      offerJourney({ cash: 0, floorPrice: 50000, phase: 'listed', activeBid: false, allocated: 10 }),
+    ).toMatchObject({ fund: 'done', apply: 'done', allot: 'done', duel: 'active', allocated: true })
+    expect(
+      offerJourney({ cash: 0, floorPrice: 50000, phase: 'listed', activeBid: false, allocated: 0 }).allocated,
+    ).toBe(false)
   })
 })
 

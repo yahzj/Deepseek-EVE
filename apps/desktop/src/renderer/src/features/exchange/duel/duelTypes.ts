@@ -10,6 +10,7 @@ export interface DuelProps {
   onToast: (message: string, error?: boolean) => void
   guest: boolean
   onRequireLogin: () => void
+  onDeposit: () => void
   onBuy: (code: string) => void
   onBot: () => void
   onOrders?: () => void

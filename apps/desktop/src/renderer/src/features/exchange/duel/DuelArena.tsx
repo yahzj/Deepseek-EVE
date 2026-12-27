@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, Bot, Crosshair, History, Hourglass, Shield } from 'lucide-react'
 import type { ExchangeClient } from '../client'
+import { DuelJourney } from '../components/ExchangeJourney'
 import { amount, formatShareUnits, price as fmtPrice, shareUnits, shareUnitsText } from '../format'
 import { stockName, T } from '../texts'
 import { P } from '../trading/poolText'
@@ -17,6 +18,7 @@ import {
 } from './DuelControls'
 import {
   defaultLayout,
+  different,
   elapsed,
   entryQuantity,
   layoutValid,
@@ -170,6 +172,9 @@ function ArenaStage(props: DuelProps) {
   const session = useDuel(props)
   const { data, result, dismiss, ready, busy, submit } = session
   const [draft, setDraft] = useState(() => getDraft(props))
+  const [boardAccepted, setBoardAccepted] = useState(
+    () => layoutValid(draft.layout) && different(draft.layout, defaultLayout),
+  )
   const [guide, setGuide] = useState<number | null>(null)
   const [confirm, setConfirm] = useState<DuelEntry>()
   const [archive, setArchive] = useState(false)
@@ -190,6 +195,13 @@ function ArenaStage(props: DuelProps) {
   const closeGuide = () => setGuide(null)
   const change = (updates: Partial<Draft>) => {
     const next = { ...draft, ...updates }
+    if (
+      updates.layout &&
+      layoutValid(updates.layout) &&
+      different(updates.layout, defaultLayout)
+    ) {
+      setBoardAccepted(true)
+    }
     let map = drafts.get(client)
     if (!map) {
       map = new Map()
@@ -247,6 +259,17 @@ function ArenaStage(props: DuelProps) {
         </div>
       </div>
       <DuelNotice session={session} />
+      {data && !props.guest && !bot && data.reports.length === 0 && (
+        <DuelJourney
+          props={selection}
+          reviewed={layoutValid(entry) && (boardAccepted || (!!queue && queue.code === selected))}
+          reviewable={layoutValid(entry)}
+          queued={!!queue}
+          matchDisabled={!canPlay || !!issue || !layoutValid(entry)}
+          onReview={() => setBoardAccepted(true)}
+          onMatch={enter}
+        />
+      )}
       {props.pool?.enabled && (
         <div className="xd-pool-strip">
           <span>

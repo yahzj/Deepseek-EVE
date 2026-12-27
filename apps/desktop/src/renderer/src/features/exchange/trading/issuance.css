@@ -13,6 +13,10 @@
   align-items: start;
 }
 
+.pvipo-root > .ex-journey {
+  margin-bottom: 10px;
+}
+
 .pvipo-root .pvipo-info {
   border-top-color: rgb(var(--wui-accent) / 0.55);
   background: linear-gradient(135deg, rgb(var(--wui-accent) / 0.045), transparent 55%), rgb(var(--wui-bg-panel) / 0.94);

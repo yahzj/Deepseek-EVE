@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { tr } from '../../../i18n/locale'
+import { OfferJourney } from '../components/ExchangeJourney'
 import { stockName } from '../texts'
 import { fmt, parseQty, when, type Issue, type MarketProps, type useMarketResource } from './market'
 import './issuance.css'
@@ -340,6 +341,15 @@ export function Issuance(p: Props) {
             {tr('ui.stockOffer.004')}
           </button>
         </div>
+      )}
+      {!guest && (
+        <OfferJourney
+          offer={offer}
+          cash={p.snap.account.cash}
+          onDeposit={p.onDeposit}
+          onArena={p.onArena}
+          onSpot={() => p.go('spot')}
+        />
       )}
       <div className="pvipo-grid">
         <OfferOverview offer={offer} />
