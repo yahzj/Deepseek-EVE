@@ -71,7 +71,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(175px, 0.36fr) minmax(280px, 0.58fr);
   grid-template-rows: minmax(var(--spot-main-min), 1fr) auto;
 }
-.pvs-work-tabs {
+.pvs-spot > .pvs-work-tabs {
   display: none;
 }
 .pvs-work-tabs .app-subtab {
@@ -541,7 +541,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(280px, 0.65fr);
     grid-template-rows: auto minmax(var(--spot-main-min), 1fr) auto;
   }
-  .pvs-work-tabs {
+  .pvs-spot > .pvs-work-tabs {
     display: flex;
     align-items: stretch;
     grid-column: 1;

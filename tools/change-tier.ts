@@ -22,7 +22,7 @@ type Tier = 'T0-data' | 'T0-docs' | 'T0-style' | 'T1' | 'T2'
 const RANK: Record<Tier, number> = { 'T0-data': 0, 'T0-docs': 0, 'T0-style': 0, T1: 1, T2: 2 }
 
 // 规则、依赖、检查工具本身改动影响全局，必须走全套
-const T2_FILES = /^(AGENTS\.md|package(?:-lock)?\.json|tsconfig.*\.json|\.gitignore|\.github\/|docs\/development-conventions(?:-changelog)?\.md|docs\/catalog\.md|tools\/(?:exchange-check|exchange-pvp-acceptance|change-tier|docs-index|content-check|data-quick-check|l10n-check|ui-rot-check|arch-guard|crt-guard|loop-channel-check|boot-check)\.(?:ts|cjs|mjs))/
+const T2_FILES = /^(AGENTS\.md|package(?:-lock)?\.json|tsconfig.*\.json|\.gitignore|\.github\/|docs\/development-conventions(?:-changelog)?\.md|docs\/catalog\.md|tools\/(?:exchange-check|exchange-pvp-acceptance|change-tier|docs-index|content-check|data-quick-check|l10n-check|ui-rot-check|arch-guard|crt-guard|css-cascade-guard|loop-channel-check|boot-check)\.(?:ts|cjs|mjs))/
 const DOC_FILE = /\.(md|mdx|txt)$/i
 const STYLE_FILE = /\.(css|scss|less)$/i
 const STATIC_NUMERIC = /^packages\/data\/src\/static\/(market|items)\.json$/

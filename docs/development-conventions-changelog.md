@@ -2,6 +2,14 @@
 
 > 本页记录当前规则维护，不是开工必读。历史流水已移入`归档区/docs/archive/`；无船长明确查阅要求禁止读取或检索，包括Git历史。
 
+## 2026-12-27 新增样式层叠护栏（船长令：把现货页页签错位固化成检查）
+
+- 依据：船长「固化成检查」。背景：现货页工作页签 `.pvs-work-tabs` 的 `display: none` 被运行时后加载的布局样式 `.app-subtabs { display: flex }` 同特异性覆盖，页签顶进网格第一格导致右侧大片空白。
+- 新增 `tools/css-cascade-guard.ts`：从 `styles-modern.css` / `styles-classic.css` 提取「单类选择器 + display」规则，与其余组件样式比对，并扫 TSX 的 `className` 字面量；同一元素同时挂布局类与组件类、双方都声明 display 且值不同即报错（提示加祖先限定提高特异性）。
+- 接线：`npm run css:cascade-guard`；`ui:rot-check` 链追加 `css-cascade-guard`（T0-style / T1 / T2 都会跑）；`change-tier` 把新脚本列入 T2 文件表。
+- 连带修复：护栏同时抓出 `.app-settings-tabs`（设置弹层页签）的 `display: grid` 被 `.app-subtabs` 覆盖为 flex，已改为 `.app-settings-modal .app-settings-tabs`；现货页两处改为 `.pvs-spot > .pvs-work-tabs`。
+- 验证：护栏通过；临时改回旧选择器能拦下现货页与设置页签两处；`ui:rot-check` 链通过。
+
 ## 2026-11-18 修复后主动询问是否固化检查（船长令）
 
 - 依据：船长「需要你主动问用户解决好的需求需不需要固化成新检查，防止出现同样的问题」。
