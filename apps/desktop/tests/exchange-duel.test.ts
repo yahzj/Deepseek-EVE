@@ -751,4 +751,35 @@ describe('夺股托管向导', () => {
   })
 })
 
+describe('新盘快讯', () => {
+  it('数组顺序被打乱时也展示最新的一条新盘事件', async () => {
+    const { createElement } = await import('react')
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { NewsTicker } = await import('../src/renderer/src/features/exchange/components/NewsTicker')
+    vi.stubGlobal('localStorage', { getItem: (key: string) => (key === 'whale-idle:locale' ? 'zh' : null) })
+    const older = {
+      id: 'pvp-pool-1',
+      ts: 100,
+      title: '资金池大额买入：星舰重工',
+      body: '有玩家投入 100.00 万 信用点买入 20 股，池价 5.00 万 信用点。',
+      tone: 'info' as const,
+      codes: ['XJZG'],
+    }
+    const newer = {
+      id: 'pvp-duel-x',
+      ts: 200,
+      title: '星舰重工夺股战：一场对局分胜负',
+      body: '双方各押 1 股，胜方净得 1 股，败方净失 1 股。',
+      tone: 'info' as const,
+      codes: ['XJZG'],
+    }
+    const html = renderToStaticMarkup(
+      createElement(NewsTicker, { news: [older, newer], agents: [], onSelectCode: () => {} }),
+    )
+    expect(html).toContain('星舰重工夺股战：一场对局分胜负')
+    expect(html).toContain('双方各押 1 股')
+    expect(html).not.toContain('资金池大额买入：星舰重工')
+  })
+})
+
 afterAll(() => vi.unstubAllGlobals())

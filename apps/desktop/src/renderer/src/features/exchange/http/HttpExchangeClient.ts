@@ -954,7 +954,7 @@ export class HttpExchangeClient implements ExchangeClient {
       .map(normalizeNews)
       .filter(isPresent)
       .slice(0, NEWS_FETCH_LIMIT)
-    this.mergeNews(items, false)
+    this.mergeNews(items, true)
   }
 
   private async loadAgents(): Promise<void> {

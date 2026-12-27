@@ -8,6 +8,7 @@ import { FundCard } from '../components/FundCard'
 import { CompanyPanel } from '../components/CompanyPanel'
 import { ProExchange } from '../components/ProExchange'
 import { RoundBadge } from '../components/RoundBadge'
+import { NewsTicker } from '../components/NewsTicker'
 import { AutoTrade } from '../components/AutoTrade'
 import { DuelArena } from '../duel/DuelArena'
 import { DuelBotPanel } from '../duel/DuelBotPanel'
@@ -306,6 +307,11 @@ export function ExchangeDesk(props: Props) {
           </div>
           <RoundBadge client={client} onNewRound={onRefresh} onRefreshMarket={onRefresh} />
         </nav>
+      )}
+      {!pro && !old && phase !== 'loading' && (
+        <div className="pvs-news-simple">
+          <NewsTicker news={snap.news} agents={snap.agents} onSelectCode={onSelectCode} />
+        </div>
       )}
       <div className={'pvs-stage' + (pro ? ' is-pro' : ' is-arena')}>{content()}</div>
       {help && (

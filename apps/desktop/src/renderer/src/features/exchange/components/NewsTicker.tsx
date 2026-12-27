@@ -69,7 +69,20 @@ export function NewsTicker({
   agents: AgentView[]
   onSelectCode?: (code: string) => void
 }) {
-  const eventItem = useMemo(() => news.find((item) => !isPersonalityNews(item)), [news])
+  const eventItem = useMemo(() => {
+    let best: NewsItem | undefined
+    for (const item of news) {
+      if (isPersonalityNews(item)) continue
+      if (
+        best === undefined ||
+        item.ts > best.ts ||
+        (item.ts === best.ts && item.id > best.id)
+      ) {
+        best = item
+      }
+    }
+    return best
+  }, [news])
 
   const agentQueue = useMemo(
     () => news.filter((item) => item.id.startsWith('AG-')).slice(0, AGENT_QUEUE_MAX),

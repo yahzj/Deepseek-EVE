@@ -197,6 +197,14 @@
   flex-shrink: 0;
   margin-inline: 6px;
 }
+.pvs-news-simple {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 0 14px;
+}
+.pvs-news-simple .ex-ticker {
+  width: 100%;
+}
 .pvs-stage {
   display: flex;
   flex: 1;
