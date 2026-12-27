@@ -12,6 +12,16 @@ import { NewsTicker } from '../components/NewsTicker'
 import { AutoTrade } from '../components/AutoTrade'
 import { DuelArena } from '../duel/DuelArena'
 import { DuelBotPanel } from '../duel/DuelBotPanel'
+import { sharesOf } from '../duel/duelModel'
+import { StockProTour, StockWelcome } from '../components/StockOnboarding'
+import {
+  markOnboardingSeen,
+  proTourDue,
+  readOnboardingSeen,
+  welcomeTourDue,
+  type OnboardingKind,
+  type OnboardingSeen,
+} from '../onboarding'
 import { Issuance } from './Issuance'
 import { Lending } from './Lending'
 import { Contracts } from './Contracts'
@@ -48,6 +58,8 @@ export function ExchangeDesk(props: Props) {
   const [page, setPage] = useState<MarketPage>(startPage)
   const [help, setHelp] = useState(false)
   const [firstBuy, setFirstBuy] = useState(false)
+  const [onboarding, setOnboarding] = useState<OnboardingKind | null>(null)
+  const [seen, setSeen] = useState<OnboardingSeen>(() => readOnboardingSeen())
   const issue = useMarketResource<Issue>(client, '/ipo', true, 10000)
   const phase = issue.data?.phase ?? 'loading'
   const old = phase === 'disabled'
@@ -93,6 +105,58 @@ export function ExchangeDesk(props: Props) {
     onSelectCode(next)
     go(phase === 'open' || phase === 'failed' ? 'ipo' : 'spot')
     setFirstBuy(true)
+  }
+  const toursReady = !guest && !old && phase !== 'loading'
+  useEffect(() => {
+    if (!toursReady) return
+    if (welcomeTourDue({ guest, ready: toursReady, seen: seen.welcome, active: onboarding !== null })) {
+      setOnboarding('welcome')
+      return
+    }
+    if (
+      proTourDue({
+        guest,
+        ready: toursReady,
+        listed: phase === 'listed',
+        mode,
+        seenWelcome: seen.welcome,
+        idle: onboarding === null,
+        seen: seen.pro,
+      })
+    ) {
+      setOnboarding('pro')
+    }
+  }, [toursReady, guest, phase, mode, seen, onboarding])
+  const finishOnboarding = () => {
+    if (onboarding === null) return
+    markOnboardingSeen(onboarding)
+    setSeen(readOnboardingSeen())
+    setOnboarding(null)
+  }
+  const onboardingBuy = () => {
+    finishOnboarding()
+    go(phase === 'open' || phase === 'failed' ? 'ipo' : 'spot')
+  }
+  const onboardingDeposit = () => {
+    finishOnboarding()
+    openCashier('deposit')
+  }
+  const onboardingArena = () => {
+    finishOnboarding()
+    onArena()
+  }
+  const onboardingGoSpot = () => {
+    finishOnboarding()
+    go(phase === 'listed' ? 'spot' : 'ipo')
+  }
+  const replayWelcome = () => {
+    setHelp(false)
+    setOnboarding('welcome')
+  }
+  const replayProTour = () => {
+    setHelp(false)
+    if (mode !== 'pro') go('spot')
+    setOnboarding('pro')
   }
   const shared: MarketProps = {
     ...props,
@@ -231,8 +295,14 @@ export function ExchangeDesk(props: Props) {
             {pro && <span>{labels[selected]}</span>}
           </div>
         </div>
-        <div ref={modeBar} className="app-subtabs pvs-switch pvs-mode" role="group" aria-label={tr('ui.stockRebuild.021')}>
-          <button type="button" aria-pressed={!pro} onClick={onArena}>
+        <div
+          ref={modeBar}
+          className="app-subtabs pvs-switch pvs-mode"
+          role="group"
+          aria-label={tr('ui.stockRebuild.021')}
+          data-tour="mode"
+        >
+          <button type="button" aria-pressed={!pro} onClick={onArena} data-tour="arena">
             <Portfolio size={16} />
             {tr('ui.stockRebuild.022')}
             {!pro && <span className="pvs-indicator" aria-hidden />}
@@ -245,7 +315,7 @@ export function ExchangeDesk(props: Props) {
         </div>
         <span className="pvs-spacer" />
         {!guest && (
-          <div className="pvs-account">
+          <div className="pvs-account" data-tour="account">
             <span className="pvs-balance">
               <span>{tr('ui.stockRebuild.024')}</span>
               <b className="ex-num" title={fmt(snap.account.cash)}>{fmt(snap.account.cash)}</b>
@@ -282,6 +352,7 @@ export function ExchangeDesk(props: Props) {
           className="pvs-btn pvs-help-trigger"
           aria-label={tr('ui.stockRebuild.029')}
           title={tr('ui.stockRebuild.029')}
+          data-tour="help"
           onClick={() => setHelp(true)}
         >
           <Book size={16} aria-hidden />
@@ -290,7 +361,7 @@ export function ExchangeDesk(props: Props) {
       </header>
       {pro && (
         <nav className="pvs-nav" aria-label={tr('ui.stockRebuild.023')}>
-          <div ref={tabsBar} className="app-subtabs pvs-tabs">
+          <div ref={tabsBar} className="app-subtabs pvs-tabs" data-tour="tabs">
             {tabs.map((k) => (
               <button
                 key={k}
@@ -318,12 +389,26 @@ export function ExchangeDesk(props: Props) {
         <ExchangeHelp
           onClose={() => setHelp(false)}
           pro={pro}
+          onOnboarding={replayWelcome}
+          onProTour={phase === 'listed' ? replayProTour : undefined}
           onPage={(to) => {
             setHelp(false)
             if (to === 'arena') onArena()
             else go(to)
           }}
         />
+      )}
+      {onboarding === 'welcome' && (
+        <StockWelcome
+          hasStock={sharesOf(snap, issue.data?.code ?? code).available > 0}
+          onClose={finishOnboarding}
+          onDeposit={onboardingDeposit}
+          onBuyStock={onboardingBuy}
+          onArena={onboardingArena}
+        />
+      )}
+      {onboarding === 'pro' && mode === 'pro' && (
+        <StockProTour onDone={finishOnboarding} onGoSpot={onboardingGoSpot} />
       )}
     </>
   )

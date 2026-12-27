@@ -95,10 +95,14 @@ export function ExchangeHelp({
   onClose,
   pro,
   onPage,
+  onOnboarding,
+  onProTour,
 }: {
   onClose: () => void
   pro: boolean
   onPage: (to: MarketPage | 'arena') => void
+  onOnboarding?: () => void
+  onProTour?: () => void
 }) {
   const root = useRef<HTMLDialogElement>(null)
   const [index, select] = useState(() =>
@@ -125,9 +129,21 @@ export function ExchangeHelp({
     >
       <div className="pvs-row">
         <h2 id={id}>{tr('ui.stockRebuild.029')}</h2>
-        <button type="button" className="pvs-btn" onClick={onClose}>
-          {tr('ui.stockRebuild.200')}
-        </button>
+        <div className="ex-ob-help-actions">
+          {onOnboarding && (
+            <button type="button" className="pvs-btn" onClick={onOnboarding}>
+              {tr('ui.stockWelcome.027')}
+            </button>
+          )}
+          {onProTour && (
+            <button type="button" className="pvs-btn" onClick={onProTour}>
+              {tr('ui.stockWelcome.028')}
+            </button>
+          )}
+          <button type="button" className="pvs-btn" onClick={onClose}>
+            {tr('ui.stockRebuild.200')}
+          </button>
+        </div>
       </div>
       <div className="pvs-chapters">
         <nav aria-label={tr('ui.stockRebuild.201')}>
