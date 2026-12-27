@@ -85,6 +85,7 @@ export function DuelJourney({
   reviewed,
   reviewable,
   queued,
+  joinConfirmed,
   matchDisabled,
   onReview,
   onMatch,
@@ -93,6 +94,7 @@ export function DuelJourney({
   reviewed: boolean
   reviewable: boolean
   queued: boolean
+  joinConfirmed: boolean
   matchDisabled: boolean
   onReview: () => void
   onMatch: () => void
@@ -171,7 +173,11 @@ export function DuelJourney({
     if (queued) detail = tr('ui.stockJourney.018')
     else if (model.match === 'active') {
       detail = tr('ui.stockJourney.019')
-      action = { label: tr('ui.stockJourney.027'), onClick: onMatch, disabled: matchDisabled }
+      action = {
+        label: joinConfirmed ? tr('ui.stockJourney.045') : tr('ui.stockJourney.027'),
+        onClick: onMatch,
+        disabled: matchDisabled,
+      }
     } else detail = tr('ui.stockJourney.020')
   }
   return <JourneyRail title={tr('ui.stockJourney.001')} steps={steps} detail={detail} action={action} />

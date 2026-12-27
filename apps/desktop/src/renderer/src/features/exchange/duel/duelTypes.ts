@@ -11,6 +11,7 @@ export interface DuelProps {
   guest: boolean
   onRequireLogin: () => void
   onDeposit: () => void
+  refreshPool?: () => void
   onBuy: (code: string) => void
   onBot: () => void
   onOrders?: () => void

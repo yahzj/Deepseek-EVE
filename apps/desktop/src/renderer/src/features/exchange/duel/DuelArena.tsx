@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Bot, Crosshair, History, Hourglass, Shield } from 'lucide-react'
 import type { ExchangeClient } from '../client'
 import { DuelJourney } from '../components/ExchangeJourney'
 import { amount, formatShareUnits, price as fmtPrice, shareUnits, shareUnitsText } from '../format'
 import { stockName, T } from '../texts'
 import { P } from '../trading/poolText'
+import { reportDelta } from '../trading/poolModel'
+import { QuickBuyStock } from './QuickBuyStock'
 import { confirmedJoinCue } from './duelFeedback'
 import { DuelBoard, layoutText, seatName } from './DuelBoard'
 import {
@@ -35,6 +37,7 @@ import { useDuel } from './useDuel'
 import './duel.css'
 import './duelPanels.css'
 import './duelReveal.css'
+import './autoNext.css'
 
 interface Draft {
   layout: Layout
@@ -42,6 +45,25 @@ interface Draft {
 }
 
 const drafts = new WeakMap<ExchangeClient, Map<string, Draft>>()
+const acknowledgedClients = new WeakSet<ExchangeClient>()
+const JOIN_ACK_KEY = 'whale-idle:exchange-duel-join-ack'
+
+function joinAcknowledged(client: ExchangeClient): boolean {
+  if (acknowledgedClients.has(client)) return true
+  try {
+    return window.localStorage.getItem(JOIN_ACK_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function acknowledgeJoin(client: ExchangeClient): void {
+  acknowledgedClients.add(client)
+  try {
+    window.localStorage.setItem(JOIN_ACK_KEY, '1')
+  } catch {
+  }
+}
 
 function getDraft({ client, code, snap }: DuelProps): Draft {
   const saved = drafts.get(client)?.get(code)
@@ -80,6 +102,9 @@ function ResultModal({
   reuse,
   next,
   archive,
+  autoNext,
+  autoNextChecked,
+  onAutoNextChange,
 }: {
   report: DuelReport
   fresh: boolean
@@ -87,6 +112,9 @@ function ResultModal({
   reuse?: (layout: Layout) => void
   next?: ReturnType<typeof chooseAction>
   archive: boolean
+  autoNext?: () => void
+  autoNextChecked?: boolean
+  onAutoNextChange?: (checked: boolean) => void
 }) {
   const [step, setStep] = useState(() =>
     fresh && !report.auto && !document.hidden && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -96,6 +124,10 @@ function ResultModal({
   const [skipped, setSkipped] = useState(step === 4)
   const revealing = step < 4
   const alternate = reuse && !next ? moveInsider(report) : undefined
+  const canAutoNext = step === 4 && !!autoNext && !!onAutoNextChange
+  const autoNextRef = useRef(autoNext)
+  autoNextRef.current = autoNext
+  const [autoSeconds, setAutoSeconds] = useState<number | null>(null)
   const finish = () => {
     setSkipped(true)
     setStep(4)
@@ -115,6 +147,23 @@ function ResultModal({
       document.removeEventListener('visibilitychange', check)
     }
   }, [step])
+  useEffect(() => {
+    if (!canAutoNext || !autoNextChecked) {
+      setAutoSeconds(null)
+      return
+    }
+    const started = Date.now()
+    setAutoSeconds(5)
+    const timer = window.setInterval(() => {
+      const left = Math.max(0, Math.ceil((5000 - (Date.now() - started)) / 1000))
+      setAutoSeconds(left)
+      if (left === 0) {
+        window.clearInterval(timer)
+        if (!document.hidden) autoNextRef.current?.()
+      }
+    }, 200)
+    return () => window.clearInterval(timer)
+  }, [autoNextChecked, canAutoNext])
   return (
     <DuelModal
       title={revealing ? D.reveal : D.reportDetail}
@@ -149,6 +198,10 @@ function ResultModal({
               >
                 {next.text}
               </button>
+            ) : autoNext ? (
+              <button type="button" className="xd-button xd-primary" onClick={autoNext}>
+                {D.autoNext}
+              </button>
             ) : reuse ? (
               <button type="button" className="xd-button xd-primary" onClick={() => reuse(report.mine)}>
                 {D.preset}
@@ -159,6 +212,17 @@ function ResultModal({
       }
     >
       <ReportDetail report={report} step={step} animate={!skipped} />
+      {canAutoNext && onAutoNextChange && (
+        <label className="xd-auto-next">
+          <input
+            type="checkbox"
+            checked={!!autoNextChecked}
+            onChange={(event) => onAutoNextChange(event.currentTarget.checked)}
+          />
+          <span>{D.autoNextFive}</span>
+          {autoNextChecked && autoSeconds !== null && <b>{D.autoNextLeft(autoSeconds)}</b>}
+        </label>
+      )}
     </DuelModal>
   )
 }
@@ -179,6 +243,7 @@ function ArenaStage(props: DuelProps) {
   const [confirm, setConfirm] = useState<DuelEntry>()
   const [archive, setArchive] = useState(false)
   const [report, setReport] = useState<DuelReport>()
+  const [autoNextEnabled, setAutoNextEnabled] = useState(false)
   const [cancelTicket, setCancelTicket] = useState('')
   const queue = data?.queue
   const bot = data?.bot?.enabled ? data.bot : null
@@ -191,6 +256,8 @@ function ArenaStage(props: DuelProps) {
   const canPlay = !prompt && !queue && !bot && ready
   const current = result ?? report
   const issue = stakeIssue(qty, held.available)
+  const quickPool =
+    !queue && !props.guest && selection.ipoPhase === 'listed' && selection.pool?.enabled ? selection.pool : undefined
   const reports = data?.reports.filter((item) => item.code === selected) ?? []
   const closeGuide = () => setGuide(null)
   const change = (updates: Partial<Draft>) => {
@@ -217,10 +284,18 @@ function ArenaStage(props: DuelProps) {
   }
   const enter = () => {
     if (!canPlay || !layoutValid(draft.layout) || issue) return
-    setConfirm({ ...draft.layout, code, qty })
+    const next = { ...draft.layout, code, qty }
+    if (joinAcknowledged(client)) {
+      setBoardAccepted(true)
+      void submit({ path: '/duel/join', body: next })
+      return
+    }
+    setConfirm(next)
   }
   const lock = () => {
     if (!confirm || !canPlay || issue || confirm.qty !== qty || confirm.code !== code) return
+    acknowledgeJoin(client)
+    setBoardAccepted(true)
     setConfirm(undefined)
     void submit({ path: '/duel/join', body: confirm })
   }
@@ -233,6 +308,24 @@ function ArenaStage(props: DuelProps) {
     dismiss()
     setReport(undefined)
   }
+  const reuseAndMatch = (layout: Layout) => {
+    const nextLayout: Layout = { votes: [...layout.votes], insider: layout.insider }
+    const stakeText = restoredStake(draft.qty, held.available)
+    const nextQty = shareQuantity(stakeText)
+    const nextIssue = stakeIssue(nextQty, held.available)
+    change({ layout: nextLayout, qty: stakeText })
+    setArchive(false)
+    dismiss()
+    setReport(undefined)
+    if (!ready || !canPlay || nextIssue || nextQty <= 0 || !layoutValid(nextLayout)) return
+    acknowledgeJoin(client)
+    setBoardAccepted(true)
+    void submit({ path: '/duel/join', body: { ...nextLayout, code, qty: nextQty } })
+  }
+  const autoNextAction =
+    result && result.code === code && reportDelta(result) > 0 && !queue && !bot
+      ? () => reuseAndMatch(result.mine)
+      : undefined
   return (
     <div className="xd xd-arena">
       <div className="xd-line xd-nav">
@@ -265,6 +358,7 @@ function ArenaStage(props: DuelProps) {
           reviewed={layoutValid(entry) && (boardAccepted || (!!queue && queue.code === selected))}
           reviewable={layoutValid(entry)}
           queued={!!queue}
+          joinConfirmed={joinAcknowledged(client)}
           matchDisabled={!canPlay || !!issue || !layoutValid(entry)}
           onReview={() => setBoardAccepted(true)}
           onMatch={enter}
@@ -289,6 +383,20 @@ function ArenaStage(props: DuelProps) {
             setText={(v) => change({ qty: v })}
             locked={!!queue}
             canEdit={!prompt && !bot && ready}
+            extra={
+              quickPool ? (
+                <QuickBuyStock
+                  client={client}
+                  snap={snap}
+                  code={selected}
+                  pool={quickPool}
+                  onToast={selection.onToast}
+                  onRefresh={selection.onRefresh}
+                  refreshPool={selection.refreshPool}
+                  onDeposit={selection.onDeposit}
+                />
+              ) : undefined
+            }
           />
           <div className="xd-prep">
             {queue && data && <MatchTimer queue={queue} serverNow={data.now} receivedAt={session.receivedAt} />}
@@ -447,6 +555,9 @@ function ArenaStage(props: DuelProps) {
           reuse={queue || bot || current.code !== code ? undefined : reuse}
           next={result && !queue && !bot && current.code === code ? prompt : null}
           archive={archive}
+          autoNext={autoNextAction}
+          autoNextChecked={autoNextEnabled}
+          onAutoNextChange={setAutoNextEnabled}
         />
       )}
     </div>

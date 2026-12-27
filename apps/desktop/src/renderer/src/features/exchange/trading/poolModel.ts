@@ -164,5 +164,5 @@ export function poolTierLabel(credits: number): string {
     const value = credits / 10_000
     return tr('ui.stockPool.051', { p1: Number.isInteger(value) ? value : value.toFixed(2) })
   }
-  return credits.toLocaleString('zh-CN')
+  return String(credits)
 }

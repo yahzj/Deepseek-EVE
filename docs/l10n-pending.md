@@ -97,6 +97,12 @@
 | `ui.stockJourney.041` | 去现货 | 待本地化 |
 | `ui.stockJourney.042` | 当前市场暂不可交易，稍后再试。 | 待本地化 |
 | `ui.stockJourney.044` | 先把 5 张票分完，再确认布票。 | 待本地化 |
+| `ui.stockJourney.045` | 立即匹配 | 待本地化 |
+| `ui.stockQuickBuy.001` | 快速买入 | 待本地化 |
+| `ui.stockQuickBuy.002` | 按实时池价从资金池立即买入，买到的股票可直接押股。 | 待本地化 |
+| `ui.stockQuickBuy.003` | 实时买价 | 待本地化 |
+| `ui.stockQuickBuy.004` | 预计花费 {p1} 信用点 | 待本地化 |
+| `ui.stockQuickBuy.005` | 买入 {p1} 股 | 待本地化 |
 | `ui.stockReports.001` | 正在读取企业周报… | 待本地化 |
 | `ui.stockReports.002` | 刷新财报 | 待本地化 |
 | `ui.stockReports.003` | 本期营收 | 待本地化 |
@@ -2579,3 +2585,6 @@
 | `ui.exchangeDuel.352` | 每局押股不能超过停止条件，先把押股调小或把上限调大。 | 待本地化 |
 | `ui.exchangeDuel.353` | 停止条件里请填 0 到 10,000,000 之间的数字，0 表示不用。 | 待本地化 |
 | `ui.exchangeDuel.354` | 分 4 步设置，按“下一步”就能完成。 | 待本地化 |
+| `ui.exchangeDuel.355` | 自动匹配下一个对手 | 待本地化 |
+| `ui.exchangeDuel.356` | 5 秒内自己会找下一个对手 | 待本地化 |
+| `ui.exchangeDuel.357` | 还剩 {p1} 秒 | 待本地化 |

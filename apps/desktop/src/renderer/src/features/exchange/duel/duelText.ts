@@ -665,4 +665,11 @@ export const D = {
   get wizardIntro() {
     return tr('ui.exchangeDuel.354')
   },
+  get autoNext() {
+    return tr('ui.exchangeDuel.355')
+  },
+  get autoNextFive() {
+    return tr('ui.exchangeDuel.356')
+  },
+  autoNextLeft: (p1: number | string) => tr('ui.exchangeDuel.357', { p1 }),
 }

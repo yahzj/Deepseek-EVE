@@ -62,13 +62,14 @@
   align-items: start;
 }
 .pvs-spot {
+  --spot-main-min: 0px;
   display: grid;
   flex: 1;
   min-height: 0;
   overflow: hidden;
   gap: 10px;
   grid-template-columns: minmax(0, 1fr) minmax(175px, 0.36fr) minmax(280px, 0.58fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(var(--spot-main-min), 1fr) auto;
 }
 .pvs-work-tabs {
   display: none;
@@ -175,7 +176,7 @@
 .pvs-book {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
@@ -321,7 +322,7 @@
 .pvs-pool-market {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 .pvs-pool-channel {
@@ -375,13 +376,13 @@
 }
 .pvs-pool-quick {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   gap: 5px;
 }
 @container ticket (min-width: 408px) {
   .pvs-pool-quick {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 @container ticket (max-width: 236px) {
@@ -538,7 +539,7 @@
 @container stockroom (max-width:1120px) {
   .pvs-spot {
     grid-template-columns: minmax(0, 1fr) minmax(280px, 0.65fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(var(--spot-main-min), 1fr) auto;
   }
   .pvs-work-tabs {
     display: flex;
@@ -611,6 +612,19 @@
   }
   .pvs-record {
     grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-height: 900px) {
+  .pvs-spot {
+    --spot-main-min: 690px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    align-content: start;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+  }
+  .pvs-spot > :is(.pvs-ticket, .pvs-book) {
+    overflow: visible;
   }
 }
 @media (pointer: coarse) {

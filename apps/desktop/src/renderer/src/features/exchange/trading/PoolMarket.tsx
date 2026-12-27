@@ -368,12 +368,10 @@ export function PoolMarket({
         ) : null}
       </form>
       <p className="pvs-pool-rule">{P.rule}</p>
-      <div className="pvs-pool-trades">
-        <h4>{P.recent}</h4>
-        {(pool.trades ?? []).length === 0 ? (
-          <p className="pvs-quiet">{P.recentEmpty}</p>
-        ) : (
-          (pool.trades ?? []).slice(0, 4).map((trade) => (
+      {(pool.trades ?? []).length > 0 && (
+        <div className="pvs-pool-trades">
+          <h4>{P.recent}</h4>
+          {(pool.trades ?? []).slice(0, 4).map((trade) => (
             <div className="pvs-pool-trade" key={trade.id}>
               <span className={trade.side === 'buy' ? 'is-up' : 'is-down'}>
                 {trade.side === 'buy' ? P.buy : P.sell}
@@ -385,9 +383,9 @@ export function PoolMarket({
               </span>
               <span className="ex-dim">{fmtPrice(trade.price)}</span>
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

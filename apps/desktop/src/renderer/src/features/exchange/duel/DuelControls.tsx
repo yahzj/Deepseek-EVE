@@ -122,12 +122,14 @@ export function StockAndStake({
   setText,
   locked,
   canEdit = true,
+  extra,
 }: {
   props: DuelProps
   text: string
   setText: (value: string) => void
   locked?: boolean
   canEdit?: boolean
+  extra?: ReactNode
 }) {
   const { snap, code, onSelectCode } = props
   const shares = sharesOf(snap, code)
@@ -273,6 +275,7 @@ export function StockAndStake({
           )
         )}
       </div>
+      {extra}
     </div>
   )
 }

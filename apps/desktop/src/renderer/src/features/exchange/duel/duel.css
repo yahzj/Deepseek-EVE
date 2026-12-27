@@ -304,6 +304,7 @@
   flex: 1 1 auto;
   min-height: 0;
   padding-right: 3px;
+  grid-auto-rows: max-content;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--wui-border-bright) / 0.48) transparent;
@@ -393,11 +394,22 @@
 }
 .xd-presets {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+.xd-presets .xd-chip {
+  min-width: 0;
+  min-height: 26px;
+  padding: 2px 3px;
+  font-size: var(--wui-fs-xs);
 }
 .xd-preview {
-  padding: 8px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+  padding: 5px 8px;
   border: 1px solid rgb(var(--wui-border) / 0.65);
   border-radius: var(--xd-radius);
   background: rgb(var(--wui-bg-deep) / 0.3);
@@ -408,6 +420,10 @@
 }
 .xd-preview .xd-line strong {
   font-family: var(--wui-mono);
+}
+.xd-preview .xd-line {
+  width: auto;
+  gap: 4px;
 }
 .xd-prep {
   margin-top: auto;

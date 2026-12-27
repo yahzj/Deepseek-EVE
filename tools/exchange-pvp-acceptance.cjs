@@ -326,16 +326,18 @@ async function accept({ page, button, click, read, responses }) {
   await button('确认并匹配').waitFor()
   await click('股市指南')
   await page.keyboard.press('Escape')
-  for (const [qty, sound] of [
+  for (const [index, [qty, sound]] of [
     ['1', 'bet'],
     ['10', 'allin'],
-  ]) {
+  ].entries()) {
     await page.locator('.xd-stepper input').fill(qty)
     await click('匹配对手')
-    await page
-      .locator('dialog[open]')
-      .getByRole('button', { name: '确认并匹配', exact: true })
-      .click()
+    if (index === 0) {
+      await page
+        .locator('dialog[open]')
+        .getByRole('button', { name: '确认并匹配', exact: true })
+        .click()
+    }
     await expectSound(sound)
     await click('撤回报名')
     await button('撤回报名').last().click()
