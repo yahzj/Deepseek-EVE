@@ -1,0 +1,59 @@
+.wh-lesson-dialog {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.wh-lesson-dialog .ex-ob-card {
+  box-sizing: border-box;
+  width: min(440px, 100%);
+  max-height: 100%;
+}
+.wh-lesson-dialog :is(.ex-ob-top, .ex-ob-actions) { flex: none; }
+.wh-lesson-dialog .ex-ob-body { min-height: 0; overscroll-behavior: contain; }
+.wh-lesson-dialog .ex-ob-count { white-space: nowrap; }
+.wh-lesson-dialog .ex-ob-kicker { line-height: 1.4; letter-spacing: .06em; }
+.wh-lesson-dialog .ex-ob-body h2, .wh-lesson-inline .ex-ob-body h2 { text-wrap: balance; }
+.wh-lesson-inline.ex-ob {
+  position: static;
+  display: block;
+  padding: 0;
+}
+.wh-lesson-inline .ex-ob-card {
+  box-sizing: border-box;
+  box-shadow: none;
+  width: 100%;
+  max-height: none;
+  animation: none;
+}
+.wh-lesson-inline .ex-ob-top { padding: 7px 12px; }
+.wh-lesson-inline .ex-ob-body {
+  padding: 10px 12px;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 4px;
+  overflow: visible;
+}
+.wh-lesson-inline .ex-ob-icon { width: 32px; height: 32px; }
+.wh-lesson-inline .ex-ob-body h2 { font-size: var(--wui-fs-md); }
+.wh-lesson-inline .ex-ob-body p { margin: 0; max-width: 52em; line-height: 1.65; }
+.wh-lesson-inline .ex-ob-actions { flex-wrap: wrap; padding: 6px 10px; }
+.wh-first-task .app-station-actions,
+.wh-first-resume, .wh-first-review > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wui-sp-6);
+}
+.wh-first-resume { justify-content: space-between; color: rgb(var(--wui-accent)); }
+.wh-first-review > div { padding-block: var(--wui-sp-6); }
+.wh-first-review summary, .wh-first-task summary {
+  cursor: pointer;
+  color: rgb(var(--wui-text-dim));
+  font-size: var(--wui-fs-s);
+  padding-block: var(--wui-sp-4);
+}
+.wh-first-task summary:hover, .wh-first-review summary:hover { color: rgb(var(--wui-accent)); }
+@media (max-height: 480px) {
+  .wh-lesson-dialog .ex-ob-top, .wh-lesson-dialog .ex-ob-actions { padding-block: 4px; }
+  .wh-lesson-dialog .ex-ob-body { padding-block: 10px; }
+}

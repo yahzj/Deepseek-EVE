@@ -1,5 +1,6 @@
 import { combatRosterOf, encounterCombatRosterOf } from '@whale/core'
 import { settleStationInBackground } from './stationSettlement'
+import { applyFleetFitFile, type FleetFitFile } from '@whale/core'
 import type { BootStageId } from './bootProgress'
 import { saveFleetPreset, renameFleetPreset, deleteFleetPreset, applyFleetPreset, fleetRangeOf, setFleetRange, saveBattleFleetRange } from '@whale/core'
 import { blackMarketBuy, ensureBlackMarket } from '@whale/core'
@@ -2520,6 +2521,12 @@ export class GameEngine {
 
   fleetPresetApply(id: string): CommandResult {
     const result = applyFleetPreset(this.state, this.ctx, id)
+    if (result.ok) { this.notify(); void this.persist() }
+    return result
+  }
+
+  fleetFitApply(file: FleetFitFile, targets: readonly string[], pluginConsent?: string): CommandResult {
+    const result = applyFleetFitFile(this.state, this.ctx, file, targets, pluginConsent)
     if (result.ok) { this.notify(); void this.persist() }
     return result
   }

@@ -62,6 +62,8 @@
 
 运输界面｜`features/stations` 中 `ConstructionFleet.tsx` 的 `constructionStage` 统一活动栏与出港页的阶段和模式，`PlayerStationGameOperations.tsx` 的 `playerStationArrivals` 汇总返港舰船，`PlayerStationGameSupport.ts` 的 `stationCommandFeedback` 统一指令提示。由运输界面专项及 F2/F3 核验。
 
+空间站教学｜`features/stations/stationMilestones.ts` 的 `stationMilestones` 根据站内既有进度确定当前教学、可见页签和分区。教程按钮、快捷跳转及导航回退共用结果。
+
 目标舰操作：`shipActuallyDocked` / `shipOperationBlockReason`（`shipActionPolicy.ts`）纯状态派生真实停靠与配置许可；远程管理不读主控忙态，船上物资只在目标舰停靠时可取。选船、装备/插件/无人机换装及`ships/fitting/ammo.ts:setAmmoTier`均读取该配置许可，不能只禁用页面而放行命令。`stationActivityStartBlockReason`（`location.ts`）只读预检现有切换再检查基地；页面不自算野外置灰。工业原料由`industryAvailable`（`industry/refining/params.ts`）提供同源可取量。护栏：停靠统一专项、失败资源守恒与页面同源检查，F2/F3/F9。
 
 玩家手动卸货：`unloadShipCargo`（`inventory.ts`）检查目标舰货仓许可后逐项分流入库；`unloadCargoToWarehouse`只转发当前舰。`unloadCargoOfShipToWarehouse`保留为自动到港和其他已校验内部结算，界面不直接调用。
@@ -123,6 +125,7 @@
 |---|---|---|
 | 战前各舰实际预载与补给缺口 | `battleAmmoPreloadPlan()` · `battleAmmoPreflight.ts`，沿用实际选档/装弹顺序 | 预警与实际开战比对；首次不改状态、二次确认回归；`arch:guard` F2/F3 |
 | 编队默认距离与战前配置变化确认 | `fleetRangeOf()` / `setFleetRange()` / `saveBattleFleetRange()` · `fleetRange.ts`；`withBattleRangeCheck()` · `battleRangeMemory.ts` | 预设切换、出发归属快照、本场显式保存、配置重验与自动探索隔离；射程证据取敌方压制前的己方配置，实际射程仍受本场电子战影响；旧敌卡数据仅兼容保留 |
+| 舰队装配 JSON 文件 | `parseFleetFitFile()` / `exportFleetFitFile()` · `ships/fitting/fleetFitFile.ts`；`fleetFitPlan()` / `applyFleetFitFile()` · `ships/fitting/fleetFitPlan.ts` | 同型号匹配、库存汇总、缺货整套拒绝、插件确认与正式命令预演后原子提交；不替换游戏存档 |
 | 技能工作量、倍率切换与旧进度兼容 | `trainingLevelProgress()` / `normalizeTrainingProgress()` · `skills/training.ts`；技能时点推进在`skills/queue.ts` | 技能加速/离线专项、存档往返；`arch:guard` F2/F3 |
 | 武器齐射整数扣弹与预付余额 | `battleWeaponAmmoCost()` · `combatAmmo.ts` | 半发不跨舰／组／弹种、读档不断额度、整数弹库存守恒 |
 | 首次无人机出击间隔 | `droneLaunchGapMsOf()` · `droneLaunch.ts` | 每舰500毫秒、掠袭机库逐件缩短、复活重排、旧档续战；队列专项 |

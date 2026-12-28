@@ -16,7 +16,7 @@ import { tr } from '../../../i18n/locale'
 import { money } from '../format'
 import { tourPlacement, type TourPlacement } from '../onboarding'
 import { keepDialogFocus } from './keepDialogFocus'
-import './exchangeOnboarding.css'
+import { LessonCard } from '../../../ui/LessonCard'
 
 interface WelcomeStep {
   Icon: typeof Route
@@ -53,119 +53,38 @@ export function StockWelcome({
   onBuyStock: () => void
   onArena: () => void
 }) {
-  const [step, setStep] = useState(0)
-  const titleId = useId()
-  const cardRef = useRef<HTMLElement>(null)
-  const steps = welcomeSteps()
-  const current = steps[step]!
-  const last = step === steps.length - 1
-  const Icon = current.Icon
-  useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    cardRef.current?.focus()
-    return () => previous?.focus?.()
-  }, [])
-  const finish = listed ? onArena : onBuyStock
-  return (
-    <div className="ex-ob" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <div className="ex-ob-scrim" aria-hidden="true" />
-      <section
-        ref={cardRef}
-        className="ex-ob-card"
-        tabIndex={-1}
-        onKeyDown={(event) => {
-          keepDialogFocus(event)
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            onClose()
-          }
-        }}
-      >
-        <header className="ex-ob-top">
-          <span className="ex-ob-kicker">
-            <Route size={13} aria-hidden="true" />
-            {tr('ui.stockWelcome.001')}
-          </span>
-          <span
-            className="ex-ob-count"
-            aria-label={tr('ui.stockWelcome.014', { p1: step + 1, p2: steps.length })}
-          >
-            {step + 1} / {steps.length}
-          </span>
-          <button type="button" className="ex-ob-x" aria-label={tr('ui.stockRebuild.200')} onClick={onClose}>
-            <X size={15} aria-hidden="true" />
-          </button>
-        </header>
-        <div className="ex-ob-body" aria-live="polite">
-          <span className="ex-ob-icon" aria-hidden="true">
-            <Icon size={22} />
-          </span>
-          <h2 id={titleId}>{current.title}</h2>
-          <p>{current.body}</p>
-          {step === 0 && (
-            <div className="ex-ob-paths">
-              {listed && (
-                <button type="button" className="ex-ob-path is-arena" onClick={onArena}>
-                  <Swords size={18} aria-hidden />
-                  <strong>{tr('ui.stockRebuild.022')}</strong>
-                  <small>{hasStock ? tr('ui.stockEntry.010') : smallAvailable ? tr('ui.stockEntry.011') : tr('ui.stockEntry.012')}</small>
-                  <ChevronRight size={15} aria-hidden />
-                </button>
-              )}
-              <button type="button" className="ex-ob-path" onClick={onBuyStock}>
-                <LayoutGrid size={18} aria-hidden />
-                <strong>{listed ? tr('ui.stockWelcome.012') : tr('ui.stockRebuild.004')}</strong>
-                <small>{listed ? tr('ui.stockEntry.013') : tr('ui.stockEntry.014')}</small>
-                <ChevronRight size={15} aria-hidden />
-              </button>
-            </div>
-          )}
-          {step === 1 && <strong className="ex-ob-wallet ex-num">{tr('ui.stockJourney.009', { p1: money(cash) })}</strong>}
-          {step === 1 && (
-            <button type="button" className="ex-ob-link" onClick={onDeposit}>
-              {tr('ui.stockRebuild.077')}
+  const steps = welcomeSteps().map((item, index) => ({
+    ...item,
+    extra: <>
+      {index === 0 && (
+        <div className="ex-ob-paths">
+          {listed && (
+            <button type="button" className="ex-ob-path is-arena" onClick={onArena}>
+              <Swords size={18} aria-hidden />
+              <strong>{tr('ui.stockRebuild.022')}</strong>
+              <small>{hasStock ? tr('ui.stockEntry.010') : smallAvailable ? tr('ui.stockEntry.011') : tr('ui.stockEntry.012')}</small>
+              <ChevronRight size={15} aria-hidden />
             </button>
           )}
-        </div>
-        <footer className="ex-ob-actions">
-          <button type="button" className="ex-ob-btn is-quiet" onClick={onClose}>
-            {tr('ui.exchangeTexts.493')}
+          <button type="button" className="ex-ob-path" onClick={onBuyStock}>
+            <LayoutGrid size={18} aria-hidden />
+            <strong>{listed ? tr('ui.stockWelcome.012') : tr('ui.stockRebuild.004')}</strong>
+            <small>{listed ? tr('ui.stockEntry.013') : tr('ui.stockEntry.014')}</small>
+            <ChevronRight size={15} aria-hidden />
           </button>
-          <span className="ex-ob-dots" aria-hidden="true">
-            {steps.map((item, index) => (
-              <i key={item.title} className={index === step ? 'is-on' : undefined} />
-            ))}
-          </span>
-          <div className="ex-ob-nav">
-            {step > 0 && (
-              <button
-                type="button"
-                className="ex-ob-btn"
-                onClick={() => setStep((value) => Math.max(0, value - 1))}
-              >
-                <ChevronLeft size={14} aria-hidden="true" />
-                {tr('ui.exchangeTexts.494')}
-              </button>
-            )}
-            {last ? (
-              <button type="button" className="ex-ob-btn is-primary" onClick={finish}>
-                {listed ? tr('ui.stockWelcome.013') : tr('ui.stockJourney.022')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="ex-ob-btn is-primary"
-                onClick={() => setStep((value) => Math.min(steps.length - 1, value + 1))}
-              >
-                {tr('ui.exchangeTexts.495')}
-                <ChevronRight size={14} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </footer>
-      </section>
-    </div>
-  )
+        </div>
+      )}
+      {index === 1 && <strong className="ex-ob-wallet ex-num">{tr('ui.stockJourney.009', { p1: money(cash) })}</strong>}
+      {index === 1 && (
+        <button type="button" className="ex-ob-link" onClick={onDeposit}>
+          {tr('ui.stockRebuild.077')}
+        </button>
+      )}
+    </>,
+  }))
+  return <LessonCard label={tr('ui.stockWelcome.001')} steps={steps} onClose={onClose}
+    finishLabel={listed ? tr('ui.stockWelcome.013') : tr('ui.stockJourney.022')}
+    onFinish={listed ? onArena : onBuyStock} />
 }
 
 interface TourStep {

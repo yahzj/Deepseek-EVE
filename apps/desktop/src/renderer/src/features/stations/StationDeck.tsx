@@ -48,7 +48,7 @@ export function StationQueue({runtime,view,command}:Props){
   </section>
 }
 
-export function StationDeck({runtime,view,command,onNavigate,active,onPick}:Props&{active:number;onPick:(index:number)=>void;onNavigate:(tab:StationTab,kind?:FacilityKind)=>void}){
+export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNavigate}:Props&{active:number;onPick:(index:number)=>void;onNavigate:(tab:StationTab,kind?:FacilityKind)=>void;canNavigate?:(tab:StationTab)=>boolean}){
   const {g}=runtime
   const [list,setList]=useState(false)
   const [pick,setPick]=useState<FacilityKind>()
@@ -150,7 +150,7 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick}:Prop
             onChange={()=>command('station',{kind:'toggle',cellIndex:index})}/>{text(selected.enabled?'ui.playerStation.enabled':'ui.playerStation.disabled')}</label>
         </div>
         <div className="wh-actions">
-          <button type="button" className="app-btn is-primary" onClick={()=>onNavigate(link[selected.kind],selected.kind)}>{l('goto',text('ui.playerStationGame.tab.'+link[selected.kind]))}<ChevronRight size={14}/></button>
+          {canNavigate?.(link[selected.kind]) !== false && <button type="button" className="app-btn is-primary" onClick={()=>onNavigate(link[selected.kind],selected.kind)}>{l('goto',text('ui.playerStationGame.tab.'+link[selected.kind]))}<ChevronRight size={14}/></button>}
           {selected.kind==='selection'&&selected.level<selectionMaxLevel(view.cellCount)&&<button type="button" className="app-btn" onClick={()=>onNavigate('construction',selected.kind)}>{l('upgrade')}</button>}
           {researchCompleted(g.research,'station-grid')&&!starter.includes(selected.kind)&&selected.kind!=='selection'&&<button type="button" className="app-btn" title={l('powerOrder')} onClick={()=>command('plan',{kind:'priority',cellIndex:index})}>{l('priority')}</button>}
         </div>

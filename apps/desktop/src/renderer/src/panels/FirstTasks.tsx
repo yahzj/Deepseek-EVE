@@ -2,8 +2,9 @@ import { claimableFirstTasks, firstTaskBoard, firstTaskProgress, firstTaskText }
 import type { GameEngine } from '../game/engine'
 import type { ToastFn } from '../pages/common'
 import { tr, useL10n } from '../i18n/locale'
+import { FirstTaskLesson, FirstTaskReview } from './FirstTaskLesson'
 
-interface TaskJump {
+export interface TaskJump {
   page: string
   mapTab?: string
   shipTab?: string
@@ -84,6 +85,14 @@ export function FirstTasks({
   const { locale } = useL10n()
   const loc: 'zh' | 'en' = locale === 'en' ? 'en' : 'zh'
   const ordered = firstTaskBoard(state)
+  const ready = claimableFirstTasks(state, engine.ctx)
+  const go = onJump && ((jump: TaskJump) => onJump({
+    page: jump.page,
+    mapTab: jump.mapTab,
+    shipTab: jump.shipTab,
+    industrySec: jump.industrySec,
+    skillGroup: jump.skillId ? engine.ctx.skills.get(jump.skillId)?.group : undefined,
+  }))
   const { done: doneN, total: taskTotal } = firstTaskProgress(state)
 
   return (
@@ -95,7 +104,7 @@ export function FirstTasks({
          * 「第一次长途运输」「第一次虫洞」＋「寻找人类」一起显示）：
          * 顺序段仍是"一次只出一条"，末段并列批换成"这几条按任意顺序做"。
          */}
-        <span className="app-dim">{ordered.length > 1 ? tr('ui.FirstTasks.036') : tr('ui.FirstTasks.035')}</span>
+        {!!ordered.length && <span className="app-dim">{ordered.length > 1 ? tr('ui.FirstTasks.036') : tr('ui.FirstTasks.035')}</span>}
       </div>
       {ordered.map(({ def }) => {
         const jumps = FIRST_JUMPS[def.id] ?? []
@@ -105,7 +114,7 @@ export function FirstTasks({
          * 可点判据 = core 的 `claimableFirstTasks`（**正轮到 ＋ 判据已满足**，与引擎同一把尺）；
          * 末段并列批时那一批各自判断、都能点。
          */
-        const claimable = claimableFirstTasks(state, engine.ctx).some((d) => d.id === def.id)
+        const claimable = ready.some((d) => d.id === def.id)
         // ⟪文案调整 2026-12-23⟫ 旧档和拆炮、缺弹的舰队仍可用空高槽鲣鱼级参加演习。
         const showBasicGunHint = def.id === 'first-bounty' && !claimable && !state.expedition.active
           && ((state.warehouse.items['ammo-kinetic-l'] ?? 0) <= 0
@@ -129,7 +138,7 @@ export function FirstTasks({
         const rewardTxt = pocketText(def.reward) || tr("ui.FirstTasks.014")
         const startTxt = pocketText(def.startReward)
         return (
-          <div key={def.id} className="app-station-card">
+          <div key={def.id} className="app-station-card wh-first-task" data-first-task={def.id}>
             <div className="app-station-head">
               <span className="app-station-name">
                 {'◆'} {firstTaskText(def, loc, 'title')}
@@ -137,21 +146,12 @@ export function FirstTasks({
               <span className="app-station-actions">
                 {/* 右上角：跳转按钮（船长 2026-09-18：「所有'第一次'任务都加一个跳转界面的按钮」）
                     ＋「完成」按钮（2026-09-21 船长令）：判据已达成才可点，否则置灰并给一句说明 */}
-                {onJump ? jumps.map((jump) => (
+                {go ? jumps.map((jump) => (
                   <button
                     key={jump.labelId}
                     className="app-btn is-small"
                     title={tr("ui.FirstTasks.029", { p1: tr(jump.labelId) })}
-                    onClick={() =>
-                      onJump({
-                        page: jump.page,
-                        mapTab: jump.mapTab,
-                        shipTab: jump.shipTab,
-                        industrySec: jump.industrySec,
-                        // 技能页：大类由数据现查（查不到就不带 ⇒ 只切页，不切分类）
-                        skillGroup: jump.skillId ? engine.ctx.skills.get(jump.skillId)?.group : undefined,
-                      })
-                    }
+                    onClick={() => go(jump)}
                   >
                     {tr("ui.CommsReader.004")}{tr(jump.labelId)} ›
                   </button>
@@ -169,15 +169,16 @@ export function FirstTasks({
                 </button>
               </span>
             </div>
-            {/* 正文：一段话讲清怎么做 / 做成什么样 / 有什么奖励 */}
-            <div className="app-station-mats">
-              {firstTaskText(def, loc, 'detail')}
-              {showBasicGunHint && <div>{tr('ui.firstTasks.015')}</div>}
-            </div>
             <div className="app-station-deliver">
               <span className="app-dim">{tr('ui.firstTasks.001')} </span>
               {tr(FIRST_GOAL_IDS[def.id]!)}
             </div>
+            {showBasicGunHint && <div className="app-station-mats">{tr('ui.firstTasks.015')}</div>}
+            <FirstTaskLesson id={def.id} ready={claimable} jumps={jumps} go={go} />
+            <details className="app-station-mats" open={loc === 'en' || undefined}>
+              <summary>{tr('ui.lesson.001')}</summary>
+              {firstTaskText(def, loc, 'detail')}
+            </details>
             {/**
              * **奖励两段**（船长 2026-09-21：起手道具与完成奖励分开写；沿用 2026-09-18「独立成行 + 金色」口径）：
              * 「开始即给」只在有 `startReward` 时出现；里程碑链的奖金行仍只在「里程碑任务」页。
@@ -198,6 +199,7 @@ export function FirstTasks({
           </div>
         )
       })}
+      <FirstTaskReview state={state} locale={loc} />
     </div>
   )
 }

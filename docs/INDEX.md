@@ -13,12 +13,12 @@
 
 ## 统计
 
-- 非归档文档 **473** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6334** KB · **67326** 行
-- 状态分布：**未标注** 239 · **已确认/已实现** 150 · **进行中** 48 · **待裁定** 35 · **历史留档** 1
-- 孤儿文档（0 引用）**178** 份 · 状态未标注 **239** 份
+- 非归档文档 **475** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6357** KB · **67567** 行
+- 状态分布：**未标注** 241 · **已确认/已实现** 150 · **进行中** 48 · **待裁定** 35 · **历史留档** 1
+- 孤儿文档（0 引用）**180** 份 · 状态未标注 **241** 份
 - 一、常用文档（按任务查阅）：**11** 份
 - 七、评审与体检（review）：**6** 份
-- 三、设计与工作文档（需核实状态）：**444** 份
+- 三、设计与工作文档（需核实状态）：**446** 份
 - 二、其它（docs 根目录）：**3** 份
 - 五、专题：战斗数据（design/battle-data）：**1** 份
 - 八、测试档说明（test-saves）：**2** 份
@@ -38,7 +38,7 @@
 | `docs/glossary-en.md` | 英文术语与专名译名表（English Glossary & Naming Table） | 未标注（现行译名表） | — | 46 KB / 810 行 | 18 |
 | `docs/glossary.md` | 术语词典 | 未标注 | — | 33 KB / 246 行 | 67 |
 | `docs/roadmap.md` | 当前待办与实施边界 | 未标注 | — | 13 KB / 83 行 | 66 |
-| `docs/single-source.md` | 单点索引（谁有权算、谁只能读） | 未标注 | — | 50 KB / 335 行 | 22 |
+| `docs/single-source.md` | 单点索引（谁有权算、谁只能读） | 未标注 | — | 50 KB / 338 行 | 22 |
 
 ## 七、评审与体检（review） —— 6 份
 
@@ -51,7 +51,7 @@
 | `docs/review/hull-p2-preview-20260905.md` | 承伤持久化 P2：数值与甲抗/盾抗流派平衡预览（2026-09-05，供船长拍板） | 未标注 | 2026-09-05 | 3 KB / 40 行 | 0 |
 | `docs/review/guoqing-audit-followup.md` | 国庆节审查当前跟进 | 未标注（已复核修复） | — | 3 KB / 22 行 | 4 |
 
-## 三、设计与工作文档（需核实状态） —— 444 份
+## 三、设计与工作文档（需核实状态） —— 446 份
 
 | 文档 | 标题 | 状态 | 日期 | 体量 | 被引（文档） |
 |---|---|---|---|---|---|
@@ -59,6 +59,7 @@
 | `docs/design/issues-p01-20261228.md` | GitHub 反馈 P0 与 P1 修复 | 已确认/已实现（已实现） | 2026-12-28 | 22 KB / 142 行 | 1 |
 | `docs/design/station-construction-transport-20261228.md` | 建站材料：多副船并行与主控舰队运输 | 已确认/已实现（已实现建站运输与战沉接任） | 2026-12-28 | 12 KB / 102 行 | 2 |
 | `docs/design/station-defense-challenge-20261228.md` | 清剿后的空间站攻防与分阶段战力验证 | 未标注 | 2026-12-28 | 9 KB / 63 行 | 7 |
+| `docs/design/station-first-lessons-20261228.md` | 新手与空间站基础教程 | 未标注 | 2026-12-28 | 2 KB / 16 行 | 0 |
 | `docs/design/station-haul-20261228.md` | 五个副船位要不要拿一个做矿区接驳 | 未标注 | 2026-12-28 | 14 KB / 97 行 | 5 |
 | `docs/design/station-regional-benchmark-20261228.md` | 区域联防战斗强度、耗材与收益实测 | 未标注 | 2026-12-28 | 20 KB / 137 行 | 8 |
 | `docs/design/station-release-20261228.md` | 空间站开放、玩家反馈与英文版 | 未标注 | 2026-12-28 | 7 KB / 80 行 | 5 |
@@ -123,6 +124,7 @@
 | `docs/design/player-station-growth-finish-20261201.md` | 第二阶段空间站：养成收束 | 已确认/已实现（已实现第二阶段可玩闭环） | 2026-12-01 | 3 KB / 25 行 | 5 |
 | `docs/design/player-station-hud-20261201.md` | 空间站页 HUD 与信息层级优化 | 待裁定（待船长观感验收） | 2026-12-01 | 7 KB / 44 行 | 5 |
 | `docs/design/player-station-hud-handoff-20261201.md` | 空间站 HUD 优化交接卡 | 已确认/已实现（已完成本轮交接） | 2026-12-01 | 9 KB / 82 行 | 2 |
+| `docs/design/fleet-fit-file-20261123.md` | 舰队装配文件 | 未标注（实现完成） | 2026-11-23 | 4 KB / 50 行 | 0 |
 | `docs/design/release-0.1.9-20261122.md` | 0.1.9 网页发布 | 未标注（已合并推送并完成0.1.9网页版双入） | 2026-11-22 | 3 KB / 22 行 | 0 |
 | `docs/design/player-station-game-integration-20261121.md` | 第二阶段：调试游戏接入 | 未标注（正式游戏接入及同步main后的合并结） | 2026-11-21 | 7 KB / 48 行 | 5 |
 | `docs/design/second-stage-crew-security-20261121.md` | 第二阶段：舰员培养与区域安全 | 未标注（本批非破坏性独立流程实现与自测完成、） | 2026-11-21 | 9 KB / 66 行 | 2 |
@@ -506,7 +508,7 @@
 |---|---|---|---|---|---|
 | `docs/boot-codes.md` | 载入自检代号 | 未标注 | — | 6 KB / 48 行 | 4 |
 | `docs/development-conventions-changelog.md` | 开发约定维护记录 | 未标注 | — | 23 KB / 174 行 | 6 |
-| `docs/l10n-pending.md` | 英文本地化记录 | 未标注 | — | 426 KB / 5796 行 | 55 |
+| `docs/l10n-pending.md` | 英文本地化记录 | 未标注 | — | 443 KB / 5968 行 | 55 |
 
 ## 五、专题：战斗数据（design/battle-data） —— 1 份
 
@@ -532,11 +534,13 @@
 | `docs/design/ship-battle-art/mounts-20260910.md` | 舰船战斗图形·挂点对齐（引擎喷口 + 真实炮口）2026-09-10 | 已确认/已实现（已确认） | 2026-09-10 | 6 KB / 94 行 | 1 |
 | `docs/design/ship-battle-art/README.md` | 舰船战斗图形重设计(三号 · 样稿阶段,2026-09-09) | 未标注 | — | 8 KB / 87 行 | 41 |
 
-## 附：孤儿文档（0 引用，178 份）
+## 附：孤儿文档（0 引用，180 份）
 
 > 仅表示没有其他收录文档提到本文件名，不能据此删除、归档或批准阅读历史。
 
+- `docs/design/station-first-lessons-20261228.md`（2026-12-28 · 2 KB）—— 新手与空间站基础教程
 - `docs/design/stock-onboarding-20261227.md`（2026-12-27 · 4 KB）—— 股市新手引导与专业界面导览
+- `docs/design/fleet-fit-file-20261123.md`（2026-11-23 · 4 KB）—— 舰队装配文件
 - `docs/design/release-0.1.9-20261122.md`（2026-11-22 · 3 KB）—— 0.1.9 网页发布
 - `docs/design/feedback-entry-20261118.md`（2026-11-18 · 3 KB）—— 游戏内反馈入口（反馈 → 自建服务器代发 GitHub Issue）
 - `docs/design/fleet-distance-20261118.md`（2026-11-18 · 6 KB）—— 编队预设交战距离
@@ -715,9 +719,10 @@
 - `docs/design/v18.1-support.md`（无日期 · 9 KB）—— V18.1 设计总结：支援装备 + 叠加收敛（取消同类唯一 · 已确认实施）
 - `docs/design/v18b2-lasers.md`（无日期 · 5 KB）—— V18B-2 设计总结：激光炮武器族（能量系形态 · 已确认实施）
 
-## 附：状态未标注（239 份，待补一行 `状态：…`）
+## 附：状态未标注（241 份，待补一行 `状态：…`）
 
 - `docs/design/station-defense-challenge-20261228.md`（2026-12-28）—— 清剿后的空间站攻防与分阶段战力验证
+- `docs/design/station-first-lessons-20261228.md`（2026-12-28）—— 新手与空间站基础教程
 - `docs/design/station-haul-20261228.md`（2026-12-28）—— 五个副船位要不要拿一个做矿区接驳
 - `docs/design/station-regional-benchmark-20261228.md`（2026-12-28）—— 区域联防战斗强度、耗材与收益实测
 - `docs/design/station-release-20261228.md`（2026-12-28）—— 空间站开放、玩家反馈与英文版
@@ -750,6 +755,7 @@
 - `docs/design/station-siege-20261224.md`（2026-12-24）—— 空间站区域攻城、人口营救与建筑恢复
 - `docs/design/station-release-20261223.md`（2026-12-23）—— 空间站主线与网页候选版（2026-12-23）
 - `docs/design/station-supply-study-20261223.md`（2026-12-23）—— 网页收尾③ · 建站备料与首位居民
+- `docs/design/fleet-fit-file-20261123.md`（2026-11-23）—— 舰队装配文件
 - `docs/design/release-0.1.9-20261122.md`（2026-11-22）—— 0.1.9 网页发布
 - `docs/design/player-station-game-integration-20261121.md`（2026-11-21）—— 第二阶段：调试游戏接入
 - `docs/design/second-stage-crew-security-20261121.md`（2026-11-21）—— 第二阶段：舰员培养与区域安全

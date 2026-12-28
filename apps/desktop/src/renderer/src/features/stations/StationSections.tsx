@@ -2,6 +2,7 @@ import { memo, useLayoutEffect, useRef, useState, type KeyboardEvent, type React
 import type { StationTab } from './PlayerStationGamePage'
 import { StationTarget, stationText as text } from './PlayerStationGameSupport'
 import type { StationGoalLocation } from './stationFinaleFacts'
+import type { StationMilestones } from './stationMilestones'
 import './stationSections.css'
 
 const sections = {
@@ -34,6 +35,11 @@ export type SectionOf<T extends StationTab> = keyof typeof sections[T]
 type Choices = { [T in StationTab]: SectionOf<T> }
 export type StationSection = Choices[StationTab]
 
+export function sectionLabel(tab: StationTab, section: StationSection, built: boolean) {
+  const labels: Record<string, string> = sections[tab]
+  return text(section === 'deck' && !built ? 'ui.stationSections.033' : labels[section])
+}
+
 export function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
   const buttons = Array.from(event.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
   const i = buttons.indexOf(event.currentTarget)
@@ -46,24 +52,25 @@ export function moveTab(event: KeyboardEvent<HTMLButtonElement>) {
   buttons[next].click()
 }
 
-export function StationSectionTabs({ id, tab, active, built, badges, select }: {
+export function StationSectionTabs({ id, tab, active, built, badges, select, milestones }: {
   id: string
   tab: StationTab
   active: StationSection
   built: boolean
+  milestones: StationMilestones
   badges: Partial<Record<StationSection, number | string>>
   select: (key: StationSection) => void
 }) {
-  const options = Object.entries(sections[tab]) as [StationSection, string][]
+  const options = Object.keys(sections[tab]) as StationSection[]
   return <div className="app-subtabs wh-station-sections" role="tablist" aria-labelledby={id + '-' + tab + '-tab'}>
-    {options.map(([key, label]) => {
-      if (!built && key === 'watch') return null
+    {options.map(key => {
+      if (!milestones.allows(tab, key)) return null
       const selected = active === key
       return <button type="button" role="tab" key={key} data-station-section={key}
         id={id + '-' + tab + '-' + key} aria-controls={id + '-' + tab + '-' + key + '-panel'}
         tabIndex={selected ? 0 : -1} aria-selected={selected} onKeyDown={moveTab}
         className={'app-subtab' + (selected ? ' is-active' : '')} data-badge={badges[key] || undefined}
-        onClick={() => select(key)}>{text(key === 'deck' && !built ? 'ui.stationSections.033' : label)}</button>
+        onClick={() => select(key)}>{sectionLabel(tab, key, built)}</button>
     })}
   </div>
 }
@@ -104,17 +111,26 @@ function selectWork(root: HTMLElement, section: StationSection, target: StationG
   }
 }
 
-export function useStationSections(logisticsRequest = 0) {
+export function useStationSections(milestones: StationMilestones, onLocked: (tab: StationTab, key: string) => void, logisticsRequest = 0) {
   const [nav, navigate] = useState<Navigation>({
     tab: 'construction',
     choices: { construction: 'deck', population: 'reception', production: 'refinery', research: 'lab', crew: 'roster', security: 'defense' },
   })
-  const { tab, choices, target } = nav
-  const section = choices[tab]
+  const { tab, section } = milestones.resolve(nav.tab, nav.choices[nav.tab])
+  const valid = tab === nav.tab && section === nav.choices[tab]
+  const target = valid ? nav.target : undefined
+  const choices = valid ? nav.choices : { ...nav.choices, [tab]: section }
+  useLayoutEffect(() => {
+    if (!valid) navigate({ tab, choices, focus: true })
+  }, [valid, tab, section])
   const panel = useRef<HTMLDivElement>(null)
   const scroll = useRef(new Map<string, number>())
   const open = (next: StationTab, key?: string, goal?: StationGoalLocation, focus = false, detour = false) => {
-    const selected = key && Object.hasOwn(sections[next], key) ? key : choices[next]
+    if (!milestones.allows(next, key)) {
+      onLocked(next, key ?? choices[next])
+      return
+    }
+    const selected = milestones.resolve(next, key ?? choices[next]).section
     if (!focus && next === tab && selected === section) return
     scroll.current.set(tab + section, panel.current?.scrollTop ?? 0)
     const keep = next === 'security' && ['fleet', 'defense', 'recovery'].includes(selected)
@@ -125,11 +141,11 @@ export function useStationSections(logisticsRequest = 0) {
   useLayoutEffect(() => {
     if (logisticsRequest) open('construction', 'logistics', undefined, true)
   }, [logisticsRequest])
-  const back = nav.origin && (() => {
+  const back = nav.origin && milestones.allows(nav.origin.tab, nav.origin.section) ? (() => {
     const origin = nav.origin!
     scroll.current.set(tab + section, panel.current?.scrollTop ?? 0)
     navigate({ tab: origin.tab, choices: { ...choices, [origin.tab]: origin.section }, restoring: true })
-  })
+  }) : undefined
   useLayoutEffect(() => {
     const root = panel.current
     if (!root) return

@@ -38,6 +38,8 @@ import { StationFinale } from './StationFinale'
 import type { StationGoalLocation } from './stationFinaleFacts'
 import { academyJobs } from '../../../../../../../packages/core/src/playerStation/academy'
 import { PlayerStationGameSecurity } from './PlayerStationGameSecurity'
+import { stationMilestones, stationRequirement } from './stationMilestones'
+import { StationLessons, stationLessonGoal } from './StationLessons'
 
 const TABS = [
   { id: 'construction', Icon: Hammer }, { id: 'population', Icon: Users },
@@ -57,10 +59,17 @@ export interface PlayerStationGamePageProps {
 
 /** 正式页只取运行视图，所有写命令交回引擎。 */
 export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, logisticsRequest }: PlayerStationGamePageProps) {
-  const { tab, section, choices, target, panel, open, back } = useStationSections(logisticsRequest)
+  const runtime = new PlayerStationGameRuntime(engine.state, engine.ctx)
+  const game = runtime.g
+  const milestones = stationMilestones(game)
   const [deliveryShip, setDeliveryShip] = useState('')
   const [sourceShipId, setSourceShipId] = useState('')
   const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null)
+  const { tab, section, choices, target, panel, open, back } = useStationSections(milestones, (next, key) => {
+    const message = text(stationRequirement(next, key, game.station.built))
+    setFeedback({ text: message, error: false })
+    onToast?.(message)
+  }, logisticsRequest)
   const [, refresh] = useReducer(value => value + 1, 0)
   const id = useId()
   const [selection, setSelection] = useState(0)
@@ -86,8 +95,6 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
     target.focus({ preventScroll: true })
     panel.current.scrollTop = top
   }, [marketAway])
-  const runtime = new PlayerStationGameRuntime(engine.state, engine.ctx)
-  const game = runtime.g
   const command = (domain: string, action: unknown) => {
     const result = engine.playerStationGameCommand(domain, action)
     const port = !result.ok && game.siege.closed && outsideBlocked(game, domain, action as Record<string, unknown>)
@@ -104,11 +111,20 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
     {title}<p className="app-dim">{text('ui.playerStationGame.discoveryRequired')}</p>
   </section>
   if (!game.active) return <section className="page-stack page-fill wh-station" aria-label={text('ui.playerStationGame.pageTitle')}>
-    {title}<p className="app-dim">{text('ui.playerStationGame.activationReady')}</p>
-    <div><button type="button" className="app-btn is-primary" onClick={() => command('activate', {})}>
-      <Power size={16} aria-hidden="true" />{text('ui.playerStationGame.activate')}
-    </button></div>
-    {feedback && <p role="status" className={feedback.error ? 'is-missing' : 'app-dim'}>{feedback.text}</p>}
+    {title}
+    <div className="wh-station-body">
+      <section className="wh-station-welcome">
+        <h3>{text('ui.playerStationGame.activationReady')}</h3>
+        <p>{text('ui.stationLesson.056')}</p>
+        <div className="app-player-station-actions">
+          <button type="button" className="app-btn is-primary" onClick={() => command('activate', {})}>
+            <Power size={16} aria-hidden="true" />{text('ui.playerStationGame.activate')}
+          </button>
+          <StationLessons milestones={milestones} built={false} goal={{ id: 'start', note: undefined }} />
+        </div>
+        {feedback && <p role="status" className={feedback.error ? 'is-missing' : 'app-dim'}>{feedback.text}</p>}
+      </section>
+    </div>
   </section>
 
   const view = runtime.view(), population = runtime.populationView(), training = runtime.trainingView()
@@ -139,6 +155,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
   const warningStatus = !warning.online ? 'ui.playerStationGame.warning.offline'
     : playerStationArrivals(runtime).length ? 'ui.playerStationGame.warning.detected' : 'ui.playerStationGame.warning.empty'
   const summary = runtime.supplyView(view, population)
+  const lesson = stationLessonGoal({ runtime, milestones, view, population, training, summary })
   const bodyStatus = bodyStatusId(view, summary.waiting)
   const fleetDelivery = engine.state.transit.delivery?.construction
   const pendingReplies = game.crew.teams.filter(team => team.pending).length
@@ -172,7 +189,8 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
     construction: view.projects.length ? { value: String(view.projects.length), alert: view.projects.some(project => project.blocked),
       label: text('ui.playerStation.projects', { p1: view.projects.length }) } : undefined,
     crew: pendingReplies ? { value: String(pendingReplies), alert: true, label: String(pendingReplies) } : undefined,
-    security: defenceStatus || !warning.online ? { value: '!', alert: true, label: defenceStatus ?? text('ui.playerStationGame.warning.offline') } : undefined,
+    security: defenceStatus || milestones.alert || (milestones.facilities.has('warning') && !warning.online)
+      ? { value: '!', alert: true, label: defenceStatus ?? text(warningStatus) } : undefined,
   }
   const cells = (kind: string) => view.cells.filter(cell => cell.kind === kind).map(cell => cell.cellIndex)
   const transport = (domain: 'delivery' | 'recover') => {
@@ -201,27 +219,29 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
 
   return <section className="page-stack page-fill wh-station" style={{ display: marketAway ? 'none' : undefined, minHeight: 0, overflow: 'hidden' }} aria-label={text('ui.playerStationGame.pageTitle')}>
     <header className="app-player-station-head">{title}
-      {view.built && <StationFinale runtime={runtime} text={text} onCommand={command} onNavigate={openGoalTab} />}
-      <span className="app-dim">{text('ui.playerStationGame.residentSummary', { p1: population.residents, p2: population.capacity })}</span>
+      <StationLessons milestones={milestones} built={view.built} goal={lesson}
+        go={(next, key) => open(next, key, undefined, true)} />
+      {milestones.allows('construction', 'watch') && <StationFinale runtime={runtime} text={text} onCommand={command} onNavigate={openGoalTab} />}
+      {view.built && <span className="app-dim">{text('ui.playerStationGame.residentSummary', { p1: population.residents, p2: population.capacity })}</span>}
       {view.built ? <dl className="app-player-station-stats app-player-station-hud">
         <div><dt>{text('ui.playerStation.supply')}</dt><dd>{NUMBER.format(power.supply)}</dd></div>
         <div className={powerWarning ? 'is-missing' : undefined}>
           <dt>{text('ui.playerStation.demand')}</dt><dd>{NUMBER.format(power.demand)}{powerWarning && <> · {text(powerWarning)}</>}</dd></div>
-        <div><dt>{text('ui.playerStation.engineersAvailable')}</dt><dd>{engineers}</dd></div>
-        <div className={defenceStatus || !warning.online ? 'is-missing' : undefined}>
-          <dt>{text(defenceStatus ? 'ui.stationSiege.001' : 'ui.playerStationGame.warning.title')}</dt><dd>{defenceStatus ?? text(warningStatus)}</dd></div>
+        {milestones.allows('population', 'training') && <div><dt>{text('ui.playerStation.engineersAvailable')}</dt><dd>{engineers}</dd></div>}
+        {milestones.allows('security') && <div className={defenceStatus || !warning.online ? 'is-missing' : undefined}>
+          <dt>{text(defenceStatus ? 'ui.stationSiege.001' : 'ui.playerStationGame.warning.title')}</dt><dd>{defenceStatus ?? text(warningStatus)}</dd></div>}
       </dl> : <span className="app-dim app-player-station-hud">{text(bodyStatus)}</span>}
     </header>
     <div className="wh-station-nav">
     <div className="app-subtabs wh-station-tabs" role="tablist" aria-label={text('ui.playerStationGame.pageTitle')}>
-      {TABS.map(({ id: key, Icon }) => <button key={key} type="button" role="tab" data-station-tab={key} id={`${id}-${key}-tab`}
+      {TABS.filter(item => milestones.allows(item.id)).map(({ id: key, Icon }) => <button key={key} type="button" role="tab" data-station-tab={key} id={`${id}-${key}-tab`}
         aria-controls={`${id}-${key}-panel`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
         data-badge={badges[key]?.value} data-badge-alert={badges[key]?.alert || undefined}
         aria-label={badges[key] ? `${text(`ui.playerStationGame.tab.${key}`)} · ${badges[key]!.label}` : undefined}
         className={`app-subtab${tab === key ? ' is-active' : ''}`} onClick={() => selectTab(key)}
         onKeyDown={moveTab}><Icon size={15} aria-hidden="true" />{text(`ui.playerStationGame.tab.${key}`)}</button>)}
     </div>
-    <StationSectionTabs id={id} tab={tab} active={section} built={view.built} select={key => open(tab, key)}
+    <StationSectionTabs id={id} tab={tab} active={section} built={view.built} milestones={milestones} select={key => open(tab, key)}
       badges={{ seats: pendingReplies, defense: defenceStatus ? '!' : undefined, recovery: recovery ? '!' : undefined,
         spoils: tab === 'security' ? spoilsView(runtime).pending : undefined,
         logistics: game.delivery || game.bodyFlights?.length || fleetDelivery ? '•' : undefined }} />
@@ -230,6 +250,8 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
     <div ref={panel} role="tabpanel" id={id + '-' + tab + '-panel'} aria-labelledby={id + '-' + tab + '-tab'} tabIndex={0}
       className="wh-station-body" data-station-panel={section}>
       <div role="tabpanel" id={id + '-' + tab + '-' + section + '-panel'} aria-labelledby={id + '-' + tab + '-' + section}>
+      {lesson.note && (section === 'deck' || section === 'reception') &&
+        <p className="app-player-station-notice wh-station-next">{lesson.note}</p>}
       {back && <button type="button" className="app-btn is-small wh-station-back" onClick={back}>
         <Undo2 size={14} aria-hidden />{text('ui.stationReturn.009')}</button>}
       {port && (section === 'mining' || section === 'logistics' || section === 'fleet' || section === 'deck') &&
@@ -246,6 +268,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
       <StationPane active={section === 'deck'}>
         {view.built ? <section className="app-player-station" aria-label={text('ui.stationSections.001')}>
           <StationDeck runtime={runtime} view={view} command={command} active={selection} onPick={setSelection}
+          canNavigate={next => next === 'construction' ? milestones.allows(next, 'development') : milestones.allows(next)}
           onNavigate={(next, kind) => openGoalTab(next, { tab: next, cellIndex: selection },
             next === 'construction' ? 'development' : kind === 'selection' ? 'selection' : kind === 'training' ? 'seats'
               : kind === 'warning' ? 'intel' : undefined)} />

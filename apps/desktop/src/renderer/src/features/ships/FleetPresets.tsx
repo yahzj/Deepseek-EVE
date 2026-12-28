@@ -6,6 +6,7 @@ import { Check, Copy, Play, Plus, Trash2, Wrench, X } from '../../ui/layoutIcons
 import type { GameEngine } from '../../game/engine'
 import { cmdText, tr } from '../../i18n/locale'
 import './fleetPresets.css'
+import { FleetFitTransfer } from './FleetFitTransfer'
 
 function FleetRangeEditor({ target, desireM, minM, label, hint, onSave, onToast }: {
   target: string; desireM?: number; minM: number; label: string; hint?: string
@@ -64,6 +65,7 @@ export function FleetPresets({ engine, busy, onToast }: { engine: GameEngine; bu
         {editing ? <Check size={15} aria-hidden /> : <Plus size={15} aria-hidden />}
       </button>
       {editing ? <button className="app-btn is-small app-fleet-preset-icon" title={tr('ui.fleetPreset.009')} aria-label={tr('ui.fleetPreset.009')} onClick={() => { setEditing(null); setName('') }}><X size={15} aria-hidden /></button> : null}
+      <FleetFitTransfer engine={engine} onToast={onToast} />
     </div>
     <div className="app-fleet-preset-row app-fleet-range-current-row">
       <strong className="app-fleet-range-current">{currentPreset ? tr('ui.fleetRange.016', { p1: currentPreset.name }) : tr('ui.fleetRange.001')}</strong>

@@ -110,6 +110,10 @@ const DATA_TABLES: readonly string[] = [
  * 其余文件出现同名定义照样按 F2 报红。
  */
 const SINGLE_SOURCE: readonly { concept: string; symbol: string; file: string; exported: boolean }[] = [
+  { concept: '舰队装配文件解析', symbol: 'parseFleetFitFile', file: 'packages/core/src/ships/fitting/fleetFitFile.ts', exported: true },
+  { concept: '舰队装配文件导出', symbol: 'exportFleetFitFile', file: 'packages/core/src/ships/fitting/fleetFitFile.ts', exported: true },
+  { concept: '舰队装配预览与库存校验', symbol: 'fleetFitPlan', file: 'packages/core/src/ships/fitting/fleetFitPlan.ts', exported: true },
+  { concept: '舰队装配整套应用', symbol: 'applyFleetFitFile', file: 'packages/core/src/ships/fitting/fleetFitPlan.ts', exported: true },
   { concept: '势力加密货柜蓝图分组', symbol: 'encryptedBlueprintGroups', file: 'packages/core/src/encryptedContainer.ts', exported: true },
   { concept: '势力加密货柜实际奖池', symbol: 'encryptedBlueprintPool', file: 'packages/core/src/encryptedContainer.ts', exported: true },
   { concept: '势力插件身份判据', symbol: 'isFactionPlugId', file: 'packages/data/src/plugs.ts', exported: true },
@@ -227,6 +231,7 @@ const SINGLE_SOURCE: readonly { concept: string; symbol: string; file: string; e
   { concept: '主控建站运输阶段和模式', symbol: 'constructionStage', file: 'apps/desktop/src/renderer/src/features/stations/ConstructionFleet.tsx', exported: true },
   { concept: '空间站返港舰船及剩余时间', symbol: 'playerStationArrivals', file: 'apps/desktop/src/renderer/src/features/stations/PlayerStationGameOperations.tsx', exported: true },
   { concept: '空间站指令结果提示', symbol: 'stationCommandFeedback', file: 'apps/desktop/src/renderer/src/features/stations/PlayerStationGameSupport.ts', exported: true },
+  { concept: '空间站教学与分区开放', symbol: 'stationMilestones', file: 'apps/desktop/src/renderer/src/features/stations/stationMilestones.ts', exported: true },
   { concept: '主体运输计划读档核验', symbol: 'cleanStationSupply', file: 'packages/core/src/playerStation/supply.ts', exported: true },
   { concept: '主体续运到货决策', symbol: 'afterSupplyArrival', file: 'packages/core/src/playerStation/supply.ts', exported: true },
   { concept: '任务备料清单', symbol: 'stationPreparation', file: 'packages/core/src/playerStation/gameRuntime.ts', exported: true },

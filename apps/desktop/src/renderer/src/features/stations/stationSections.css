@@ -20,6 +20,36 @@
   padding: 0;
   border: 0;
 }
+.wh-station .wh-station-lesson {
+  color: rgb(var(--wui-accent));
+  border-color: rgb(var(--wui-accent) / .45);
+  min-height: 30px;
+  white-space: normal;
+  height: auto;
+}
+.wh-station-welcome {
+  box-sizing: border-box;
+  max-width: 38em;
+  margin: clamp(10px, 6cqh, 48px) auto;
+  padding: 16px;
+  border: 1px solid rgb(var(--wui-accent) / .48);
+  border-radius: 6px;
+  background: linear-gradient(150deg, rgb(var(--wui-accent) / .1), transparent 40%), rgb(var(--wui-bg-panel));
+}
+.wh-station-welcome h3 { margin: 0; color: rgb(var(--wui-text-bright)); }
+.wh-station-welcome p { line-height: 1.75; }
+.wh-station-next { margin-block: 0 var(--wui-sp-8); color: rgb(var(--wui-accent)); }
+.wh-station .wh-lesson-shortcuts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.wh-station .ex-ob-link { display: inline-flex; align-items: center; }
+.wh-station .wh-lesson-shortcuts .ex-ob-link { color: rgb(var(--wui-text-dim)); }
+@media (pointer: coarse) {
+  .wh-station .wh-station-lesson { min-height: 44px; }
+}
 .wh-station .app-dim, .wh-station .app-player-station-stats dt {
   color: color-mix(in srgb, rgb(var(--wui-text-dim)) 74%, rgb(var(--wui-text)));
   opacity: 1;

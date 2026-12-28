@@ -31,6 +31,7 @@ function render(task: string, locale: 'zh' | 'en', setup?: (state: ReturnType<ty
     React: { createElement: (type: string, props: Record<string, unknown> | null, ...children: unknown[]): Element => ({ type, props: props ?? {}, children }) },
     tr: (id: string, params?: Record<string, string | number>) => (L10N[id]?.[locale] ?? id).replace(/\{(\w+)\}/g, (m, k: string) => String(params?.[k] ?? m)),
     useL10n: () => ({ locale }),
+    FirstTaskLesson: 'FirstTaskLesson', FirstTaskReview: 'FirstTaskReview',
     firstTaskBoard, firstTaskProgress, firstTaskText, claimableFirstTasks,
     result: undefined,
   }
