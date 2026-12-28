@@ -1,15 +1,16 @@
+import { tr } from '../../../i18n/locale'
 import type { Unsubscribe } from '../client'
 import { ExchangeError } from '../errors'
 
 export class ExchangeOfflineError extends ExchangeError {
-  constructor(message = '交易所服务器未连接：请先在云端设置里填写服务器地址') {
+  constructor(message = tr('ui.exchangeFail.029')) {
     super('exchange_offline', message)
     this.name = 'ExchangeOfflineError'
   }
 }
 
 export class ExchangeAuthError extends ExchangeError {
-  constructor(message = '尚未登录：请先在云端设置里登录账号，再进入股市') {
+  constructor(message = tr('ui.exchangeFail.030')) {
     super('unauthorized', message)
     this.name = 'ExchangeAuthError'
   }

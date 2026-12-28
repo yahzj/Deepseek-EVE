@@ -2,6 +2,7 @@ import type { AchievementDef, FoeMountId, MatterTechNodeDef, SimContext, Station
 import { FIRST_TASKS, firstTaskText, WRECK_GROUPS, resolveFoeMounts, wreckGroupOfItemId } from '@whale/core'
 import { BLUEPRINTS } from './blueprints'
 import { SHIP_BLUEPRINTS } from './shipBlueprints'
+import { GALAXIES } from './universe'
 import { L10N, l10nEntryText } from './l10n/table'
 
 export type Locale = 'zh' | 'en'
@@ -1253,11 +1254,13 @@ const BP_DESC_EN: Readonly<Record<string, string>> = {
 export const EN_BLUEPRINTS: EnTable = (() => {
   const out: Record<string, EnText> = {
     ...Object.fromEntries(BLUEPRINTS.filter(bp => bp.id.startsWith('bp-once-plug-')).map(bp => {
-      return [bp.id, { name: bp.name, description: l10nEntryText(L10N['bp.encrypted.002']!, 'en') }]
+      const name = `${EN_MODULES[bp.moduleId!]!.name} ${L10N['bp.encrypted.001']!.en}`
+      return [bp.id, { name, description: l10nEntryText(L10N['bp.encrypted.002']!, 'en') }]
     })),
     ...Object.fromEntries(['plug-pirate-damage-management', 'plug-alien-nanobiomass', 'plug-gravekeeper-charge', 'plug-titan-drone-command', 'plug-deadarmy-reinforced-hull'].map(id => {
       const bp = BLUEPRINTS.find(row => row.id === `bp-${id}`)!
-      return [bp.id, { name: bp.name, description: l10nEntryText(L10N['bp.factionPlug.001']!, 'en') }]
+      const name = `${EN_MODULES[id]!.name} ${L10N['bp.factionPlug.002']!.en}`
+      return [bp.id, { name, description: l10nEntryText(L10N['bp.factionPlug.001']!, 'en') }]
     })),
     'bp-once-drone-repair-mil': { name: l10nEntryText(L10N['bp.repairDrone.001']!, 'en'), description: l10nEntryText(L10N['bp.repairDrone.003']!, 'en') },
     'bp-drone-repair-mil': { name: l10nEntryText(L10N['bp.repairDrone.002']!, 'en'), description: l10nEntryText(L10N['bp.repairDrone.004']!, 'en') },
@@ -1459,6 +1462,13 @@ export function overlayCardFoesList<T extends { ships?: readonly { ship: { id: s
     out[i] = next
   }
   return out ?? list
+}
+
+/** 早期入侵通讯按发信时的语言保存星系名称，切换语言时只替换已知的系统名。 */
+export function savedGalaxyName(value: string, locale: Locale): string {
+  const galaxy = GALAXIES.find(g => g.id === value || g.name === value || EN_GALAXIES[g.id]?.name === value)
+  if (!galaxy) return value
+  return locale === 'en' ? EN_GALAXIES[galaxy.id]?.name ?? value : galaxy.name
 }
 
 export const EN_GALAXIES: EnTable = {

@@ -165,7 +165,7 @@ function saveBytesOf(): number | null {
 }
 
 function diagnosticsOf(input: BootView, code: BootCodeId): string {
-  return formatBootDiagnostics({
+  return formatBootDiagnostics(tr, {
     code,
     stageId: input.stage,
     stageLabel: tr(bootStageDefOf(input.stage).labelKey),
@@ -200,7 +200,7 @@ export function BootGate(): ReactElement {
   return (
     <div className={code === null ? 'boot-splash boot-splash--live' : 'boot-splash boot-splash--live is-failed'}>
       <div className="boot-splash__panel">
-        <div className="boot-splash__line boot-splash__head">大鲸鱼级深空机库 · 固件自检 v2.6</div>
+        <div className="boot-splash__line boot-splash__head">{tr('ui.boot.214')}</div>
         <div className="boot-splash__line boot-splash__rule">────────────────────────────</div>
         {code === null ? (
           <>
@@ -209,7 +209,7 @@ export function BootGate(): ReactElement {
               <span className="boot-splash__cursor" />
             </div>
             <div className="boot-splash__line boot-splash__stage">
-              已完成：{BOOT_STAGES.slice(0, Math.max(0, stageIndex)).map((stage) => tr(stage.labelKey)).join(' · ') || '—'}
+              {tr('ui.boot.215', { p1: BOOT_STAGES.slice(0, Math.max(0, stageIndex)).map((stage) => tr(stage.labelKey)).join(' · ') || '—' })}
             </div>
             <div className="boot-splash__track">
               <div className="boot-splash__track-fill" style={{ width: percent + '%' }} />

@@ -17,20 +17,58 @@
   } catch (err) {}
   var SELF_HOSTS = ['game.bajibaji.party', '123.207.188.192']
 
+  // 表运行时还未加载，语言顺序与 i18n/locale.tsx 的 loadLocale 保持一致。
+  function loadLocale() {
+    try {
+      var saved = localStorage.getItem('whale-idle:locale')
+      if (saved === 'zh' || saved === 'en') return saved
+    } catch (err) {}
+    try {
+      var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]
+      for (var i = 0; i < list.length; i += 1) {
+        var lang = String(list[i] || '').slice(0, 2).toLowerCase()
+        if (lang === 'zh' || lang === 'en') return lang
+      }
+    } catch (err) {}
+    return 'zh'
+  }
+
+  var locale = loadLocale()
+  function pick(zh, en) {
+    return locale === 'en' ? en : zh
+  }
+
+  function showSplash() {
+    document.documentElement.lang = pick('zh-CN', 'en')
+    document.title = pick('大鲸鱼-深空放置（网页版）', 'Great Whale Idle (Web)')
+    if (locale === 'en') {
+      var labels = document.querySelectorAll('#boot-splash [data-boot-en]')
+      for (var i = 0; i < labels.length; i += 1) {
+        labels[i].textContent = labels[i].getAttribute('data-boot-en')
+      }
+    }
+    var loading = byId('boot-loading')
+    var panel = byId('boot-panel')
+    if (loading) loading.hidden = true
+    if (panel) panel.hidden = false
+  }
+
+  // ⟪文案调整 2026-12-28⟫ 只在有备用入口时提示切换，旧浏览器单独提示。
   var COPY = {
     'SG-01': {
-      title: '星门同步链路无响应',
-      advice: '引擎固件包没有按预期送达，常见于静态资源线路被限速或拦截。页面在等待较久时会提前露出备用入口；也可以直接点「换用备用星门入口」。'
+      title: pick('星门同步链路无响应', 'Stargate sync link unresponsive'),
+      advice: pick('引擎固件还没传到舰桥。请检查网络后重新自检。', 'The firmware did not reach the bridge. Check your network and run diagnostics again.')
     },
     'SG-02': {
-      title: '通讯阵列离线',
-      advice: '旗舰当前没有联网，无法同步引擎固件。连上网络后点「重新自检」。'
+      title: pick('通讯阵列离线', 'Communications array offline'),
+      advice: pick('旗舰当前没有联网，无法同步引擎固件。连上网络后点「重新自检」。', 'The flagship is offline and cannot sync its firmware. Reconnect and select Run Diagnostics Again.')
     },
     'SG-03': {
-      title: '引擎固件无法解析',
-      advice: '固件包在传输途中中断，常见于线路抖动或页面缓存过期。页面会先自动重新同步一次；仍失败请点「重新自检」，或换用备用星门入口。'
+      title: pick('引擎固件无法解析', 'Unreadable engine firmware'),
+      advice: pick('网络中断或缓存过期都可能导致固件载入失败。请点「重新自检」。', 'The connection may have dropped or the cached firmware may be out of date. Select Run Diagnostics Again.')
     }
   }
+  var supportsModules = typeof HTMLScriptElement !== 'undefined' && 'noModule' in HTMLScriptElement.prototype
 
   function nowMs() {
     return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()
@@ -39,8 +77,6 @@
   var startedAt = nowMs()
   var handedOver = false
   var failed = false
-  var sending = false
-  var detailText = ''
   var tickTimer = 0
   var slowTimer = 0
   var failTimer = 0
@@ -74,18 +110,33 @@
     if (failTimer) { clearTimeout(failTimer); failTimer = 0 }
   }
 
-  function diagnostics(code) {
+  function waited(seconds) {
+    return pick('已等待 ' + seconds + ' 秒', 'Waiting ' + seconds + ' s')
+  }
+
+  function checkCode(code) {
+    return pick('自检代号 ', 'Diagnostic code ') + code
+  }
+
+  function publicSummary(code, seconds) {
+    return [
+      checkCode(code),
+      pick('同步星门引擎包', 'Syncing the stargate engine package'),
+      waited(seconds)
+    ].join('\n')
+  }
+
+  function localDiagnostics(code, seconds, detail) {
     var lines = [
-      '【载入失败】自检代号 ' + code,
-      '卡住工序：引擎包同步（首屏固件阶段）',
-      '已等待：' + elapsedSeconds() + ' 秒',
-      '平台：web',
-      '地址：' + location.origin + location.pathname,
-      '引擎包：' + entryScriptSrc(),
-      '联网：' + (navigator.onLine ? '在线' : '离线'),
-      '浏览器：' + navigator.userAgent
+      pick('本地诊断，请勿公开分享', 'Local diagnostics — keep private'),
+      publicSummary(code, seconds),
+      pick('平台：web', 'Platform: web'),
+      pick('地址：', 'Address: ') + location.origin + location.pathname,
+      pick('引擎包：', 'Engine bundle: ') + entryScriptSrc(),
+      navigator.onLine ? pick('联网：在线', 'Network: Online') : pick('联网：离线', 'Network: Offline'),
+      pick('浏览器：', 'Browser: ') + navigator.userAgent
     ]
-    if (detailText) lines.push('详情：' + detailText)
+    if (detail) lines.push(pick('详情：', 'Details: ') + detail)
     return lines.join('\n')
   }
 
@@ -128,49 +179,78 @@
     return null
   }
 
-  function sendFeedback(code) {
-    if (sending) return
+  function sendFeedback(button, code, seconds) {
+    if (button.disabled) return
     if (typeof fetch !== 'function') {
-      note('当前浏览器过旧，无法直接上报。请点「复制诊断」把信息发给管理员。')
+      note(pick('当前浏览器不支持提交反馈。请更新浏览器后再试。', 'This browser cannot send reports. Update your browser and try again.'))
       return
     }
-    sending = true
-    note('正在提交航行日志……')
-    fetch(FEEDBACK_ENDPOINT, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        text: diagnostics(code) + '\n\n（由载入失败页面自动提交，可在反馈里补充你遇到的情况）',
-        images: [],
-        meta: { version: 'web', platform: 'web', ua: navigator.userAgent, bootCode: code }
-      })
-    }).then(function (res) {
-      return res.json().catch(function () { return {} }).then(function (payload) {
-        if (!res.ok || payload.ok !== true) throw new Error(payload.message || ('HTTP ' + res.status))
-        note('已提交，感谢你的报告。管理员会按自检代号 ' + code + ' 排查。')
-      })
-    }).catch(function (err) {
-      note('提交失败：' + ((err && err.message) ? err.message : String(err)) + '。可点「复制诊断」把信息发给管理员。')
-    }).then(function () {
-      sending = false
-    })
+    button.disabled = true
+    note(pick('正在提交到 GitHub……', 'Posting to GitHub…'))
+    var timer
+    function submitFailed() {
+      clearTimeout(timer)
+      button.disabled = false
+      note(pick('无法确认是否提交成功，请检查网络连接。', 'Couldn’t confirm submission. Check your connection.'))
+    }
+    try {
+      var options = {
+        method: 'POST',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        redirect: 'error',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'bug',
+          text: publicSummary(code, seconds),
+          images: [],
+          meta: { version: 'web', platform: 'web', bootCode: code }
+        })
+      }
+      if (typeof AbortController === 'function') {
+        var controller = new AbortController()
+        options.signal = controller.signal
+        timer = setTimeout(function () { controller.abort() }, 60000)
+      }
+      fetch(FEEDBACK_ENDPOINT, options).then(function (res) {
+        if (!res.ok) return null
+        return res.json()
+      }).then(function (payload) {
+        clearTimeout(timer)
+        if (!payload || payload.ok !== true) {
+          button.disabled = false
+          note(pick('暂时无法提交到 GitHub，请稍后再试。', 'Couldn’t submit to GitHub. Please try again later.'))
+          return
+        }
+        note(pick('反馈已在 GitHub 上公开。', 'Your report is public on GitHub.'))
+      }, submitFailed)
+    } catch (err) {
+      submitFailed()
+    }
   }
 
   function fail(code, detail) {
     if (failed || handedOver) return
     failed = true
-    detailText = detail || ''
+    var seconds = elapsedSeconds()
+    if (code !== 'SG-01' && code !== 'SG-02' && code !== 'SG-03') code = 'SG-03'
     clearTimers()
     hideSlowHint()
     var splash = byId('boot-splash')
     if (splash) splash.className = 'boot-splash is-failed'
     var box = byId('boot-fail')
     if (box) box.hidden = false
-    var copy = COPY[code] || COPY['SG-03']
-    setText('boot-fail-title', copy.title)
-    setText('boot-fail-advice', copy.advice)
-    setText('boot-fail-code', '自检代号 ' + code + ' · 已等待 ' + elapsedSeconds() + ' 秒')
+    var copy = COPY[code]
     var fallback = fallbackEntry()
+    var advice = copy.advice
+    if (!supportsModules) {
+      advice = pick('当前浏览器无法运行星门引擎。请更新浏览器后重新载入。', 'This browser cannot run the Stargate engine. Update your browser and reload.')
+    } else if (fallback && code !== 'SG-02') {
+      advice += pick('也可以换用备用星门入口。', ' You can also try the backup stargate.')
+    }
+    setText('boot-fail-title', copy.title)
+    setText('boot-fail-advice', advice)
+    setText('boot-fail-code', checkCode(code) + ' · ' + waited(seconds))
     var link = byId('boot-fallback')
     if (link) {
       if (fallback === null) {
@@ -182,26 +262,29 @@
     }
     var retry = byId('boot-retry')
     if (retry) retry.onclick = function () { location.reload() }
+    setText('boot-report', pick('公开提交到 GitHub', 'Post publicly to GitHub'))
+    setText('boot-copy', pick('复制本地诊断', 'Copy local diagnostics'))
     var report = byId('boot-report')
-    if (report) report.onclick = function () { sendFeedback(code) }
+    if (report) report.onclick = function () { sendFeedback(report, code, seconds) }
     var copyBtn = byId('boot-copy')
     if (copyBtn) copyBtn.onclick = function () {
-      copyText(diagnostics(code), function (ok) {
-        note(ok ? '诊断已复制，可粘贴给管理员。' : '复制失败，请截图本页。')
+      copyText(localDiagnostics(code, seconds, detail), function (ok) {
+        note(ok
+          ? pick('本地诊断已复制，请勿公开分享。', 'Local diagnostics copied. Keep them private.')
+          : pick('复制失败，请记下自检代号。', 'Copy failed. Write down the diagnostic code.'))
       })
     }
-    note('把自检代号告诉管理员就能对表定位；也可以直接点「反馈问题」自动上报。')
     try { console.error('[boot] ' + code, detail || '') } catch (err) {}
   }
 
   function bundleReady() {
-    if (failed) return
+    if (handedOver) return
     hideSlowHint()
     clearFirmwareRetry()
-    setStatus('引擎包已同步 · 正在接管舰桥……')
+    clearTimers()
+    if (failed) return
+    setStatus(pick('引擎包已同步 · 正在接管舰桥……', 'Engine synced · Taking control of the bridge…'))
     setFill(20)
-    if (tickTimer) { clearInterval(tickTimer); tickTimer = 0 }
-    if (failTimer) { clearTimeout(failTimer); failTimer = 0 }
   }
 
   function handover() {
@@ -225,7 +308,8 @@
       url.searchParams.set('_fw', String(Date.now()))
       location.replace(url.toString())
     } catch (err) {
-      location.reload()
+      var page = location.href.split('#')[0]
+      location.replace(page + (location.search ? '&' : '?') + '_fw=' + Date.now() + location.hash)
     }
   }
 
@@ -236,7 +320,7 @@
 
   function entryScriptSrc() {
     var entry = document.querySelector('script[type="module"]')
-    return entry && entry.src ? entry.src : '未找到模块入口'
+    return entry && entry.src ? entry.src : pick('未找到模块入口', 'Module entry not found')
   }
 
   function hideSlowHint() {
@@ -246,38 +330,43 @@
 
   function describeLoadFailure(src) {
     if (!src) {
-      fail('SG-03', '引擎包脚本加载失败')
+      fail('SG-03', pick('引擎包脚本加载失败', 'Engine script failed to load'))
       return
     }
     var name = src.replace(/[?#].*$/, '').replace(/^.*\//, '')
     function done(extra) {
-      fail('SG-03', '引擎包脚本加载失败（' + name + '，' + extra + '，已自动重新同步 1 次）')
+      fail('SG-03', pick(
+        '引擎包脚本加载失败（' + name + '，' + extra + '，已自动重新同步 1 次）',
+        'Engine script failed to load after one retry (' + name + ', ' + extra + ')'
+      ))
     }
+    var blocked = pick('请求被线路阻断', 'Request blocked')
     try {
       fetch(src, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
         done('HTTP ' + res.status)
       }).catch(function () {
-        done('请求被线路阻断')
+        done(blocked)
       })
     } catch (err) {
-      done('请求被线路阻断')
+      done(blocked)
     }
   }
 
   function handleScriptFailure(target) {
-    if (handedOver || failed) return
+    if (handedOver || failed || retrying || probing) return
     var src = scriptSourceOf(target)
-    var tried = false
-    try { tried = sessionStorage.getItem(FW_RETRY_KEY) === '1' } catch (err) {}
-    if (!tried && !retrying) {
+    var tried = /[?&]_fw=\d+(?:&|$)/.test(location.search)
+    try { tried = tried || sessionStorage.getItem(FW_RETRY_KEY) === '1' } catch (err) {}
+    if (!tried) {
       retrying = true
+      clearTimers()
+      hideSlowHint()
       try { sessionStorage.setItem(FW_RETRY_KEY, '1') } catch (err) {}
-      setStatus('引擎包不完整 · 正在重新同步固件……')
+      setStatus(pick('引擎包不完整 · 正在重新同步固件……', 'Incomplete engine download · Retrying sync…'))
       setFill(0)
       reloadWithFreshFirmware()
       return
     }
-    if (probing) return
     probing = true
     describeLoadFailure(src)
   }
@@ -289,8 +378,9 @@
     fail: function (code, detail) { fail(code, detail) }
   }
 
-  if (!(typeof HTMLScriptElement !== 'undefined' && 'noModule' in HTMLScriptElement.prototype)) {
-    fail('SG-03', '浏览器不支持模块脚本')
+  showSplash()
+  if (!supportsModules) {
+    fail('SG-03', pick('浏览器不支持模块脚本', 'This browser does not support JavaScript modules'))
     return
   }
   if (navigator.onLine === false) {
@@ -311,16 +401,15 @@
     if (!failed) fail('SG-03', event.message || '')
   }, true)
   window.addEventListener('unhandledrejection', function () {
-    if (!handedOver && !failed) fail('SG-03', '脚本执行异常')
+    if (!handedOver && !failed) fail('SG-03', pick('脚本执行异常', 'Script execution failed'))
   })
 
   function syncStatus() {
     if (handedOver || failed) return
-    setStatus(
-      slowMode
-        ? '星门同步链路较慢 · 已等待 ' + elapsedSeconds() + ' 秒，仍在校验固件……可点下方备用入口'
-        : '正在启动星门引擎 · 已等待 ' + elapsedSeconds() + ' 秒',
-    )
+    var status = slowMode
+      ? pick('星门同步链路较慢，仍在等待固件', 'Slow Stargate link, still waiting for firmware')
+      : pick('正在启动星门引擎', 'Starting the Stargate engine')
+    setStatus(status + ' · ' + waited(elapsedSeconds()))
   }
 
   tickTimer = setInterval(syncStatus, 1000)
@@ -331,10 +420,9 @@
     var hint = byId('boot-slow-hint')
     var slowLink = byId('boot-slow-fallback')
     var fallback = fallbackEntry()
-    if (hint) hint.hidden = false
-    if (slowLink && fallback) {
-      slowLink.hidden = false
+    if (hint && slowLink && fallback) {
       slowLink.href = fallback
+      hint.hidden = false
     }
   }, SLOW_MS)
   failTimer = setTimeout(function () {

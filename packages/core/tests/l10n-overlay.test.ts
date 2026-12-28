@@ -38,15 +38,24 @@ const deferredPlugBlueprints: Readonly<Record<string, { name: string; descriptio
   'bp-plug-titan-drone-command': { name: 'mod.factionPlug.016', description: 'bp.factionPlug.001' },
   'bp-plug-deadarmy-reinforced-hull': { name: 'mod.factionPlug.018', description: 'bp.factionPlug.001' },
 }
-function expectDeferredText(value: string | undefined, id: string): void {
-  expect(L10N[id]!.enDeferred, id).toBe(true)
-  expect(L10N[id]!.en, id).toBe('')
-  expect(value, id).toBe(L10N[id]!.zh)
+const encryptedBoxNames: Readonly<Record<string, string>> = {
+  'box-encrypted-a': 'item.encrypted.001', 'box-encrypted-c': 'item.encrypted.002',
+  'box-encrypted-d': 'item.encrypted.003', 'box-encrypted-e': 'item.encrypted.004',
+  'box-encrypted-g': 'item.encrypted.005',
 }
-function expectDeferredBlueprintName(value: string | undefined, moduleNameId: string): void {
-  expect(L10N[moduleNameId]!.enDeferred, moduleNameId).toBe(true)
-  expect(L10N[moduleNameId]!.en, moduleNameId).toBe('')
-  expect(value).toBe(`${L10N[moduleNameId]!.zh}${L10N['bp.factionPlug.002']!.zh}`)
+function expectMappedText(original: string | undefined, translated: string | undefined, textId: string): void {
+  const entry = mappedEntry(textId)
+  expect(original, textId).toBe(entry.zh)
+  expect(translated, textId).toBe(entry.en)
+}
+function expectPlugBlueprintName(id: string, moduleId: string, suffixId: string): void {
+  const suffix = mappedEntry(suffixId)
+  const name = EN_MODULES[moduleId]!.name
+  expect(name, moduleId).toMatch(/[A-Za-z]/)
+  expect(name, moduleId).not.toMatch(/\p{Script=Han}/u)
+  expect(en.modules.get(moduleId)!.name, moduleId).toBe(name)
+  expect(zh.blueprints.get(id)!.name, id).toBe(`${zh.modules.get(moduleId)!.name}${suffix.zh}`)
+  expect(en.blueprints.get(id)!.name, id).toBe(`${name} ${suffix.en}`)
 }
 const translatedLegacyIds = new Set([
   'mod-alien-acid-launcher', 'mod-alien-pressure-chamber', 'drone-jawclaw',
@@ -81,13 +90,19 @@ const mappedSupport: Readonly<Record<string, { name?: string; description: strin
   'bp-shieldfield-2': { name: 'bp.fleetSupport.001', description: 'mod.fleetSupport.003' },
   'bp-shieldfield-3': { name: 'bp.fleetSupport.002', description: 'mod.fleetSupport.003' },
 }
-function expectMappedEnglish(value: string | undefined, textId: string): void {
+function mappedEntry(textId: string) {
   const entry = L10N[textId]!
   expect(entry, textId).toBeDefined()
   expect(entry.enDeferred, textId).toBeUndefined()
-  expect(entry.en, textId).not.toBe('')
-  expect(entry.en, textId).not.toMatch(/[\u3400-\u9fff]/)
-  expect(value, textId).toBe(l10nEntryText(entry, 'en'))
+  expect(entry.zh, textId).toMatch(/\p{Script=Han}/u)
+  expect(entry.en, textId).toMatch(/[A-Za-z]/)
+  expect(entry.en, textId).not.toMatch(/[\u3040-\u30ff\u3400-\u9fff]|\p{Script=Han}/u)
+  expect(l10nEntryText(entry, 'zh'), textId).toBe(entry.zh)
+  expect(l10nEntryText(entry, 'en'), textId).toBe(entry.en)
+  return entry
+}
+function expectMappedEnglish(value: string | undefined, textId: string): void {
+  expect(value, textId).toBe(mappedEntry(textId).en)
 }
 
 /** 固定编成也内嵌文案，只排除文本字段，保留所有数值、ID和数组顺序。 */
@@ -244,8 +259,7 @@ describe('英文覆盖层（P2）', () => {
     // 派生覆盖率：能反查到产物的蓝图都必须有英文名（否则说明产物表缺名）
     const noEn = [...zh.blueprints.values()].filter((bp) => {
       if (bp.id.startsWith('bp-once-plug-')) {
-        expect(L10N['bp.encrypted.001']!.enDeferred).toBe(true)
-        expect(en.blueprints.get(bp.id)?.name).toBe(zh.blueprints.get(bp.id)?.name)
+        expectPlugBlueprintName(bp.id, bp.moduleId!, 'bp.encrypted.001')
         return false
       }
       const support = mappedSupport[bp.id]
@@ -257,17 +271,16 @@ describe('英文覆盖层（P2）', () => {
       if (pending) return en.blueprints.get(bp.id)?.name === zh.blueprints.get(bp.id)?.name
       const index = deferredDroneBooks[bp.id]
       const repair = deferredRepairBooks[bp.id]
-      if (repair) { expectDeferredText(en.blueprints.get(bp.id)?.name, repair.name); return false }
+      if (repair) { expectMappedText(bp.name, en.blueprints.get(bp.id)?.name, repair.name); return false }
       const plug = deferredPlugBlueprints[bp.id]
-      if (plug) { expectDeferredBlueprintName(en.blueprints.get(bp.id)?.name, plug.name); return false }
+      if (plug) {
+        expectMappedText(zh.modules.get(bp.moduleId!)!.name, en.modules.get(bp.moduleId!)!.name, plug.name)
+        expectPlugBlueprintName(bp.id, bp.moduleId!, 'bp.factionPlug.002')
+        return false
+      }
       if (index !== undefined) {
-        if (translatedLegacyIds.has(bp.id)) {
-          expect(en.blueprints.get(bp.id)?.name).not.toBe(zh.blueprints.get(bp.id)?.name)
-          return false
-        }
-        const entry = L10N[`bp.factionDrone.${String(index).padStart(3, '0')}`]!
-        expect(entry.enDeferred).toBe(true)
-        expect(en.blueprints.get(bp.id)?.name).toBe(l10nEntryText(entry, 'en'))
+        if (translatedLegacyIds.has(bp.id)) expect(en.blueprints.get(bp.id)?.name).not.toBe(zh.blueprints.get(bp.id)?.name)
+        expectMappedText(bp.name, en.blueprints.get(bp.id)?.name, `bp.factionDrone.${String(index).padStart(3, '0')}`)
         return false
       }
       return !en.blueprints.get(bp.id)?.name.includes('Blueprint')
@@ -432,13 +445,13 @@ describe('英文覆盖层（P2）', () => {
       const other = en.items.get(it.id)!
       const drug = WORK_BOOST_COPY[it.id]
       if (drug) {
-        expectDeferredText(other.name, drug.name)
-        expectDeferredText(other.description, drug.description)
+        expectMappedText(it.name, other.name, drug.name)
+        expectMappedText(it.description, other.description, drug.description)
         continue
       }
       if (it.id.startsWith('box-encrypted-')) {
-        expectDeferredText(other.description, 'item.encrypted.006')
-        expect(other.name).toBe(it.name)
+        expectMappedText(it.description, other.description, 'item.encrypted.006')
+        expectMappedText(it.name, other.name, encryptedBoxNames[it.id]!)
         continue
       }
       if (!other.description) {
@@ -448,8 +461,8 @@ describe('英文覆盖层（P2）', () => {
       if (mappedSupport[it.id]) {
         expectMappedEnglish(other.description, mappedSupport[it.id]!.description)
         expectMappedEnglish(other.name, mappedSupport[it.id]!.name!)
-      } else if (it.id === 'synaptic-accelerant' && L10N['item.synaptic.001']!.enDeferred === true) {
-        expect(other.description).toBe(l10nEntryText(L10N['item.synaptic.001']!, 'en'))
+      } else if (it.id === 'synaptic-accelerant') {
+        expectMappedText(it.description, other.description, 'item.synaptic.001')
       } else if (it.id === 'drone-jawclaw') {
         expect(L10N['item.jawclaw.002']!.en).not.toBe('')
         expect(other.description).not.toBe(it.description)
@@ -471,9 +484,9 @@ describe('英文覆盖层（P2）', () => {
     const noDesc: string[] = []
     for (const [id] of zh.modules) {
       const other = en.modules.get(id)!
-      if (id === 'mod-gravekeeper-crisis') { expectDeferredText(other.description, 'mod.gravekeeperGear.007'); continue }
+      if (id === 'mod-gravekeeper-crisis') { expectMappedText(zh.modules.get(id)!.description, other.description, 'mod.gravekeeperGear.007'); continue }
       const deferredPlug = deferredPlugDescriptions[id]
-      if (deferredPlug) { expectDeferredText(other.description, deferredPlug); continue }
+      if (deferredPlug) { expectMappedText(zh.modules.get(id)!.description, other.description, deferredPlug); continue }
       if (!other.description) {
         noDesc.push(id)
         continue
@@ -481,7 +494,7 @@ describe('英文覆盖层（P2）', () => {
       const pending = deferredCalibration[id]
       const support = mappedSupport[id]
       if (support) {
-        if (support.description === 'mod.fleetSupport.005') expectDeferredText(other.description, support.description)
+        if (support.description === 'mod.fleetSupport.005') expectMappedText(zh.modules.get(id)!.description, other.description, support.description)
         else expectMappedEnglish(other.description, support.description)
         if (support.name) expectMappedEnglish(other.name, support.name)
         else expect(other.name).not.toBe(zh.modules.get(id)!.name)
@@ -567,9 +580,9 @@ describe('英文覆盖层（P2）', () => {
     const noDesc: string[] = []
     for (const [id] of zh.blueprints) {
       const other = en.blueprints.get(id)!
-      if (id.startsWith('bp-once-plug-')) { expectDeferredText(other.description, 'bp.encrypted.002'); continue }
+      if (id.startsWith('bp-once-plug-')) { expectMappedText(zh.blueprints.get(id)!.description, other.description, 'bp.encrypted.002'); continue }
       const deferredRepair = deferredRepairBooks[id]
-      if (deferredRepair) { expectDeferredText(other.description, deferredRepair.description); continue }
+      if (deferredRepair) { expectMappedText(zh.blueprints.get(id)!.description, other.description, deferredRepair.description); continue }
       const deferredPlug = deferredPlugBlueprints[id]
       if (deferredPlug) { expect(other.description).toBe(l10nEntryText(L10N[deferredPlug.description]!, 'en')); continue }
       if (!other.description) {

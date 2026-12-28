@@ -126,7 +126,7 @@ export function ProExchange({
               onClick={() => setOrderTab('auto')}
             >
               <Bot size={16} />
-              <span>自动量化交易</span>
+              <span>{tr('ui.releasePanel.001')}</span>
               {snap.strategies.length > 0 ? (
                 <span className="ex-pro-dock-badge">{snap.strategies.length}</span>
               ) : null}
@@ -155,7 +155,7 @@ export function ProExchange({
             onClick={() => setSideTab('positions')}
           >
             <ChartCandlestick size={16} />
-            <span>持仓与委托{posCount > 0 ? ` (${posCount})` : ''}</span>
+            <span>{tr('ui.stockRebuild.003')}{posCount > 0 ? ` (${posCount})` : ''}</span>
           </button>
           <button
             type="button"
@@ -165,7 +165,7 @@ export function ProExchange({
             onClick={() => setSideTab('records')}
           >
             <Receipt size={16} />
-            <span>成交历史与流水</span>
+            <span>{tr('ui.releasePanel.002')}</span>
           </button>
         </div>
 
@@ -180,28 +180,28 @@ export function ProExchange({
         {/* 底部账户概览：把右栏余下的空间用起来（2026-11-06 船长反馈） */}
         <div className="ex-pro-side-foot">
           <div className="ex-pro-side-stat">
-            <span>可用现金</span>
+            <span>{tr('ui.stockOffer.025')}</span>
             <b className="ex-num">{money(snap.account.cash)}</b>
           </div>
           <div className="ex-pro-side-stat">
-            <span>账户权益</span>
+            <span>{tr('ui.exchangeTexts.003')}</span>
             <b className="ex-num">{money(snap.account.equity)}</b>
           </div>
           <div className="ex-pro-side-stat">
-            <span>保证金率</span>
+            <span>{tr('ui.exchangeTexts.008')}</span>
             <b className={`ex-num${snap.account.marginRatio < 120 ? ' is-danger' : ''}`}>
               {pctAbs(snap.account.marginRatio)}
             </b>
           </div>
           <div className="ex-pro-side-stat">
-            <span>持仓 / 委托</span>
+            <span>{tr('ui.releasePanel.003')}</span>
             <b className="ex-num">
               {snap.account.positions.length + snap.account.holdings.length} / {snap.orders.length}
             </b>
           </div>
           <div className="ex-pro-side-usage">
             <div className="ex-pro-side-usage-head">
-              <span>保证金占用</span>
+              <span>{tr('ui.exchangeTexts.007')}</span>
               <b className="ex-num">{pctAbs(usedRatio)}</b>
             </div>
             <div className="ex-pro-side-usage-track">

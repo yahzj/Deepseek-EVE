@@ -102,6 +102,7 @@ export {
   EN_SHIP_BLUEPRINTS,
   EN_FOE_SHIPS,
   EN_GALAXIES,
+  savedGalaxyName,
   EN_BELTS,
   EN_STATIONS,
   EN_WRECK_GROUPS,

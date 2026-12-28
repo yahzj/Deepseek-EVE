@@ -1,5 +1,6 @@
 import type { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import { stationText as text } from './PlayerStationGameSupport'
+import { crewForDisplay } from './stationCrewNames'
 import { STATION_NUMBER } from './PlayerStationDetails'
 import type { selectionChanges } from '../../../../../../../packages/core/src/playerStation/crewRetraining'
 import { talentName } from './PlayerStationGameCrewTraining'
@@ -63,7 +64,7 @@ export function SelectionProgress({ changes }: { changes?: ReturnType<typeof sel
   if (!changes?.length) return null
   return <details open={changes.length <= 3} className="app-report-line">
     <summary>{text('ui.playerStationGame.crew.selection.title')} · {changes.length}</summary>
-    {changes.map(row => <div key={row.id}>
+    {changes.map(crewForDisplay(text)).map(row => <div key={row.id}>
       <strong>{row.name}</strong> · {row.talent
         ? <>{text('ui.playerStationGame.crew.selection.finish', { p1: row.rounds, p2: talentName(text, row.talent) })}
           {' · '}{text(row.qualifying ? 'ui.playerStationGame.status.qualifying' : 'ui.playerStationGame.status.idle')}</>

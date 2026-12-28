@@ -283,12 +283,23 @@ describe('防务科研 · 自由演习', () => {
     expect(sparGroups(rt, 'guard', 'slot-0')).toBeUndefined()
   }, 15_000)
 
-  it('守备与演习控件使用现有中文、模板和库存，英文延期且参数齐全', () => {
+  it('守备与演习控件沿用中文、模板和库存，中英文映射与参数齐全', () => {
     const { rt } = setup()
     const html = [DefenseOrders, DefensePractice, PracticeForm].map(c => markup(c, rt)).join('')
     for (const label of ['备用弹种', '轮值换防', '分波预案', '战例重演', '编队对练', '标准演习', '开始对练']) expect(html).toContain(label)
     expect(html).not.toMatch(/undefined|NaN|\{p\d+\}|ui\.scienceDefense/)
-    for (const [id, row] of Object.entries(L10N)) if (id.startsWith('ui.scienceDefense.'))
-      expect(row).toMatchObject({ en: '', enDeferred: true })
+    const slots = (value: string) => (value.match(/\{[^{}]+\}/g) ?? []).sort()
+    const ids = Object.keys(L10N).filter(id => id.startsWith('ui.scienceDefense.'))
+    expect(ids).toEqual(expect.arrayContaining(Array.from({ length: 45 }, (_, i) => `ui.scienceDefense.${String(i + 1).padStart(3, '0')}`)))
+    for (const id of ids) {
+      const row = L10N[id]!
+      expect(row.enDeferred, id).toBeUndefined()
+      expect(row.zh, id).toMatch(/\p{Script=Han}/u)
+      expect(row.en.replace(/\{[^{}]+\}/g, ''), id).toMatch(/[A-Za-z]/)
+      expect(row.en, id).not.toMatch(/\p{Script=Han}|ui\.scienceDefense\./u)
+      expect(slots(row.en), id).toEqual(slots(row.zh))
+      expect(l10nEntryText(row, 'zh'), id).toBe(row.zh)
+      expect(l10nEntryText(row, 'en'), id).toBe(row.en)
+    }
   })
 })

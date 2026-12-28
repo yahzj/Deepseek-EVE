@@ -225,49 +225,154 @@
 
 /* ── 三、反馈弹窗 ──
    描述框 + 截图缩略图；弹层族同许可弹窗（z-index 130、渲染在设置弹窗之外）。 */
-.app-feedback-mask {
+.app-settings-foot .app-feedback-open {
+  color: rgb(var(--wui-accent));
+  border-color: rgb(var(--wui-accent) / 0.6);
+}
+
+.app-modal-mask.app-feedback-mask {
   z-index: 130;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  border: 0;
+  color: rgb(var(--wui-text));
+  overscroll-behavior: contain;
+}
+
+.app-feedback-mask::backdrop {
+  background: transparent;
 }
 
 .app-modal.app-feedback-modal {
-  width: min(560px, calc(100vw - 40px));
-  max-width: calc(100vw - 40px);
-  height: min(560px, calc(100vh - 80px));
-  display: flex;
-  flex-direction: column;
+  box-sizing: border-box;
+  width: min(600px, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-feedback-modal .app-modal-head {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: var(--wui-sp-8);
+  padding-block: var(--wui-sp-6);
 }
 
 .app-feedback-modal .app-modal-body {
   display: flex;
   flex-direction: column;
-  gap: var(--wui-sp-8);
+  gap: var(--wui-sp-10);
   min-height: 0;
-  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--wui-sp-10);
+}
+
+.app-feedback-modal .app-modal-body > * {
+  flex: none;
+  min-width: 0;
+}
+
+.app-feedback-modal .app-btn,
+.app-feedback-modal .app-subtab,
+.app-feedback-shot-del {
+  min-height: 36px;
+  min-width: 36px;
+  gap: var(--wui-sp-6);
+}
+
+.app-feedback-modal .app-btn.is-small::after {
+  inset: 0;
+}
+
+.app-subtabs.app-feedback-kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-feedback-kinds .app-subtab {
+  justify-content: center;
+  padding-inline: var(--wui-sp-6);
+}
+
+.app-feedback-warning {
+  display: flex;
+  gap: var(--wui-sp-8);
+  padding: var(--wui-sp-8) var(--wui-sp-10);
+  border: 1px solid rgb(var(--wui-amber) / 0.6);
+  border-radius: 4px;
+  background: rgb(var(--wui-amber) / 0.1);
+  line-height: 1.6;
+}
+
+.app-feedback-warning svg,
+.app-feedback-warning strong {
+  display: block;
+  flex: none;
+  color: rgb(var(--wui-amber));
 }
 
 .app-feedback-hint {
   color: rgb(var(--wui-text-dim));
-  font-size: var(--wui-fs-2xsd);
-  line-height: 1.7;
+  font-size: var(--wui-fs-xs);
+  line-height: 1.6;
 }
 
+.app-feedback-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wui-sp-4);
+}
+
+.app-feedback-label,
+.app-feedback-foot,
+.app-feedback-attachments {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--wui-sp-8);
+}
+
+.app-feedback-label .app-dim {
+  font-family: var(--wui-mono);
+  font-size: var(--wui-fs-xs);
+}
+
+.app-feedback-input,
 .app-feedback-textarea {
-  flex: 1 1 auto;
-  min-height: 140px;
-  padding: var(--wui-sp-10) var(--wui-sp-12);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--wui-sp-8) var(--wui-sp-10);
   border: 1px solid rgb(var(--wui-border));
   border-radius: 4px;
   background: rgb(var(--wui-bg-field) / 0.55);
   color: rgb(var(--wui-text));
   font: inherit;
-  font-size: var(--wui-fs-s);
-  line-height: 1.7;
+  line-height: 1.5;
   resize: none;
 }
 
-.app-feedback-textarea:focus-visible {
-  outline: 1px solid rgb(var(--wui-accent) / 0.55);
+.app-feedback-modal :focus-visible {
+  outline: 2px solid rgb(var(--wui-accent));
   outline-offset: 2px;
+}
+
+.app-feedback-attachments {
+  justify-content: flex-start;
+}
+
+.app-feedback-modal [data-feedback-add] svg {
+  margin-inline-end: 6px;
+  vertical-align: middle;
 }
 
 .app-feedback-shots {
@@ -277,62 +382,98 @@
 }
 
 .app-feedback-shot {
-  position: relative;
-  width: 96px;
-  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: var(--wui-sp-4);
+  max-width: 100%;
+}
+
+.app-feedback-shot.is-expanded {
+  width: 100%;
+}
+
+.app-feedback-preview,
+.app-feedback-shot-del {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(var(--wui-border));
+  border-radius: 4px;
+  background: rgb(var(--wui-bg-field));
+  color: rgb(var(--wui-text));
+  cursor: pointer;
+}
+
+.app-feedback-preview {
+  display: block;
+  width: 104px;
+  height: 68px;
+  min-width: 0;
+  font: inherit;
 }
 
 .app-feedback-shot img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  border: 1px solid rgb(var(--wui-border));
-  border-radius: 4px;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
 }
 
-.app-feedback-shot-del {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid rgb(var(--wui-border));
-  border-radius: 50%;
-  background: rgb(var(--wui-bg-field));
-  color: rgb(var(--wui-text));
-  font-size: 13px;
-  line-height: 1;
-  cursor: pointer;
+.app-feedback-shot.is-expanded .app-feedback-preview,
+.app-feedback-shot.is-expanded img {
+  width: 100%;
+  height: auto;
 }
 
-.app-feedback-shot-del:hover:not(:disabled) {
+.app-feedback-shot-del:hover:not(:disabled),
+.app-feedback-error {
   color: rgb(var(--wui-danger));
 }
 
 .app-feedback-error {
-  color: rgb(var(--wui-danger));
-  font-size: var(--wui-fs-2xsd);
   line-height: 1.6;
+  user-select: text;
 }
 
 .app-feedback-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--wui-sp-8);
+  padding-top: var(--wui-sp-8);
+  border-top: 1px solid rgb(var(--wui-border));
+}
+
+.app-feedback-foot .app-settings-btns {
+  margin-left: auto;
 }
 
 .app-feedback-done {
   display: flex;
   flex-direction: column;
-  gap: var(--wui-sp-8);
-  padding: var(--wui-sp-12) 0;
+  align-items: center;
+  gap: var(--wui-sp-12);
+  padding: var(--wui-sp-16) 0;
+  user-select: text;
 }
 
-.app-feedback-done-title {
-  font-size: var(--wui-fs-s);
-  font-weight: 600;
-  color: rgb(var(--wui-text));
+.app-feedback-done-title,
+.app-feedback-done a {
+  color: rgb(var(--wui-accent));
+}
+
+.app-feedback-done strong {
+  font-size: var(--wui-fs-lg);
+}
+
+@media (pointer: coarse), (max-width: 560px) {
+  .app-feedback-modal .app-btn,
+  .app-feedback-modal .app-subtab,
+  .app-feedback-shot-del,
+  .app-settings-foot .app-feedback-open {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .app-feedback-input,
+  .app-feedback-textarea {
+    font-size: max(16px, var(--wui-fs-base));
+  }
 }

@@ -19,7 +19,7 @@ import { briefsOfPool, briefShipsOf, mountLabelText } from '../ui/foeBrief'
 import type { FoeBriefLine } from '../ui/foeBrief'
 import { hoverTipProps } from '../ui/Tooltip'
 import { ShipSprite } from '../ui/ShipSprite'
-import { shipRoleText } from '../ui/labelsText'
+import { lairNameText, shipRoleText } from '../ui/labelsText'
 import { FoeDamageMix, ProfileChip } from '../ui/shipInfo'
 import { foeCardShipIdOf as coreFoeCardShipIdOf } from '@whale/core'
 import type { AnomalyDef, GalaxyDef, SideTask } from '@whale/core'
@@ -1203,7 +1203,7 @@ export function StarMap({
                   </span>
                   {tr("ui.Expedition.250")} {tasksByGalaxy.get(selected.id)!.length} {tr("ui.Expedition.014")}
                   {tasksByGalaxy.get(selected.id)!
-                    .map((t) => tr("ui.Expedition.015", { p1: t.lairName ?? t.anomalyId ?? tr('ui.Expedition.294'), p2: t.rewardIsk.toLocaleString('zh-CN') }))
+                    .map((t) => tr("ui.Expedition.015", { p1: lairNameText(t.lairName) ?? t.anomalyId ?? tr('ui.Expedition.294'), p2: t.rewardIsk.toLocaleString('zh-CN') }))
                     .join(tr("ui.MatterTechTab.017"))}
                   {taskEtaText.length > 0 ? tr("ui.Expedition.350", { taskEtaText: taskEtaText }) : ''}
                 </div>

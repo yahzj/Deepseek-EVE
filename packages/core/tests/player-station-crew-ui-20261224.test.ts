@@ -1,3 +1,4 @@
+import * as stationCrewNames from '../../../apps/desktop/src/renderer/src/features/stations/stationCrewNames'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
@@ -50,6 +51,7 @@ function fixture() {
     if (name.endsWith('/crewTraining')) return training
     if (name.endsWith('/crewTalent')) return { crewTalentFactors }
     if (name.endsWith('/crew')) return crew
+    if (name === './stationCrewNames') return stationCrewNames
     if (name.endsWith('/PlayerStationGameSupport')) return { stationGameLabel: (_: unknown, key: string) => text('ui.playerStationGame.status.' + key) }
     throw Error(name)
   } })

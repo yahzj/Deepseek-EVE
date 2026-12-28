@@ -3,8 +3,13 @@ import { isLocalDebugOrigin } from '@whale/core'
 const DEBUG_KEY = 'whale-idle:debug'
 const STATION_KEY = 'whale:idle:station-preview'
 
-/** 仅本机回环地址接受独立试玩开关，不启用调试菜单、星球或虫洞实验。 */
+function stationReleased(): boolean {
+  return typeof location !== 'undefined' && location.origin === 'https://game.bajibaji.party:7777'
+}
+
+/** 自建站正式开放。仅本机回环地址接受预览参数，调试权限保持独立。 */
 export function stationPreviewEnabled(): boolean {
+  if (stationReleased()) return true
   if (!debugAllowed() || !['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname)) return false
   try {
     const opt = new URLSearchParams(location.search).get('station-preview')
@@ -14,6 +19,7 @@ export function stationPreviewEnabled(): boolean {
 }
 
 export function initializeStationPreview(): boolean {
+  if (stationReleased()) return true
   if (!debugAllowed() || !['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname)) return false
   try {
     const opt = new URLSearchParams(location.search).get('station-preview')

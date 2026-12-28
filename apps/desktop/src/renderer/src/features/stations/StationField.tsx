@@ -8,6 +8,7 @@ import { TUTOR_DURATION } from '../../../../../../../packages/core/src/playerSta
 import { stationCrewSeats } from '../../../../../../../packages/core/src/playerStation/crew'
 import { STATION_NUMBER as number } from './PlayerStationDetails'
 import type { PlayerStationText } from './PlayerStationPanel'
+import { crewForDisplay } from './stationCrewNames'
 
 interface Props {
   runtime: Runtime
@@ -119,6 +120,7 @@ export function StationField(props: Props) {
   const unlocked = (id: string) => researchCompleted(g.research, id)
   const atlas = unlocked('station-atlas'), tutor = unlocked('station-tutor'), calibration = unlocked('station-calibrate')
   const seats = tutor ? stationCrewSeats(g.crew, runtime.crewHost) : []
+  const display = crewForDisplay(text, g.crew)
   const plan = fieldPlan(runtime), c = g.contract
   const schedule = c && g.association?.route && contractSchedule(c, g.association.route)
   return <section className="app-player-station" aria-label={text('ui.fieldService.002')} data-station-field="">
@@ -161,7 +163,8 @@ export function StationField(props: Props) {
       <strong>{text('ui.fieldService.034')}</strong>
       <span className="app-dim">{text('ui.fieldService.035', { p1: Math.round((1 - TUTOR_DURATION) * 100) })}</span>
       {!seats.length && <span>{text('ui.fieldService.036')}</span>}
-      {seats.map(({ cellIndex, slot, team }) => {
+      {seats.map(({ cellIndex, slot, team: current }) => {
+        const team = current && display(current)
         const post = f?.posts.find(p => p.kind === 'tutor' && p.teamId === team?.id)
         return <div className="app-player-station-actions" key={cellIndex + '/' + slot}>
           <label className="app-player-station-toggle">

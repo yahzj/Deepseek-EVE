@@ -207,7 +207,7 @@ describe('主控实际离港与星门', () => {
     advanceGame(restored, 1000, ctx)
     expect(restored.departure).toBeUndefined()
   })
-  it('胜利返港文案与循环停止权限并存；三条阶段中文与英文回退均一致', () => {
+  it('胜利返港文案与循环停止权限并存；三条阶段均有准确的中英文', () => {
     const { state, ctx } = ready()
     state.expedition.active = true
     state.expedition.anomalyId = 'ano-a'
@@ -217,9 +217,13 @@ describe('主控实际离港与星门', () => {
     state.autoLoopAnomalyId = 'ano-a'
     expect(activityOverview(state, ctx).find(row => row.id === 'expedition')).toMatchObject({ subId: 'core.departure.003', stop: 'stop-loop' })
     expect(recallExpedition(state, ctx).ok).toBe(false)
-    for (const [id, text] of [['core.departure.001', '正在离港'], ['core.departure.002', '正在使用协会跃迁星门前往目的地'], ['core.departure.003', '正在返港进行补给']]) {
+    for (const [id, text, english] of [
+      ['core.departure.001', '正在离港', 'Undocking'],
+      ['core.departure.002', '正在使用协会跃迁星门前往目的地', 'Traveling via an Association stargate'],
+      ['core.departure.003', '正在返港进行补给', 'Returning to port for supplies'],
+    ] as const) {
       expect(l10nEntryText(L10N[id!]!, 'zh')).toBe(text)
-      expect(l10nEntryText(L10N[id!]!, 'en')).toBe(text)
+      expect(l10nEntryText(L10N[id]!, 'en')).toBe(english)
     }
     expect(buildSimContext().galaxies.size).toBeGreaterThan(0)
   })

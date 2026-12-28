@@ -587,7 +587,7 @@ export interface AnomalyDef {
 }
 
 export interface SimContext {
-  /** 由宿主显式开启，仅用于本机空间站预览，不进入存档。 */
+  /** 自建站和本机预览由宿主启用空间站与作业药，不进入存档。 */
   stationPreview?: boolean
   stationSiegeSimulation?: boolean
   planetary?: import('./planetTypes').PlanetCatalog

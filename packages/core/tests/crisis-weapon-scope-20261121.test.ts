@@ -122,14 +122,18 @@ describe('危机超载射程和伤害只排除无人机', () => {
     }
   })
 
-  it.each(['zh', 'en'] as const)('%s说明与参数行明确排除无人机，旧英文保留但暂不展示', locale => {
+  it.each(['zh', 'en'] as const)('%s说明与参数行明确排除无人机，保留旧英文', locale => {
     const mod = buildSimContext(locale).modules.get(crisis)!
-    expect(mod.description).toBe(L10N['mod.gravekeeperGear.007']!.zh)
-    expect(mod.description).toContain('除无人机外所有武器')
+    expect(mod.description).toBe(L10N['mod.gravekeeperGear.007']![locale])
     for (const id of ['mod.gravekeeperGear.007', 'ui.gravekeeperGear.010']) {
-      expect(L10N[id]!.enDeferred).toBe(true)
-      expect(L10N[id]!.en).toBe('')
+      const row = L10N[id]!
+      expect(row.enDeferred, id).toBeUndefined()
+      expect(row.zh, id).toContain('除无人机外所有武器')
+      expect(row.en, id).toContain('all weapons except drones')
+      expect(row.en, id).not.toMatch(/\p{Script=Han}/u)
     }
+    const line = L10N['ui.gravekeeperGear.010']![locale]
+    expect(line.match(/\{[^{}]+\}/g)?.sort()).toEqual(['{p1}', '{p2}', '{p3}'])
     expect(L10N['mod.gravekeeperGear.004']!.en).not.toBe('')
     expect(L10N['ui.gravekeeperGear.004']!.en).not.toBe('')
   })

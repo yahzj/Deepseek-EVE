@@ -81,8 +81,8 @@ export function MarketOverview({ snap }: { snap: ExchangeSnapshot }) {
             <span className="ex-num ex-market-stat-num is-highlight">{turnover(totalTurnover)}</span>
           </div>
           <div className="ex-market-stats-row">
-            <span className="ex-dim">全市场成交量</span>
-            <span className="ex-num ex-market-stat-num">{amount(totalVolume)} 股</span>
+            <span className="ex-dim">{tr('ui.releasePanel.004')}</span>
+            <span className="ex-num ex-market-stat-num">{amount(totalVolume)} {tr('ui.exchangeDuel.161')}</span>
           </div>
         </div>
       </div>

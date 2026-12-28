@@ -8,7 +8,8 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https: https://game.bajibaji.party wss://game.bajibaji.party https://game.bajibaji.party:8443 wss://game.bajibaji.party:8443 http://123.207.188.192 http://localhost:* http://127.0.0.1:* http://[::1]:* ws://localhost:* ws://127.0.0.1:* ws://[::1]:*"
     />
-    <title>大鲸鱼-深空放置（网页版）</title>
+    <title>大鲸鱼-深空放置（网页版） / Great Whale Idle (Web)</title>
+    <link rel="preload" as="script" href="/boot.js?v=20261228" />
     <style>
       /* 首屏启动画面：主包下载解析期间先显示，React 首次渲染会覆盖 #root 内内容即自动消失。
          复古开机自检风：逐行浮现 + 闪烁光标 + CRT 扫描线，纯 CSS，不依赖 JS。
@@ -49,6 +50,17 @@
         z-index: 1;
         width: calc(100% - 48px);
         max-width: 460px;
+      }
+      #boot-splash [hidden] {
+        display: none;
+      }
+      #boot-panel {
+        max-height: 100%;
+        overflow-y: auto;
+        overflow-wrap: break-word;
+      }
+      #boot-loading {
+        padding: 24px;
       }
       .boot-splash__line {
         opacity: 0;
@@ -166,6 +178,14 @@
         background: #10362a;
         color: #d1fae5;
       }
+      #boot-report:disabled {
+        cursor: default;
+        color: #a7f3d0;
+        border-color: #1f4d38;
+      }
+      #boot-fail-note {
+        color: #a7f3d0;
+      }
       .boot-splash__fail-note {
         margin-top: 12px;
         color: #4b7a63;
@@ -214,40 +234,45 @@
   <body>
     <div id="root">
       <div class="boot-splash" id="boot-splash">
-        <div class="boot-splash__panel">
-          <div class="boot-splash__line boot-splash__head" style="--d: 0s">大鲸鱼级深空机库 · 固件自检 v2.6</div>
+        <div id="boot-loading">
+          <span>载入中… / <span lang="en">Loading…</span></span>
+          <noscript>
+            <div>本舰桥需要启用 JavaScript 才能启动引擎。请在浏览器设置里允许本页运行脚本后重新载入。</div>
+            <div lang="en">The bridge needs JavaScript to start the engine. Enable JavaScript for this page in your browser settings and reload.</div>
+          </noscript>
+        </div>
+        <div class="boot-splash__panel" id="boot-panel" hidden>
+          <div class="boot-splash__line boot-splash__head" style="--d: 0s" data-boot-en="Great Whale Hangar · Firmware Check v2.6">大鲸鱼级深空机库 · 固件自检 v2.6</div>
           <div class="boot-splash__line boot-splash__rule" style="--d: 0.15s">────────────────────────────</div>
-          <div class="boot-splash__line" style="--d: 0.3s">舰桥主控处理器 ............... <span class="boot-splash__ok">OK</span></div>
-          <div class="boot-splash__line" style="--d: 0.45s">生命维持记忆体 64G ........... <span class="boot-splash__ok">OK</span></div>
-          <div class="boot-splash__line" style="--d: 0.6s">惯性导航陀螺阵 ............... <span class="boot-splash__ok">OK</span></div>
-          <div class="boot-splash__line" style="--d: 0.75s">护盾发生器阵列 ............... <span class="boot-splash__ok">OK</span></div>
-          <div class="boot-splash__line" style="--d: 0.9s">武器火控总线 ................. <span class="boot-splash__ok">OK</span></div>
-          <div class="boot-splash__line" style="--d: 1.05s">跃迁引擎冷却回路 ............. <span class="boot-splash__ok">OK</span></div>
-          <div class="boot-splash__line" style="--d: 1.2s">星门同步链路 ................. <span class="boot-splash__ok">OK</span></div>
-          <div class="boot-splash__line boot-splash__boot" style="--d: 1.35s"><span id="boot-status-text">正在启动星门引擎</span><span class="boot-splash__cursor"></span></div>
+          <div class="boot-splash__line" style="--d: 0.3s"><span data-boot-en="Bridge processor ............">舰桥主控处理器 ...............</span> <span class="boot-splash__ok">OK</span></div>
+          <div class="boot-splash__line" style="--d: 0.45s"><span data-boot-en="Life support memory 64G .....">生命维持记忆体 64G ...........</span> <span class="boot-splash__ok">OK</span></div>
+          <div class="boot-splash__line" style="--d: 0.6s"><span data-boot-en="Inertial navigation gyros ...">惯性导航陀螺阵 ...............</span> <span class="boot-splash__ok">OK</span></div>
+          <div class="boot-splash__line" style="--d: 0.75s"><span data-boot-en="Shield generator array ......">护盾发生器阵列 ...............</span> <span class="boot-splash__ok">OK</span></div>
+          <div class="boot-splash__line" style="--d: 0.9s"><span data-boot-en="Weapons control bus .........">武器火控总线 .................</span> <span class="boot-splash__ok">OK</span></div>
+          <div class="boot-splash__line" style="--d: 1.05s"><span data-boot-en="Warp drive cooling loop .....">跃迁引擎冷却回路 .............</span> <span class="boot-splash__ok">OK</span></div>
+          <div class="boot-splash__line" style="--d: 1.2s"><span data-boot-en="Stargate sync link ..........">星门同步链路 .................</span> <span class="boot-splash__ok">OK</span></div>
+          <div class="boot-splash__line boot-splash__boot" style="--d: 1.35s"><span id="boot-status-text" data-boot-en="Starting the Stargate engine">正在启动星门引擎</span><span class="boot-splash__cursor"></span></div>
           <div class="boot-splash__track" aria-hidden="true"><div class="boot-splash__track-fill" id="boot-track-fill"></div></div>
-          <div class="boot-splash__slow" id="boot-slow-hint" hidden>线路较慢？<a id="boot-slow-fallback" href="https://game.bajibaji.party:7777/">直接换用备用星门入口</a></div>
+          <div class="boot-splash__slow" id="boot-slow-hint" hidden><a id="boot-slow-fallback" data-boot-en="Use Backup Stargate">直接换用备用星门入口</a></div>
           <div class="boot-splash__fail" id="boot-fail" hidden>
             <div class="boot-splash__fail-title" id="boot-fail-title"></div>
             <div class="boot-splash__fail-advice" id="boot-fail-advice"></div>
             <div class="boot-splash__fail-code" id="boot-fail-code"></div>
+            <!-- ⟪文案调整 2026-12-28⟫ 在提交前区分 GitHub 公开摘要和本机诊断。 -->
+            <div class="boot-splash__fail-advice" id="boot-privacy" data-boot-en="GitHub reports are public. Only the diagnostic code, step and elapsed time are included.">反馈会在 GitHub 上公开，只包含自检代号、工序和耗时。</div>
+            <div class="boot-splash__fail-advice" id="boot-local" data-boot-en="Local diagnostics include the page address, browser information and any error details. Keep them private.">本地诊断含网页地址和浏览器信息，也可能包含错误详情。请勿公开分享。</div>
             <div class="boot-splash__fail-actions">
-              <button type="button" class="boot-splash__btn" id="boot-retry">重新自检</button>
-              <button type="button" class="boot-splash__btn is-primary" id="boot-report">反馈问题</button>
-              <button type="button" class="boot-splash__btn" id="boot-copy">复制诊断</button>
-              <a class="boot-splash__btn" id="boot-fallback" href="https://game.bajibaji.party:7777/" hidden>换用备用星门入口</a>
+              <button type="button" class="boot-splash__btn" id="boot-retry" data-boot-en="Run Diagnostics Again">重新自检</button>
+              <button type="button" class="boot-splash__btn is-primary" id="boot-report" aria-describedby="boot-privacy"></button>
+              <button type="button" class="boot-splash__btn" id="boot-copy" aria-describedby="boot-local"></button>
+              <a class="boot-splash__btn" id="boot-fallback" data-boot-en="Use Backup Stargate" hidden>换用备用星门入口</a>
             </div>
-            <div class="boot-splash__fail-note" id="boot-fail-note"></div>
+            <div class="boot-splash__fail-note" id="boot-fail-note" role="status"></div>
           </div>
         </div>
       </div>
-      <noscript>
-        <div style="padding: 24px; color: #cbd5e1; font-family: sans-serif; line-height: 1.8">
-          本舰桥需要启用 JavaScript 才能启动引擎。请在浏览器设置里允许本页运行脚本后重新载入。
-        </div>
-      </noscript>
     </div>
+    <script src="/boot.js?v=20261228"></script>
     <script type="module" src="/src/main.tsx"></script>
-    <script src="/boot.js"></script>
   </body>
 </html>

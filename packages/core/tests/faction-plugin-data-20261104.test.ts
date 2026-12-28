@@ -111,23 +111,41 @@ describe('五族新插件数据与玩家参数接线', () => {
     }
   })
 
-  it.each(['zh', 'en'] as const)('%s新名称与说明按待译表回退中文，参数行来自字段且无残留槽', locale => {
+  it.each(['zh', 'en'] as const)('%s名称、说明与图纸按语言映射，参数行来自字段且无残留槽', locale => {
     const local = buildSimContext(locale), view = display(locale)
     const pending = readFileSync(new URL('../../../docs/l10n-pending.md', import.meta.url), 'utf8')
     for (const entry of cases) {
       const mod = local.modules.get(entry.id)!
       for (const id of [entry.nameId, entry.descId]) {
-        expect(L10N[id]).toMatchObject({ en: '', enDeferred: true })
+        const row = L10N[id]!
+        expect(row.enDeferred, id).toBeUndefined()
+        expect(row.zh, id).toMatch(/\p{Script=Han}/u)
+        expect(row.en, id).toMatch(/[A-Za-z]/)
+        expect(row.en, id).not.toMatch(/\p{Script=Han}/u)
+        expect(l10nEntryText(row, locale), id).toBe(row[locale])
         expect(pending).toContain(`| \`${id}\` |`)
       }
-      expect(mod.name).toBe(L10N[entry.nameId]!.zh)
-      expect(mod.description).toBe(L10N[entry.descId]!.zh)
+      expect(mod.name).toBe(L10N[entry.nameId]![locale])
+      expect(mod.description).toBe(L10N[entry.descId]![locale])
       expect(mod.description).not.toMatch(/[0-9]/)
-      for (const prefix of ['bp-', 'bp-once-']) expect(local.blueprints.get(`${prefix}${mod.id}`)!.name).toBe(ctx.blueprints.get(`${prefix}${mod.id}`)!.name)
+      for (const prefix of ['bp-', 'bp-once-']) {
+        const bp = local.blueprints.get(`${prefix}${mod.id}`)!
+        const suffix = L10N[prefix === 'bp-' ? 'bp.factionPlug.002' : 'bp.encrypted.001']!
+        expect(suffix.enDeferred, bp.id).toBeUndefined()
+        expect(suffix.zh, bp.id).toMatch(/\p{Script=Han}/u)
+        expect(suffix.en, bp.id).toMatch(/[A-Za-z]/)
+        expect(suffix.en, bp.id).not.toMatch(/\p{Script=Han}/u)
+        expect(bp.name, bp.id).toBe(locale === 'zh' ? mod.name + suffix.zh : `${mod.name} ${suffix.en}`)
+        if (locale === 'zh') expect(bp.name).toBe(ctx.blueprints.get(bp.id)!.name)
+      }
       const rows = view.moduleInfoLines(mod)
       expect(rows.find(row => row.k === l10nEntryText(L10N['ui.shipInfo.076']!, locale))!.v).toBe(l10nEntryText(L10N['ui.factionPlug.007']!, locale))
       const text = rows.map(row => `${row.k}:${textOf(row.v)}`).join('|')
       expect(text).not.toMatch(/\b(?:ui|mod|bp)\.[A-Za-z]+\.\d{3}|\{\w+\}/)
+      if (locale === 'en') {
+        expect(text).not.toMatch(/\p{Script=Han}/u)
+        expect(view.moduleShortEffect(mod)).not.toMatch(/\p{Script=Han}/u)
+      }
       expect(view.moduleShortEffect(mod)).toContain(l10nEntryText(L10N['ui.factionPlug.007']!, locale))
       expect(view.moduleShortEffect(mod)).not.toContain(l10nEntryText(L10N['ui.shipInfo.179']!, locale))
     }
@@ -143,8 +161,9 @@ describe('五族新插件数据与玩家参数接线', () => {
     expect(rows({ ...mods(cases[4].id), hullCapacityBonusPct: .6 })).toContain('+60%')
     expect(rows(mods('mod-gravekeeper-crisis'))).toContain('75%')
     const crisisLine = textOf(view.moduleInfoLines(mods('mod-gravekeeper-crisis')).find(row => row.k === l10nEntryText(L10N['ui.gravekeeperGear.003']!, locale))!.v)
-    expect(crisisLine).toContain('除无人机外所有武器')
-    expect(crisisLine).toContain('战斗移动速度−40%')
+    expect(crisisLine).toBe(L10N['ui.gravekeeperGear.010']![locale].replace('{p1}', '40').replace('{p2}', '25').replace('{p3}', '40'))
+    expect(crisisLine).toContain(locale === 'zh' ? '除无人机外所有武器' : 'all weapons except drones')
+    expect(crisisLine).toContain(locale === 'zh' ? '战斗移动速度−40%' : 'Combat speed −40%')
     expect(rows(mods('mod-lair-armor-c'))).toContain('10')
   })
 })

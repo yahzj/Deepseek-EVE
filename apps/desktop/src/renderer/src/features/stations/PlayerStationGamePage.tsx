@@ -4,6 +4,7 @@ import { PlayerStationGameRuntime } from '../../../../../../../packages/core/src
 import type { GameEngine } from '../../game/engine'
 import type { ToastFn } from '../../pages/common'
 import { stationText as text, trReason } from './PlayerStationGameSupport'
+import { crewForDisplay } from './stationCrewNames'
 import { moveTab, StationPane, StationSectionTabs, useStationSections } from './StationSections'
 import { spoilsView } from '../../../../../../../packages/core/src/playerStation/siegeSpoils'
 import { STATION_NUMBER as NUMBER, projectStatus, stationGridLabel } from './PlayerStationDetails'
@@ -192,7 +193,10 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }:
     ...(game.research.parallel?[{personIndex:game.research.parallel.personIndex,label:text('ui.playerStation.research')}]:[]),
     ...(game.dock?.runs.flatMap(run=>run.people.map(personIndex=>({personIndex,label:text(run.kind==='ship'?'ui.playerStation.shipyard':'ui.playerStation.berth')})))??[]),
     ...game.manufacturing.runs.flatMap(run => run.personIndex === undefined ? [] : [{ personIndex: run.personIndex, label: text('ui.playerStationGame.occupation.manufacturing') }]),
-    ...game.crew.teams.flatMap(team => team.members.map(personIndex => ({ personIndex, label: text('ui.playerStationGame.occupation.crew', { p1: team.name }) }))),
+    ...game.crew.teams.map(crewForDisplay(text, game.crew)).flatMap(team => {
+      const label = text('ui.playerStationGame.occupation.crew', { p1: team.name })
+      return team.members.map(personIndex => ({ personIndex, label }))
+    }),
   ]
 
   return <section className="page-stack page-fill wh-station" style={{ display: marketAway ? 'none' : undefined, minHeight: 0, overflow: 'hidden' }} aria-label={text('ui.playerStationGame.pageTitle')}>

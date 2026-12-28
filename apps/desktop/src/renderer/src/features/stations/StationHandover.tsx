@@ -6,6 +6,7 @@ import { handoverGuard } from '../../../../../../../packages/core/src/playerStat
 import { missingPeople } from '../../../../../../../packages/core/src/playerStation/siegeRescueModel'
 import { STATION_NUMBER } from './PlayerStationDetails'
 import type { PlayerStationText } from './PlayerStationPanel'
+import { crewForDisplay } from './stationCrewNames'
 import { proofLine, type StationGoalLocation } from './stationFinaleFacts'
 import { previewStationAmmo, runStationDrill, type DrillPreview } from './stationDrill'
 import type { AmmoPair, DrillReport } from '../../../../../../../packages/core/src/playerStation/drillDebrief'
@@ -144,7 +145,7 @@ export function StationWatchReport({ runtime, text }: Pick<Props, 'runtime' | 't
     <h3>{text('ui.stationFarewell.007')}</h3>
     <strong>{text('ui.stationAssociation.042', { p1: teams.length, p2: people })}</strong>
     <p>{text('ui.stationSiege.062', { p1: STATION_NUMBER.format(remaining), p2: STATION_NUMBER.format(orders.budget) })}</p>
-    {teams.map(team => {
+    {teams.map(crewForDisplay(text, runtime.g.crew)).map(team => {
       const ship = team.shipId && ships.get(team.shipId)
       return <p key={team.id}>{ship ? text('ui.playerStationGame.finale.onShip', { p1: team.name, p2: ship }) : team.name}</p>
     })}

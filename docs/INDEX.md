@@ -13,12 +13,12 @@
 
 ## 统计
 
-- 非归档文档 **470** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6299** KB · **66909** 行
-- 状态分布：**未标注** 238 · **已确认/已实现** 148 · **进行中** 48 · **待裁定** 35 · **历史留档** 1
-- 孤儿文档（0 引用）**178** 份 · 状态未标注 **238** 份
+- 非归档文档 **471** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6296** KB · **67029** 行
+- 状态分布：**未标注** 239 · **已确认/已实现** 148 · **进行中** 48 · **待裁定** 35 · **历史留档** 1
+- 孤儿文档（0 引用）**178** 份 · 状态未标注 **239** 份
 - 一、常用文档（按任务查阅）：**11** 份
 - 七、评审与体检（review）：**6** 份
-- 三、设计与工作文档（需核实状态）：**441** 份
+- 三、设计与工作文档（需核实状态）：**442** 份
 - 二、其它（docs 根目录）：**3** 份
 - 五、专题：战斗数据（design/battle-data）：**1** 份
 - 八、测试档说明（test-saves）：**2** 份
@@ -30,12 +30,12 @@
 |---|---|---|---|---|---|
 | `AGENTS.md` | AGENTS.md — 大鲸鱼-深空放置 · 仓库级 AI 工作约定 | 未标注 | — | 13 KB / 134 行 | 58 |
 | `docs/architecture.md` | 架构文档 | 未标注 | — | 10 KB / 101 行 | 30 |
-| `docs/catalog.md` | 文档目录 | 未标注 | — | 14 KB / 82 行 | 14 |
+| `docs/catalog.md` | 文档目录 | 未标注 | — | 14 KB / 83 行 | 14 |
 | `docs/content-workbench.md` | 内容工作台 | 未标注 | — | 2 KB / 35 行 | 2 |
 | `docs/data-editor.md` | 大鲸鱼数据编辑器 | 未标注 | — | 4 KB / 45 行 | 7 |
 | `docs/data-map.md` | 数据速查页 | 未标注 | — | 3 KB / 38 行 | 5 |
 | `docs/development-conventions.md` | 开发约定 | 未标注 | — | 26 KB / 173 行 | 28 |
-| `docs/glossary-en.md` | 英文术语与专名译名表（English Glossary & Naming Table） | 未标注（现行译名表） | — | 46 KB / 810 行 | 17 |
+| `docs/glossary-en.md` | 英文术语与专名译名表（English Glossary & Naming Table） | 未标注（现行译名表） | — | 46 KB / 810 行 | 18 |
 | `docs/glossary.md` | 术语词典 | 未标注 | — | 33 KB / 246 行 | 67 |
 | `docs/roadmap.md` | 当前待办与实施边界 | 未标注 | — | 13 KB / 82 行 | 66 |
 | `docs/single-source.md` | 单点索引（谁有权算、谁只能读） | 未标注 | — | 49 KB / 329 行 | 22 |
@@ -51,7 +51,7 @@
 | `docs/review/hull-p2-preview-20260905.md` | 承伤持久化 P2：数值与甲抗/盾抗流派平衡预览（2026-09-05，供船长拍板） | 未标注 | 2026-09-05 | 3 KB / 40 行 | 0 |
 | `docs/review/guoqing-audit-followup.md` | 国庆节审查当前跟进 | 未标注（已复核修复） | — | 3 KB / 22 行 | 4 |
 
-## 三、设计与工作文档（需核实状态） —— 441 份
+## 三、设计与工作文档（需核实状态） —— 442 份
 
 | 文档 | 标题 | 状态 | 日期 | 体量 | 被引（文档） |
 |---|---|---|---|---|---|
@@ -59,8 +59,9 @@
 | `docs/design/station-defense-challenge-20261228.md` | 清剿后的空间站攻防与分阶段战力验证 | 未标注 | 2026-12-28 | 9 KB / 63 行 | 7 |
 | `docs/design/station-haul-20261228.md` | 五个副船位要不要拿一个做矿区接驳 | 未标注 | 2026-12-28 | 14 KB / 97 行 | 5 |
 | `docs/design/station-regional-benchmark-20261228.md` | 区域联防战斗强度、耗材与收益实测 | 未标注 | 2026-12-28 | 20 KB / 137 行 | 8 |
+| `docs/design/station-release-20261228.md` | 空间站开放、玩家反馈与英文版 | 未标注 | 2026-12-28 | 7 KB / 80 行 | 5 |
 | `docs/design/station-resident-haul-20261228.md` | 接驳由居民驾驶，运输船占外派指挥点 | 未标注 | 2026-12-28 | 7 KB / 51 行 | 8 |
-| `docs/design/station-siege-pause-20261228.md` | 暂停正式攻城，保留日常防卫和交班演练 | 未标注 | 2026-12-28 | 3 KB / 26 行 | 4 |
+| `docs/design/station-siege-pause-20261228.md` | 暂停正式攻城，保留日常防卫和交班演练 | 未标注 | 2026-12-28 | 3 KB / 26 行 | 5 |
 | `docs/design/station-theater-20261228.md` | 大规模战斗改为战场指挥与居民自治 | 未标注 | 2026-12-28 | 10 KB / 77 行 | 5 |
 | `docs/design/station-war-preparation-20261228.md` | 大规模战争的战前准备与自动作战 | 未标注 | 2026-12-28 | 7 KB / 53 行 | 7 |
 | `docs/design/exchange-ai-stress-20261227.md` | 夺股战零手续费、同档撮合和 AI 补位压力测试 | 已确认/已实现（已实现） | 2026-12-27 | 9 KB / 69 行 | 1 |
@@ -474,7 +475,7 @@
 | `docs/design/manufacture-refine-worker-econ.md` | 工业工位收益体检与展示（组装机 + 精炼炉，2026-09-08 定稿） | 已确认/已实现（已确认） | — | 6 KB / 93 行 | 0 |
 | `docs/design/power-ladder-rework.md` | 战力阶梯拉长：威胁曲线重标 + 装备解锁闸门（设计稿 · 2026-09-06 立稿） | 未标注 | — | 41 KB / 484 行 | 10 |
 | `docs/design/ship-size-tier-rework.md` | 舰船尺寸分级重构 + 巡洋舰线(设计定稿 v3,2026-09-09 船长逐轮拍板;状态:已确认并实现、已合入 main) | 已确认/已实现（已确认并实现、已合入 main） | — | 13 KB / 153 行 | 2 |
-| `docs/design/station-discussions.md` | 人类复苏、空间站与结局讨论目录 | 未标注 | — | 22 KB / 114 行 | 51 |
+| `docs/design/station-discussions.md` | 人类复苏、空间站与结局讨论目录 | 未标注 | — | 22 KB / 115 行 | 52 |
 | `docs/design/stock-exchange-events-64-catalog.md` | 64 事件目录（16 剧本 × 4 强度，实现用文案表） | 未标注 | — | 5 KB / 71 行 | 0 |
 | `docs/design/substation-hub-return.md` | 已建成副空间站 = 母港镜像 + 自动返航最近站（状态：已确认） | 已确认/已实现（已确认） | — | 4 KB / 43 行 | 0 |
 | `docs/design/t1-activity-window.md` | T1 顶部活动窗口（状态：已确认） | 已确认/已实现（已确认） | — | 4 KB / 55 行 | 0 |
@@ -503,7 +504,7 @@
 |---|---|---|---|---|---|
 | `docs/boot-codes.md` | 载入自检代号 | 未标注 | — | 6 KB / 48 行 | 3 |
 | `docs/development-conventions-changelog.md` | 开发约定维护记录 | 未标注 | — | 23 KB / 174 行 | 6 |
-| `docs/l10n-pending.md` | 英文本地化记录 | 未标注 | — | 433 KB / 5714 行 | 54 |
+| `docs/l10n-pending.md` | 英文本地化记录 | 未标注 | — | 423 KB / 5752 行 | 55 |
 
 ## 五、专题：战斗数据（design/battle-data） —— 1 份
 
@@ -712,11 +713,12 @@
 - `docs/design/v18.1-support.md`（无日期 · 9 KB）—— V18.1 设计总结：支援装备 + 叠加收敛（取消同类唯一 · 已确认实施）
 - `docs/design/v18b2-lasers.md`（无日期 · 5 KB）—— V18B-2 设计总结：激光炮武器族（能量系形态 · 已确认实施）
 
-## 附：状态未标注（238 份，待补一行 `状态：…`）
+## 附：状态未标注（239 份，待补一行 `状态：…`）
 
 - `docs/design/station-defense-challenge-20261228.md`（2026-12-28）—— 清剿后的空间站攻防与分阶段战力验证
 - `docs/design/station-haul-20261228.md`（2026-12-28）—— 五个副船位要不要拿一个做矿区接驳
 - `docs/design/station-regional-benchmark-20261228.md`（2026-12-28）—— 区域联防战斗强度、耗材与收益实测
+- `docs/design/station-release-20261228.md`（2026-12-28）—— 空间站开放、玩家反馈与英文版
 - `docs/design/station-resident-haul-20261228.md`（2026-12-28）—— 接驳由居民驾驶，运输船占外派指挥点
 - `docs/design/station-siege-pause-20261228.md`（2026-12-28）—— 暂停正式攻城，保留日常防卫和交班演练
 - `docs/design/station-theater-20261228.md`（2026-12-28）—— 大规模战斗改为战场指挥与居民自治

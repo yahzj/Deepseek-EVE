@@ -93,31 +93,33 @@ export interface BootDiagnosticsInput {
   saveBytes?: number | null
 }
 
-function versionLines(): string[] {
+type DiagnosticText = (id: string, params?: Record<string, string | number>) => string
+
+function versionLines(tr: DiagnosticText): string[] {
   const build = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.0.0'
   const sha = typeof __BUILD_SHA__ === 'string' ? __BUILD_SHA__ : 'dev'
   const time = typeof __BUILD_TIME__ === 'string' ? __BUILD_TIME__ : '—'
-  return ['版本：' + build + ' · 构建 ' + sha + ' · ' + time]
+  return [tr('ui.boot.216', { p1: build, p2: sha, p3: time })]
 }
 
 /** 反馈与排查用的诊断文本：玩家一键提交或复制给管理员 */
-export function formatBootDiagnostics(input: BootDiagnosticsInput): string {
+export function formatBootDiagnostics(tr: DiagnosticText, input: BootDiagnosticsInput): string {
   const seconds = (input.elapsedMs / 1000).toFixed(1)
   const lines = [
-    '【载入失败】自检代号 ' + input.code,
-    '卡住工序：' + input.stageLabel,
-    '已等待：' + seconds + ' 秒',
-    ...versionLines(),
-    '平台：' + (typeof window !== 'undefined' && window.whale !== undefined ? 'desktop' : 'web'),
+    tr('ui.boot.217', { p1: input.code }),
+    tr('ui.boot.218', { p1: input.stageLabel }),
+    tr('ui.boot.219', { p1: seconds }),
+    ...versionLines(tr),
+    tr('ui.boot.220', { p1: typeof window !== 'undefined' && window.whale !== undefined ? 'desktop' : 'web' }),
   ]
   if (typeof window !== 'undefined') {
-    lines.push('地址：' + window.location.origin + window.location.pathname)
-    lines.push('联网：' + (navigator.onLine ? '在线' : '离线'))
-    lines.push('浏览器：' + navigator.userAgent)
+    lines.push(tr('ui.boot.221', { p1: window.location.origin + window.location.pathname }))
+    lines.push(navigator.onLine ? tr('ui.boot.222') : tr('ui.boot.223'))
+    lines.push(tr('ui.boot.224', { p1: navigator.userAgent }))
   }
   if (input.saveBytes !== undefined && input.saveBytes !== null) {
-    lines.push('存档大小：约 ' + (input.saveBytes / 1024).toFixed(0) + ' KB')
+    lines.push(tr('ui.boot.225', { p1: (input.saveBytes / 1024).toFixed(0) }))
   }
-  if (input.detail !== undefined && input.detail !== '') lines.push('详情：' + input.detail)
+  if (input.detail !== undefined && input.detail !== '') lines.push(tr('ui.boot.226', { p1: input.detail }))
   return lines.join('\n')
 }

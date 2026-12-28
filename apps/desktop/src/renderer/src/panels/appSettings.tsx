@@ -818,7 +818,8 @@ export function SettingsPanel({
         <div className="app-settings-foot">
           <span className="app-dim">{t('ui.App.022')}</span>
           <span className="app-settings-btns">
-            <button className="app-btn is-small" onClick={() => setFeedbackOpen(true)}>
+            {/* ⟪文案调整 2026-12-28⟫ 入口同时标明 BUG 与意见反馈。 */}
+            <button type="button" className="app-btn is-small app-feedback-open" data-feedback-open onClick={() => setFeedbackOpen(true)}>
               {t('ui.feedback.001')}
             </button>
             <button className="app-btn is-small" onClick={() => setLicenseOpen(true)}>

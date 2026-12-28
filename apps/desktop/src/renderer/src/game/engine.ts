@@ -956,12 +956,12 @@ export class GameEngine {
     this.saveUnavailable = guard !== null && !guard.ok
     onStage?.('read')
     try {
-      onNote?.('打开本地存档')
+      onNote?.(tr('ui.releasePanel.008'))
       const raw = await saveBridge.load()
       if (raw !== null) {
-        onNote?.('解析存档')
+        onNote?.(tr('ui.releasePanel.009'))
         const parsed = loadSaveFile(raw)
-        onNote?.('校验铁人记录')
+        onNote?.(tr('ui.releasePanel.010'))
         const gate = await this.ironmanLoadCheck(raw, parsed.savedAtWallMs, false)
         if (!gate.ok) {
           this.savePaused = true

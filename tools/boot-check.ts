@@ -65,12 +65,20 @@ for (const file of UI_FILES) {
 // 四、网页首屏契约：boot.js 用到的节点必须在 index.html 里，反向也在
 const bootJs = read('web/public/boot.js')
 const html = read('web/index.html')
-check(/<script[^>]+src="\/boot\.js"/.test(html), 'web/index.html 缺少根绝对路径 /boot.js 引用（构建按 base 重写，不能写相对路径）')
+const bootScript = /<script src="(\/boot\.js\?v=\d+)"><\/script>/.exec(html)
+check(!!bootScript, 'web/index.html 须以普通脚本引用带缓存版本的 /boot.js（构建按 base 重写）')
+if (bootScript) {
+  check(html.includes('rel="preload" as="script" href="' + bootScript[1] + '"'), '预取与执行的首屏脚本版本不一致')
+  check(bootScript.index > html.indexOf('id="boot-panel"') && bootScript.index < html.indexOf('<script type="module"'),
+    '首屏脚本应在面板节点之后、模块入口之前执行')
+}
 check(html.includes('<script type="module"'), 'web/index.html 缺少模块入口')
 const idsInJs = new Set<string>()
 for (const m of bootJs.matchAll(/(?:byId|setText)\('([A-Za-z0-9_-]+)'/g)) idsInJs.add(m[1]!)
 const REQUIRED_IDS = [
   'boot-splash',
+  'boot-loading',
+  'boot-panel',
   'boot-status-text',
   'boot-track-fill',
   'boot-slow-hint',
@@ -99,8 +107,15 @@ check(bootJs.includes('引擎包脚本加载失败（'), 'web/public/boot.js 报
 for (const entry of ['web/src/main.tsx', 'apps/desktop/src/renderer/src/main.tsx']) {
   check(readSource(entry).includes('onNote: bootNote'), entry + ' 未把 onNote: bootNote 透传给启动链（读取超时将无法定位卡点）')
 }
-check(readSource('apps/desktop/src/renderer/src/game/engine.ts').includes("onNote?.('打开本地存档')"),
-  'engine.start 的 read 工序缺少 onNote 分段上报')
+const engine = readSource('apps/desktop/src/renderer/src/game/engine.ts')
+for (const [id, label] of [
+  ['ui.releasePanel.008', '打开本地存档'],
+  ['ui.releasePanel.009', '解析存档'],
+  ['ui.releasePanel.010', '校验铁人记录'],
+] as const) {
+  check(engine.includes(`onNote?.(tr('${id}'))`) && L10N[id]?.zh === label && !!L10N[id]?.en,
+    'engine.start 的 read 工序缺少双语分段上报 ' + label)
+}
 check(readSource('apps/desktop/src/renderer/src/boot/BootGate.tsx').includes('export function bootNote'),
   'BootGate 缺少 bootNote（分段位置只能写进诊断详情）')
 

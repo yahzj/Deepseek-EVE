@@ -59,7 +59,14 @@ describe('设置英文实机遗漏回归', () => {
     for (const [id, recipe] of en.labRecipes) {
       const drug = WORK_BOOST_COPY[id]
       if (drug) {
-        expect(L10N[drug.name]).toMatchObject({ en: '', enDeferred: true, zh: recipe.name })
+        const row = L10N[drug.name]!
+        expect(row.enDeferred, drug.name).toBeUndefined()
+        expect(row.zh, drug.name).toMatch(/\p{Script=Han}/u)
+        expect(row.en, drug.name).toMatch(/[A-Za-z]/)
+        expect(row.en, drug.name).not.toMatch(cjk)
+        expect(zh.labRecipes.get(id)!.name, id).toBe(row.zh)
+        expect(zh.items.get(id)!.name, id).toBe(row.zh)
+        expect(recipe.name, id).toBe(row.en)
         expect(recipe.name).toBe(en.items.get(id)!.name)
       } else expect(recipe.name).not.toMatch(cjk)
       expect({ ...recipe, name: zh.labRecipes.get(id)!.name }).toEqual(zh.labRecipes.get(id))

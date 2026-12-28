@@ -1,7 +1,7 @@
 import type { AiCoreType, DroneClass, ItemKind, ModuleSlot, ShipDef, ShipRole, WormholeArchetype, WormholePlace } from '@whale/core'
 import { AI_CORE_IDS, WORMHOLE_ARCHETYPE_IDS } from '@whale/core'
-import { FACTION_CODEX, factionOfExclusive } from '@whale/data'
-import { tr } from '../i18n/locale'
+import { FACTION_CODEX, L10N, factionOfExclusive } from '@whale/data'
+import { isEn, tr } from '../i18n/locale'
 import { RACK_SUBS, subText } from './itemSubs'
 
 const KIND_ID: Record<ItemKind, string> = {
@@ -115,6 +115,26 @@ const LAIR_TIER_ID: Record<number, string> = {
   2: 'ui.labelsText.067',
   3: 'ui.labelsText.068',
 }
+// 旧档的悬赏名称由核心名和据点档位拼接。只在显示时翻译，未知名称原样保留。
+const lairWords = new Map<string, string>([
+  'ui.lairLabel.001', 'ui.lairLabel.002', 'ui.lairLabel.003', 'ui.lairLabel.004', 'ui.lairLabel.005',
+  'ui.lairLabel.006', 'ui.lairLabel.007', 'ui.lairLabel.008', 'ui.lairLabel.009', 'ui.lairLabel.010',
+  'ui.lairLabel.011', 'ui.lairLabel.012', 'ui.lairLabel.013', 'ui.lairLabel.014', 'ui.lairLabel.015',
+  'ui.lairLabel.016', 'ui.lairLabel.017', 'ui.lairLabel.018', 'ui.lairLabel.019', 'ui.lairLabel.020',
+  'ui.lairLabel.021', 'ui.lairLabel.022', 'ui.lairLabel.023', 'ui.lairLabel.024', 'ui.lairLabel.025',
+  'ui.lairLabel.026', 'ui.lairLabel.027', 'ui.lairLabel.028', 'ui.lairLabel.029', 'ui.lairLabel.030',
+  'ui.lairLabel.031', 'ui.lairLabel.032', 'ui.lairLabel.033', 'ui.lairLabel.034', 'ui.lairLabel.035',
+].map(id => [L10N[id]!.zh, id]))
+
+export function lairNameText(name?: string): string | undefined {
+  if (!name || !isEn()) return name
+  const words = name.split('·')
+  if (words.length !== 2) return name
+  const core = lairWords.get(words[0]!)
+  const tier = lairWords.get(words[1]!)
+  return core && tier ? `${tr(core)} · ${tr(tier)}` : name
+}
+
 export function lairTierText(tier: number): string {
   const id = LAIR_TIER_ID[tier]
   return id !== undefined ? tr(id) : String(tier)

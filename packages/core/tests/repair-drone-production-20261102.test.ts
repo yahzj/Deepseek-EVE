@@ -84,13 +84,13 @@ describe('军用修理无人机生产与市场', () => {
     expect(restored.learnedRecipes).toContain(permanent)
     expect(restored.warehouse.items[product]).toBe(200)
   })
-  it('新蓝图和新版插件说明英文未准备时回退中文，不使用旧机制说明', () => {
+  it('新蓝图和新版插件说明采用英文，不使用旧机制说明', () => {
     const en = buildSimContext('en')
     for (const [id, nameId, descId] of [[once, 'bp.repairDrone.001', 'bp.repairDrone.003'], [permanent, 'bp.repairDrone.002', 'bp.repairDrone.004']]) {
       expect(en.blueprints.get(id!)!.name).toBe(l10nEntryText(L10N[nameId!]!, 'en'))
       expect(en.blueprints.get(id!)!.description).toBe(l10nEntryText(L10N[descId!]!, 'en'))
     }
-    expect(en.modules.get('plug-alien-shield-coating')!.description).toBe(L10N['mod.factionPlug.008']!.zh)
-    expect(en.modules.get('plug-titan-compression')!.description).toBe(L10N['mod.factionPlug.009']!.zh)
+    expect(en.modules.get('plug-alien-shield-coating')!.description).toBe(L10N['mod.factionPlug.008']!.en)
+    expect(en.modules.get('plug-titan-compression')!.description).toBe(L10N['mod.factionPlug.009']!.en)
   })
 })

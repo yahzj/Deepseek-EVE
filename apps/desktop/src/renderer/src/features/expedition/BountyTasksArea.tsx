@@ -4,7 +4,7 @@ import { standingOf, DSI_FACTION_ID, type SideTask, factionAnomalyOf, bountyDama
 import { useState, useRef } from 'react'
 import { useFoeArtFit, FoeArt, foeCardShipIdOf, secTone, secText } from '../../panels/StarMap'
 import { cmdText, tr } from '../../i18n/locale'
-import { lairTierText } from '../../ui/labelsText'
+import { lairNameText, lairTierText } from '../../ui/labelsText'
 import { fmtDayClock } from '../../i18n/fmt'
 import { foeFamilyOf } from '../../ui/shipArt'
 import { FoeDamageMix, ProfileChip } from '../../ui/shipInfo'
@@ -300,7 +300,7 @@ export function BountyTasksArea({ engine, onToast }: { engine: GameEngine; onToa
               <div className="app-foe-main">
               <div className="app-station-head">
                 <span className="app-station-name">
-                  {tr("ui.Expedition.061")}{t.lairName ?? card?.name ?? t.anomalyId}
+                  {tr("ui.Expedition.061")}{lairNameText(t.lairName ?? card?.name) ?? t.anomalyId}
                   <em className="app-chip">{lairTierText(tier)}{tr("ui.Expedition.294")}</em>
                   {reqStanding > 0 ? (
                     <em className={`app-chip${standingMet ? '' : ' is-dim'}`} title={tr("ui.Expedition.175", { reqStanding: reqStanding, standing: standing })}>
@@ -406,7 +406,7 @@ export function BountyTasksArea({ engine, onToast }: { engine: GameEngine; onToa
                   <button
                     className="app-btn is-small is-primary"
                     disabled={!canGo}
-                    title={goAsk === t.id ? tr("ui.Expedition.063") : lockedTxt ?? tr("ui.Expedition.121", { galaxyName: galaxyName, p2: t.lairName ?? '' })}
+                    title={goAsk === t.id ? tr("ui.Expedition.063") : lockedTxt ?? tr("ui.Expedition.121", { galaxyName: galaxyName, p2: lairNameText(t.lairName) ?? '' })}
                     onClick={() => go(t)}
                   >
                     {goAsk === t.id ? tr("ui.Expedition.291") : tr("ui.Expedition.101")}

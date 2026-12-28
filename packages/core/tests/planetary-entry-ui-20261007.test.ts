@@ -16,6 +16,23 @@ function gate(protocol: string, hostname: string, debug: string, test: string) {
   return scope.exports.planetaryEnabled!()
 }
 describe('星球本机门禁与界面双语', () => {
+  it('仅正式游戏站开放空间站与作业药，不依赖预览参数、调试设置或本地存储', () => {
+    const source = readFileSync(resolve(ROOT, 'apps/desktop/src/renderer/src/game/debugFlag.ts'), 'utf8').replace(/^import.*$/gm, '')
+    const location = new URL('https://game.bajibaji.party:7777/')
+    const scope = { exports: {} as Record<string, () => boolean>, location, isLocalDebugOrigin, URLSearchParams }
+    runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, scope)
+    const api = scope.exports
+    for (const search of ['', '?station-preview=0', '?station-preview=1']) {
+      location.search = search
+      expect([api.initializeStationPreview(), api.stationPreviewEnabled()]).toEqual([true, true])
+      expect([api.debugAllowed(), api.debugEnabled(), api.planetaryEnabled(), api.futureWormholeEnabled()]).toEqual([false, false, false, false])
+    }
+    for (const origin of ['http://game.bajibaji.party:7777', 'https://game.bajibaji.party:8443', 'https://yahzj.github.io', 'https://game.bajibaji.party.example:7777']) {
+      location.href = origin + '/?station-preview=1'
+      expect([api.initializeStationPreview(), api.stationPreviewEnabled()]).toEqual([false, false])
+    }
+  })
+
   it('空间站独立开关只在回环地址生效，无法打开星球、调试菜单或未来虫洞', () => {
     const source = readFileSync(resolve(ROOT, 'apps/desktop/src/renderer/src/game/debugFlag.ts'), 'utf8').replace(/^import.*$/gm, '')
     const storage = new Map<string, string>()

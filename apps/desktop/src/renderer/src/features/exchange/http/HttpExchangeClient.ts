@@ -1319,7 +1319,7 @@ export class HttpExchangeClient implements ExchangeClient {
   async getStocks(): Promise<StockQuote[]> {
     const raw = await this.get<unknown>('/stocks', true)
     const rows = Array.isArray(raw) ? raw : isRecord(raw) && Array.isArray(raw.stocks) ? raw.stocks : null
-    if (rows === null) throw new ExchangeError('malformed_response', '行情响应格式不正确')
+    if (rows === null) throw new ExchangeError('malformed_response', tr('ui.exchangeFail.011'))
     this.stocks = rows.map(normalizeStock).filter(isPresent)
     this.flushIntradayRefresh()
     this.updateIntraCandles(this.stocks)
@@ -1329,7 +1329,7 @@ export class HttpExchangeClient implements ExchangeClient {
   async getBook(code: string): Promise<OrderBookSnapshot> {
     const raw = await this.get<unknown>(`/book/${encodeURIComponent(code)}`, true)
     const book = normalizeBook(raw, code)
-    if (book === null) throw new ExchangeError('malformed_response', '盘口响应格式不正确')
+    if (book === null) throw new ExchangeError('malformed_response', tr('ui.exchangeFail.012'))
     this.books.set(book.code, book)
     return book
   }
@@ -1381,7 +1381,7 @@ export class HttpExchangeClient implements ExchangeClient {
     if (this.guest) return this.account
     const raw = await this.get<unknown>('/account')
     const account = normalizeAccount(raw)
-    if (account === null) throw new ExchangeError('malformed_response', '账户信息响应格式不正确')
+    if (account === null) throw new ExchangeError('malformed_response', tr('ui.exchangeFail.013'))
     this.account = account
     return account
   }
@@ -1390,7 +1390,7 @@ export class HttpExchangeClient implements ExchangeClient {
     if (this.guest) return this.heldOrders ?? this.orders
     const raw = await this.get<unknown>('/orders')
     const rows = Array.isArray(raw) ? raw : isRecord(raw) && Array.isArray(raw.orders) ? raw.orders : null
-    if (rows === null) throw new ExchangeError('malformed_response', '委托列表响应格式不正确')
+    if (rows === null) throw new ExchangeError('malformed_response', tr('ui.exchangeFail.014'))
     this.orders = rows.map(normalizeOrder).filter(isPresent)
     return this.heldOrders ?? this.orders
   }
@@ -1398,11 +1398,11 @@ export class HttpExchangeClient implements ExchangeClient {
   async getRound(): Promise<RoundInfo> {
     if (this.guest) {
       if (this.round !== null) return this.round
-      throw new ExchangeError('login_required', '尚未登录：登录后可以查询交易所回合读数')
+      throw new ExchangeError('login_required', tr('ui.exchangeFail.015'))
     }
     const raw = await this.get<unknown>('/round')
     const round = normalizeRound(raw)
-    if (round === null) throw new ExchangeError('malformed_response', '回合信息响应格式不正确')
+    if (round === null) throw new ExchangeError('malformed_response', tr('ui.exchangeFail.016'))
     this.round = round
     this.emitTick()
     return round
@@ -1446,10 +1446,10 @@ export class HttpExchangeClient implements ExchangeClient {
 
   async placeOrder(req: PlaceOrderRequest): Promise<ExchangeOrder> {
     const raw = await this.post<unknown>('/orders', req)
-    if (!isRecord(raw)) throw new ExchangeError('malformed_response', '下单响应格式不正确')
+    if (!isRecord(raw)) throw new ExchangeError('malformed_response', tr('ui.exchangeFail.017'))
     const source = isRecord(raw.order) ? raw.order : raw
     const order = normalizeOrder(source)
-    if (order === null) throw new ExchangeError('malformed_response', '下单响应缺少委托字段')
+    if (order === null) throw new ExchangeError('malformed_response', tr('ui.exchangeFail.018'))
     this.upsertOrder(order)
     if (Array.isArray(raw.trades)) this.appendMyTrades(raw.trades)
     try {
@@ -1463,7 +1463,7 @@ export class HttpExchangeClient implements ExchangeClient {
 
   async batchPlaceOrders(reqs: PlaceOrderRequest[]): Promise<BatchOrderResult> {
     const raw = await this.post<unknown>('/orders/batch', { orders: reqs })
-    if (!isRecord(raw)) throw new ExchangeError('malformed_response', '批量下单响应格式不正确')
+    if (!isRecord(raw)) throw new ExchangeError('malformed_response', tr('ui.exchangeFail.019'))
     const rows = Array.isArray(raw.orders) ? raw.orders : []
     const orders = rows.map(normalizeOrder).filter(isPresent)
     for (const order of orders) this.upsertOrder(order)
@@ -1556,7 +1556,7 @@ export class HttpExchangeClient implements ExchangeClient {
   async saveStrategy(spec: StrategySpec): Promise<StrategySpec> {
     const raw = await this.post<unknown>('/strategies', spec)
     const saved = normalizeStrategy(raw)
-    if (saved === null) throw new ExchangeError('malformed_response', '策略保存响应格式不正确')
+    if (saved === null) throw new ExchangeError('malformed_response', tr('ui.exchangeFail.020'))
     this.strategies = [...this.strategies.filter((item) => item.id !== saved.id), saved]
     this.emitTick()
     return saved

@@ -52,17 +52,25 @@ describe('cloud settings controls', () => {
     expect(settings).not.toContain("id: 'cloud'")
   })
 
-  it('registers every literal cloud ID, defers English, and uses unique meanings for status IDs', () => {
+  it('registers every literal cloud ID in both languages with matching parameters and distinct status meanings', () => {
+    const slots = (value: string) => (value.match(/\{[^{}]+\}/g) ?? []).sort()
     const files = ['CloudSavePanel.tsx', 'useCloudAccount.ts', 'cloudState.ts']
     for (const file of files) {
       for (const [, id] of source(feature + file).matchAll(/['"](ui\.cloud\.\d+)['"]/g)) {
-        expect(L10N[id!], id).toBeDefined()
-        expect(L10N[id!]!.enDeferred, id).toBe(true)
-        expect(l10nEntryText(L10N[id!]!, 'en'), id).toBe(L10N[id!]!.zh)
+        const row = L10N[id!]!
+        expect(row, id).toBeDefined()
+        expect(row.enDeferred, id).toBeUndefined()
+        expect(row.zh, id).toMatch(/\p{Script=Han}/u)
+        expect(row.en.replace(/\{[^{}]+\}/g, ''), id).toMatch(/[A-Za-z]/)
+        expect(row.en, id).not.toMatch(/\p{Script=Han}|ui\.cloud\./u)
+        expect(slots(row.en), id).toEqual(slots(row.zh))
+        expect(l10nEntryText(row, 'zh'), id).toBe(row.zh)
+        expect(l10nEntryText(row, 'en'), id).toBe(row.en)
       }
     }
     expect(cloudErrorNotice(new CloudApiError(401, 'invalid_token', 'private'))).toEqual({ id: 'ui.cloud.102' })
     expect(L10N['ui.cloud.042']!.zh).not.toBe(L10N['ui.cloud.102']!.zh)
+    expect(L10N['ui.cloud.042']!.en).not.toBe(L10N['ui.cloud.102']!.en)
   })
 
   it('retains recovery codes in memory across component instances and isolates servers', () => {

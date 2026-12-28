@@ -7,6 +7,7 @@ import type { PlayerStationGameRuntime } from '../../../../../../../packages/cor
 import { stationCampaignView, type StationStageGoal } from '../../../../../../../packages/core/src/playerStation/campaign'
 import type { PlayerStationText } from './PlayerStationPanel'
 import { stationGameLabel } from './PlayerStationGameSupport'
+import { crewForDisplay } from './stationCrewNames'
 import type { StationGameCommand } from './PlayerStationGameSupport'
 import type { StationTab } from './PlayerStationGamePage'
 import type { SectionOf } from './StationSections'
@@ -100,7 +101,7 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
   const view = runtime.securityView(), host = runtime.securityDutyHost()
   const inBattle = runtime.g.frontier.battle?.post
   const guardBusy = runtime.g.siege.critical || !!view.raid || frontierBusy(runtime.g, 'security', { kind: 'unguard' })
-  const teams = runtime.g.crew.teams.filter(t => !t.archived)
+  const teams = runtime.g.crew.teams.filter(t => !t.archived).map(crewForDisplay(text, runtime.g.crew))
   const passive = researchCompleted(runtime.g.research, 'station-observation') && host.warningOnline()
   const teamMap = new Map(teams.map(team => [team.id, team]))
   const source = view.sources.find(entry => entry.id === selectedSourceId && !entry.cleared) ?? view.sources.find(entry => !entry.cleared)

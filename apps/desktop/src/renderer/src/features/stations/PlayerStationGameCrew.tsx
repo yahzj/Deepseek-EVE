@@ -8,6 +8,7 @@ import { CREW_CHOICE_EVENTS, CREW_EVENTS, CREW_COURSES, type CrewReward } from '
 import type { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import type { PlayerStationText } from './PlayerStationPanel'
 import { stationGameLabel } from './PlayerStationGameSupport'
+import { crewForDisplay } from './stationCrewNames'
 import type { StationGameCommand } from './PlayerStationGameSupport'
 import type { SectionOf } from './StationSections'
 import { CrewRosterTalent, CrewTraining, CrewStudy, CrewRewardDetail } from './PlayerStationGameCrewTraining'
@@ -313,7 +314,10 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
   const [fleetOnly, setFleetOnly] = useState(false)
   const [query, setQuery] = useState(''), [filter, setFilter] = useState<Filter>('all')
   const [selectedId, setSelectedId] = useState('')
-  const ships = runtime.shipsView(), view = runtime.crewView()
+  const ships = runtime.shipsView(), raw = runtime.crewView()
+  const display = crewForDisplay(text, runtime.g.crew)
+  const view = { ...raw, teams: raw.teams.map(display),
+    retraining: { ...raw.retraining, history: raw.retraining.history.map(display) } }
   const estimates = crewSeatEstimates(view, runtime.crewHost)
   const queue = (entry: CrewTeamView) => queueStatus(entry, estimates.get(entry.id), text)
   const status = new Map(view.teams.map(entry => [entry.id, crewStatus(runtime, entry, text)]))

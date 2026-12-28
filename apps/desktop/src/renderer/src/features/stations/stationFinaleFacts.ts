@@ -5,6 +5,7 @@ import { PLAYER_FACILITIES } from '../../../../../../../packages/core/src/player
 import { STATION_SECURITY_JOB_MS } from '../../../../../../../packages/core/src/playerStation/securityModel'
 import { CREW_SKILLS } from '../../../../../../../packages/core/src/playerStation/crewContent'
 import { scienceText } from './StationResearchGuide'
+import { crewForDisplay } from './stationCrewNames'
 
 type PlayerStationText = (id: string, params?: Record<string, string | number>) => string
 type Tab = 'population' | 'production' | 'research' | 'construction' | 'crew' | 'security'
@@ -112,7 +113,8 @@ export function stationChecklist(runtime: PlayerStationGameRuntime, text: Player
   goals = stationCampaignView(runtime.g.campaign, runtime.campaignHost)) {
   const { g } = runtime
   const view = runtime.view(), pop = runtime.populationView(), science = runtime.researchView()
-  const security = runtime.securityView(), history = g.history, crews = runtime.crewView().teams.filter(t => !t.archived)
+  const security = runtime.securityView(), history = g.history
+  const crews = runtime.crewView().teams.filter(t => !t.archived).map(crewForDisplay(text, g.crew))
   const refiners = runtime.refiningView().runs, factories = runtime.manufacturingView().runs
   const job = (label: string, value: string) => text('ui.playerStationGame.finale.wait', { p1: label, p2: value })
   const state = (id: string) => text('ui.playerStationGame.status.' + id)

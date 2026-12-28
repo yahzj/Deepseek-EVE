@@ -8,6 +8,7 @@ import { associationBusy, previewTrade, resumeTradeBlock, tradeCapacity, tradeCa
   type TradeKind, type TradeRisk, type TradeTerms } from '../../../../../../../packages/core/src/playerStation/trade'
 import type { PlayerStationText } from './PlayerStationPanel'
 import type { StationGameCommand } from './PlayerStationGameSupport'
+import { crewForDisplay } from './stationCrewNames'
 import { STATION_NUMBER as number } from './PlayerStationDetails'
 import { StationAssociation } from './StationAssociation'
 import { confirmDuty, dutyStatus } from './PlayerStationGameCrewDuty'
@@ -70,6 +71,7 @@ function EscortOrder({ runtime, text, onCommand, route }: Props & { route: 'loca
   const security = runtime.securityView()
   const host = runtime.securityDutyHost()
   const teams = runtime.g.crew.teams.filter(t => !t.archived && host.team(t.id)?.available)
+    .map(crewForDisplay(text, runtime.g.crew))
   const valid = ids.filter(id => teams.some(team => team.id === id))
   const check = stationSecurityPreview(runtime.g.security, host, valid)
   const busy = !!security.mission && (!security.jointReady || !!security.mission2)

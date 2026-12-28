@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n/locale'
 import type { Unsubscribe } from '../client'
 import { ExchangeError } from '../errors'
 import { DEFAULT_CLOUD_SERVER, readCloudPreferences } from '../../cloud/preferences'
@@ -117,17 +118,17 @@ function defaultVisibility(): VisibilitySource {
 function normalizeServerUrl(raw: string): string {
   const trimmed = typeof raw === 'string' ? raw.trim() : ''
   if (trimmed === '') {
-    throw new ExchangeOfflineError('尚未配置交易所服务器地址：请先在云端设置里填写服务器地址')
+    throw new ExchangeOfflineError(tr('ui.exchangeFail.021'))
   }
   const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`
   let parsed: URL
   try {
     parsed = new URL(withScheme)
   } catch {
-    throw new ExchangeOfflineError('交易所服务器地址格式不正确：请填写形如 https://host 的地址')
+    throw new ExchangeOfflineError(tr('ui.exchangeFail.022'))
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new ExchangeOfflineError('交易所服务器地址必须使用 http 或 https')
+    throw new ExchangeOfflineError(tr('ui.exchangeFail.023'))
   }
   return parsed.origin
 }
@@ -212,8 +213,8 @@ export class RendererTransport implements Transport {
           const callerAborted = req.signal?.aborted === true
           const failure =
             timedOut || controller.signal.aborted
-              ? new ExchangeError('timeout', '交易所请求超时：请稍后重试')
-              : new ExchangeError('network_error', '无法连接交易所服务器：请检查网络或服务器地址')
+              ? new ExchangeError('timeout', tr('ui.exchangeFail.024'))
+              : new ExchangeError('network_error', tr('ui.exchangeFail.025'))
           if (!callerAborted && index + 1 < servers.length) continue
           if (cacheable && !callerAborted) {
             const cached = this.cache.get<T>(req.path)
@@ -231,7 +232,7 @@ export class RendererTransport implements Transport {
           try {
             body = JSON.parse(text)
           } catch {
-            throw new ExchangeError('malformed_response', '交易所返回了无法解析的响应')
+            throw new ExchangeError('malformed_response', tr('ui.exchangeFail.026'))
           }
         }
         if (!response.ok) {
@@ -242,7 +243,7 @@ export class RendererTransport implements Transport {
           const message =
             isRecord(body) && typeof body.message === 'string' && body.message !== ''
               ? body.message
-              : `交易所请求失败（HTTP ${response.status}）`
+              : tr('ui.exchangeFail.027', { p1: response.status })
           if (response.status === 401) throw new ExchangeAuthError(message)
           throw new ExchangeError(code, message)
         }
@@ -256,14 +257,14 @@ export class RendererTransport implements Transport {
         detach()
       }
     }
-    throw new ExchangeError('network_error', '无法连接交易所服务器：请检查网络或服务器地址')
+    throw new ExchangeError('network_error', tr('ui.exchangeFail.025'))
   }
 
 
   subscribe(path: string, onMessage: (payload: unknown) => void): Unsubscribe {
     const token = this.allowAnonymous ? this.optionalToken() : this.requireToken()
     if (this.webSocketImpl === null) {
-      throw new ExchangeOfflineError('当前运行环境不支持 WebSocket，无法接收交易所推送')
+      throw new ExchangeOfflineError(tr('ui.exchangeFail.028'))
     }
     const handle: StreamHandle = {
       url: this.wsUrlOf(path, token),

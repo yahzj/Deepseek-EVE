@@ -3,6 +3,7 @@ import type { PlayerStationGameRuntime } from '../../../../../../../packages/cor
 import { rescueView } from '../../../../../../../packages/core/src/playerStation/siegeRescue'
 import { COMBAT_MAX_SHIPS } from '../../../../../../../packages/core/src/combat/command/rules'
 import { stationGameLabel, type StationGameCommand } from './PlayerStationGameSupport'
+import { crewForDisplay } from './stationCrewNames'
 import type { PlayerStationText } from './PlayerStationPanel'
 import { STATION_NUMBER } from './PlayerStationDetails'
 
@@ -52,7 +53,7 @@ export function StationRescue({ runtime, text, onCommand }: Props) {
         <span className="app-dim">{text('ui.stationRescue.012', { p1: v.unitM3 })}</span>
         <div className="app-player-station-actions">
           {available.length === 0 && <span className="is-missing">{text('ui.stationRescue.028')}</span>}
-          {available.map(team => {
+          {available.map(crewForDisplay(text, runtime.g.crew)).map(team => {
             const chosen = selected.includes(team.id)
             return <label key={team.id} className="app-player-station-toggle">
               <input type="checkbox" checked={chosen} disabled={!chosen && selected.length >= COMBAT_MAX_SHIPS}

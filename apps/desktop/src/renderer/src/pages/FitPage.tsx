@@ -292,7 +292,7 @@ function CpuStrip({ used, total }: { used: number; total: number }): ReactNode {
     >
       <span className="app-fit-cpustrip-label">{tr("ui.FitPage.020")}</span>
       <span className="app-fit-cpustrip-num">
-        {used} / {total} <span style={{ fontSize: 'var(--wui-fs-xs)', color: 'rgb(var(--wui-dim))', fontWeight: 'normal' }}>(剩 {minus(rem)})</span>
+        {used} / {total} <span style={{ fontSize: 'var(--wui-fs-xs)', color: 'rgb(var(--wui-dim))', fontWeight: 'normal' }}>{tr('ui.releasePanel.006', { p1: minus(rem) })}</span>
       </span>
       <span className="app-fit-cpustrip-pct">
         {over ? tr("ui.FitPage.128", { p1: -rem }) : rem === 0 ? tr("ui.FitPage.021") : `${Math.round(usedPct)}%`}
@@ -1274,7 +1274,7 @@ function AmmoTierSection({
             void engine.persist()
             onToast(next ? tr('ui.fitKpi.006') : tr('ui.fitKpi.007'))
           }}
-          title="点击就地切换补给来源（从母港仓库直接取用 / 仅从舰船货仓取用）"
+          title={tr('ui.releasePanel.007')}
         >
           {resupplyFromWh ? tr('ui.fitKpi.004') : tr('ui.fitKpi.005')}
         </button>

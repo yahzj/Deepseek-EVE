@@ -92,7 +92,7 @@ const NAV_ITEMS: Array<{ key: PageKey; label: string; icon: string }> = [
   { key: 'achieve', label: 'ui.App.119', icon: 'ach-first' },
   { key: 'comms', label: 'ui.App.009', icon: 'nav-mail' },
   { key: 'chat', label: 'ui.chat.019', icon: 'nav-chat' },
-  { key: 'exchange', label: '股市', icon: 'nav-exchange' },
+  { key: 'exchange', label: 'ui.Handbook.424', icon: 'nav-exchange' },
 ]
 
 const DEBUG_NAV_ITEMS: Array<{ key: PageKey; label: string; icon: string }> = [

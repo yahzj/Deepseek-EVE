@@ -26,6 +26,14 @@ const MECHANICS_BRIEF_IDS = [
 
 export const ANNOUNCEMENTS: readonly AnnouncementDef[] = [
   {
+    id: 'ann-station-home-20261228',
+    title: L10N['ano.stationHome.001']!.zh, titleId: 'ano.stationHome.001',
+    date: '2026-12-28', tag: L10N['ano.stationHome.002']!.zh, tagId: 'ano.stationHome.002',
+    bullets: [L10N['ano.stationHome.003']!.zh, L10N['ano.stationHome.004']!.zh, L10N['ano.stationHome.005']!.zh,
+      L10N['ano.stationHome.006']!.zh, L10N['ano.stationHome.007']!.zh],
+    bulletIds: ['ano.stationHome.003', 'ano.stationHome.004', 'ano.stationHome.005', 'ano.stationHome.006', 'ano.stationHome.007'],
+  },
+  {
     id: 'ann-fleet-command-20261105',
     title: L10N['ano.fleetCommandUpdate.001']!.zh, titleId: 'ano.fleetCommandUpdate.001',
     date: '2026-11-05', tag: L10N['ano.fleetCommandUpdate.002']!.zh, tagId: 'ano.fleetCommandUpdate.002',

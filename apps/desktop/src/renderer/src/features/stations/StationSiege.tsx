@@ -3,6 +3,7 @@ import type { PlayerStationGameRuntime } from '../../../../../../../packages/cor
 import { siegeView } from '../../../../../../../packages/core/src/playerStation/siegeHost'
 import { warView, type WarView } from '../../../../../../../packages/core/src/playerStation/siegeWar'
 import type { PlayerStationText } from './PlayerStationPanel'
+import { crewNameMap } from './stationCrewNames'
 import { STATION_NUMBER as number } from './PlayerStationDetails'
 import { StationSiegeOrders, siegeRoleName, siegeShipName, type SiegeCommand } from './StationSiegeOrders'
 import { siegeBlock, siegeBill, siegeClock, siegeHeading, siegeStats } from './StationSiegeSummary'
@@ -91,7 +92,7 @@ function Intelligence(props: Panel & { nearOnly: boolean }) {
 
 function Lines({ runtime, text, war, defence }: Panel) {
   if (!war.fronts.length && !defence.participating.length) return null
-  const names = new Map(runtime.g.crew.teams.map(team => [team.id, team.name]))
+  const names = crewNameMap(text, runtime.g.crew)
   const reserve = runtime.g.siege.reserveFor
   return <>
     {war.fronts.length > 0 && <div className="wh-siege-lines">

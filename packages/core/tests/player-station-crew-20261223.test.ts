@@ -1,3 +1,4 @@
+import * as stationCrewNames from '../../../apps/desktop/src/renderer/src/features/stations/stationCrewNames'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
@@ -98,6 +99,7 @@ describe('舰员队务与席位', () => {
       if (name === './PlayerStationGameCrewDuty') return duty
       if (name.endsWith('/crewContent')) return { CREW_COURSES }
       if (name.endsWith('/roster')) return { combatRosterOf: () => ships.slice(0, 12).map(ship => ship.id) }
+      if (name === './stationCrewNames') return stationCrewNames
       if (name.endsWith('/PlayerStationGameSupport')) return { stationGameLabel: (_: unknown, id: string) => id }
       return {}
     } }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { tr } from '../../../i18n/locale'
 import type { ExchangeClient, RoundInfo } from '../client'
 import { T, TF } from '../texts'
 
@@ -110,7 +111,7 @@ export function RoundBadge({ client, onNewRound, onRefreshMarket }: RoundBadgePr
       )}
       <span
         className="ex-source-badge ex-round-quota-badge"
-        title="本回合剩余委托笔数（每回合上限 10 笔）"
+        title={tr('ui.releasePanel.005')}
       >
         <span className="ex-round-quota">{TF.roundQuota(usedOrders, maxOrders)}</span>
       </span>

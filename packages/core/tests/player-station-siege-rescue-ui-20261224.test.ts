@@ -1,3 +1,4 @@
+import * as stationCrewNames from '../../../apps/desktop/src/renderer/src/features/stations/stationCrewNames'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
@@ -31,6 +32,7 @@ function panel() {
     if (id === 'react') return { useState: () => [choices, (ids: string[]) => { choices = ids }] }
     if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx }
     if (id === './PlayerStationDetails') return { STATION_NUMBER: { format: String } }
+    if (id === './stationCrewNames') return stationCrewNames
     if (id === './PlayerStationGameSupport') return { stationGameLabel: (_: unknown, key: string) => key }
     if (id.endsWith('/combat/command/rules')) return { COMBAT_MAX_SHIPS: 12 }
     if (id.endsWith('/siegeRescue')) return { rescueView: (_: unknown, ids: string[]) => ({

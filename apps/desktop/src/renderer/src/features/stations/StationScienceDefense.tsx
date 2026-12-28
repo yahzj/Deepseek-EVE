@@ -8,6 +8,7 @@ import { practiceCases, practiceGroups, replayWave, sparGroups, type PracticeCas
 import { crewBattleEventText, type CrewBattleEvent } from '../../../../../../../packages/core/src/playerStation/crewBattleEvents'
 import type { PlayerStationText } from './PlayerStationPanel'
 import { stationGameLabel, type StationGameCommand } from './PlayerStationGameSupport'
+import { crewNameMap } from './stationCrewNames'
 import { STATION_NUMBER as number } from './PlayerStationDetails'
 import { objective, stageName } from './StationDebrief'
 import { siegeShipName } from './StationSiegeOrders'
@@ -19,16 +20,18 @@ const pointId = (p: WavePoint) => [p.line, p.round, p.wave].join('/')
 const pointName = (text: PlayerStationText, p: WavePoint) =>
   stageName(text, { line: p.line, round: p.round + 1, wave: p.wave + 1 })
 
-function teamNames(rt: Runtime, text: PlayerStationText, ids: string[]) {
-  return ids.map(id => rt.g.crew.teams.find(t => t.id === id)?.name ?? text('ui.playerStationGame.security.unknownTeam')).join(' / ')
+function teamNames(names: ReadonlyMap<string, string>, text: PlayerStationText, ids: string[]) {
+  return ids.map(id => names.get(id) ?? text('ui.playerStationGame.security.unknownTeam')).join(' / ')
 }
 
 function Ammunition({ runtime: rt, text, onCommand }: Props) {
   const { g } = rt
   const [open, setOpen] = useState(false)
   const [selected, select] = useState('')
-  const ships = g.crew.teams.flatMap(t => t.shipId && rt.state.fleet[t.shipId] && !t.archived ? [t.shipId] : [])
-  const shipId = ships.includes(selected) ? selected : g.security.guard?.shipIds[0] ?? ships[0]
+  const names = crewNameMap(text, g.crew)
+  const ships = g.crew.teams.flatMap(t => t.shipId && rt.state.fleet[t.shipId] && !t.archived
+    ? [{ id: t.shipId, team: names.get(t.id) }] : [])
+  const shipId = ships.some(s => s.id === selected) ? selected : g.security.guard?.shipIds[0] ?? ships[0]?.id
   const rows = open && shipId ? fallbackChoices(rt, shipId) : []
   const busy = g.siege.critical || !!g.siege.assigned.rescue || !!g.frontier.battle || !!g.security.raid
     || [g.security.mission, g.security.mission2].some(m => m?.shipIds.includes(shipId))
@@ -37,8 +40,8 @@ function Ammunition({ runtime: rt, text, onCommand }: Props) {
     <summary>{text('ui.scienceDefense.001')}</summary>
     <p className="app-dim">{text('ui.scienceDefense.002')}</p>
     {!!ships.length && <label className="app-player-station-field">{text('ui.scienceDefense.003')}
-      <select value={shipId} onChange={e => select(e.target.value)}>{ships.map(id =>
-        <option key={id} value={id}>{siegeShipName(rt, text, id)} · {g.crew.teams.find(t => !t.archived && t.shipId === id)?.name}</option>)}</select></label>}
+      <select value={shipId} onChange={e => select(e.target.value)}>{ships.map(({ id, team }) =>
+        <option key={id} value={id}>{siegeShipName(rt, text, id)} · {team}</option>)}</select></label>}
     {busy && <p className="is-missing">{text('ui.scienceDefense.005')}</p>}
     {!rows.length && <p className="app-dim">{text('ui.scienceDefense.006')}</p>}
     {rows.map(row => <div className="app-player-station-actions" key={row.type}>
@@ -98,7 +101,7 @@ export function DefenseOrders(props: Props) {
   return <>
     <Ammunition {...props} />
     {researchCompleted(g.research, 'station-relief') && <details className="app-player-station-project">
-      <summary>{text('ui.scienceDefense.010')} · {ids.length ? teamNames(rt, text, ids) : text('ui.scienceDefense.011')}</summary>
+      <summary>{text('ui.scienceDefense.010')} · {ids.length ? teamNames(crewNameMap(text, g.crew), text, ids) : text('ui.scienceDefense.011')}</summary>
       <p className="app-dim">{text('ui.scienceDefense.012')}</p>
       <div className="app-player-station-actions">
         <button type="button" className="app-btn" disabled={!relief.ok}
@@ -135,6 +138,7 @@ export function PracticeForm({ runtime: rt, text, onCommand }: Props) {
   const [sample, setSample] = useState('')
   const [result, setResult] = useState<PracticeResult>()
   const { g } = rt
+  const names = crewNameMap(text, g.crew)
   const groups = practiceGroups(rt)
   const a = groups.find(t => t.key === left) ?? groups[0]
   const other = groups.filter(t => !t.shipIds.some(id => a.shipIds.includes(id)))
@@ -142,7 +146,7 @@ export function PracticeForm({ runtime: rt, text, onCommand }: Props) {
   const cases = practiceCases(rt)
   const wave = cases.find(c => c.key === sample) ?? cases[0]
   function groupName(t: PracticeGroup) {
-    const name = teamNames(rt, text, t.teamIds)
+    const name = teamNames(names, text, t.teamIds)
     return t.key === 'guard' ? text('ui.playerStationGame.security.guardTitle') + ' · ' + name
       : t.key === 'reserve' ? text('ui.stationSiege.020') + ' · ' + name
         : t.key.startsWith('slot-') ? text('ui.playerStationGame.security.slot', { p1: Number(t.key.slice(5)) + 1 }) + ' · ' + name : name
@@ -154,7 +158,7 @@ export function PracticeForm({ runtime: rt, text, onCommand }: Props) {
   }
   const options = (rows: PracticeGroup[]) => rows.map(t => <option value={t.key} key={t.key}>{groupName(t)}</option>)
   const events = (rows: CrewBattleEvent[]) => rows.map((e, i) => <div key={i}>
-    {teamNames(rt, text, [e.teamId])} · {crewBattleEventText(e, text, id => siegeShipName(rt, text, id))}
+    {teamNames(names, text, [e.teamId])} · {crewBattleEventText(e, text, id => siegeShipName(rt, text, id))}
   </div>)
   const play = (spar: boolean) => {
     if (spar && a && b) setResult({ label: groupName(a) + ' / ' + groupName(b), match: sparGroups(rt, a.key, b.key) })

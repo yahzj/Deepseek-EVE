@@ -10,6 +10,7 @@ import { pirateVisit, pirateWatch } from './StationPirates'
 import { StationContract } from './StationContract'
 import { STATION_NUMBER as number } from './PlayerStationDetails'
 import type { StationGameCommand } from './PlayerStationGameSupport'
+import { crewForDisplay } from './stationCrewNames'
 import type { PlayerStationText } from './PlayerStationPanel'
 import './StationAssociation.css'
 
@@ -17,6 +18,15 @@ interface Props {
   runtime: PlayerStationGameRuntime
   text: PlayerStationText
   onCommand: StationGameCommand
+}
+
+function escortNames(runtime: PlayerStationGameRuntime, text: PlayerStationText) {
+  const { association, crew } = runtime.g
+  const display = crewForDisplay(text, crew)
+  return association?.teamNames?.map((name, index) => {
+    const id = association.teamIds?.[index]
+    return id ? display({ id, name }).name : name
+  }).join(' / ')
 }
 
 function GuardPreview({ runtime, text }: Props) {
@@ -45,7 +55,7 @@ function GuardPreview({ runtime, text }: Props) {
         {budget && <span>{text('ui.playerStationGame.security.budget', { p1: teams.length, p2: budget.maxShips,
           p3: budget.cost, p4: budget.capacity })}</span>}
       </div>
-      <span>{teams.map(t => t.name + ' · ' + shipNames.get(t.shipId!)).join(' / ')}</span>
+      <span>{teams.map(crewForDisplay(text, runtime.g.crew)).map(t => t.name + ' · ' + shipNames.get(t.shipId!)).join(' / ')}</span>
       {supplies && !!Object.keys(supplies.need).length && <span>{text('ui.stationAssociation.043')} · {bill(supplies.need)}</span>}
       {!!supplies?.damaged.length && <span className="is-missing">{text('ui.stationAssociation.060')}</span>}
       <span className="app-dim">{text('ui.stationAssociation.056')}</span>
@@ -119,7 +129,7 @@ function AssociationOrder(props: Props) {
       : text('ui.stationAssociation.012', { p1: TRIAL_UNITS })}</span>
     <Materials {...props} handover={!!route} reserve={invalid ? order?.reserve ?? 0 : reserve} />
     {route && !a.escorted && <GuardPreview {...props} />}
-    {a.escorted && <strong>{text('ui.stationAssociation.064')} · {a.teamNames?.join(' / ')}</strong>}
+    {a.escorted && <strong>{text('ui.stationAssociation.064')} · {escortNames(runtime, text)}</strong>}
     {!g.siege.closed && handover && !a.escorted && !handover.paused && !inFlight && <span className="app-dim">{text('ui.stationAssociation.066')}</span>}
     {!trial?.cancelling && <>
       <div className="app-player-station-actions">
@@ -203,7 +213,7 @@ export function StationAssociation(props: Props) {
     {(!route || eligible) && <AssociationOrder key={route ? 'handover' : 'trial'} {...props} />}
     {partner && route && <StationContract {...props} />}
     {partner && a.teamNames && a.producer !== undefined && <div>{text('ui.stationAssociation.052', {
-      p1: a.teamNames.join(' / '), p2: a.producer + 1,
+      p1: escortNames(runtime, text) ?? '', p2: a.producer + 1,
     })}</div>}
     <div className="app-player-station-project">
       <strong>{text('ui.stationAssociation.008')}</strong>

@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/locale'
 import type { BatchOrderResult, ExchangeClient, PlaceOrderRequest, RoundInfo } from './client'
 import { ExchangeError } from './errors'
 
@@ -77,7 +78,7 @@ export class RoundClock {
   async sync(): Promise<RoundClockState | null> {
     const fetchRound = this.source.getRound
     if (typeof fetchRound !== 'function') {
-      this.options.onError?.(new ExchangeError('not_supported', '当前客户端未提供回合接口（仅联机模式）'))
+      this.options.onError?.(new ExchangeError('not_supported', tr('ui.exchangeFail.002')))
       return this.getState()
     }
     if (this.syncing) return this.getState()
@@ -199,12 +200,12 @@ export class OrderQueue {
     if (this.queue.length >= this.maxOrders) {
       throw new ExchangeError(
         'queue_full',
-        `本地排队已满：每回合最多 ${this.maxOrders} 笔，请先提交本回合`,
+        tr('ui.exchangeFail.003', { p1: this.maxOrders }),
       )
     }
     this.validate(req)
     if (this.queue.some((item) => item.id === req.clientOrderId)) {
-      throw new ExchangeError('duplicate_client_order_id', '同一批里有重复的 clientOrderId')
+      throw new ExchangeError('duplicate_client_order_id', tr('ui.exchangeFail.004'))
     }
     const order: QueuedOrder = { id: req.clientOrderId, req, createdAt: this.now() }
     this.queue = [...this.queue, order]
@@ -233,11 +234,11 @@ export class OrderQueue {
 
   async flush(client: Pick<ExchangeClient, 'batchPlaceOrders'>): Promise<BatchOrderResult> {
     if (this.queue.length === 0) {
-      throw new ExchangeError('empty_queue', '本地队列为空，没有可提交的委托')
+      throw new ExchangeError('empty_queue', tr('ui.exchangeFail.005'))
     }
     const submit = client.batchPlaceOrders
     if (typeof submit !== 'function') {
-      throw new ExchangeError('not_supported', '当前客户端不支持批量提交（仅联机模式提供）')
+      throw new ExchangeError('not_supported', tr('ui.exchangeFail.006'))
     }
     const requests = this.queue.map((item) => item.req)
     const result = await submit.call(client, requests)
@@ -247,16 +248,16 @@ export class OrderQueue {
 
   private validate(req: PlaceOrderRequest): void {
     if (req.clientOrderId.trim() === '') {
-      throw new ExchangeError('bad_client_order_id', 'clientOrderId 不能为空')
+      throw new ExchangeError('bad_client_order_id', tr('ui.exchangeFail.007'))
     }
     if (req.code.trim() === '') {
-      throw new ExchangeError('bad_code', '委托必须带标的代码')
+      throw new ExchangeError('bad_code', tr('ui.exchangeFail.008'))
     }
     if (!Number.isFinite(req.qty) || req.qty <= 0) {
-      throw new ExchangeError('bad_qty', '委托数量必须是正整数股')
+      throw new ExchangeError('bad_qty', tr('ui.exchangeFail.009'))
     }
     if (req.type === 'limit' && !(typeof req.price === 'number' && Number.isFinite(req.price) && req.price > 0)) {
-      throw new ExchangeError('bad_price', '限价单必须带正数价格')
+      throw new ExchangeError('bad_price', tr('ui.exchangeFail.010'))
     }
   }
 }

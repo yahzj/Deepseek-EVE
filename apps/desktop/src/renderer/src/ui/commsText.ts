@@ -1,5 +1,5 @@
-import { COMMS_DAY_MS } from '@whale/core'
-import { L10N, l10nEntryText } from '@whale/data'
+import { COMMS_DAY_MS, WEEKEND_COMMS_SETTLE_ID, WEEKEND_COMMS_WARN_ID } from '@whale/core'
+import { L10N, l10nEntryText, savedGalaxyName } from '@whale/data'
 import type { CommsEntryView, CommsRewardLine } from '@whale/core'
 import { isEn, paramText, tr } from '../i18n/locale'
 
@@ -19,6 +19,8 @@ const COMMS_NAME_ID: Record<string, string> = {
   老陈一队: 'ui.comms.013',
   黑市: 'ui.comms.074',
   违禁品柜: 'ui.comms.075',
+  [L10N['ui.stationMail.009']!.zh]: 'ui.stationMail.009',
+  [L10N['ui.stationMail.010']!.zh]: 'ui.stationMail.010',
 }
 
 export function commsSenderText(from: string): string {
@@ -463,6 +465,11 @@ export function commsEntryBodyText(
 ): readonly string[] {
   if (entry.bodyIds === undefined) return commsBodyText(entry.id, entry.paragraphs)
   const params = commsInstanceParams(entry.textParams)
+  if (entry.id === WEEKEND_COMMS_WARN_ID || entry.id === WEEKEND_COMMS_SETTLE_ID) {
+    const slot = entry.id === WEEKEND_COMMS_WARN_ID ? 'p3' : 'p2'
+    const core = params[slot]
+    if (typeof core === 'string') params[slot] = savedGalaxyName(core, isEn() ? 'en' : 'zh')
+  }
   const list = commsRewardText(entry.rewards, itemNameOf)
   if (list !== undefined) params['p3'] = list
   return entry.bodyIds.map((id) => tr(id, params))

@@ -8,6 +8,7 @@ import { rescueWindowMs } from '../../../../../../../packages/core/src/playerSta
 import { shipDisplayName } from '../../../../../../../packages/core/src/instances'
 import { STATION_NUMBER as number } from './PlayerStationDetails'
 import type { PlayerStationText } from './PlayerStationPanel'
+import { crewNameMap } from './stationCrewNames'
 
 type Defence = ReturnType<typeof siegeView>
 export type SiegeCommand = (domain: 'siege', action:
@@ -60,7 +61,7 @@ function OrderForm({ runtime, defence, war, text, onCommand }: Props) {
   const free = available.filter(t => !taken.has(t.id))
   const slots = runtime.securityHost.jointReady?.() ? 2 : 1
   const freeSlots = slots - Number(!!runtime.g.security.mission) - Number(slots > 1 && !!runtime.g.security.mission2)
-  const teams = new Map(runtime.g.crew.teams.map(team => [team.id, team.name]))
+  const teams = crewNameMap(text, runtime.g.crew)
   const pending = roles.some(role => draft[role].join('|') !== orders[role].join('|'))
     || draft.expensive !== orders.expensive || draft.auto !== orders.auto || limit !== String(orders.budget)
   const lines = roles.map(role => {
@@ -75,7 +76,7 @@ function OrderForm({ runtime, defence, war, text, onCommand }: Props) {
     return { role, ids, command, issue }
   })
   const label = (t: Defence['available'][number]) => [
-    t.name, siegeShipName(runtime, text, t.shipId), text('ui.playerStationGame.security.cost', { p1: t.cost }),
+    teams.get(t.id) ?? t.name, siegeShipName(runtime, text, t.shipId), text('ui.playerStationGame.security.cost', { p1: t.cost }),
   ].join(' · ')
   function assign(role: ExtraRole, ids: string[]) {
     setDraft({ ...draft, [role]: ids })

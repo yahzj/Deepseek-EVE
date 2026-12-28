@@ -1,3 +1,4 @@
+import { tr } from '../../i18n/locale'
 import type { ExchangeClient } from './client'
 import { DEFAULT_CLOUD_SERVER, FALLBACK_CLOUD_SERVER, readCloudPreferences } from '../cloud/preferences'
 import { HttpExchangeClient } from './http/HttpExchangeClient'
@@ -53,7 +54,7 @@ export function createExchangeClient(opts: ExchangeClientOptions = {}): Exchange
         error:
           err instanceof ExchangeOfflineError
             ? err
-            : new ExchangeOfflineError('交易所服务器地址不可用：请检查云端设置里的服务器地址'),
+            : new ExchangeOfflineError(tr('ui.exchangeFail.001')),
       }
     }
   }
