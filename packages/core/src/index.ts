@@ -249,6 +249,10 @@ export {
   beaconLaunchHighSecOf,
   beaconTargetBlocked,
 } from './consumables'
+export { workBoostRate, finishWorkBoostStep } from './workBoost'
+export { workBoostCommand, workBoostView, prepareWorkBoostStep } from './workBoostRuntime'
+export { WORK_BOOSTS, WORK_BOOST_KEYS, WORK_BOOST_MS, workBoostItem, validWorkBoostLimits,
+  type WorkBoostKey, type WorkBoostAction, type WorkBoostState } from './workBoostModel'
 export {
   IRONMAN_COMMON_FLOW_MUL,
   IRONMAN_EXOTIC_CAP_BONUS,
@@ -601,7 +605,7 @@ export type {
   FitPresetSlotLine,
   FitPresetDroneLine,
 } from './fitPresets'
-
+export { previewFitFill, applyFitFill, type FitFillPreview } from './ships/fitting/presetFill'
 export { fleetDefOf, shipDisplayName } from './instances'
 
 export {

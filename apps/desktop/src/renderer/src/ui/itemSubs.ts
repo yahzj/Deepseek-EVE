@@ -40,6 +40,11 @@ export const CONSUME_KIND_KEYS: readonly string[] = CONSUME_SUBS.map((s) => s.ke
 export const CONSUMABLE_SUB_PREFIX = 'consume-item-'
 
 export const CONSUMABLE_ITEM_SUBS: SubOption[] = [
+  { key: `${CONSUMABLE_SUB_PREFIX}work-boost-fire`, itemId: 'work-boost-fire', get label() { return tr('ui.workBoost.001') } },
+  { key: `${CONSUMABLE_SUB_PREFIX}work-boost-guard`, itemId: 'work-boost-guard', get label() { return tr('ui.workBoost.003') } },
+  { key: `${CONSUMABLE_SUB_PREFIX}work-boost-mining`, itemId: 'work-boost-mining', get label() { return tr('ui.workBoost.005') } },
+  { key: `${CONSUMABLE_SUB_PREFIX}work-boost-salvage`, itemId: 'work-boost-salvage', get label() { return tr('ui.workBoost.007') } },
+  { key: `${CONSUMABLE_SUB_PREFIX}work-boost-industry`, itemId: 'work-boost-industry', get label() { return tr('ui.workBoost.009') } },
   { key: `${CONSUMABLE_SUB_PREFIX}deep-space-probe`, itemId: 'deep-space-probe', get label() { return tr('ui.stellar.001') } },
   { key: `${CONSUMABLE_SUB_PREFIX}jump-fuel`, itemId: 'jump-fuel', label: '超空间折跃燃料' },
   { key: `${CONSUMABLE_SUB_PREFIX}invasion-beacon`, itemId: 'invasion-beacon', label: '信号发射器' },

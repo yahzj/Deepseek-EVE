@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { advanceStationCrew, awardCrewExperience, cleanStationCrew, createStationCrew, crewBusyPeople, crewTeamBonuses,
+import { PLAYER_STATION_TEXT_IDS } from '../../data/src/playerStationText'
+import { L10N } from '../../data/src/l10n/table'
+import { advanceStationCrew, awardCrewExperience, cleanStationCrew, createStationCrew, crewBusyPeople, crewTeamBonuses, crewTrainingMs,
   markCrewDuty, reconcileStationCrew, stationCrewCommand, stationCrewNextEventMs, stationCrewView,
   CREW_BONUS_CAP, CREW_CHOICE_INTERVAL_MS, CREW_QUALIFICATION_MS, CREW_TICK_MS } from '../src/playerStation/crew'
 import type { CrewTeam, CrewTier, StationCrewAction, StationCrewHost, StationCrewShip } from '../src/playerStation/crew'
@@ -68,6 +70,7 @@ describe('舰员团队：人员、资格、舰船与单席训练', () => {
     const w = world(), a = w.create(), b = w.create('ship-2'); w.advance(60)
     w.plan(a); w.plan(b, 'damage-control'); expect([...w.locked]).toEqual(['ship-1'])
     expect([a.activity, b.activity, b.planned]).toEqual(['training', 'idle', true])
+    expect(w.view().teams[1].blocked).toBe('seat')
     w.advance(7); w.setTrainingReady(false); w.advance(200)
     expect(a.progressMs).toBe(7 * MIN); expect(w.locked.has(a.shipId!)).toBe(true)
     expect(stationCrewNextEventMs(w.state, w.host)).toBe(Infinity)
@@ -80,10 +83,15 @@ describe('舰员团队：人员、资格、舰船与单席训练', () => {
     const w = world(), team = w.create(); w.advance(30)
     w.ships.get('ship-1')!.trainingTags = ['drones']; w.plan(team)
     expect(team.activity).toBe('idle'); expect(w.locked.size).toBe(0)
+    expect(w.view().teams[0].blocked).toBe('course')
     w.ships.get('ship-1')!.trainingTags = ['fire-control']; w.ships.get('ship-1')!.home = false
     reconcileStationCrew(w.state, w.host); expect(team.activity).toBe('idle')
+    expect(w.view().teams[0].blocked).toBe('ship')
+    w.setReady(false); expect(w.view().teams[0].blocked).toBe('facilities'); w.setReady(true)
+    w.setTrainingReady(false); expect(w.view().teams[0].blocked).toBe('training'); w.setTrainingReady(true)
     w.ships.get('ship-1')!.home = true; w.setDenyClaim(true)
     reconcileStationCrew(w.state, w.host); expect(team.activity).toBe('idle')
+    expect(w.view().teams[0].blocked).toBeUndefined()
     w.setDenyClaim(false); reconcileStationCrew(w.state, w.host); w.advance(4)
     expect(w.command({ kind: 'bind', teamId: team.id, shipId: 'ship-2' })).toEqual({ ok: false, reason: 'busy' })
     w.setReady(false); w.advance(100); expect(team.progressMs).toBe(4 * MIN); expect(team.activity).toBe('training')
@@ -140,7 +148,8 @@ describe('舰员团队：人员、资格、舰船与单席训练', () => {
 describe('舰员团队：成长、事件与严格快照', () => {
   it('三个档位成长与累计点数上限独立；满额停训练放船且空挂机不抽事件', () => {
     for (const tier of [1, 2, 3] as const) {
-      const w = world(), team = w.create('ship-1', tier); w.advance(30); w.plan(team); w.advance(2000)
+      const w = world(), team = w.create('ship-1', tier); w.advance(30); w.plan(team)
+      w.advance(crewTrainingMs(0, tier * 24) / MIN)
       expect(team.growth).toBe(tier * 24); expect(team.earnedPoints).toBe(tier * 6)
       expect(Object.values(team.attributes).reduce((a, b) => a + b)).toBe(tier * 24)
       expect(team.activity).toBe('idle'); expect(w.locked.size).toBe(0)
@@ -151,12 +160,17 @@ describe('舰员团队：成长、事件与严格快照', () => {
   it('大步、小步和逐步读写的随机、计数、时间、成长完全一致', () => {
     const a = world(), b = world()
     for (const w of [a, b]) { const team = w.create('ship-1', 3); w.advance(30); w.plan(team) }
-    a.advance(1200)
-    for (let i = 0; i < 1200; i++) { b.advance(1); expect(b.roundtrip()).toEqual(b.state) }
+    const elapsedMs = crewTrainingMs(0, 72) + 480 * MIN
+    advanceStationCrew(a.state, a.host, elapsedMs)
+    for (let i = 0; i < 1200; i++) {
+      advanceStationCrew(b.state, b.host, elapsedMs / 1200)
+      expect(b.roundtrip()).toEqual(b.state)
+    }
     expect(b.state).toEqual(a.state); expect([...b.locked]).toEqual([...a.locked])
   })
   it('技能必须先有机会、满足属性和点数；学习只扣余额不返普通预算，不重复学习', () => {
-    const w = world(), team = w.create('ship-1', 3); w.advance(30); w.plan(team); w.advance(720)
+    const w = world(), team = w.create('ship-1', 3); w.advance(30); w.plan(team)
+    w.advance(crewTrainingMs(0, 72) / MIN)
     const learnable = w.view().teams[0].learnable
     expect(learnable.length).toBeGreaterThan(0)
     const skillId = learnable[0], points = team.earnedPoints, events = team.eventCount
@@ -228,12 +242,18 @@ describe('舰员团队：成长、事件与严格快照', () => {
     expect(before.teams[0].growth).toBe(0)
   })
   it('内容库真实数量、类别、引用、中文id映射齐全，不复用已确认的特性名称或轴', () => {
-    expect(CREW_SKILLS).toHaveLength(14); expect(new Set(CREW_SKILLS.map(skill => skill.category)).size).toBe(7)
-    expect(CREW_TRAITS).toHaveLength(16); expect(new Set(CREW_TRAITS.map(trait => trait.category)).size).toBe(8)
-    expect(CREW_EVENTS).toHaveLength(24); expect(CREW_CHOICE_EVENTS).toHaveLength(12)
+    expect(CREW_SKILLS).toHaveLength(36); expect(new Set(CREW_SKILLS.map(skill => skill.category)).size).toBe(7)
+    expect(CREW_TRAITS).toHaveLength(120); expect(new Set(CREW_TRAITS.map(trait => trait.category)).size).toBe(8)
+    expect(CREW_EVENTS).toHaveLength(120); expect(CREW_CHOICE_EVENTS).toHaveLength(60)
     const content = [...CREW_SKILLS, ...CREW_TRAITS, ...CREW_EVENTS, ...CREW_CHOICE_EVENTS]
     expect(new Set(content.map(entry => entry.id)).size).toBe(content.length)
-    for (const entry of content) { expect(CREW_DEV_ZH[entry.nameId]).toBeTruthy(); expect(CREW_DEV_ZH[entry.descId]).toBeTruthy() }
+    const legacy = content.filter(entry => entry.nameId.startsWith('crew.'))
+    expect(legacy).toHaveLength(14 + 16 + 24 + 12)
+    for (const entry of legacy) { expect(CREW_DEV_ZH[entry.nameId]).toBeTruthy(); expect(CREW_DEV_ZH[entry.descId]).toBeTruthy() }
+    for (const entry of content) for (const id of [entry.nameId, entry.descId]) {
+      expect(PLAYER_STATION_TEXT_IDS[id], id).toBeTruthy()
+      expect(L10N[PLAYER_STATION_TEXT_IDS[id]]?.zh, id).toMatch(/[\u3400-\u9fff]/)
+    }
     for (const reward of [...CREW_EVENTS.map(event => event.result), ...CREW_CHOICE_EVENTS.flatMap(event => event.options)]) {
       expect((reward.kind === 'skill' ? CREW_SKILLS : CREW_TRAITS).some(entry => entry.id === reward.id)).toBe(true)
     }

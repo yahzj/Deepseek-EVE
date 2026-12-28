@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { ANOMALIES, buildSimContext, FOE_DRONE_C_JAWCLAW, L10N, l10nEntryText, DRONE_ROLE_SPECS } from '@whale/data'
 import { addApprovedRepairDrone } from './helpers/approved-fleet-delta-20261101'
-import { APPROVED_ENCRYPTED_BOX_IDS, APPROVED_NEW_FACTION_PLUG_IDS } from './helpers/approved-static-content-20261104'
+import { APPROVED_ENCRYPTED_BOX_IDS, APPROVED_NEW_FACTION_PLUG_IDS, APPROVED_WORK_BOOST_IDS } from './helpers/approved-static-content-20261104'
 import itemData from '../../data/src/static/items.json'
 import foeData from '../../data/src/static/foeDrones.json'
 import marketData from '../../data/src/static/market.json'
@@ -56,6 +56,10 @@ describe('颚钳战斗机确认值与范围守恒', () => {
       id, kind: 'container', unitM3: 1000, baseSellPriceIsk: 1,
     })))
     const beaconIds = ['invasion-beacon-r', 'invasion-beacon-c', 'invasion-beacon-h', 'invasion-beacon-d']
+    const drugPrices = [15_100_000, 15_100_000, 8_060_000, 8_220_000, 11_940_000]
+    items.groups.CONSUMABLES_0.push(...APPROVED_WORK_BOOST_IDS.map((id, i) => ({
+      id, kind: 'consumable', unitM3: 0.01, baseSellPriceIsk: drugPrices[i],
+    })))
     const withoutNewBeacons = (data: typeof itemData) => ({ ...data, groups: { ...data.groups,
       CONSUMABLES_0: data.groups.CONSUMABLES_0.filter(row => !beaconIds.includes(row.id)) } })
     expect(withoutNewBeacons(itemData)).toEqual(items)

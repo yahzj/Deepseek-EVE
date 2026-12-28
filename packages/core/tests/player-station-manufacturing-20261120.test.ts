@@ -219,11 +219,16 @@ describe('独立玩家站制造：有限批量与原子交接', () => {
 })
 
 describe('独立玩家站制造：命令与严格JSON快照', () => {
-  it('合法格索引含0与15；非法格/人/批数/蓝图和未知操作都不改状态', () => {
-    for (const cell of [0, 15]) { const w = world(); expect(w.assign(cell, 5, 1)).toEqual({ ok: true }) }
+  it('合法格索引含0与24，非法格、人、工位、批数、蓝图和未知操作都不改状态', () => {
+    for (const cell of [0, 15, 16, 24]) {
+      const w = world(); w.facilities.add(cell); w.residents.push(299)
+      expect(w.assign(cell, 299, 1)).toEqual({ ok: true })
+      expect(cleanStationManufacturing(w.state)).toEqual(w.state)
+    }
     const cases: [Record<string, unknown>, string][] = [
-      ...[-1, 16, 0.5, NaN].map(cellIndex => [{ cellIndex }, 'facility'] as [Record<string, unknown>, string]),
-      ...[-1, 6, 0.5, NaN].map(personIndex => [{ personIndex }, 'person'] as [Record<string, unknown>, string]),
+      ...[-1, 25, 0.5, NaN].map(cellIndex => [{ cellIndex }, 'facility'] as [Record<string, unknown>, string]),
+      ...[-1, 300, 0.5, NaN].map(personIndex => [{ personIndex }, 'person'] as [Record<string, unknown>, string]),
+      ...[-1, 3, 0.5, NaN].map(slot => [{ slot }, 'facility'] as [Record<string, unknown>, string]),
       ...[0, -1, 1001, 0.5, NaN, Infinity].map(batches => [{ batches }, 'batches'] as [Record<string, unknown>, string]),
       [{ blueprintId: '' }, 'recipe'], [{ blueprintId: 'missing' }, 'recipe'], [{ kind: 'unknown' }, 'invalid-action'],
     ]
@@ -253,19 +258,20 @@ describe('独立玩家站制造：命令与严格JSON快照', () => {
       expect(w.state.runs).toEqual([])
     }
   })
-  it('严格拒绝重复人/格、越界、不一致完成状态、非法进度与物料', () => {
+  it('严格拒绝重复人或同格同工位、越界、不一致完成状态、非法进度与物料', () => {
     const w = world(); w.assign(); w.advance(400)
     const mutations: ((s: any) => void)[] = [
       s => { s.version = 2 }, s => { s.runs.push({ ...s.runs[0], personIndex: 1 }) },
-      s => { s.runs.push({ ...s.runs[0], cellIndex: 4 }) }, s => { s.runs[0].cellIndex = 16 },
-      s => { s.runs[0].personIndex = 6 }, s => { s.runs[0].personIndex = null }, s => { delete s.runs[0].personIndex },
+      s => { s.runs.push({ ...s.runs[0], personIndex: 1, slot: 0 }) }, s => { s.runs[0].slot = 3 },
+      s => { s.runs.push({ ...s.runs[0], cellIndex: 4 }) }, s => { s.runs[0].cellIndex = 25 },
+      s => { s.runs[0].personIndex = 300 }, s => { s.runs[0].personIndex = null }, s => { delete s.runs[0].personIndex },
       s => { s.runs[0].progressMs = 1001 }, s => { s.runs[0].progressMs = -1 }, s => { s.runs[0].cycleMs = 0 },
       s => { s.runs[0].progressMs = NaN }, s => { s.runs[0].batchesDone = -1 }, s => { s.runs[0].batchesDone = 4 },
       s => { s.runs[0].batchesDone = 3 }, s => { s.runs[0].batches = 1001 }, s => { s.runs[0].batches = 0 },
       s => { s.runs[0].blueprintId = '' }, s => { s.runs[0].paused = 1 }, s => { s.runs[0].input = {} },
       s => { s.runs[0].output = { part: 0 } }, s => { s.runs[0].input.metal = 1.5 },
       s => { s.runs[0].output.part = Infinity }, s => { s.runs[0].input.metal = Number.MAX_SAFE_INTEGER + 1 },
-      s => { s.runs = Array(17).fill(s.runs[0]) }, s => { s.runs = new Array(1) },
+      s => { s.runs = Array(76).fill(s.runs[0]) }, s => { s.runs = new Array(1) },
     ]
     for (const mutate of mutations) {
       const bad = structuredClone(w.state); mutate(bad)

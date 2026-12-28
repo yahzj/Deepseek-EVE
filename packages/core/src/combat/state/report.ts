@@ -17,6 +17,7 @@ export type BattleReportSource = 'expedition' | 'encounter' | 'wormhole' | 'ai'
 export type BattleBreakReason = 'hull' | 'timeout' | 'cannot-engage' | 'manual'
 
 export interface BattleReportRecord {
+  crewEvents?: import('../../playerStation/crewBattleEvents').CrewBattleEvent[]
   battleStartedAtGameMs: number
   source: BattleReportSource
   outcome: 'win' | 'lose' | 'break'

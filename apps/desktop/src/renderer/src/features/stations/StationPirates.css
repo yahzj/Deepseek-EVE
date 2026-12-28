@@ -1,0 +1,30 @@
+.wh-pirates,
+.wh-pirates-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wui-sp-6);
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-pirates-status {
+  padding: var(--wui-sp-8) var(--wui-sp-12);
+  border-inline-start: 2px solid rgb(var(--wui-accent));
+  background-color: rgb(var(--wui-accent) / 0.06);
+}
+
+.wh-pirates-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
+  gap: var(--wui-sp-8) var(--wui-sp-16);
+}
+
+.wh-pirates-reports[open] > :not(summary) { margin-block-end: var(--wui-sp-8); }
+.wh-pirates-reports .app-player-station-recovery-list > div { min-width: 0; }
+.wh-pirates-reports dt { flex-shrink: 0; }
+.wh-pirates-reports dd { min-width: 0; }
+.wh-pirates-waves > .app-player-station-project {
+  border-inline-start: 1px solid rgb(var(--wui-border));
+  padding-inline-start: var(--wui-sp-12);
+  padding-block-end: var(--wui-sp-8);
+}

@@ -1,0 +1,595 @@
+const assert = require('node:assert/strict')
+const { buildSimContext } = require('../../packages/data/src/index.ts')
+const { loadSaveFile } = require('../../packages/core/src/save.ts')
+const { commsGameClock } = require('../../packages/core/src/comms.ts')
+const { TASK_FIND_HUMANS } = require('../../packages/core/src/onboarding.ts')
+const { PlayerStationGameRuntime } = require('../../packages/core/src/playerStation/gameRuntime.ts')
+const { STATION_STAGE_GOALS } = require('../../packages/core/src/playerStation/campaign.ts')
+const { beforeArrival } = require('./fixture.ts')
+const { sleep } = require('../wormhole-expedition-journey-shared.cjs')
+
+const KEY = 'whale:idle:station-preview'
+const TASKS = '.app-imp-quests'
+const ENTRY = '[data-station-task-entry]'
+const MAP = '[data-station-task-map]'
+const START = '[data-station-bulk="start"]'
+const STOP = '[data-station-bulk="stop"]'
+const PROGRESS = '[data-station-progress]'
+const CHRONICLE = '[data-station-chronicle]'
+const DIALOG = '.sf-dialog[role="dialog"][aria-modal="true"]'
+const FINALE = '[data-station-finale]'
+const DISCOVERY = 'msg-station-discovery'
+const RESIDENT = 'msg-station-resident'
+const PRODUCTION = 'msg-station-production'
+const INDEPENDENCE = 'msg-station-independence'
+const MAIL = [DISCOVERY, RESIDENT, PRODUCTION, INDEPENDENCE]
+const ctx = { ...buildSimContext(), stationPreview: true }
+
+function assertManifest(state, shipId, status, trips) {
+  assert.deepEqual(state.stationSupply, { shipId, status, trips })
+  assert.notEqual(state.shipId, shipId)
+  assert(state.fleet[shipId])
+  const { delivery, shipLocks } = state.playerStation
+  if (status === 'stopped') {
+    assert.equal(delivery, undefined)
+    assert.equal(shipLocks[shipId], undefined)
+  } else {
+    assert.equal(delivery.target, 'body')
+    assert.equal(delivery.shipId, shipId)
+    assert.equal(shipLocks[shipId], 'population')
+    assert(Object.keys(delivery.cargo).length)
+  }
+}
+
+function assertTransfer(previous, current, arrival) {
+  const inbound = arrival ? previous.playerStation.delivery.cargo : {}
+  const outbound = current.playerStation.delivery?.cargo ?? {}
+  const warehouse = previous.warehouse.items
+  const stock = previous.playerStation.station.bodyMaterials
+  const received = current.playerStation.station.bodyMaterials
+  for (const id of Object.keys({ ...warehouse, ...current.warehouse.items, ...stock, ...received, ...inbound, ...outbound })) {
+    assert.equal(current.warehouse.items[id] ?? 0, (warehouse[id] ?? 0) - (outbound[id] ?? 0), '原仓扣料不符 ' + id)
+    assert.equal(received[id] ?? 0, (stock[id] ?? 0) + (inbound[id] ?? 0), '主体入账不符 ' + id)
+  }
+}
+
+function assertMail(state, expected, read = false) {
+  assert.deepEqual(MAIL.filter(id => state.commsDelivered?.[id] !== undefined), expected)
+  for (const id of expected) {
+    assert(!state.commsPopups?.includes(id), id + ' 不应进入弹窗队列')
+    if (read) assert.equal(state.commsRead?.[id], true, id + ' 已读丢失')
+  }
+  return expected.map(id => state.commsDelivered[id])
+}
+
+// 对重开的旧档走正式规则，拒绝结果不会回灌到页面。
+function rejectDuplicate(save) {
+  const state = loadSaveFile(save).state
+  const runtime = new PlayerStationGameRuntime(state, ctx)
+  const before = structuredClone(state)
+  assert.deepEqual(runtime.command('declare', {}), { ok: false, reason: 'completed' })
+  assert.deepEqual(state, before, '重复确认改动了存档')
+}
+
+// 目标、交班复核、演出和纪事共用挂在 app-root 下的弹窗。两条路径都走正式按钮。
+function stationFinale({ page, text, checkRawIds, screenshot, report }) {
+  const label = key => text('ui.playerStationGame.finale.' + key)
+  const click = key => page.text(DIALOG, label(key))
+  const visible = (selector, timeout) => page.wait(`!!document.querySelector(${JSON.stringify(selector)})?.getClientRects().length`, timeout)
+  const closed = () => page.wait(`!document.querySelector('${DIALOG}') && !!document.querySelector('${CHRONICLE}[aria-expanded="false"]')`)
+  const noDeclaration = async () => {
+    assert.equal(await page.js(`document.querySelectorAll('${DIALOG} [data-station-declare]').length`), 0, '仍可发起交班')
+  }
+
+  async function goals(ready) {
+    await page.tap(CHRONICLE)
+    await visible(DIALOG + ' [data-goal]')
+    const items = await page.js(`[...document.querySelectorAll('${DIALOG} [data-goal]')].map(el=>({
+      id:el.dataset.goal,done:el.classList.contains('is-complete'),facts:el.querySelector('p')?.innerText.trim()
+    }))`)
+    assert.deepEqual(items.map(item => item.id), STATION_STAGE_GOALS)
+    assert(items.every(item => item.facts), '目标缺少进度说明')
+    const done = items.filter(item => item.done).length
+    assert.equal(done === STATION_STAGE_GOALS.length, ready)
+    const progress = label('progress').replace('{p1}', done).replace('{p2}', items.length)
+    assert.equal(await page.js(`document.querySelector('${CHRONICLE}[aria-expanded="true"]').textContent.trim()`), progress)
+    if (!ready) await noDeclaration()
+    else await visible(DIALOG + ' [data-station-declare="review"]:enabled')
+    await checkRawIds(page)
+    return progress
+  }
+
+  async function review() {
+    const progress = await goals(true)
+    await page.tap(DIALOG + ' [data-station-declare="review"]')
+    await visible(DIALOG + ' [data-station-declare="confirm"]:enabled')
+    assert((await page.js(`document.querySelector('${DIALOG}').innerText`)).includes(label('confirm')))
+    return progress
+  }
+
+  async function ledger(campaign) {
+    await visible(DIALOG + ' ' + FINALE)
+    await noDeclaration()
+    assert.equal(await page.js(`document.querySelector('${CHRONICLE}').textContent.trim()`), label('open'))
+    const entries = await page.js(`[...document.querySelectorAll('${DIALOG} [data-entry]')].map(el=>el.dataset.entry)`)
+    assert.deepEqual(entries, campaign.chronicle.map(entry => entry.kind))
+    assert(entries.length > 0, '养成档缺少交班纪事')
+    await page.tap(FINALE + ' details summary')
+    await visible(FINALE + ' details[open] > div')
+    const transcript = await page.js(`[...document.querySelectorAll('${FINALE} details > div')].map(el=>
+      [...el.children].map(line=>line.innerText.trim()))`)
+    assert.equal(transcript.length, 5)
+    assert(transcript.every(act => act.length === 3 && act.every(Boolean)), '交班记录缺少幕名、正文或附注')
+    assert.equal(transcript[0][0], text('ui.stationMail.001'))
+    assert.equal(transcript.at(-1)[0], text('ui.stationMail.007'))
+    await checkRawIds(page)
+    await page.tap(FINALE + ' details summary')
+    return transcript
+  }
+
+  async function declare(before, name, watchAll = false) {
+    const objectiveProgress = await review()
+    await page.text(DIALOG, text('ui.playerStationGame.goals.declare'))
+    const scene = DIALOG + ' .sf-scene'
+    await visible(scene + '[data-act="0"]')
+    assert.equal(await page.js(`document.querySelector('${scene} progress').max`), 60)
+    const facilities = await page.js(`[...document.querySelectorAll('${scene} [data-shot="cells"] [data-facility]')].map(el=>el.dataset.facility)`)
+    assert.deepEqual([...facilities].sort(), before.station.cells.map(cell => cell.kind).sort())
+    await click('pause')
+    const elapsed = () => page.js(`document.querySelector('${scene} progress').value`)
+    const paused = await elapsed()
+    report.screenshots.push(await screenshot(page, name + '-film'))
+    await sleep(200)
+    assert.equal(await elapsed(), paused, '暂停后演出仍在推进')
+    await checkRawIds(page)
+    await click('resume')
+    const captions = []
+    if (watchAll) {
+      for (let act = 0; act < 5; act++) {
+        await visible(scene + `[data-act="${act}"]`)
+        await checkRawIds(page)
+        captions.push(await page.js(`document.querySelector('${DIALOG} .sf-caption').innerText`))
+      }
+      await visible(FINALE)
+    } else {
+      await click('read')
+    }
+    const transcript = await ledger(before.campaign)
+    captions.forEach((caption, i) => assert(transcript[i].every(line => caption.includes(line)), '演出字幕与纪事不一致 ' + i))
+    await click('free')
+    await closed()
+    await visible('[role="tabpanel"][id$="-construction-panel"] [data-station-deck]')
+    return { objectiveProgress, facilities, transcript, actsWatched: captions.length }
+  }
+
+  async function replay(campaign, film) {
+    const snap = campaign.handover
+    assert(snap && snap.entries > 0, '交班存档缺少快照')
+    assert.equal(snap.entries, campaign.chronicle.length)
+    assert.deepEqual(snap.cells.map(cell => cell.kind), film.facilities)
+    await page.tap(CHRONICLE)
+    assert.deepEqual(await ledger(campaign), film.transcript, '重读交班记录发生变化')
+    await click('replay')
+    await visible(DIALOG + ' .sf-scene[data-act="0"]')
+    await click('still')
+    await visible(DIALOG + ' .sf-scene[data-reduced="true"]')
+    await click('skip')
+    await visible(DIALOG + ' ' + FINALE)
+    await noDeclaration()
+    await checkRawIds(page)
+  }
+
+  return { goals, review, declare, replay, closed, click }
+}
+
+// 旋转布局下，祖先的 overflow 轴与屏幕轴并不一致。只按视口取候选点，由浏览器实际命中判定裁切和遮挡。
+async function rotatedTap(page, selector, { timeout = 20_000, trace } = {}) {
+  const end = Date.now() + timeout
+  let result
+  do {
+    result = await page.js(`(async()=>{
+      const el=document.querySelector(${JSON.stringify(selector)})
+      if(!el)return {reason:'missing'}
+      if(el.closest(':disabled,[aria-disabled="true"],[inert]'))return {reason:'disabled'}
+      const panel=el.closest('.app-settings-list')
+      const sample=()=>{
+        const {x,y,width,height}=el.getBoundingClientRect()
+        const active=document.activeElement
+        const focus=active?.id||active?.tagName
+        return {x,y,width,height,scrollTop:panel?.scrollTop,focus}
+      }
+      const before=sample()
+      el.scrollIntoView({block:panel?'center':'nearest',inline:'nearest',behavior:'instant'})
+      // 让合成线程提交滚动位置。连续几帧位置和焦点都不再变化，才重新命中测试。
+      let last=sample(),stable=0,changes=0
+      const required=panel?5:2
+      for(let frame=0;frame<24&&stable<required;frame++){
+        await new Promise(resolve=>requestAnimationFrame(resolve))
+        if(!el.isConnected)return {reason:'replaced'}
+        const now=sample()
+        if(JSON.stringify(last)===JSON.stringify(now))stable++
+        else{changes++;stable=0}
+        last=now
+      }
+      if(stable<required)return {reason:'moving',before,last}
+      if(el.closest(':disabled,[aria-disabled="true"],[inert]'))return {reason:'disabled'}
+      const box=el.getBoundingClientRect()
+      const left=Math.max(0,box.left),right=Math.min(innerWidth,box.right)
+      const top=Math.max(0,box.top),bottom=Math.min(innerHeight,box.bottom)
+      if(right-left<1||bottom-top<1)return {reason:'outside viewport',rect:box.toJSON()}
+      const fractions=[.5,.25,.75,.1,.9]
+      for(const fy of fractions)for(const fx of fractions){
+        const x=left+(right-left)*fx,y=top+(bottom-top)*fy
+        const hit=document.elementFromPoint(x,y)
+        if(hit && (hit===el||el.contains(hit)))return {point:{x,y},before,last,changes}
+      }
+      return {reason:'occluded',rect:box.toJSON()}
+    })()`)
+    if (result.point) {
+      if (trace) Object.assign(trace, result)
+      await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [result.point] })
+      await sleep(60)
+      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await sleep(120)
+      return
+    }
+    await sleep(100)
+  } while (Date.now() < end)
+  assert.fail('旋转触屏控件不可达 ' + selector + ' ' + JSON.stringify(result))
+}
+
+// 只在本次试玩的页面实例上适配，覆盖 text、页签及弹层内部调用的 tap。
+async function previewSmoke(options) {
+  const { page } = options
+  const original = page.tap
+  const own = Object.hasOwn(page, 'tap')
+  page.tap = async (selector, settings) => {
+    if (page.touch && await page.js("!!document.querySelector('.app-root.is-mobile-rot')")) {
+      return rotatedTap(page, selector, settings)
+    }
+    return original.call(page, selector, settings)
+  }
+  try {
+    await runPreview(options)
+  } finally {
+    if (own) page.tap = original
+    else delete page.tap
+  }
+}
+
+async function runPreview({ page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
+  buttonDisabled, text, assets, screenshot, report, MARKER, CARD, CONTENT, PANEL, SAVE_KEY }) {
+
+  const finale = stationFinale({ page, text, checkRawIds, screenshot, report })
+  const count = selector => page.js(`document.querySelectorAll(${JSON.stringify(selector)}).length`)
+  const waitFor = selector => page.wait(`!!document.querySelector(${JSON.stringify(selector)})?.getClientRects().length`)
+  const includes = (selector, value) => page.wait(`document.querySelector(${JSON.stringify(selector)})?.innerText.includes(${JSON.stringify(value)})`)
+  const local = `localStorage.getItem(${JSON.stringify(SAVE_KEY)})`
+
+  async function isolation(enabled) {
+    assert.equal(await page.js('location.hostname'), '127.0.0.1')
+    assert.equal(await page.js(`localStorage.getItem('${KEY}')`), enabled ? '1' : null)
+    const otherFlags = await page.js(`['whale-idle:debug','whale-idle:wh-expedition-test','whale-idle:future-wormhole']
+      .filter(key=>localStorage.getItem(key)==='1')`)
+    assert.deepEqual(otherFlags, [])
+    assert.equal(await page.js('!!(window.__whExpeditionTest || window.__whalePlanetaryTest)'), false)
+    assert.deepEqual(await navState(page), { station: 0, oldStellar: [] })
+    assert.equal(await count('.app-debug-wrap,.app-debug-pop,[data-nav-page="industryHud"],[data-page="industryHud"],[data-page="planetary"],[data-page="stellar"]'), 0)
+    assert.equal(await buttonDisabled(page, '.app-nav-side', text('ui.hud.101')), null)
+    assert.equal(await buttonDisabled(page, '.app-header', text('ui.App.058')), null)
+    await checkRawIds(page)
+  }
+
+  async function reopen(layout, flag) {
+    await navigate(layout, flag)
+    await dismiss(page)
+    await isolation(flag !== false)
+  }
+
+  async function savePage() {
+    await dismiss(page)
+    await page.text('.app-header', text('ui.App.010'))
+    await page.tap('#settings-tab-account')
+    await waitFor('#settings-panel-account')
+    const selector = '#settings-panel-account button[data-wh-station-save]'
+    const stamp = await page.js(`(()=>{
+      const buttons=[...document.querySelectorAll('#settings-panel-account button')]
+        .filter(b=>b.textContent.trim()===${JSON.stringify(text('ui.App.063'))})
+      if(buttons.length!==1)throw Error('未能唯一定位保存按钮')
+      const el=buttons[0]
+      el.dataset.whStationSave=''
+      for(const type of ['touchstart','touchend','touchcancel','click']){
+        el.addEventListener(type,event=>{
+          if(event.isTrusted)el.dataset.whStationSave+=' '+type
+        },{capture:true,passive:true})
+      }
+      return JSON.parse(${local}).savedAtWallMs
+    })()`)
+    const updated = `JSON.parse(${local}).savedAtWallMs > ${stamp}`
+    const events = `document.querySelector('${selector}')?.dataset.whStationSave`
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const trace = { attempt, stamp }
+      if (page.touch) (report.saveTouches ??= []).push(trace)
+      await page.tap(selector, { trace })
+      trace.events = await page.js(events)
+      if (!trace.events?.includes('click')) {
+        await sleep(700)
+        trace.events = await page.js(events)
+      }
+      if (trace.events?.includes('click')) break
+      // 仅在没有收到可信点击、也没有新存盘时重试一次。业务按钮绝不重发。
+      assert(attempt === 1 && !(await page.js(updated)), '保存未收到真实点击 ' + JSON.stringify(trace))
+    }
+    await page.wait(updated)
+    await page.tap('.app-settings-foot button.is-primary')
+    const save = await page.js(local)
+    assert.deepEqual(JSON.parse(save).state.logs, [], '正式网页存档不应写入运行日志')
+    return { save, state: loadSaveFile(save).state }
+  }
+
+  // 未读角标占用第一个 span，两种布局的导航名称都在最后一个 span。
+  async function nav(labelId) {
+    await dismiss(page)
+    const label = text(labelId)
+    const found = await page.js(`(()=>{
+      const buttons=[...document.querySelectorAll('.app-nav-side .app-nav-item')]
+      const el=buttons.find(b=>b.lastElementChild?.textContent.trim()===${JSON.stringify(label)})
+      if(!el)return false
+      document.querySelector('[data-wh-journey-action]')?.removeAttribute('data-wh-journey-action')
+      el.setAttribute('data-wh-journey-action','1')
+      return true
+    })()`)
+    assert(found, '导航缺失 ' + label)
+    await page.tap('[data-wh-journey-action]')
+  }
+
+  async function tasks() {
+    await nav('ui.App.008')
+    await page.text('.app-task-tabs', text('ui.Expedition.302'))
+    await page.wait(`!!document.querySelector('${TASKS}')`)
+  }
+
+  async function enterFromTasks() {
+    await tasks()
+    await page.tap(ENTRY)
+    await waitFor(PANEL)
+    await isolation(true)
+  }
+
+  async function enterFromCard() {
+    await page.text(CARD, text('ui.playerStationGame.enter'))
+    await waitFor(CONTENT)
+    await isolation(true)
+  }
+
+  async function readMail(ids, stamps, fromFinale = false) {
+    if (fromFinale) await finale.click('original')
+    else await nav('ui.App.009')
+    const rows = '.app-comms-list .app-comms-item'
+    await waitFor(rows)
+    for (const [index, id] of ids.entries()) {
+      const { subject, body } = ctx.commsMessages.get(id)
+      const subjects = await page.js(`[...document.querySelectorAll('${rows} .app-comms-subject')].map(e=>e.textContent.trim())`)
+      assert.equal(subjects.filter(s => s === subject).length, 1, id + ' 通讯缺失或重复')
+      const row = `${rows}:nth-child(${subjects.indexOf(subject) + 1})`
+      const time = commsGameClock(stamps[index])
+      assert.equal(await page.js(`document.querySelector('${row} .app-comms-time')?.textContent.trim()`), time, id + ' 投递时间不符')
+      await page.tap(row)
+      await includes('.app-comms-device .app-comms-title', subject)
+      await includes('.app-comms-device .app-comms-head-time', time)
+      for (const paragraph of body) await includes('.app-comms-device .app-comms-screen', paragraph)
+    }
+    await checkRawIds(page)
+  }
+
+  async function progress(status, trips) {
+    await includes(PROGRESS, text(`ui.playerStationGame.supply.${status}`))
+    await includes(PROGRESS + ' strong', text('ui.playerStationGame.supply.trips').replace('{p1}', '').replace('{p2}', String(trips)).trim())
+    assert.equal(await count(STOP), Number(status === 'running'))
+    await checkRawIds(page)
+  }
+
+  async function lastScan(layout, width, late) {
+    const fixture = await boot(late ? 'late-claim' : 'last-scan', layout, width, false, true)
+    await isolation(true)
+    await tasks()
+    if (!late) {
+      await includes(TASKS, '19/20')
+      await page.tap(TASKS + ' details summary')
+      await waitFor(TASKS + ' details table tbody tr')
+    }
+    assert.equal(await count(`${ENTRY},${MAP},${CONTENT}`), 0)
+    await openMap(page)
+    assert.equal(await count(`${MARKER},${CARD}`), 0)
+    const before = (await savePage()).state
+    assert.equal(before.exploredGalaxies.length, 19)
+    assert(!before.playerStation?.discovered && !before.playerStation?.active)
+    assertMail(before, [])
+    assert.equal(await count('.app-map-dot.is-frontier'), 1)
+    await page.tap('.app-map-dot.is-frontier')
+    await page.tap('.app-map-scan-row button')
+    await waitFor(MARKER)
+    await tasks()
+    if (late) {
+      assert.equal(await count(ENTRY), 0)
+      await page.text('.app-win-body .app-station-actions', text('ui.FirstTasks.037'))
+      await dismiss(page)
+    }
+    await includes(TASKS, '20/20')
+    await includes(TASKS, text('ui.ImportantTasks.009'))
+    await page.tap(MAP)
+    await waitFor(CARD)
+    await waitFor(MARKER)
+    await enterFromCard()
+    const discovered = (await savePage()).state
+    assert.equal(discovered.exploredGalaxies.length, 20)
+    assert.equal(discovered.importantTasks[TASK_FIND_HUMANS].done, false)
+    assert(discovered.playerStation.discovered && !discovered.playerStation.active)
+    assertMail(discovered, [DISCOVERY])
+    assert.equal(fixture.state.importantTasks['first-ship'].done, !late)
+    assert.equal(discovered.importantTasks['first-ship'].done, true)
+    report.cases.push({ case: `${layout}-${width}-scan`, late, taskMap: true, mapEntry: true, blockedAt19: true })
+    return discovered
+  }
+
+  async function switchOff(layout, width) {
+    await reopen(layout, false)
+    await tasks()
+    await includes(TASKS, '20/20')
+    assert.equal(await count(`${ENTRY},${MAP},${CONTENT}`), 0)
+    await openAncientCard(page)
+    assert.equal(await count(CARD + ' button'), 0)
+    await navigate(layout)
+    await dismiss(page)
+    await isolation(false)
+    await tasks()
+    assert.equal(await count(`${ENTRY},${MAP},${CONTENT}`), 0)
+    await reopen(layout, true)
+    await tasks()
+    await page.tap(ENTRY)
+    await waitFor(CONTENT)
+    report.cases.push({ case: `${layout}-${width}-switch`, disabledAfterReopen: true, noDebug: true })
+  }
+
+  async function supply(layout, width, discovered) {
+    await page.text(CONTENT, text('ui.playerStationGame.activate'))
+    await waitFor(PANEL)
+    assert.equal(await count(START + ':disabled'), 1)
+    await page.text(PANEL, text('ui.playerStation.approve'))
+    await waitFor(START + ':enabled')
+    const shipId = await page.js(`document.querySelector('${PANEL} details.app-player-station-disclosure select').value`)
+    assert(discovered.fleet[shipId] && shipId !== discovered.shipId)
+    await page.tap(START)
+    await progress('running', 0)
+    const first = await savePage()
+    assertManifest(first.state, shipId, 'running', 0)
+    assertTransfer(discovered, first.state, false)
+    await reopen(layout)
+    await enterFromTasks()
+    await progress('running', 0)
+    const resumed = await savePage()
+    assertManifest(resumed.state, shipId, 'running', 0)
+    assert.deepEqual(resumed.state.playerStation.delivery.cargo, first.state.playerStation.delivery.cargo)
+    assert.deepEqual(resumed.state.warehouse.items, first.state.warehouse.items)
+
+    await boot('first-arrival', layout, width, false, true, beforeArrival(resumed.save, 'delivery'))
+    await enterFromTasks()
+    await progress('running', 1)
+    const second = (await savePage()).state
+    assertManifest(second, shipId, 'running', 1)
+    assertTransfer(first.state, second, true)
+    await page.tap(STOP)
+    await progress('stopping', 1)
+    const stopping = await savePage()
+    assertManifest(stopping.state, shipId, 'stopping', 1)
+    await reopen(layout)
+    await enterFromTasks()
+    await progress('stopping', 1)
+    const restored = await savePage()
+    for (const state of [stopping.state, restored.state]) {
+      assertManifest(state, shipId, 'stopping', 1)
+      assert.deepEqual(state.playerStation.delivery.cargo, second.playerStation.delivery.cargo)
+      assert.deepEqual(state.playerStation.station.bodyMaterials, second.playerStation.station.bodyMaterials)
+      assert.deepEqual(state.warehouse.items, second.warehouse.items)
+    }
+    await boot('second-arrival', layout, width, false, true, beforeArrival(restored.save, 'delivery'))
+    await enterFromTasks()
+    await progress('stopped', 2)
+    await waitFor(START + ':enabled')
+    report.screenshots.push(await screenshot(page, `${layout}-${width}-supply-stopped`))
+    const stopped = await savePage()
+    assertManifest(stopped.state, shipId, 'stopped', 2)
+    assertTransfer(second, stopped.state, true)
+    await reopen(layout)
+    await enterFromTasks()
+    await progress('stopped', 2)
+    const final = await savePage()
+    assertManifest(final.state, shipId, 'stopped', 2)
+    assertTransfer(second, final.state, true)
+    report.cases.push({ case: `${layout}-${width}-supply`, shipId, trips: 2, cargoConserved: true, stopAfterArrival: true })
+    return final.save
+  }
+
+  async function resident(layout, width, save) {
+    const pending = beforeArrival(save, 'resident')
+    assertMail(pending.state, [DISCOVERY])
+    assert.equal(pending.state.importantTasks[TASK_FIND_HUMANS].done, false)
+    await boot('first-resident', layout, width, false, true, pending)
+    await tasks()
+    await waitFor(TASKS + ' .app-imp-card.is-done')
+    const ids = [DISCOVERY, RESIDENT]
+    const settled = (await savePage()).state
+    assert.equal(settled.playerStation.population.people.filter(person => person.status === 'resident').length, 1)
+    assert.equal(settled.importantTasks[TASK_FIND_HUMANS].done, true)
+    const stamps = assertMail(settled, ids)
+    await readMail(ids, stamps)
+    assert.deepEqual(assertMail((await savePage()).state, ids, true), stamps)
+    await reopen(layout)
+    assert.deepEqual(assertMail((await savePage()).state, ids, true), stamps)
+    await readMail(ids, stamps)
+    const restored = (await savePage()).state
+    assert.deepEqual(assertMail(restored, ids, true), stamps)
+    report.cases.push({ case: `${layout}-${width}-resident`, messages: ids, taskDone: true, stamps })
+  }
+
+  async function independence(layout, width) {
+    // 没有 stationSupply 的旧版全图起点，由既有正式养成流程生成。
+    const fixture = await boot('growth', layout, width, false, true)
+    assert.equal(fixture.state.stationSupply, undefined)
+    await isolation(true)
+    await openAncientCard(page)
+    await enterFromCard()
+    await waitFor(CHRONICLE)
+    const tabs = await checkTabs(layout, width, 'preview-')
+    await page.text(CONTENT + ' [role="tablist"]', text('ui.playerStationGame.tab.construction'))
+    await finale.review()
+    await finale.click('later')
+    await finale.closed()
+    const before = (await savePage()).state
+    assert.deepEqual(before.playerStation.campaign.achieved, STATION_STAGE_GOALS)
+    assert.equal(before.playerStation.campaign.independent, false)
+    assert.equal(before.playerStation.campaign.handover, undefined)
+    assert.equal(await count(FINALE), 0)
+    assertMail(before, [DISCOVERY, RESIDENT, PRODUCTION])
+    const film = await finale.declare(before.playerStation, `preview-${layout}-${width}`, layout === 'classic' && width === 1366)
+    const declared = await savePage()
+    assert.equal(declared.state.playerStation.campaign.independent, true)
+    assert.deepEqual(declared.state.playerStation.campaign.achieved, STATION_STAGE_GOALS)
+    assert.deepEqual(assets(declared.state), assets(before))
+    const stamps = assertMail(declared.state, MAIL)
+    await page.tap(CHRONICLE)
+    await waitFor(FINALE)
+    await readMail(MAIL, stamps, true)
+    assert.deepEqual(assertMail((await savePage()).state, MAIL, true), stamps)
+    await reopen(layout)
+    await openAncientCard(page)
+    await enterFromCard()
+    await waitFor(CHRONICLE)
+    const restored = await savePage()
+    assert.deepEqual(restored.state.playerStation.campaign, declared.state.playerStation.campaign)
+    assert.deepEqual(assets(restored.state), assets(before))
+    assert.deepEqual(assertMail(restored.state, MAIL, true), stamps)
+    rejectDuplicate(restored.save)
+    await finale.replay(restored.state.playerStation.campaign, film)
+    report.screenshots.push(await screenshot(page, `preview-${layout}-${width}-independent-reloaded`))
+    await readMail(MAIL, stamps, true)
+    const reviewed = (await savePage()).state
+    assert.deepEqual(reviewed.playerStation.campaign, declared.state.playerStation.campaign)
+    assert.deepEqual(assets(reviewed), assets(before))
+    assert.deepEqual(assertMail(reviewed, MAIL, true), stamps)
+    report.cases.push({ case: `${layout}-${width}-preview-growth`, tabs, messages: MAIL, stamps, film, duplicateRejected: true })
+  }
+
+  for (const layout of ['classic', 'modern']) {
+    for (const width of [1366, 390]) {
+      await independence(layout, width)
+      const discovered = await lastScan(layout, width, width === 390)
+      await switchOff(layout, width)
+      const save = await supply(layout, width, discovered)
+      await resident(layout, width, save)
+    }
+  }
+
+}
+
+module.exports = { previewSmoke, stationFinale, CHRONICLE, DIALOG, stationSubjects: MAIL.map(id => ctx.commsMessages.get(id).subject) }

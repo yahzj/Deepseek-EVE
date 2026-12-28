@@ -16,7 +16,7 @@ const BOOK_ROWS_MAX = 12
 
 const BOOK_ROWS_MIN = 5
 
-export function MarketDetail({ engine, onToast, good }: { engine: PageProps['engine']; onToast: PageProps['onToast']; good: MarketGoodDef }) {
+export function MarketDetail({ engine, onToast, good, initialQuantity }: { initialQuantity?: number; engine: PageProps['engine']; onToast: PageProps['onToast']; good: MarketGoodDef }) {
   const state = engine.state
   const quote = marketQuote(state, engine.ctx, good.key)
   const hist = marketHistory(state, good.key)
@@ -43,7 +43,7 @@ export function MarketDetail({ engine, onToast, good }: { engine: PageProps['eng
   const median = sortedHist.length ? sortedHist[Math.floor(sortedHist.length / 2)]! : undefined
   const name = goodDisplayName(engine.ctx, good.key)
   const [tab, setTab] = useState<'buy' | 'sell'>('buy')
-  const [qty, setQty] = useState(1)
+  const [qty, setQty] = useState(initialQuantity ?? 1)
   const [price, setPrice] = useState(1)
   const [confirmSell, setConfirmSell] = useState<{
     avail: number
@@ -58,9 +58,10 @@ export function MarketDetail({ engine, onToast, good }: { engine: PageProps['eng
 
   useEffect(() => {
     setPrice(Math.max(1, quote.sell ?? askLineOf(state, engine.ctx, good.key)))
-    setQty(1)
+    setQty(initialQuantity ?? 1)
+    if (initialQuantity !== undefined) setTab('buy')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [good.key])
+  }, [good.key, initialQuantity])
   useLayoutEffect(() => {
     const el = booksRef.current
     if (!el) return

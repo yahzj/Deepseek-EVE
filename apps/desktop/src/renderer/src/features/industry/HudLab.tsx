@@ -1,4 +1,5 @@
 import { LabRecipeFilters } from '../../ui/LabRecipeFilters'
+import { WorkBoostPanel } from './WorkBoostPanel'
 import { labAffordableBatches, labRecipeUnlocked, labTechRequirementOf, labMaterialAvailable } from '@whale/core'
 import { Glyph, itemGlyphName } from '../../ui/Glyphs'
 import { RowGlyph } from '../../ui/itemView'
@@ -20,6 +21,7 @@ export function HudLab({ labFilter, setLabFilter, recipes, ctx, state, recipe, l
                 <Glyph name="ico-lab" size={13} color="currentColor" /> {tr('ui.hud.061')}
               </h3>
               <LabRecipeFilters value={labFilter} onPick={setLabFilter} />
+              <WorkBoostPanel engine={engine} onToast={onToast} />
               {recipes.map((r) => {
                 const out = ctx.items.get(r.outputItemId)
                 const affordable = labAffordableBatches(state, r)

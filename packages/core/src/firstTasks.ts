@@ -112,7 +112,8 @@ export const FIRST_TASKS: readonly FirstTaskDef[] = [
     titleEn: 'First Ore Haul',
     brief: '到矿带采一批原矿',
     detail:
-      '强化采集器 MK1 已放入装备库。先到「舰船」页换驾驶为磷虾级采矿艇，再到「装配」页装上采集器，然后去星图的「矿带开采」开始采矿。采到原矿即可回任务中心完成；要转去精炼，先停止采矿，等待返港。',
+      // ⟪文案调整 2026-12-23⟫ 沿任务顺序和界面按钮名说明操作。
+      '强化采集器 MK1 已放入装备库。到「舰船」页换上磷虾级采矿艇，在「装配」页装好采集器，再去星图的「矿带开采」开始采矿。采到原矿就能回任务中心点击「完成」。准备精炼时，先停止采矿，等舰船返港。',
     detailEn:
       'A Reinforced Mining Laser MK1 is in Module Storage. Switch to the Krill-class Mining Corvette on the Ships page, fit the laser on the Fitting page, then start mining from Ore Mining on the star map. Once ore is collected, return to the Task Center to complete the task. Stop mining and wait to return to port before refining.',
     judge: (state) => (state.firstStats?.mineUnits ?? 0),
@@ -127,7 +128,7 @@ export const FIRST_TASKS: readonly FirstTaskDef[] = [
     titleEn: 'First Refinery Run',
     brief: '让精炼炉出一批料',
     detail:
-      '上一项奖励的橄榄岩已入物品仓库。停靠后，到「工业」页的「精炼炉」选择橄榄岩，用手动工作位开炉。等一批原材料出炉即可回任务中心完成，不必把全部原矿炼完。炉子仍在手动运转时，先停炉再安排出港。',
+      '上一项奖励的橄榄岩已存入物品仓库。返港后，打开「工业」页的「精炼炉」，选中橄榄岩，用手动工作位开炉。第一批原材料出炉后，就可以回任务中心点击「完成」，不用等所有原矿炼完。出港前，如果手动精炼还在进行，记得先停炉。',
     detailEn:
       'The Peridotite reward from the previous task is in Item Storage. While docked, select it in Refinery on the Industry page and start a manual run. One completed batch of materials is enough to claim the task; you do not need to refine all the ore. Stop a manual refinery before heading out.',
     judge: (state) => (state.firstStats?.refineBatches ?? 0),
@@ -140,8 +141,9 @@ export const FIRST_TASKS: readonly FirstTaskDef[] = [
     title: '第一次完成悬赏',
     titleEn: 'First Bounty Cleared',
     brief: '打赢一场悬赏讨伐',
+    // ⟪文案调整 2026-12-23⟫ 采集器占用高槽后，演习使用磷虾级预装的民用舰炮。
     detail:
-      '到星图的「常驻悬赏」查看母港的「演习场驱逐令」。开局自带的基础舰炮就能参与这场演习，不必先买炮或弹药。选择目标出击，打赢一场后回任务中心完成；不需要开启重复清剿。其他悬赏出发前，应先检查装配与敌情。',
+      '驾驶装有民用舰炮的磷虾级，到星图的『常驻悬赏』参加母港的『演习场驱逐令』。出发前确认仓库里有动能弹药。选择目标出击，打赢一场后回任务中心完成。无需开启重复清剿。其他悬赏出发前，应先检查装配与敌情。',
     detailEn:
       'Open Standing Bounties on the star map and look for the training-ground bounty at your home port. The built-in basic gun can fight this exercise; no gun or ammunition purchase is needed first. Win one fight and return to the Task Center. Repeat sweeps are not required. Check fittings and enemy details before taking other bounties.',
     judge: (state) => (state.firstStats?.bountyWins ?? 0),
@@ -168,8 +170,9 @@ export const FIRST_TASKS: readonly FirstTaskDef[] = [
     title: '第一次打捞残骸',
     titleEn: 'First Wreck Salvage',
     brief: '到残骸地点打捞一批',
+    // ⟪文案调整 2026-12-23⟫ 磷虾级的两个高槽都已占用，推荐用修好的鲣鱼级打捞。
     detail:
-      '打捞器 MK1 已放入装备库。到「装配」页为准备驾驶的舰船装上打捞器，再去星图的「残骸打捞」选择母港残骸场开始作业。收上一批残骸即可回任务中心完成，不必捞满货舱。停止作业后会返港，带回的残骸可送进工业页的回收炉。',
+      '打捞器 MK1 已放入装备库。到「装配」页，可以给刚修好的鲣鱼级装上打捞器。若磷虾级的高槽已满，保留采集器，方便稍后指派 AI 采矿。驾驶装好打捞器的舰船，去星图的「残骸打捞」选择母港残骸场开始作业。收上一批残骸即可回任务中心完成，不必捞满货舱。停止作业后会返港，带回的残骸可送进工业页的回收炉。',
     detailEn:
       'A Salvager MK1 is in Module Storage. Fit it to the ship you intend to fly, then start work at a home-port wreck field from Wreck Salvage on the star map. Collect one batch and return to the Task Center to complete the task; a full hold is not required. Stopping returns you to port. Wreckage can be processed in the recycling unit on the Industry page.',
     judge: (state) => (state.firstStats?.salvageRuns ?? 0),
@@ -184,7 +187,7 @@ export const FIRST_TASKS: readonly FirstTaskDef[] = [
     titleEn: 'First Skill Trained',
     brief: '把 AI 核心操作学练到 Lv1',
     detail:
-      '到「技能」页的「工程」找到「AI 核心操作学」，把它加入训练队列。练成 Lv1 即满足本项条件，回任务中心点击「完成」。先学这一门，下一项就能启用一枚核心，让闲置舰船替我们作业；不必现在练到 Lv3。',
+      '打开「技能」页，在「工程」分类里找到「AI 核心操作学」，加入训练队列。练到 Lv1 就能回任务中心点击「完成」。下一项只需要启用一枚 AI 核心，让闲置舰船替你作业，暂时不用练到 Lv3。',
     detailEn:
       'Find AI Core Operation under Engineering on the Skills page and add it to the training queue. Lv1 is enough for this task; return to the Task Center and click Complete when it finishes. That level lets you activate one core for an idle ship in the next task. Lv3 is not required now.',
     judge: (state) => state.skills.trained['ai-expert'] ?? 0,
@@ -198,7 +201,7 @@ export const FIRST_TASKS: readonly FirstTaskDef[] = [
     titleEn: 'First AI Auxiliary Assigned',
     brief: '给一艘闲置舰船派个 AI 任务',
     detail:
-      '基础 AI 核心已到账。先停止主控作业并等返港，换驾驶到另一艘舰船，把装有采集器的磷虾级留作副船。到「舰船」页的「AI 副船」，选磷虾级、基础核心和可用矿带，指派采矿。指派成功即可回任务中心完成，不必等它跑完一趟。',
+      '基础 AI 核心已到账。如果你还在驾驶磷虾级，先停止作业，返港后换船。把采集器留在磷虾级上。打开「舰船」页的「AI 指挥中心」，选中磷虾级、基础 AI 核心和可用矿带，指派采矿。指派成功就能回任务中心点击「完成」，不用等它跑完一趟。',
     detailEn:
       'A Basic AI Core is available. Stop your current work, wait to dock, and switch to another ship, leaving the Krill-class vessel with its mining laser as an auxiliary. In AI Auxiliaries on the Ships page, select that vessel, the Basic core and an available belt, then assign mining. A successful assignment is enough; you do not need to wait for a trip to finish.',
     judge: (state) => (state.firstStats?.aiAssigns ?? 0),
@@ -212,7 +215,7 @@ export const FIRST_TASKS: readonly FirstTaskDef[] = [
     title: '第一次生产',
     titleEn: 'First Production Run',
     brief: '让组装机造出一件东西',
-    detail: '到「工业」页的蓝图书架学习已经领到的「动能弹药生产线」蓝图，再到组装机选择这条生产线，用手动工作位生产一批。起手材料已入物品仓库，不需要把副船的核心收回来。等成品交付后回任务中心完成。',
+    detail: '打开「工业」页，在蓝图书架学习「动能弹药生产线」蓝图。到组装机选中这条生产线，用手动工作位生产一批。材料已存入物品仓库，副船可以继续采矿。成品交付后，回任务中心点击「完成」。',
     detailEn:
       'Learn the Kinetic Ammo blueprint you received earlier from the Blueprint Shelf on the Industry page. Select its production line in the assembler and run one manual batch. Starting materials are in Item Storage; you do not need to recall the auxiliary ship\'s core. Complete the task after the finished goods are delivered.',
     judge: (state) => (state.firstStats?.produceUnits ?? 0),
@@ -269,7 +272,7 @@ export const FIRST_TASKS: readonly FirstTaskDef[] = [
     titleEn: 'First Signal Space',
     brief: '把深空工业协会声望攒到 40',
     detail:
-      '本项要求累计获得 40 点协会声望，不需要先进入信号空间。到常驻悬赏查看还没拿过首胜声望的目标，逐步积攒；重复清缴同一目标不会再给首胜声望。达标后回任务中心完成，领取两处信号空间坐标，再到「扫描信号空间」检查编队、武器、采集器与打捞器，准备好再进入。',
+      '累计获得 40 点协会声望，就能完成这项任务，无需先进入信号空间。在「常驻悬赏」里挑选尚未拿过首胜声望的目标。重复清剿同一目标不会再获得首胜声望。达标后回任务中心点击「完成」，领取两处信号空间坐标。出发前，先到「扫描信号空间」检查编队、武器、采集器和打捞器。',
     detailEn:
       'This task requires 40 total earned Association standing, not entry into a Signal Space. Check Standing Bounties for targets whose first-win standing you have not collected. Repeating the same target does not award that standing again. Once eligible, claim the task to receive two Signal Space coordinates. Then open Scan for Signal Spaces and check your squad, weapons, mining lasers and salvagers before entering.',
     judge: (state) => (dsiStanding(state) >= WORMHOLE_UNLOCK_STANDING ? 1 : 0),

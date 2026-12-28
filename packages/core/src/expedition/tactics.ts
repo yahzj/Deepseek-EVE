@@ -58,6 +58,7 @@ export function setBattleDesire(state: GameState, desireM: number, ctx: SimConte
   const minD = ctx.balance.battle.minDistanceM
   const clamped = Math.round(Math.min(maxD, Math.max(minD, desireM)))
   battle.myDesireM = clamped
+  if (battle.crew) delete battle.crew.autoRange
   if (battle.rangeMemory) {
     battle.rangeMemory.desireM = clamped
   }

@@ -15,18 +15,30 @@ import { volleyGunCountOf, volleyDamageShareOf } from './combatVolley'
 import { pushBattleNotice, pushBattleFx } from './combatFx'
 import { nextRandom } from '../rng'
 import { applyFoeUnitDamage, carryVolleyOverflow } from './damage'
+import { guidedDroneDamage, noteGuidedHit } from './crewEffects'
+import { CrewTargeting, secondaryVolleyHit } from './crewTargeting'
+import { noteCrewAction, noteCrewMastery } from '../playerStation/crewBattleEvents'
+import { prepareCrewDroneLaunch, crewDroneTarget } from './crewManeuver'
+import { escortRepairDrone } from './crewDroneLaunch'
 import { addFoeAcidLayer } from './alienEquipment'
 import { markFoeDroneRangeBuff, announceFoeGunRangeBuff } from './foeRange'
 import { battleMaxDistanceM } from './foes/tactics'
 import { pulseRepairDroneFor } from './combatRepair'
+import { combatRates, shipVolley } from './fireControl'
 
-export function firePlayerPhase(state: GameState, b: import('../state').BattleState, myUnits: readonly UnitSpec[], foes: UnitSpec[], me: UnitSpec, bal: BattleBalance, dtMs: number, favor: { meMul: number; foeMul: number } | null, blinkHold: { me: boolean; foe: boolean }, meAtkOf: (u: UnitSpec) => UnitSpec, awaitingWaveArrival: boolean, simulation?: BattleSimulationOptions): void {
-for (const unit of myUnits) {
+export type SparHit = (target: UnitSpec, raw: number, type: DamageType, secondary?: { dmg: number; type: DamageType }) => void
+
+export function firePlayerPhase(state: GameState, b: import('../state').BattleState, myUnits: readonly UnitSpec[], foes: UnitSpec[], me: UnitSpec, bal: BattleBalance, dtMs: number, favor: { meMul: number; foeMul: number } | null, blinkHold: { me: boolean; foe: boolean }, meAtkOf: (u: UnitSpec) => UnitSpec, awaitingWaveArrival: boolean, simulation?: BattleSimulationOptions, fireRate = combatRates(state, b).fire, sparHit?: SparHit): void {
+  const targeting = b.crew && !awaitingWaveArrival && !blinkHold.me ? new CrewTargeting(b, myUnits, foes, fireRate) : undefined
+  for (const unit of myUnits) {
     applyFleetLockAura(myUnits as UnitSpec[], b)
     const meRt = b.units[unit.tag]
     if (!meRt || !isAlive(b, unit.tag)) continue
     const meAtk = meAtkOf(unit)
-    for (let wi = 0; wi < unit.weapons.length; wi++) {
+    if (!awaitingWaveArrival && b.droneLaunchBy?.[unit.tag]) prepareCrewDroneLaunch(state, b, myUnits, unit, foes, blinkHold.me)
+    const opening = targeting?.opening(unit)
+    for (let slot = 0; slot < unit.weapons.length; slot++) {
+      const wi = opening?.order[slot] ?? slot
       const w = unit.weapons[wi]!
       if (w.disabled) continue
       if (w.src === 'drone') {
@@ -57,9 +69,8 @@ for (const unit of myUnits) {
         : null
       if (!droneHit && !playerWeaponInRange(b.distanceM, w)) continue;
       if (w.src === 'drone' && (!foes.some(f => isFoeEngageable(b, f.tag)) || !releaseDroneLaunch(b, unit, wi))) continue
-      let foeTarget = droneHit
-        ? null
-        : lockAwareFoe(state, b, foes, unit)
+      const observed = !droneHit && w.src === 'drone' ? crewDroneTarget(b, unit, w, foes) : undefined
+      let foeTarget = droneHit ? null : observed ?? lockAwareFoe(state, b, foes, unit)
       if (!foeTarget && !droneHit) continue
       let type: DamageType
       let dmg: number
@@ -87,11 +98,18 @@ for (const unit of myUnits) {
         dmg = w.shotDmg ?? 0
         meRt.weapons[wi] = meBurstReloadOf(unit, unit.tag, wi, b, dtMs, w.reloadMs)
       }
+      const aim = targeting && foeTarget && dmg > 0 && w.src !== 'drone'
+        ? targeting.choose(unit, wi, type, foeTarget, opening, meAtk, bal, favor?.meMul ?? 1, shipVolley(dmg, fireRate)) : undefined
+      if (aim) foeTarget = aim.foe
+      const escort = w.src === 'drone' && !observed && !droneHit && foeTarget && dmg > 0 && !w.allFoes
+        ? escortRepairDrone(b, unit, foes, foeTarget) : undefined
+      if (escort) foeTarget = escort.foe
       if (droneHit && (w.antiDroneMul ?? 1) !== 1)
         dmg = ceilFinalQuantity(dmg * (w.antiDroneMul ?? 1))
       const gunCount = volleyGunCountOf(w)
       const volleyDmg = dmg
       const rawBeam = w.kind === 'beam' ? w.shotDmg ?? 0 : dmg
+      let picketReported = false
       for (let gun = 0; gun < gunCount; gun++) {
         if (gun > 0 && droneHit && !droneHit.pool.alive) {
           droneHit = pickFoeDroneTarget(state, b, foes, b.distanceM, w, wi, unit.tag, true)
@@ -105,13 +123,33 @@ for (const unit of myUnits) {
           foeTarget = lockAwareFoe(state, b, foes, unit)
           if (!foeTarget) break
         }
-        const targetVolleyDmg = w.kind === 'beam'
+        const baseVolley = w.kind === 'beam'
           ? ceilFinalQuantity(Math.max(1, ceilFinalQuantity(rawBeam * beamPowerVsTargetOf(b.distanceM, w, droneHit !== null))) * (droneHit ? w.antiDroneMul ?? 1 : 1))
           : droneHit ? volleyDmg : (w.kind === 'gun' ? w.shotsByType?.[type] ?? 0 : w.shotDmg ?? 0)
+        const rate = droneHit ? 1 : fireRate
+        const ordinaryVolley = shipVolley(baseVolley, rate)
+        const targetVolleyDmg = w.src === 'drone' && b.crew
+          ? shipVolley(guidedDroneDamage(b, unit.tag, baseVolley, b.lastTickGameMs + dtMs), rate) : ordinaryVolley
         dmg = volleyDamageShareOf(targetVolleyDmg, gunCount, gun)
         const blindMul = playerBlindDamageMul(b.distanceM, w, droneHit !== null)
         dmg = ceilFinalQuantity(dmg * blindMul)
         b.stats.meShots += 1;
+        if (droneHit?.picket && !picketReported) {
+          noteCrewAction(b, unit.tag, 'drone-picket')
+          picketReported = true
+        }
+        if (gun === 0) {
+          if (escort) {
+            noteCrewAction(b, unit.tag, 'drone-coordination', escort.targetTag)
+            noteCrewMastery(b, unit.tag, 'drone-coordination', escort.targetTag)
+          }
+          if (observed && observed.tag !== firstAliveFoe(foes, b)?.tag)
+            noteCrewAction(b, unit.tag, 'drone-observation')
+          if (opening?.light === wi && !opening.relief && wi !== slot && aim?.id !== 'target-reading')
+            noteCrewAction(b, unit.tag, 'target-reading')
+          if (aim?.id) noteCrewAction(b, aim.sourceTag, aim.id, aim.targetTag)
+          if (aim?.id && aim.mastery) noteCrewMastery(b, aim.sourceTag, aim.id, aim.targetTag)
+        }
         if (meRt.stealthUntilMs !== undefined) {
           meRt.stealthUntilMs = undefined
           pushBattleNotice(b, '隐秘行动结束：本舰开火现形')
@@ -130,6 +168,7 @@ for (const unit of myUnits) {
             : meHit
         const hit = autoHit || (dmg > 0 && nextRandom(state.rng) < meHitEff)
         let selfDealt = 0
+        let brokeShield = false
         if (hit) {
           b.stats.meHits += 1
           if (droneHit) {
@@ -140,6 +179,10 @@ for (const unit of myUnits) {
               dmg,
               type,
             )
+            if (targetVolleyDmg > ordinaryVolley) {
+              const plain = applyDamage({ s: pool.s, a: pool.a, h: pool.h }, pool.resists ?? {}, ordinaryVolley, type)
+              noteGuidedHit(b, unit.tag, r.dealt - plain.dealt, b.lastTickGameMs + dtMs)
+            }
             pool.s = r.hp.s
             pool.a = r.hp.a
             pool.h = r.hp.h
@@ -178,12 +221,15 @@ for (const unit of myUnits) {
             const volleyLocked = unit.lockedDmgBonus && foeTarget!.tag === firstAliveFoe(foes, b)?.tag
               ? ceilFinalQuantity(targetVolleyDmg * (1 + unit.lockedDmgBonus)) : targetVolleyDmg
             const dmgLocked = ceilFinalQuantity(volleyDamageShareOf(volleyLocked, gunCount, gun) * blindMul)
-            const secPct = w.secondaryDamagePct ?? 0
-            const secondary = secPct > 0 ? {
-              type: w.secondaryDamageType ?? 'kinetic',
-              dmg: ceilFinalQuantity(volleyDamageShareOf(Math.max(1, ceilFinalQuantity(volleyLocked * secPct)), gunCount, gun) * blindMul),
-            } : undefined
+            const secondary = secondaryVolleyHit(w, volleyLocked, gunCount, gun, blindMul)
+            sparHit?.(foeTarget!, dmgLocked, type, secondary)
             const r = applyFoeUnitDamage(b, foeTarget!, dmgLocked, type, b.lastTickGameMs + dtMs, secondary)
+            brokeShield = hpBefore.s > 0 && rt.hp.s <= 0 && rt.hp.a > 0
+            if (targetVolleyDmg > ordinaryVolley) {
+              const plain = volleyLocked === targetVolleyDmg ? ordinaryVolley : ceilFinalQuantity(ordinaryVolley * (1 + (unit.lockedDmgBonus ?? 0)))
+              const without = applyDamage(hpBefore, r.resistsUsed ?? {}, ceilFinalQuantity(plain), type)
+              noteGuidedHit(b, unit.tag, r.dealt - without.dealt, b.lastTickGameMs + dtMs)
+            }
             b.stats.meDmg += r.dealt
             selfDealt = r.dealt
             if (w.acidOnHit) addFoeAcidLayer(b, foeTarget!.tag, w.acidOnHit, b.lastTickGameMs)
@@ -221,6 +267,8 @@ for (const unit of myUnits) {
             }
           }
         }
+        if (targeting && foeTarget && !droneHit && !w.allFoes && w.src !== 'drone')
+          targeting.record(unit, foeTarget, brokeShield)
         if (w.allFoes === true && !droneHit) {
           for (const other of foes) {
             if (other.tag === foeTarget!.tag) continue
@@ -231,11 +279,8 @@ for (const unit of myUnits) {
             let oDealt = 0
             if (oHit) {
               b.stats.meHits += 1
-              const secPctAll = w.secondaryDamagePct ?? 0
-              const secondaryAll = secPctAll > 0 ? {
-                type: w.secondaryDamageType ?? 'kinetic',
-                dmg: ceilFinalQuantity(volleyDamageShareOf(Math.max(1, ceilFinalQuantity(targetVolleyDmg * secPctAll)), gunCount, gun) * blindMul),
-              } : undefined
+              const secondaryAll = secondaryVolleyHit(w, targetVolleyDmg, gunCount, gun, blindMul)
+              sparHit?.(other, dmg, type, secondaryAll)
               const rAll = applyFoeUnitDamage(b, other, dmg, type, b.lastTickGameMs + dtMs, secondaryAll)
               b.stats.meDmg += rAll.dealt
               oDealt = rAll.dealt

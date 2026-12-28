@@ -9,7 +9,7 @@ import { activeFoeSpecsOf, createFoeSpecs } from './foes/catalog'
 import { battleOpenM, foeDesiredRange } from './foes/tactics'
 import { seedUnit, initFoeDronePools, initFoeRepairPulses } from './foes/state'
 import { foesWithSupport, resolveReinforcements, resolveFoeRevive, resolveFoeSummon, reinforceTriggered, resolveSupportBranch } from './foes/reinforcements'
-import { applyFoeRangeDebuff, foeRangeEwSpecsOf } from './foeRange'
+import { applyFoeRangeDebuff } from './foeRange'
 import { buildMyUnitSpecs } from './fleetSpecs'
 import { pdEnabledFor } from './droneWindow'
 import { foeJudgedThreatOf } from './foePower'
@@ -21,11 +21,14 @@ import { advanceFoeAbilityClocks } from './alienCombat'
 import { resolveDroneRevive } from '../droneRevive'
 import { REPAIR_PULSE_MS, repairLedgersOf, pulseRepairsFor, shieldChargeLedgersOf, shieldChargeStreamsOf, pulseShieldChargeFor, shieldFieldStreamsOf, pulseShieldFieldFor } from './combatRepair'
 import { stepBattle } from './step'
+import { combatRates } from './fireControl'
 import { equipmentCycleMsOf } from '../equipment'
 import { pulseFoeRepair, pulseFoeMountRepair } from './repairFoes'
 import { advanceFoeRebirthRepair } from './gravekeeperCombat'
 import { pendingEnemyFormation } from './foes/capacity'
-import { syncRangeEw } from './rangeEw'
+import { rangeEwForAdvance } from './rangeEw'
+import { noteCrewJamming } from './crewEffects'
+import { crewRepairIntervalMs } from './crewTalent'
 import { observeOfflineBattle, noteOfflineEncounter } from '../offlineCombatStats'
 
 
@@ -68,27 +71,29 @@ export function advanceBattleFor(
   const anomaly = resolvedBattleAnomaly(ctx, battle, anomalyId, lairTier, factionActive)
   if (!anomaly) return
   const bal = ctx.balance.battle
-  const foesForDebuff = activeFoeSpecsOf(anomaly, bal, battle.waveIdx).filter(foe => battle.units[foe.tag] !== undefined)
-  applyFoeRangeDebuff(state, ctx, battle, battle.myFleet?.map((e) => e.shipId) ?? [shipId])
-  if (battle.rangeEwVersion === 1) syncRangeEw(state, ctx, battle, foesWithSupport(battle, activeFoeSpecsOf(anomaly, bal, battle.waveIdx)), shipId)
-  let myUnits = buildMyUnitSpecs(state, ctx, battle, shipId, anomalyId, foesForDebuff)
+  const waves = anomaly.waves && anomaly.waves.length > 0 ? anomaly.waves : null
+  const lastIdx = waves ? waves.length - 1 : 0
+  let waveIdx = Math.min(battle.waveIdx ?? 0, lastIdx)
+  const foesForDebuff = activeFoeSpecsOf(anomaly, bal, battle.waveIdx)
+  let curFoes = foesForDebuff
+  const deployedFoes = foesForDebuff.filter(foe => battle.units[foe.tag] !== undefined)
+  const syncEw = battle.rangeEwVersion === 1 ? rangeEwForAdvance(state, ctx, battle, shipId) : undefined
+  if (syncEw) syncEw(foesWithSupport(battle, curFoes))
+  else applyFoeRangeDebuff(state, ctx, battle, battle.myFleet?.map((e) => e.shipId) ?? [shipId])
+  noteCrewJamming(battle)
+  let myUnits = buildMyUnitSpecs(state, ctx, battle, shipId, anomalyId, deployedFoes)
   if (myUnits.length === 0) {
     battle.ended = 'foe'
     return
   }
   let me = myUnits[0]!
   let ewMyCut = battle.rangeEw?.meCut
-  const foes = createFoeSpecs(anomaly, bal)
-  const openM = battleOpenM(me, foes, bal)
+  const openingFoes = !waves || (waveIdx === 0 && anomaly.ships?.length) ? curFoes : createFoeSpecs(anomaly, bal)
+  const openM = battleOpenM(me, openingFoes, bal)
   const favor =
     favorAdv === null
       ? null
       : { meMul: 1 + bal.aiFavorStrength * favorAdv, foeMul: 1 - bal.aiFavorStrength * favorAdv }
-  const waves = anomaly.waves && anomaly.waves.length > 0 ? anomaly.waves : null
-  const lastIdx = waves ? waves.length - 1 : 0
-  const specsOf = (wi: number): UnitSpec[] => activeFoeSpecsOf(anomaly, bal, wi)
-  let waveIdx = Math.min(battle.waveIdx ?? 0, lastIdx)
-  let curFoes = specsOf(waveIdx)
   const pendingFoes = (): boolean => pendingEnemyFormation(battle, curFoes) || curFoes.some(foe =>
     !battle.units[foe.tag] && foe.foeReinforceAt !== undefined && reinforceTriggered(foe.foeReinforceAt, battle, curFoes)
     && (foe.foeReinforceBranch === undefined || foe.foeReinforceBranch === resolveSupportBranch(battle, curFoes)))
@@ -96,7 +101,7 @@ export function advanceBattleFor(
     battle.pdCd = curFoes.map(() => Math.max(100, Math.round(bal.pdJudgementMs)))
   }
   let foeDesire = foeDesiredRange(me, curFoes, bal, battle.meFoeRangeDebuff ?? 0)
-  let desireCapM = battleOpenM(me, curFoes, bal)
+  let desireCapM = openingFoes === curFoes ? openM : battleOpenM(me, curFoes, bal)
   for (const f of curFoes) {
     if (f.foeReinforceAt) continue
     seedUnit(battle, f, { enterReload: true, arrivedAtMs: nowMs() })
@@ -104,7 +109,9 @@ export function advanceBattleFor(
   initFoeDronePools(battle, curFoes)
   initFoeRepairPulses(battle, curFoes.filter(foe => battle.units[foe.tag] !== undefined))
   syncCoronaFleetFocus(battle, foesWithSupport(battle, curFoes))
+  const support = battleSupport(state, ctx, battle, shipId)
   let guard = 0
+  const rates = combatRates(state, battle, shipId)
   while (nowMs() > battle.lastTickGameMs && !battle.ended && guard < BATTLE_MAX_STEPS) {
     guard++
     restoreFoeWebSpecs(curFoes)
@@ -140,7 +147,7 @@ export function advanceBattleFor(
       waveIdx += 1
       battle.waveIdx = waveIdx
       battle.foeWaveStartMs = nowMs()
-      curFoes = specsOf(waveIdx)
+      curFoes = activeFoeSpecsOf(anomaly, bal, waveIdx)
       foeDesire = foeDesiredRange(me, curFoes, bal, battle.meFoeRangeDebuff ?? 0)
       desireCapM = battleOpenM(me, curFoes, bal)
       if (waitedGap) {
@@ -185,15 +192,16 @@ export function advanceBattleFor(
     resolveFoeSummon(state, battle, curFoes, bal, battle.lastTickGameMs)
     resolveDroneRevive(state, ctx, battle, nowMs())
     const liveFoes = foesWithSupport(battle, curFoes)
-    if (battle.rangeEwVersion === 1) {
-      syncRangeEw(state, ctx, battle, liveFoes, shipId)
+    if (syncEw) {
+      syncEw(liveFoes)
       if (ewMyCut !== battle.rangeEw!.meCut) {
+        noteCrewJamming(battle)
         myUnits = buildMyUnitSpecs(state, ctx, battle, shipId, anomalyId, liveFoes)
         me = myUnits[0]!
         ewMyCut = battle.rangeEw!.meCut
       }
       foeDesire = foeDesiredRange(me, liveFoes, bal, battle.meFoeRangeDebuff ?? 0, battle)
-      desireCapM = battleOpenM(me, foeRangeEwSpecsOf(battle, liveFoes), bal)
+      desireCapM = battleOpenM(me, liveFoes, bal, battle)
     }
     if (!battle.foeRepair && liveFoes.some(f => (f.repairPct ?? 0) > 0)) {
       battle.foeRepair = { nextPulseAtMs: battle.lastTickGameMs + REPAIR_PULSE_MS, pulses: 0, healed: 0 }
@@ -212,6 +220,7 @@ export function advanceBattleFor(
       anomaly.foeTargeting ?? 'random',
       anomaly.foeTargetingChance ?? 1,
       opts?.simulation,
+      rates,
     )
     battle.lastTickGameMs += dt
     if (battle.ended === 'me' && pendingFoes()) battle.ended = null
@@ -227,50 +236,7 @@ export function advanceBattleFor(
         break
       }
     }
-    if (!battle.ended && repairLedgersOf(battle).length > 0) {
-      const specByTag = new Map(myUnits.map((u) => [u.tag, u]))
-      for (const { tag, ledger } of repairLedgersOf(battle)) {
-        if (battle.ended) break
-        const spec = specByTag.get(tag)
-        if (!spec) continue
-        const owner = battle.myFleet?.find(e => e.tag === tag)?.shipId ?? shipId
-        const interval = equipmentCycleMsOf(state, ctx, owner, REPAIR_PULSE_MS)
-        const hasPerUnit = ledger.units.some((u) => u.nextPulseAtMs !== undefined)
-        if (!hasPerUnit) {
-          const legacyAt = ledger.nextPulseAtMs
-          if (legacyAt === undefined || legacyAt > battle.lastTickGameMs) continue
-          for (const u of ledger.units) {
-            if (u.stopped) continue
-            u.nextPulseAtMs = legacyAt
-            }
-        }
-        for (const unit of ledger.units) {
-          if (battle.ended) break
-          if (unit.stopped) continue
-          if (unit.nextPulseAtMs === undefined || unit.nextPulseAtMs > battle.lastTickGameMs) continue
-          let guardR = 0
-          while (
-            !battle.ended &&
-            unit.nextPulseAtMs !== undefined &&
-            unit.nextPulseAtMs <= battle.lastTickGameMs &&
-            guardR < BATTLE_MAX_STEPS
-          ) {
-            const alive = pulseRepairsFor(state, ctx, battle, spec, ledger, specByTag, unit)
-            if (!alive) {
-              for (const u2 of ledger.units) u2.nextPulseAtMs = undefined
-              break
-            }
-            if (unit.stopped) {
-              unit.nextPulseAtMs = undefined
-              if (!ledger.units.some((u) => !u.stopped)) ledger.nextPulseAtMs = undefined
-              break
-            }
-            unit.nextPulseAtMs = (unit.nextPulseAtMs ?? battle.lastTickGameMs) + interval
-            guardR++
-          }
-        }
-      }
-    }
+    support.repair(myUnits)
     if (!battle.ended && battle.foeRepair) {
       let guardF = 0
       while (
@@ -311,9 +277,75 @@ export function advanceBattleFor(
         advanceFoeRebirthRepair(battle, f, battle.lastTickGameMs)
       }
     }
-    if (!battle.ended && shieldChargeLedgersOf(battle).length > 0) {
-      const specByTag = new Map(myUnits.map((u) => [u.tag, u]))
-      for (const { tag, ledger } of shieldChargeLedgersOf(battle)) {
+    support.shields(myUnits)
+  }
+  syncEw?.(foesWithSupport(battle, curFoes))
+  rebaseAxis()
+}
+
+export function battleSupport(state: GameState, ctx: SimContext, battle: import('../state').BattleState, shipId: string) {
+  const repairs = repairLedgersOf(battle)
+  const charges = shieldChargeLedgersOf(battle)
+  const fields = Object.entries(battle.shieldFieldBy ?? {})
+  let specByTag: Map<string, UnitSpec> | undefined
+  let previous: readonly UnitSpec[] | undefined
+  function repair(myUnits: readonly UnitSpec[]) {
+    if (previous !== myUnits) {
+      previous = myUnits
+      specByTag = undefined
+    }
+    if (!battle.ended && repairs.length) {
+      specByTag ??= new Map(myUnits.map((u) => [u.tag, u]))
+      for (const { tag, ledger } of repairs) {
+        if (battle.ended) break
+        const spec = specByTag.get(tag)
+        if (!spec) continue
+        const hasPerUnit = ledger.units.some((u) => u.nextPulseAtMs !== undefined)
+        if (!hasPerUnit) {
+          const legacyAt = ledger.nextPulseAtMs
+          if (legacyAt === undefined || legacyAt > battle.lastTickGameMs) continue
+          for (const u of ledger.units) {
+            if (u.stopped) continue
+            u.nextPulseAtMs = legacyAt
+            }
+        }
+        let interval: number | undefined
+        for (const unit of ledger.units) {
+          if (battle.ended) break
+          if (unit.stopped) continue
+          if (unit.nextPulseAtMs === undefined || unit.nextPulseAtMs > battle.lastTickGameMs) continue
+          if (interval === undefined) {
+            const owner = battle.myFleet?.find(e => e.tag === tag)?.shipId ?? shipId
+            interval = crewRepairIntervalMs(battle, tag, equipmentCycleMsOf(state, ctx, owner, REPAIR_PULSE_MS))
+          }
+          let guardR = 0
+          while (
+            !battle.ended &&
+            unit.nextPulseAtMs !== undefined &&
+            unit.nextPulseAtMs <= battle.lastTickGameMs &&
+            guardR < BATTLE_MAX_STEPS
+          ) {
+            const alive = pulseRepairsFor(state, ctx, battle, spec, ledger, specByTag, unit)
+            if (!alive) {
+              for (const u2 of ledger.units) u2.nextPulseAtMs = undefined
+              break
+            }
+            if (unit.stopped) {
+              unit.nextPulseAtMs = undefined
+              if (!ledger.units.some((u) => !u.stopped)) ledger.nextPulseAtMs = undefined
+              break
+            }
+            unit.nextPulseAtMs = (unit.nextPulseAtMs ?? battle.lastTickGameMs) + interval
+            guardR++
+          }
+        }
+      }
+    }
+  }
+  function shields(myUnits: readonly UnitSpec[]) {
+    if (!battle.ended && charges.length) {
+      specByTag ??= new Map(myUnits.map((u) => [u.tag, u]))
+      for (const { tag, ledger } of charges) {
         if (battle.ended) break
         const spec = specByTag.get(tag)
         if (!spec) continue
@@ -342,11 +374,12 @@ export function advanceBattleFor(
         }
       }
     }
-    if (!battle.ended && Object.keys(battle.shieldFieldBy ?? {}).length > 0) {
-      const specByTagF = new Map(myUnits.map((u) => [u.tag, u]))
-      for (const [tag, ledger] of Object.entries(battle.shieldFieldBy!)) {
+    if (!battle.ended && fields.length) {
+      specByTag ??= new Map(myUnits.map((u) => [u.tag, u]))
+      for (const [tag, ledger] of fields) {
         if (battle.ended) break
-        if (!specByTagF.get(tag) || !isAlive(battle, tag)) continue
+        const spec = specByTag.get(tag)
+        if (!spec || !isAlive(battle, tag)) continue
         const owner = battle.myFleet?.find(e => e.tag === tag)?.shipId ?? shipId
         const currentStreams = shieldFieldStreamsOf(state, ctx, owner)
         for (const stream of ledger.streams) {
@@ -364,7 +397,7 @@ export function advanceBattleFor(
             stream.nextPulseAtMs <= battle.lastTickGameMs &&
             guardF < BATTLE_MAX_STEPS
           ) {
-            pulseShieldFieldFor(battle, myUnits, stream, specByTagF.get(tag)!)
+            pulseShieldFieldFor(battle, myUnits, stream, spec)
             ledger.pulses += 1
             stream.nextPulseAtMs += Math.max(1, stream.ms)
             guardF++
@@ -373,6 +406,5 @@ export function advanceBattleFor(
       }
     }
   }
-  if (battle.rangeEwVersion === 1) syncRangeEw(state, ctx, battle, foesWithSupport(battle, curFoes), shipId)
-  rebaseAxis()
+  return { repair, shields }
 }

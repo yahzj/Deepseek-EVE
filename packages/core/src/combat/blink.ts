@@ -67,6 +67,7 @@ export function settleBlinkQueue(b: import('../state').BattleState): void {
 }
 
 export function blinkHoldSides(b: import('../state').BattleState): { me: boolean; foe: boolean } {
+  if (!b.foeBlinkQueue && !b.meBlinkQueue) return { me: false, foe: false }
   const now = b.lastTickGameMs
   const inWindow = (q: Record<string, import('../state').BlinkSeg> | undefined): boolean => {
     if (!q) return false

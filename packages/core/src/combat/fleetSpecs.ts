@@ -12,6 +12,7 @@ import { isFirstBountyBattle, applyFirstBountyBuff } from '../firstTasks'
 import { applyAlienCorrosion } from './alienCombat'
 import { applyFleetLockAura } from './lockAura'
 import { applyDroneCommandAura } from './droneCommand'
+import { applyCrewSpec, crewJammerNet } from './crewEffects'
 export { applyFleetLockAura } from './lockAura'
 
 
@@ -99,11 +100,12 @@ export function buildMyUnitSpecs(
   if (!fleet || fleet.length === 0) {
     const me = createPlayerSpec(state, ctx, shipId, battleAmmoIdsFor(battle, 'player'), jammerRefs)
     if (!me) return []
+    applyCrewSpec(battle.crew, me, shipId)
     if (battle.units.player?.hp.coating) me.hp.s = 0
     if (matterBuffs) applyMatterPlayerBuffs(me, matterBuffs, matterFoeMain)
     const web0 = battle.meWebDebuffs?.[me.tag]
     if (web0) applyMeWebDebuff(me, web0)
-    applyMeJammerDebuff(me, meJammerNetOf(battle, foes ?? []), jammerRefs.weaponRanges)
+    applyMeJammerDebuff(me, crewJammerNet(battle.crew, me.tag, meJammerNetOf(battle, foes ?? [])), jammerRefs.weaponRanges)
     if (isFirstBountyBattle(state, anomalyId, shipId)) applyFirstBountyBuff(me)
     applyFleetDamageAura([me], 1 + fleetDamageAuraOf(state, ctx, [shipId]))
     applyAlienCorrosion(me, battle.alienCorrosion ?? 0)
@@ -114,15 +116,16 @@ export function buildMyUnitSpecs(
     const shipRefs = { weaponRanges: [] as Array<{ baseM: number; bonusMul: number }>, legacyWeaponCount: battle.units[entry.tag]?.weapons.length }
     const spec = createPlayerSpec(state, ctx, entry.shipId, battleAmmoIdsFor(battle, entry.tag), shipRefs)
     if (!spec) continue
+    spec.tag = entry.tag
+    applyCrewSpec(battle.crew, spec, entry.shipId)
     if (battle.units[entry.tag]?.hp.coating) spec.hp.s = 0
     if (matterBuffs) applyMatterPlayerBuffs(spec, matterBuffs, matterFoeMain)
-    spec.tag = entry.tag
     if (entry.tag === 'player' && isFirstBountyBattle(state, anomalyId, entry.shipId)) {
       applyFirstBountyBuff(spec)
     }
     const web = battle.meWebDebuffs?.[entry.tag]
     if (web) applyMeWebDebuff(spec, web)
-    applyMeJammerDebuff(spec, meJammerNetOf(battle, foes ?? []), shipRefs.weaponRanges)
+    applyMeJammerDebuff(spec, crewJammerNet(battle.crew, spec.tag, meJammerNetOf(battle, foes ?? [])), shipRefs.weaponRanges)
     out.push(spec)
   }
   applyFleetDamageAura(out, 1 + fleetDamageAuraOf(state, ctx, fleet.map((e) => e.shipId)))

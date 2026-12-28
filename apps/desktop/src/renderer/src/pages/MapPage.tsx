@@ -54,7 +54,7 @@ import { fmtDuration } from '../i18n/fmt'
 
 export type MapTab = 'star' | 'mine' | 'bounty' | 'salvage' | 'haul' | 'whscan'
 export interface MapGotoTarget {
-  tab: 'mine' | 'salvage'
+  tab: 'star' | 'mine' | 'salvage'
   ids: string[]
   seq: number
 }
@@ -105,7 +105,7 @@ export function MapPage({ engine, onToast, mapTab = 'star', onMapTab, mapGoto = 
   const [hlIds, setHlIds] = useState<string[]>([])
   const lastGotoSeq = useRef(-1)
   useEffect(() => {
-    if (!mapGoto || mapGoto.tab !== mapTab || mapGoto.seq === lastGotoSeq.current) return
+    if (!mapGoto || mapGoto.tab === 'star' || mapGoto.tab !== mapTab || mapGoto.seq === lastGotoSeq.current) return
     lastGotoSeq.current = mapGoto.seq
     setHlIds(mapGoto.ids)
     const t = window.setTimeout(() => setHlIds([]), 3500)
@@ -175,7 +175,8 @@ export function MapPage({ engine, onToast, mapTab = 'star', onMapTab, mapGoto = 
       </div>
 
       {mapTab === 'mine' ? <MiningTab engine={engine} onToast={onToast} focusIds={mapGoto?.tab === 'mine' ? hlIds : []} /> : null}
-      {mapTab === 'star' ? <ExpeditionPanel engine={engine} onToast={onToast} onOpenWormhole={onOpenWormhole} /> : null}
+      {mapTab === 'star' ? <ExpeditionPanel engine={engine} onToast={onToast} onOpenWormhole={onOpenWormhole}
+        initialGalaxyId={mapGoto?.tab === 'star' ? mapGoto.ids[0] : undefined} /> : null}
       {mapTab === 'bounty' ? <BountyPanel engine={engine} onToast={onToast} focusShopSeq={bountyShopSeq} /> : null}
       {mapTab === 'salvage' ? <SalvageTab engine={engine} onToast={onToast} onGotoFit={onGotoFit} focusIds={mapGoto?.tab === 'salvage' ? hlIds : []} /> : null}
       {mapTab === 'haul' ? <HaulingPanel engine={engine} onToast={onToast} /> : null}
@@ -368,7 +369,7 @@ function BeltCard({
     for (const r of rows) {
       yieldRows.push({ itemId: r.itemId, perHour: Math.round(r.perHour) })
     }
-    const sec = Math.round(mp.cycleMs / 1000)
+    const sec = Math.round(mp.effectiveCycleMs / 100) / 10
     effLine = tr("ui.MapPage.085", { p1: mp.unitsPerCycle, sec: sec })
   }
   const unexplored = belt.galaxyId ? !isExplored(state, belt.galaxyId) : false
@@ -591,7 +592,7 @@ function salvageEstimate(
   density: number,
 ): { eff: string | null } {
   const ctx = engine.ctx
-  const cycles = salvageFleetCyclesOf(state, ctx, !state.salvaging.active || state.salvaging.galaxyId !== galaxyId)
+  const cycles = salvageFleetCyclesOf(state, ctx, !state.salvaging.active || state.salvaging.galaxyId !== galaxyId, 'elapsed')
   const anomalies = [...engine.ctx.anomalies.values()].filter((a) => !a.hidden && a.galaxyId === galaxyId)
   if (cycles.length === 0 || anomalies.length === 0) {
     return { eff: cycles.length === 0 ? tr("ui.MapPage.049") : null }

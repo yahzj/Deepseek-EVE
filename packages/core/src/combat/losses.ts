@@ -8,6 +8,8 @@ import { droneRevivedOf, droneRevivedCount } from '../droneRevive'
 import { ceilFinalQuantity } from '../quantity'
 import { refillDroneLoadTo, takeDroneUnit } from '../equipment'
 import { shipDisplayName } from '../instances'
+import { settlePlayerBattleCrew } from '../playerStation/crewBattle'
+import { applyCrewSpec } from './crewEffects'
 
 export function persistFleetHullDamage(
   state: GameState,
@@ -22,6 +24,13 @@ export function persistFleetHullDamage(
   if (!unit) return
   const cap = createPlayerSpec(state, ctx, shipId)
   if (!cap) return
+  if (battle?.crew) {
+    cap.tag = tag
+    applyCrewSpec(battle.crew, cap, shipId)
+    if (state.expedition.battle === battle || state.encounter.battle === battle || state.wormhole.run?.battle === battle) {
+      settlePlayerBattleCrew(state, battle)
+    }
+  }
   const clamp01 = (v: number): number => Math.min(1, Math.max(0, v))
   const armorMax = unit.hp.coating?.maxArmor ?? (cap.shieldArmorHp !== undefined ? unit.hpMax?.a ?? cap.hp.a : cap.hp.a)
   const remainingArmor = unit.hp.coating?.armor ?? unit.hp.a

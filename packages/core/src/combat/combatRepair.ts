@@ -1,5 +1,5 @@
 import { ceilFinalQuantity } from '../quantity'
-import type { GameState } from '../state'
+import type { BattleState, BattleUnitRt, GameState } from '../state'
 import type { ModuleDef, SimContext } from '../types'
 import { isAlive, healArmorHp } from './combatMath'
 import { allFittedModules, pulseStreamOf, stackWeight, equipmentCycleMsOf } from '../equipment'
@@ -12,37 +12,61 @@ import { createPlayerSpec } from './player/create'
 import type { UnitSpec } from './model'
 import { takeWormholeSupply, wormholeSupplyForBattle } from '../wormholeSupplies'
 import { syncPlayerCrisis } from './gravekeeperGear'
+import { crewRepairAmount, crewRepairIntervalMs } from './crewTalent'
+import { routeRepairSurplus } from './crewEffects'
+import { noteCrewAction, noteCrewMastery } from '../playerStation/crewBattleEvents'
+import { compareSupportTie, freeRepairCovers, holdLastKit, nextPaidRepairCovers, repairAllocation,
+  repairDronePlan, supportHabit, urgentRepair, urgentSurplus } from './crewSupport'
+import { canWaitForRepair } from './crewSupportMastery'
 
 export const REPAIR_PULSE_MS = 5_000
 
 export const SHIELD_FIELD_COST_PCT = 0.1
 export const SHIELD_FIELD_MAX_TARGETS = 2
 
-export function pulseRepairDroneFor(state: GameState, b: import('../state').BattleState, myUnits: readonly UnitSpec[], owner: UnitSpec, repair: NonNullable<import('./model').WeaponSpec['repairDrone']>, drone?: { artId?: string; index: number }): void {
-  if (b.ended || !isAlive(b, owner.tag) || repair.armor + repair.hull <= 0) return
-  let target: { spec: UnitSpec; rt: NonNullable<typeof b.units[string]> } | undefined
-  let best = Number.POSITIVE_INFINITY
-  for (const spec of myUnits) {
-    if (spec.tag === owner.tag || !isAlive(b, spec.tag)) continue
-    const rt = b.units[spec.tag]
-    if (!rt) continue
-    const max = rt.hpMax ?? spec.hp
-    if (rt.hp.a >= max.a && rt.hp.h >= max.h) continue
-    const ratio = (rt.hp.a + rt.hp.h) / Math.max(1, max.a + max.h)
-    if (ratio < best) { best = ratio; target = { spec, rt } }
+function spendRepairKit(state: GameState, b: BattleState, source: string, shipId: string, kit: string,
+  target: BattleUnitRt, max: NonNullable<BattleUnitRt['hpMax']>, leftover: number,
+  prepaid?: Record<string, number>, covered?: 'free' | 'mastery'): boolean {
+  const supply = prepaid ? undefined : wormholeSupplyForBattle(state, b)
+  const warehouse = state.resupplyFromWarehouse !== false
+  const cargo = !prepaid && !supply && !warehouse ? cargoOfShip(state, shipId) : undefined
+  const count = prepaid ? prepaid[kit] ?? 0 : supply ? supply.items[kit] ?? 0
+    : cargo ? Math.floor(cargo[kit] ?? 0) : countWare(state, kit)
+  if (count < 1 || cargo && Object.isFrozen(cargo)) return false
+  if (covered === 'free') {
+    noteCrewAction(b, source, 'bulkhead-watch')
+    return false
   }
-  if (!target) return
-  const max = target.rt.hpMax ?? target.spec.hp
-  const amp = target.spec.repairCapacityMul ?? { a: 1, h: 1 }
-  const armor = Math.min(Math.max(0, max.a - target.rt.hp.a), ceilFinalQuantity(repair.armor * amp.a))
-  const hull = Math.min(Math.max(0, max.h - target.rt.hp.h), ceilFinalQuantity(repair.hull * amp.h))
-  if (armor + hull <= 0) return
+  if (holdLastKit(b, source, target, max, count, leftover)) {
+    noteCrewAction(b, source, 'supply-check')
+    return false
+  }
+  if (covered === 'mastery') {
+    noteCrewAction(b, source, 'bulkhead-watch')
+    noteCrewMastery(b, source, 'bulkhead-watch')
+    return false
+  }
+  if (prepaid) {
+    prepaid[kit] = count - 1
+    return true
+  }
+  if (supply) return takeWormholeSupply(supply, kit, 1) === 1
+  return warehouse ? removeWare(state, kit, 1) : removeCargoOfShip(state, shipId, kit, 1) === 1
+}
+
+export function pulseRepairDroneFor(state: GameState, b: import('../state').BattleState, myUnits: readonly UnitSpec[], owner: UnitSpec, repair: NonNullable<import('./model').WeaponSpec['repairDrone']>, drone?: { artId?: string; index: number }): void {
+  const plan = repairDronePlan(b, myUnits, owner, repair)
+  if (!plan) return
+  const { target, max, armor, hull, leftover, preference, converted } = plan
   const kit = repair.kitId
-  const supply = wormholeSupplyForBattle(state, b)
-  const available = supply ? takeWormholeSupply(supply, kit, 1) === 1 : state.resupplyFromWarehouse !== false ? countWare(state, kit) > 0 && (removeWare(state, kit, 1), true) : removeCargoOfShip(state, owner.shipId ?? state.shipId, kit, 1) > 0
-  if (!available) return
+  if (!spendRepairKit(state, b, owner.tag, owner.shipId ?? state.shipId, kit, target.rt, max, leftover)) return
   healArmorHp(target.rt.hp, armor)
   target.rt.hp.h += hull
+  if (preference) noteCrewAction(b, owner.tag, preference, target.spec.tag)
+  if (converted) noteCrewAction(b, owner.tag, 'watch-relay', target.spec.tag)
+  if (target.rt.hp.a >= max.a && target.rt.hp.h >= max.h) {
+    routeRepairSurplus(b, owner.tag, target.spec.tag, leftover, myUnits)
+  }
   const books = b.repairDroneBy ??= {}
   const ledger = books[owner.tag] ??= { pulses: 0, kitsUsed: 0, kitsUsedByType: {} }
   ledger.pulses += 1
@@ -366,21 +390,47 @@ export function pulseShieldFieldFor(
   const amount = ceilFinalQuantity(casterCapS * gain * (1 + Math.max(0, caster.repairOutputBonusPct ?? 0)))
   const cost = ceilFinalQuantity(casterCapS * SHIELD_FIELD_COST_PCT)
   if (!casterRt || !Number.isFinite(amount) || amount <= 0 || casterRt.hp.s < cost) return
-  const targets: Array<{ rt: (typeof b.units)[string]; capS: number }> = []
+  const profile = b.crew?.byTag[caster.tag]
+  const actions = profile?.actions
+  const habit = supportHabit(profile)
+  const emergencyOnly = actions?.includes('firebreak') && casterRt.hp.s <= casterCapS * .2
+  type Target = { rt: BattleUnitRt; capS: number; blocked: boolean }
+  const targets: Target[] = []
   for (const u of myUnits) {
     if (u.tag === caster.tag) continue
     const rt = b.units[u.tag]
     if (!rt || !isAlive(b, u.tag)) continue
     const capS = Math.max(0, rt.hpMax?.s ?? u.hp.s)
     if (capS <= 0 || rt.hp.s >= capS) continue
-    targets.push({ rt, capS })
+    targets.push({ rt, capS, blocked: !!emergencyOnly && !urgentRepair(rt, rt.hpMax ?? u.hp) })
   }
   if (targets.length === 0) return
-  targets.sort((a, b) => a.rt.hp.s / a.capS - b.rt.hp.s / b.capS)
+  const rank = (left: Target, right: Target, needOnly = false) => left.rt.hp.s / left.capS - right.rt.hp.s / right.capS
+    || compareSupportTie(b, caster.tag, left.rt.tag, right.rt.tag, myUnits, needOnly)
+  const ordinary = habit && targets.length > SHIELD_FIELD_MAX_TARGETS
+    ? targets.filter(t => !t.blocked).sort((a, c) => rank(a, c, true)).slice(0, SHIELD_FIELD_MAX_TARGETS) : undefined
+  targets.sort(rank)
+  const initial = targets.slice(0, SHIELD_FIELD_MAX_TARGETS)
+  const blocked = emergencyOnly && initial.some(t => t.blocked)
+  const selected = blocked ? targets.filter(t => !t.blocked).slice(0, SHIELD_FIELD_MAX_TARGETS) : initial
+  if (blocked) noteCrewAction(b, caster.tag, 'firebreak')
+  if (!selected.length) return
   casterRt.hp.s = Math.max(0, casterRt.hp.s - cost)
   syncPlayerCrisis(b, [caster])
-  for (const { rt, capS } of targets.slice(0, SHIELD_FIELD_MAX_TARGETS)) {
+  const preferred = ordinary && selected.find(t => !ordinary.includes(t))
+  if (habit && preferred) noteCrewAction(b, caster.tag, habit, preferred.rt.tag)
+  const relay = selected.length === 2 && actions?.includes('pump-relay')
+  let surplus = 0
+  for (const { rt, capS } of selected) {
+    if (relay) surplus += Math.max(0, amount - (capS - rt.hp.s))
     rt.hp.s = Math.min(capS, rt.hp.s + amount)
+  }
+  if (surplus > 0) {
+    const other = selected.find(({ rt, capS }) => rt.hp.s < capS)
+    if (other) {
+      other.rt.hp.s = Math.min(other.capS, other.rt.hp.s + surplus)
+      noteCrewAction(b, caster.tag, 'pump-relay', other.rt.tag)
+    }
   }
 }
 
@@ -417,52 +467,49 @@ export function pulseRepairsFor(
     for (const u of r.units) u.nextPulseAtMs = undefined
     return false
   }
-  let targetSpec: UnitSpec = spec
-  let targetRt = meRt
-  const capA = Math.max(0, targetRt.hpMax?.a ?? targetSpec.hp.a)
-  const capH = Math.max(0, targetRt.hpMax?.h ?? targetSpec.hp.h)
-  const hp = targetRt.hp
+  const max = meRt.hpMax ?? spec.hp
+  const hp = meRt.hp
+  const profile = b.crew?.byTag[spec.tag]
+  const routing = profile?.actions?.includes('damage-routing')
   const units = only ? [only] : r.units
+  const amount = crewRepairAmount(b, spec.tag)
   for (const u of units) {
     if (u.stopped) continue
-    if (u.free) {
-      const da0 = Math.max(0, capA - hp.a)
-      const dh0 = Math.max(0, capH - hp.h)
-      let ag0 = Math.min(u.armorPerPulse, da0)
-      let hg0 = Math.min(u.hullPerPulse, dh0)
-      if (ag0 < u.armorPerPulse && hg0 < dh0) hg0 += Math.min(u.armorPerPulse - ag0, dh0 - hg0)
-      if (hg0 < u.hullPerPulse && ag0 < da0) ag0 += Math.min(u.hullPerPulse - hg0, da0 - ag0)
-      if (ag0 <= 0 && hg0 <= 0) continue
-      healArmorHp(hp, ag0)
-      hp.h += hg0
-      continue
-    }
-    const legacyLedger = Object.keys(r.kits).length > 0
+    const armorBudget = amount === 1 ? u.armorPerPulse : ceilFinalQuantity(u.armorPerPulse * amount)
+    const hullBudget = amount === 1 ? u.hullPerPulse : ceilFinalQuantity(u.hullPerPulse * amount)
+    const legacyLedger = !u.free && Object.keys(r.kits).length > 0
     const preloadLeft = r.kits[u.kitId] ?? 0
     if (legacyLedger && preloadLeft <= 0) {
       u.stopped = true
       u.nextPulseAtMs = undefined
       continue
     }
-    const da = Math.max(0, capA - hp.a)
-    const dh = Math.max(0, capH - hp.h)
-    let ag = Math.min(u.armorPerPulse, da)
-    let hg = Math.min(u.hullPerPulse, dh)
-    if (ag < u.armorPerPulse && hg < dh) hg += Math.min(u.armorPerPulse - ag, dh - hg)
-    if (hg < u.hullPerPulse && ag < da) ag += Math.min(u.hullPerPulse - hg, da - ag)
-    if (ag <= 0 && hg <= 0) continue
-    if (!legacyLedger) {
+    const da = Math.max(0, max.a - hp.a), dh = Math.max(0, max.h - hp.h)
+    const { armor, hull } = repairAllocation(armorBudget, hullBudget, da, dh, routing ? 'hull-first' : 'convert')
+    if (armor + hull <= 0) continue
+    const leftover = armorBudget + hullBudget - armor - hull
+    if (!u.free) {
+      let covered: 'free' | 'mastery' | undefined
+      if (profile?.actions?.includes('bulkhead-watch')) {
+        if (freeRepairCovers(r, u, da + dh, !!only, amount)
+          && !urgentSurplus(b, profile, spec.tag, spec.tag, leftover)) covered = 'free'
+        else if (profile.teamId && profile.masteries?.includes('bulkhead-watch') && !b.ended && !urgentRepair(meRt, max)) {
+          const duplicate = armor + hull < da + dh && nextPaidRepairCovers(r, u, da + dh, !!only, amount)
+            && !urgentSurplus(b, profile, spec.tag, spec.tag, armor + hull)
+          if (duplicate || canWaitForRepair(b, meRt, r, u, da + dh, leftover, !!only, amount, REPAIR_PULSE_MS)) covered = 'mastery'
+        }
+      }
       const shipUid = b.myFleet?.find((en) => en.tag === spec.tag)?.shipId ?? state.shipId
-      const supply = wormholeSupplyForBattle(state, b)
-      const ok =
-        supply ? takeWormholeSupply(supply, u.kitId, 1) === 1 : state.resupplyFromWarehouse !== false
-          ? countWare(state, u.kitId) > 0 && (removeWare(state, u.kitId, 1), true)
-          : shipUid !== undefined && removeCargoOfShip(state, shipUid, u.kitId, 1) > 0
-      if (!ok) continue
+      if (!spendRepairKit(state, b, spec.tag, shipUid, u.kitId, meRt, max, leftover,
+        legacyLedger ? r.kits : undefined, covered)) continue
     }
-    healArmorHp(hp, ag)
-    hp.h += hg
-    if (legacyLedger) r.kits[u.kitId] = preloadLeft - 1
+    healArmorHp(hp, armor)
+    hp.h += hull
+    if (routing && hull > hullBudget && armor < Math.min(armorBudget, da)) noteCrewAction(b, spec.tag, 'damage-routing')
+    if (u.free) continue
+    if (hp.a >= max.a && hp.h >= max.h) {
+      routeRepairSurplus(b, spec.tag, spec.tag, leftover, allySpecs)
+    }
     r.kitsUsed += 1
     r.kitsUsedByType = { ...(r.kitsUsedByType ?? {}) }
     r.kitsUsedByType[u.kitId] = (r.kitsUsedByType[u.kitId] ?? 0) + 1
@@ -472,7 +519,7 @@ export function pulseRepairsFor(
   if (!stillActive) r.nextPulseAtMs = undefined
   else if (r.nextPulseAtMs !== undefined) {
     const owner = b.myFleet?.find(e => e.tag === spec.tag)?.shipId ?? state.shipId
-    r.nextPulseAtMs += equipmentCycleMsOf(state, ctx, owner, REPAIR_PULSE_MS)
+    r.nextPulseAtMs += crewRepairIntervalMs(b, spec.tag, equipmentCycleMsOf(state, ctx, owner, REPAIR_PULSE_MS))
   }
   return true
 }

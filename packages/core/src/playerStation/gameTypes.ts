@@ -13,7 +13,20 @@ import type { StationCampaign } from './campaign'
 
 /** 正式第二阶段只存运行账，库存/真实舰船仍在GameState原位置。 */
 export interface PlayerStationGame {
-  version: 1
+  version: 1 | 2
+  workshopVersion?: 1
+  scienceVersion?: 1
+  recoveryVersion?: 1
+  field?: import('./fieldService').StationField
+  orders?: import('./residentOrders').ResidentOrders
+  contract?: import('./contract').StationContract
+  workshop?: import('./workshop').Workshop
+  plan?: import('./buildingPlan').BuildingPlan
+  dock?: import('./dock').StationDock
+  trade?: import('./trade').StationTrade
+  association?: import('./associationModel').StationAssociation
+  frontier: import('./frontierModel').StationFrontier
+  siege: import('./siegeModel').StationSiege
   discovered: boolean
   active: boolean
   station: PlayerStationState
@@ -29,7 +42,7 @@ export interface PlayerStationGame {
   security: StationSecurity
   campaign: StationCampaign
   /** 真实副船任务锁；训练、人口运输、采矿、守备及外派不得重复占用。 */
-  shipLocks: Record<string, 'population' | 'mining' | 'training' | 'security'>
+  shipLocks: Record<string, 'population' | 'mining' | 'training' | 'security' | 'dock' | 'trade'>
   /** 主体/来源耗材由实际副船运输，物资只在该航单或原仓库一处。 */
   delivery?: { shipId: string; target: 'body' | 'source' | 'recovery' | 'return'; cargo: Record<string, number>; progressMs: number; durationMs: number }
   /** 保护返送后停在来源站的实际副船，仍占船，真实空返或人口接续后离开。 */

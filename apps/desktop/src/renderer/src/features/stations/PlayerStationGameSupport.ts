@@ -1,3 +1,7 @@
+import { createContext, useContext } from 'react'
+import type { StationGoalLocation } from './stationFinaleFacts'
+export const StationTarget=createContext<StationGoalLocation | undefined>(undefined)
+export const useStationTarget=()=>useContext(StationTarget)
 import type { DevelopmentAction } from '../../../../../../../packages/core/src/playerStation/development'
 import type { StationAcademyAction } from '../../../../../../../packages/core/src/playerStation/academy'
 import type { StationManufacturingAction } from '../../../../../../../packages/core/src/playerStation/manufacturing'
@@ -15,6 +19,7 @@ export interface StationGameCommand {
   (domain: 'manufacturing', action: StationManufacturingAction): void
   (domain: 'crew', action: StationCrewAction): void
   (domain: 'security', action: StationSecurityAction): void
+  (domain: 'trade'|'dock'|'plan'|'siege'|'contract'|'residentOrders'|'field'|'science-supply', action: Record<string, unknown>): void
   (domain: 'declare', action: Record<string, never>): void
 }
 
@@ -29,11 +34,12 @@ const STATUS_KEYS = new Set([
 ])
 
 export function stationGameLabel(text: PlayerStationText, key: string): string {
-  return text(STATUS_KEYS.has(key) ? `ui.playerStationGame.status.${key}` : 'ui.playerStationGame.commandFailed')
+  return text((STATUS_KEYS.has(key)||Object.hasOwn(PLAYER_STATION_TEXT_IDS,'ui.playerStationGame.status.'+key)) ? `ui.playerStationGame.status.${key}` : 'ui.playerStationGame.commandFailed')
 }
 
 export function stationGameFailure(text: PlayerStationText, domain: string, reason?: string): string {
   if (!reason) return text('ui.playerStationGame.commandFailed')
+  if (domain === 'delivery' && ['materials', 'ship', 'capacity'].includes(reason)) return text(`ui.playerStationGame.supply.${reason}`)
   const specific: Record<string, readonly string[]> = {
     training: ['invalid-action', 'queue-full', 'no-course', 'invalid-index'],
     refining: ['person', 'facility', 'recipe', 'busy', 'no-run', 'invalid-action'],

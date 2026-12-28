@@ -44,6 +44,8 @@ export interface WeaponSpec {
 }
 
 export interface UnitSpec {
+  /** 装配与常驻预估读数。实战在开火时区分舰船和无人机目标。 */
+  shipFireRate?: number
   foeFormationAdded?: boolean
   shieldArmorHp?: number
   repairCapacityMul?: { a: number; h: number }

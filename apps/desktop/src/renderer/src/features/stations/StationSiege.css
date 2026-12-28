@@ -1,0 +1,111 @@
+.wh-siege {
+  font-variant-numeric: tabular-nums;
+  gap: var(--wui-sp-8);
+}
+
+.wh-siege-status,
+.wh-siege-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wui-sp-6);
+  min-width: 0;
+}
+
+.wh-siege-status {
+  padding: var(--wui-sp-8) var(--wui-sp-12);
+  border-inline-start: 2px solid rgb(var(--wui-accent));
+  background-color: rgb(var(--wui-accent) / 0.06);
+}
+
+.wh-siege-status.is-alert {
+  border-color: rgb(var(--wui-amber));
+  background-color: rgb(var(--wui-amber) / 0.06);
+}
+
+.wh-siege-lines,
+.wh-siege-roles {
+  display: grid;
+  gap: var(--wui-sp-8) var(--wui-sp-16);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18em), 1fr));
+  align-items: start;
+  min-width: 0;
+}
+
+.wh-siege-roles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wh-siege :is(.app-player-station-field, input, select, .app-btn) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.wh-siege .app-btn,
+.wh-siege-watch .app-btn {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.wh-siege .app-btn[aria-pressed="true"] {
+  color: rgb(var(--wui-accent));
+  border-color: currentColor;
+}
+
+.wh-siege .app-player-station-toggle,
+.wh-siege .app-player-station-field {
+  width: fit-content;
+  min-height: 38px;
+}
+
+.wh-siege :is(select, input[type="text"]) {
+  min-height: 36px;
+  padding-inline: var(--wui-sp-6);
+}
+
+.wh-siege .wh-siege-add {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.wh-siege input[type="text"] {
+  width: 12ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-siege .wh-siege-remove {
+  justify-content: space-between;
+  gap: var(--wui-sp-8);
+  text-align: start;
+}
+
+.wh-siege-orders {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.wh-siege-watch {
+  flex: 1 1 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding-inline: var(--wui-sp-12);
+  border-inline-start: 2px solid rgb(var(--wui-accent));
+  background-color: rgb(var(--wui-accent) / 0.06);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-siege-watch.is-alert { border-color: rgb(var(--wui-amber)); }
+.wh-siege-watch.is-alert > summary { color: rgb(var(--wui-amber)); }
+.wh-siege-watch > .wh-siege-section { padding-block-end: var(--wui-sp-8); }
+
+@container (max-width: 36em) {
+  .wh-siege-roles { grid-template-columns: minmax(0, 1fr); }
+}
+
+.is-mobile-rot .wh-siege :is(.app-btn, input[type="text"], select, .app-player-station-toggle),
+.is-mobile-rot .wh-siege-watch .app-btn {
+  min-height: 44px;
+}

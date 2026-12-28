@@ -856,6 +856,8 @@ export type GameState = Omit<GameStateV31, 'version'> & {
   version: 31 | 32
   /** 正式第二阶段运行账；缺省不生成资产或居民。 */
   playerStation?: PlayerStationGame
+  /** v32 可选。只记录主体运输指令和回程摘要，资产仍在 playerStation.delivery。 */
+  stationSupply?: import('./playerStation/supply').StationSupply
   fleetRange?: import('./fleetRange').FleetRangeSettings
   battleRangeByCard?: Record<string, import('./battleRangeMemory').BattleRangeRecord>
   pendingBattleRange?: import('./battleRangeMemory').PendingBattleRange
@@ -867,6 +869,7 @@ export type GameState = Omit<GameStateV31, 'version'> & {
   jumpFuel?: Partial<Record<'mine' | 'salvage' | 'expedition' | 'ai', boolean>>
   labRuns?: LabRunState[]
   labSeq?: number
+  workBoost?: import('./workBoostModel').WorkBoostState
   skillBoostUntilMs?: number
   boostAutoRenew?: boolean
   winRecord?: Record<string, { desireM: number; remainPct: number }>
@@ -1293,7 +1296,7 @@ export function createInitialState(opts?: {
             durability: 1,
             armorPct: 1,
             cargo: {},
-            fitted: emptyFitted(),
+            fitted: { ...emptyFitted(), high: ['mod-turret-civ', null] },
           },
         }
       : {
@@ -1317,6 +1320,7 @@ export function createInitialState(opts?: {
     warehouse: {
       items: prologue
         ? {
+            'ammo-kinetic-l': 150,
           }
         : {
             'ammo-kinetic-l': 60,
@@ -1458,12 +1462,8 @@ export function createInitialState(opts?: {
   if (prologue) {
     addLog(state, 'system', '舰载系统苏醒：隐秘泊位·母港。', 'core.state.025')
     addLog(state, 'warn', '自检异常：船体装甲/结构受损（80%），乘员生命信号——无。记忆档案损坏。', 'core.state.026')
-    addLog(
-      state,
-      'system',
-      '初始资金 0 信用点：一切从采集第一舱原矿开始。鲣鱼级护卫舰（待修）与磷虾级采矿艇同在机库；装备库与弹药库为空——首门炮台与弹药将在完成协会试炼后解锁。',
-      'core.state.027',
-    )
+    // ⟪文案调整 2026-12-23⟫ 序章预装民用舰炮，母港仍待扫描。
+    addLog(state, 'system', '', 'core.state.044')
   } else {
     addLog(state, 'system', '欢迎加入「深空工业协会」。', 'core.state.028')
     addLog(
@@ -1473,13 +1473,13 @@ export function createInitialState(opts?: {
       'core.state.029',
       { p1: DEFAULT_START_ISK },
     )
+    addLog(
+      state,
+      'system',
+      '星图迷雾已开启：母港已探明，周边星系等待扫描探索——去悬赏列表接任务，或对星图上的「未知信号」执行扫描。',
+      'core.state.030',
+    )
   }
-  addLog(
-    state,
-    'system',
-    '星图迷雾已开启：母港已探明，周边星系等待扫描探索——去悬赏列表接任务，或对星图上的「未知信号」执行扫描。',
-    'core.state.030',
-  )
   return state
 }
 

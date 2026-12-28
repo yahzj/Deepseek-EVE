@@ -9,6 +9,7 @@ import {
   MAX_SKILL_LEVEL,
 } from './state'
 import { cleanBattleRangeRecords, cleanPendingBattleRange } from './battleRangeMemory'
+import { cleanWorkBoost } from './workBoostModel'
 import { cleanDeparture, reconcileDeparture } from './departure'
 import type { BattleState, GameState,     LogEntry, LogKind, MarksState, SideTask, WormholeArchetype, WormholeFamily } from './state'
 import type { AchievementEarned, WorkReturnProgress } from './state'
@@ -49,6 +50,7 @@ import { cleanSignalAutoEstimate, cleanSignalAutoReportDetails } from './signalA
 import { cleanMarketRelayState } from './market/relaySave'
 import { applyLegacyCommandCompensation } from './combat/command/compensation'
 import { cleanPlayerStationGame, validatePlayerStationFleet } from './playerStation/gameSave'
+import { cleanStationSupply } from './playerStation/supply'
 import { commandShipDeployed } from './combat/command/locks'
 
 export const SAVE_FORMAT = 'whale-idle-save'
@@ -391,7 +393,8 @@ for (const [key, value] of Object.entries(licensesRaw)) {
             typeof taskRaw.cycleAccMs === 'number' && Number.isFinite(taskRaw.cycleAccMs)
               ? Math.max(0, Math.floor(taskRaw.cycleAccMs))
               : 0,
-          deviceAccMs: {},
+          deviceAccMs: Object.fromEntries(Object.entries(asRaw(taskRaw.deviceAccMs))
+            .filter(([k,v]) => /^\d{1,10}$/.test(k) && Number.isSafeInteger(v) && Number(v)>=0 && Number(v)<Number(k))) as Record<string,number>,
           tripM3:
             typeof taskRaw.tripM3 === 'number' && Number.isFinite(taskRaw.tripM3) ? Math.max(0, taskRaw.tripM3) : 0,
           ...(fuelMulOf(taskRaw.fuelMul) !== undefined ? { fuelMul: fuelMulOf(taskRaw.fuelMul)! } : {}),
@@ -1624,6 +1627,7 @@ for (const [key, value] of Object.entries(licensesRaw)) {
       ...(typeof o.stopWhy === 'string' && o.stopWhy.length > 0 ? { stopWhy: o.stopWhy } : {}),
     }
   }
+  const workBoost = cleanWorkBoost(src.workBoost)
   const skillBoostUntilMs = Math.max(0, Math.floor(num(src.skillBoostUntilMs) || 0))
   const boostAutoRenew = src.boostAutoRenew === true
   const winRecord: Record<string, { desireM: number; remainPct: number }> = {}
@@ -2367,8 +2371,10 @@ for (const [key, value] of Object.entries(licensesRaw)) {
       throw new SaveError('FORMAT', `存档中的第二阶段空间站数据无效，已拒绝读取：${error instanceof Error ? error.message : String(error)}`)
     }
   })()
+  const stationSupply = cleanStationSupply(src.stationSupply, playerStation)
   const fleetRange = cleanFleetRangeSettings(src.fleetRange)
   const normalized: GameState = {
+    ...(stationSupply ? { stationSupply } : {}),
     ...(playerStation ? { playerStation } : {}),
     ...(fleetRange ? { fleetRange } : {}),
     ...(departure && departure.shipId === shipId && fleet[departure.shipId] ? { departure } : {}),
@@ -2472,6 +2478,7 @@ for (const [key, value] of Object.entries(licensesRaw)) {
     ...(Object.keys(jumpFuel).length > 0 ? { jumpFuel } : {}),
     ...(labRuns.length > 0 ? { labRuns, labSeq } : {}),
     ...(Object.keys(labLoops).length > 0 ? { labLoops } : {}),
+    ...(workBoost ? { workBoost } : {}),
     ...(skillBoostUntilMs > 0 ? { skillBoostUntilMs } : {}),
     ...(boostAutoRenew ? { boostAutoRenew: true } : {}),
     ...(modeChosen !== undefined ? { modeChosen } : {}),

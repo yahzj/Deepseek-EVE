@@ -6,16 +6,18 @@ import { advanceGame } from './engine'
 import { formatDurationMs } from './time'
 import type { SettleStats } from './settleStats'
 import { advanceAutoLoopBounty, advanceAutoLoopInvasion, autoLoopInvasionGalaxy } from './expedition'
-import { ironmanOfflineCapBonusMs } from './ironman'
+import { offlineCapMsOf, DEFAULT_OFFLINE_CAP_MS } from './offlineCap'
 import type { UnboxResultRow } from './industry'
 import type { StationAction } from './stationActivityPending'
 import { offlineBoostRenewCount, setOfflineBoostTally } from './consumables'
 import { beginOfflineCombatStats, newOfflineCombatStats } from './offlineCombatStats'
 import { workFleetShipIds } from './workFleet'
+import { beginWorkBoostTally, endWorkBoostTally } from './workBoostRuntime'
+import { beginScienceOffline } from './playerStation/scienceOffline'
 
 export { formatDurationMs } from './time'
 
-export const DEFAULT_OFFLINE_CAP_MS = 8 * 60 * 60 * 1000
+export { offlineCapMsOf, DEFAULT_OFFLINE_CAP_MS }
 
 export const OFFLINE_LOOP_CHUNK_MS = 30_000
 
@@ -28,11 +30,7 @@ export function offlineSplit(
   return { deltaMs: Math.min(raw, cap), overflowMs: Math.max(0, raw - cap) }
 }
 
-export function offlineCapMsOf(state: GameState, baseMs: number = DEFAULT_OFFLINE_CAP_MS): number {
-  const opsLv = Math.min(5, state.skills.trained['offline-ops'] ?? 0)
-  const dispatchLv = Math.min(5, state.skills.trained['unattended-dispatch'] ?? 0)
-  return Math.round((baseMs + ironmanOfflineCapBonusMs(state)) * (1 + 0.2 * opsLv + 0.4 * dispatchLv))
-}
+
 
 export function simulateOffline(
   state: GameState,
@@ -81,6 +79,8 @@ export function simulateOffline(
   const combatStats = newOfflineCombatStats()
   if (opts?.stats) opts.stats.combat = combatStats
   const endCombatStats = beginOfflineCombatStats(state, combatStats)
+  const workBoost = beginWorkBoostTally(state)
+  const endScience = opts?.stats && state.playerStation?.active ? beginScienceOffline(state.playerStation.research) : undefined
   setOfflineBoostTally(true)
   try {
     if (driveLoop) {
@@ -103,6 +103,12 @@ export function simulateOffline(
     }
     boostN = offlineBoostRenewCount()
   } finally {
+    if (endScience && opts?.stats) opts.stats.science = endScience()
+    endWorkBoostTally(state, ctx)
+    if (opts?.stats) {
+      if (Object.keys(workBoost).length) opts.stats.workBoost = workBoost
+      else delete opts.stats.workBoost
+    }
     endCombatStats()
     setOfflineBoostTally(false)
   }

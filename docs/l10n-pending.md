@@ -1,11 +1,3016 @@
 # 英文本地化记录
 
+## 交班复核、排班、接收和同型舰补装（2026-12-27）
+
+| ID | 内容 | 状态 |
+| --- | --- | --- |
+| `ui.stationDebrief.044` | {p1} · 空槽 高 {p2} ／ 中 {p3} ／ 低 {p4} | 待本地化 |
+| `ui.stationDebrief.045` | 首选弹药 · {p1} | 待本地化 |
+| `ui.stationDebrief.046` | 本波预装 · {p1} | 待本地化 |
+| `ui.stationDebrief.047` | 演练后授权余量 {p1} 发 | 待本地化 |
+| `ui.stationDebrief.048` | 先查看失能舰的空槽。若要补装，请先让舰船待命，再到「装配 → 装配方案」选择同型舰。 | 待本地化 |
+| `ui.stationDebrief.049` | 守备编队、装备或防务设置有变化。请按当前配置重新演练。 | 待本地化 |
+| `ui.stationDebrief.050` | 当前火控低于上次守城时的水平。请重新演练。 | 待本地化 |
+| `ui.stationDebrief.051` | 现有库存或授权余量不足以完成上次演练。请补充物资或调整授权。 | 待本地化 |
+| `ui.stationDebrief.052` | 查看守备编队 | 待本地化 |
+| `ui.stationDebrief.053` | 本舰无需预装弹药。 | 待本地化 |
+| `ui.stationCrewShift.001` | 每练满 {p1} 格，先让等候考核的队伍入席。考核后按原计划续训。 | 待本地化 |
+| `ui.stationCrewShift.002` | 已让席，等待续训 | 待本地化 |
+| `ui.stationCrewShift.003` | 选入轮训队 {p1}/{p2} | 待本地化 |
+| `ui.stationCrewShift.004` | 保留已选队伍，先选在训队，再按候训顺序补齐编队。跳过手动停课和另一编队已选的队伍。 | 待本地化 |
+| `ui.stationCrewShift.005` | 在训，出动后暂停并让席 · {p1} | 待本地化 |
+| `ui.stationCrewShift.006` | 候训，出动后暂停排队 · {p1} | 待本地化 |
+| `ui.stationCrewShift.007` | 已停课，归队后仍暂停 · {p1} | 待本地化 |
+| `ui.stationCrewShift.008` | 确认派{p1}驻站守备？保留培训进度，解除守备后按原计划候训。 | 待本地化 |
+| `core.fitFill.001` | 方案、舰船状态或库存已变化，请核对更新后的预览。 | 待本地化 |
+| `core.fitFill.002` | 所选舰船没有可补装的装备。 | 待本地化 |
+| `core.fitFill.003` | 已按「{p1}」为 {p2} 艘舰船补装 {p3} 件装备。 | 待本地化 |
+| `ui.fitFill.001` | 同型舰补空槽 | 待本地化 |
+| `ui.fitFill.002` | {p1} · 按「{p2}」补空槽 | 待本地化 |
+| `ui.fitFill.003` | 按下方舰船顺序从装备库补装，只填方案对应的空槽。保留已有装备、插件、无人机和弹药设置。缺件跳过，不购买。 | 待本地化 |
+| `ui.fitFill.004` | 已选 {p1} 艘 · 将为 {p2} 艘补装 {p3} 件 · 缺 {p4} 件 | 待本地化 |
+| `ui.fitFill.005` | 补装参考总价 {p1} · 实际支出 {p2} | 待本地化 |
+| `ui.fitFill.006` | 另有 {p1} 件无参考价，未计入总价。 | 待本地化 |
+| `ui.fitFill.007` | 可用 {p1} · 舰上占用 {p2} · 将用 {p3} · 缺 {p4} | 待本地化 |
+| `ui.fitFill.008` | 参考单价 {p1} | 待本地化 |
+| `ui.fitFill.009` | 暂无参考价 | 待本地化 |
+| `ui.fitFill.010` | 全选可补舰船 | 待本地化 |
+| `ui.fitFill.011` | 取消全选 | 待本地化 |
+| `ui.fitFill.012` | 保留 | 待本地化 |
+| `ui.fitFill.013` | 槽位已占用 | 待本地化 |
+| `ui.fitFill.014` | 没有此槽位 | 待本地化 |
+| `ui.fitFill.015` | 装备与槽位不匹配 | 待本地化 |
+| `ui.fitFill.016` | 缺件 | 待本地化 |
+| `ui.fitFill.017` | 将装入 | 待本地化 |
+| `ui.fitFill.018` | 跳过 · {p1} | 待本地化 |
+| `ui.fitFill.019` | 方案没有对应的可用空槽 | 待本地化 |
+| `ui.fitFill.020` | 未选中 | 待本地化 |
+| `ui.fitFill.021` | CPU 占用 {p1} → {p2} / {p3} | 待本地化 |
+| `ui.fitFill.022` | 确认补装 | 待本地化 |
+| `ui.fitFill.023` | 返回方案 | 待本地化 |
+| `ui.fitFill.024` | 刷新预览 | 待本地化 |
+| `ui.fitFill.025` | 未知装备 | 待本地化 |
+| `ui.fitFill.026` | 空槽 | 待本地化 |
+| `ui.fitFill.027` | 没有可装入的装备 | 待本地化 |
+| `ui.fitFill.028` | 库存与占用 | 待本地化 |
+| `ui.fitFill.029` | 将装入 {p1} 件 · 逐槽明细 | 待本地化 |
+| `ui.stationSupplyTrace.001` | 按当前速度，现有零件可支撑约 {p1} | 待本地化 |
+| `ui.stationSupplyTrace.002` | 可动用 {p1}，还缺 {p2} | 待本地化 |
+| `ui.stationSupplyTrace.003` | 在途 {p1}，已排产 {p2} | 待本地化 |
+| `ui.stationSupplyTrace.004` | 查看组装 | 待本地化 |
+| `ui.stationSupplyTrace.005` | 查看开采 | 待本地化 |
+| `ui.stationSupplyTrace.006` | 本次缺料等待 | 待本地化 |
+| `ui.stationSupplyTrace.007` | 其中研究席停工 | 待本地化 |
+| `ui.stationSupplyTrace.008` | 本次备选精研 | 待本地化 |
+| `ui.stationSupplyTrace.009` | 回站时仍缺料 | 待本地化 |
+| `ui.stationSupplyTrace.010` | 按离线上限备料，共用的材料合并计算。缺口已扣除在途和排产数量。 | 待本地化 |
+| `ui.stationSupplyTrace.011` | 查看{p1}的市场报价 | 待本地化 |
+| `ui.stationSupplyTrace.012` | 下一组缺少{p1} | 待本地化 |
+| `ui.stationSupplyTrace.013` | 超出上限未结算 {p1} | 待本地化 |
+| `ui.stationSupplyTrace.014` | 组装所需材料已备齐 | 待本地化 |
+| `ui.stationSupplyTrace.015` | 当前无法组装 | 待本地化 |
+| `ui.fieldService.044` | 星图排班 | 待本地化 |
+| `ui.fieldService.045` | 只用空档 | 待本地化 |
+| `ui.fieldService.046` | 主课题每研究 {p1} 小时核对一份 | 待本地化 |
+| `ui.fieldService.047` | 目前没有空闲研究席。 | 待本地化 |
+| `ui.fieldService.048` | 签约后可立即指派第二席核对星图。 | 待本地化 |
+| `ui.fieldService.049` | 主工位空闲，签约即可开工。 | 待本地化 |
+| `ui.fieldService.050` | 主课题再研究 {p1} 分钟，就会腾出主工位核对一份星图。研究计划提前完成时，主工位会直接接手。 | 待本地化 |
+| `ui.fieldService.051` | 已轮到星图，主工位就绪后核对一份。 | 待本地化 |
+| `ui.fieldService.052` | 改由 {p1} 号研究员在第二席接手本期 | 待本地化 |
+| `ui.fieldService.053` | 核对完这份星图后，继续研究「{p1}」。 | 待本地化 |
+| `ui.stationPopulationPlan.001` | 在岗 {p1} · 舰员 {p2} · 工程待命 {p3} · 可轮换 {p4} · 未使用 {p5} | 待本地化 |
+| `ui.stationPopulationPlan.002` | 停工留岗 {p1} | 待本地化 |
+| `ui.stationPopulationPlan.003` | 舰员单列。可轮换包括已离岗待返工和预定接班的居民。待营救者暂不计入。 | 待本地化 |
+| `ui.stationPopulationPlan.004` | 厂房与地块 | 待本地化 |
+| `ui.stationPopulationPlan.005` | 工位 | 待本地化 |
+| `ui.stationPopulationPlan.006` | 开工中 | 待本地化 |
+| `ui.stationPopulationPlan.007` | 供电可并行 | 待本地化 |
+| `ui.stationPopulationPlan.008` | 优先供给在做的工作和工程。各厂按表中顺序共用余电，已扣除停用、受损和留给手动派工的空位。实际开工还需订单、原料和人手。 | 待本地化 |
+| `ui.stationPopulationPlan.009` | 繁荣 {p1} / {p2} · 建筑与站级 {p3} 点 · 达标需常住 {p4} 单位 | 待本地化 |
+| `ui.stationPopulationPlan.010` | 待营救 {p1} 单位仍占床位，已计入接收目标，获救后恢复繁荣。 | 待本地化 |
+| `ui.stationPopulationPlan.011` | 接收方式 | 待本地化 |
+| `ui.stationPopulationPlan.012` | 接收一次 | 待本地化 |
+| `ui.stationPopulationPlan.013` | 固定常住目标 | 待本地化 |
+| `ui.stationPopulationPlan.014` | 补至 {p1} 繁荣 | 待本地化 |
+| `ui.stationPopulationPlan.015` | 留存{p1} | 待本地化 |
+| `ui.stationPopulationPlan.016` | 优先用古站存料。共仓只取留存以上的物资，不代购。缺床或缺料时等待，扩床或补料后自动续接，达到目标即结束。 | 待本地化 |
+| `ui.stationPopulationPlan.017` | 三项留存请填零或正整数。 | 待本地化 |
+| `ui.stationPopulationPlan.018` | 现有常住人口已够，无需再接。 | 待本地化 |
+| `ui.stationPopulationPlan.019` | 固定常住目标 {p1} 单位 | 待本地化 |
+| `ui.stationPopulationPlan.020` | {p1}留存 {p2} · 含排产预留 {p3} | 待本地化 |
+
+## 空间站科研、实验备料与作业药（2026-12-27）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.scienceEngineering.001` | 第 {p1} 格 · 加装备用电池 | 待本地化 |
+| `ui.scienceEngineering.002` | 可储存 {p1} 电力·分钟。用余电充电，停电时维持现有居民的供养。储能不计入接人和交班所需的常规供电。 | 待本地化 |
+| `ui.scienceEngineering.003` | 整备泊位增至两席。每席占用 1 名居民，作业用电 {p1}。 | 待本地化 |
+| `ui.scienceEngineering.004` | 造船厂增至两座船台。每座船台占用 2 名居民，作业用电 {p1}。 | 待本地化 |
+| `ui.scienceEngineering.005` | 第 {p1} 格 · 储能 {p2} / {p3} 电力·分钟 | 待本地化 |
+| `ui.scienceEngineering.006` | 授权抢修供电 | 待本地化 |
+| `ui.scienceEngineering.007` | 备用电池储能 | 待本地化 |
+| `ui.scienceEngineering.008` | 电源已关闭，电池暂停充放电。 | 待本地化 |
+| `ui.scienceEngineering.009` | 缺电时可用这块电池为电源、生命维持或服务中心的抢修供电。供电期间抢修速度翻倍。 | 待本地化 |
+| `ui.scienceEngineering.010` | 余电充电中 · 充电功率 {p1} · 约 {p2} 分钟充满 | 待本地化 |
+| `ui.scienceEngineering.011` | 应急供电中 · 输出 {p1} · 供养 {p2} 单位人口 · 预计还可供电 {p3} 秒 | 待本地化 |
+| `ui.scienceEngineering.012` | 备用电池待命 | 待本地化 |
+| `ui.scienceEngineering.013` |  · 正在支援第 {p1} 格抢修 | 待本地化 |
+| `ui.scienceEngineering.014` | 跨厂转产 · 第 {p1} 格第 {p2} 工位 · {p3} · 本批已完成 {p4}% | 待本地化 |
+| `ui.scienceEngineering.015` | 转产保留工人、进度和暂停状态。原设施仍需修复。 | 待本地化 |
+| `ui.scienceEngineering.016` | 转产保留工人和本批进度。原设施仍需修复。 | 待本地化 |
+| `ui.scienceEngineering.017` | 站内停产，恢复作业后可转产。 | 待本地化 |
+| `ui.scienceEngineering.018` | 其他同类设施暂无可用工位。 | 待本地化 |
+| `ui.scienceEngineering.019` | 转至第 {p1} 格第 {p2} 工位 | 待本地化 |
+| `ui.scienceEngineering.020` |  · 第 {p1} 席 | 待本地化 |
+| `ui.scienceEngineering.021` | 当班居民编号 {p1} · 总工时缩短 {p2}% | 待本地化 |
+| `ui.scienceEngineering.022` | 成套整备 · 已授权 {p1} 项 | 待本地化 |
+| `ui.scienceEngineering.023` | 授权后，停靠的副船和每次外派返港的副船会依次进泊位补给。每种耗材单独授权，按每艘船的目标、装载上限和空余货舱从仓库领用。撤销授权后，已开工的补给单继续执行。 | 待本地化 |
+| `ui.scienceEngineering.024` | {p1} · {p2} · 每船目标 {p3} · 每趟上限 {p4} · {p5} 艘待安排 | 待本地化 |
+| `ui.scienceEngineering.025` | 撤销补给授权 | 待本地化 |
+| `ui.scienceEngineering.026` | 先在守备与外派中保存编队模板。 | 待本地化 |
+| `ui.scienceEngineering.027` | 每船目标数量 | 待本地化 |
+| `ui.scienceEngineering.028` | 每船每趟上限 | 待本地化 |
+| `ui.scienceEngineering.029` | 模板内的舰船已变更或正在主控，请重新选择编队。 | 待本地化 |
+| `ui.scienceEngineering.030` | 已有舰船获准装载这种补给。需先撤销原授权。 | 待本地化 |
+| `ui.scienceEngineering.031` | 目标数量和装载上限需填正整数。 | 待本地化 |
+| `ui.scienceEngineering.032` | 仓库现有 {p1} · 本次授权覆盖 {p2} 艘副船 | 待本地化 |
+| `ui.scienceEngineering.033` | 授权整队补给 | 待本地化 |
+| `ui.scienceEngineering.034` | 按当前工效预计需 {p1} 秒 | 待本地化 |
+| `ui.scienceEngineering.035` | 第 {p1} 格的{p2}可扩为两席。前往「建设」中的「扩建升级」加装设备。 | 待本地化 |
+| `ui.stationScience.001` | 应急储能 | 待本地化 |
+| `ui.stationScience.002` | 可为发电设施加装备用电池，用富余电力充电。停电时优先维持已有居民的生活保障。 | 待本地化 |
+| `ui.stationScience.003` | 抢修供电 | 待本地化 |
+| `ui.stationScience.004` | 允许备用电池向受损的发电、生命维持和服务设施提供抢修用电。 | 待本地化 |
+| `ui.stationScience.005` | 跨厂转产 | 待本地化 |
+| `ui.stationScience.006` | 设备发生故障时，可把工单和已完成的工时移交给同类设施的空闲设备。 | 待本地化 |
+| `ui.stationScience.007` | 成套整备 | 待本地化 |
+| `ui.stationScience.008` | 可预先指定整备内容，让返港舰船按授权补足耗材。 | 待本地化 |
+| `ui.stationScience.009` | 并行整备 | 待本地化 |
+| `ui.stationScience.010` | 整备泊位可以加装第二套设备，同时接待两艘船。 | 待本地化 |
+| `ui.stationScience.011` | 双船台 | 待本地化 |
+| `ui.stationScience.012` | 造船厂可以增设第二座船台，同时建造两艘船。 | 待本地化 |
+| `ui.stationScience.013` | 多型弹药 | 待本地化 |
+| `ui.stationScience.014` | 组装厂可以生产常规爆破弹药和能量弹药。仍需对应蓝图。 | 待本地化 |
+| `ui.stationScience.015` | 无人机组装 | 待本地化 |
+| `ui.stationScience.016` | 开放侦察、战斗、攻坚和哨戒无人机的站内组装。仍需对应蓝图。 | 待本地化 |
+| `ui.stationScience.017` | 精制弹药 | 待本地化 |
+| `ui.stationScience.018` | 开放动能、爆破和能量三种 MK2 弹药的站内生产。仍需对应蓝图。 | 待本地化 |
+| `ui.stationScience.019` | 星图比对 | 待本地化 |
+| `ui.stationScience.020` | 研究席可以承接协会送来的观测记录，按核对份数收取报酬。 | 待本地化 |
+| `ui.stationScience.021` | 精密计量 | 待本地化 |
+| `ui.stationScience.022` | 研究员可随航标翻修订单校准设备，协会签收时加付校准费。 | 待本地化 |
+| `ui.stationScience.023` | 船用系统联调 | 待本地化 |
+| `ui.stationScience.024` | 研究员可在船队改装期间联调设备，协会签收时加付联调费。 | 待本地化 |
+| `ui.stationScience.025` | 训练分析 | 待本地化 |
+| `ui.stationScience.026` | 研究员可跟随模拟训练席位带教，参与期间的训练用时缩短 10%。 | 待本地化 |
+| `ui.stationScience.027` | 战例重演 | 待本地化 |
+| `ui.stationScience.028` | 可以选择一波敌军进行单独演习，检验失守原因。 | 待本地化 |
+| `ui.stationScience.029` | 编队对练 | 待本地化 |
+| `ui.stationScience.030` | 可以让两支自有编队模拟交战，比较舰船和分工。 | 待本地化 |
+| `ui.stationScience.031` | 备用弹种 | 待本地化 |
+| `ui.stationScience.032` | 可以为防卫舰船指定备用弹种，切换时仍需满足授权和库存条件。 | 待本地化 |
+| `ui.stationScience.033` | 轮值换防 | 待本地化 |
+| `ui.stationScience.034` | 主队整备时，可由预先指定且能出战的编队接防。 | 待本地化 |
+| `ui.stationScience.035` | 分波预案 | 待本地化 |
+| `ui.stationScience.036` | 可以预先安排波次之间的换防条件。每次出战仍会核对人员、舰船和指挥点。 | 待本地化 |
+| `ui.stationScience.037` | 舰队火控 | 待本地化 |
+| `ui.stationScience.038` | 提高玩家、外派和守备编队的武器与无人机对舰伤害。 | 待本地化 |
+| `ui.stationScience.039` | 深空采掘 | 待本地化 |
+| `ui.stationScience.040` | 提高自采、随队、独立 AI 与居民矿船的采集速度。每轮采量不变。 | 待本地化 |
+| `ui.stationScience.041` | 舱容优化 | 待本地化 |
+| `ui.stationScience.042` | 提高自有船只的货舱容量。乘客席位和合同限额不变。 | 待本地化 |
+| `ui.stationScience.043` | 残骸回收 | 待本地化 |
+| `ui.stationScience.044` | 加快玩家、随队与 AI 打捞，以及回收炉处理残骸的速度。 | 待本地化 |
+| `ui.stationScience.045` | 精炼工艺 | 待本地化 |
+| `ui.stationScience.046` | 加快玩家、AI 和居民精炼原矿、气体与冰矿的速度。每批产量不变。 | 待本地化 |
+| `ui.stationScience.047` | 批量制造 | 待本地化 |
+| `ui.stationScience.048` | 加快玩家、AI 和居民组装零件、弹药、装备及建造舰船的速度。 | 待本地化 |
+| `ui.stationScience.049` | 星图核对 · 甲 | 待本地化 |
+| `ui.stationScience.050` | 核对协会提供的观测资料，每份完成后自动结款。 | 待本地化 |
+| `ui.stationScience.051` | 星图核对 · 乙 | 待本地化 |
+| `ui.stationScience.052` | 第二席可同时核对另一份资料。 | 待本地化 |
+| `ui.stationScience.053` | 长期精研 | 待本地化 |
+| `ui.stationScience.054` | 派驻与核对 | 待本地化 |
+| `ui.stationScience.055` | 科研协助 | 待本地化 |
+| `ui.stationScience.057` | 目标阶段 | 待本地化 |
+| `ui.stationScience.059` | 选择多项时先完成各项的低阶研究，再继续高阶。进度随时生效。 | 待本地化 |
+| `ui.stationScience.060` | 仅用库存 | 待本地化 |
+| `ui.stationScience.061` | 允许组装零件 | 待本地化 |
+| `ui.stationScience.062` | 允许组装并精炼原矿 | 待本地化 |
+| `ui.stationScience.063` | 缺料时只使用空闲工位，滚动备足约两小时。不会代购或派船。 | 待本地化 |
+| `ui.stationScience.064` | 实验备料 | 待本地化 |
+| `ui.stationScience.065` | 加入研究计划 | 待本地化 |
+| `ui.stationScience.066` | 优先研究 | 待本地化 |
+| `ui.stationScience.067` | 安排第二席 | 待本地化 |
+| `ui.stationScience.069` | 先将站体扩建到 4×4。 | 待本地化 |
+| `ui.stationScience.070` | 研究室里还没有空闲研究员。 | 待本地化 |
+| `ui.stationScience.071` | 本期目标 | 待本地化 |
+| `ui.stationScience.072` | 库存可支撑约 {p1} 小时 | 待本地化 |
+| `ui.stationScience.073` | 每组实验材料 | 待本地化 |
+| `ui.stationScience.074` | 用料明细与最低留存 | 待本地化 |
+| `ui.stationScience.075` | 物资 | 待本地化 |
+| `ui.stationScience.076` | 可动用 | 待本地化 |
+| `ui.stationScience.077` | 目标用量 | 待本地化 |
+| `ui.stationScience.078` | 下次离线预计用量 | 待本地化 |
+| `ui.stationScience.079` | 至少保留 | 待本地化 |
+| `ui.stationScience.080` | 缺少{p1}，入库后自动继续。 | 待本地化 |
+| `ui.stationScience.081` | 已领材料随进度保留。暂停、调岗或读档后都可以接着用。 | 待本地化 |
+| `ui.stationScience.082` | 剩余 {p1} 基础小时 | 待本地化 |
+| `ui.stationScience.084` | 先研究{p1} | 待本地化 |
+| `ui.stationScience.086` | 学习优先，队列清空后自动协助。 | 待本地化 |
+| `ui.stationScience.087` | 正式技能还差 {p1} 门达到 V 级。清空队列不会提前获得协助。 | 待本地化 |
+| `ui.stationScience.088` | 正式技能已全部达到 V 级。空闲学习能力由正在研究的席位平分，合计相当于 {p1} 个研究席。 | 待本地化 |
+| `ui.stationScience.089` | 突触加速剂 MK1 | 待本地化 |
+| `ui.stationScience.090` | 仓库剩余 {p1} 枚。每枚持续 24 个有效小时，只让使用者本人的贡献翻倍。 | 待本地化 |
+| `ui.stationScience.091` | 分配给 | 待本地化 |
+| `ui.stationScience.092` | 玩家协助 | 待本地化 |
+| `ui.stationScience.093` | 研究员 {p1} | 待本地化 |
+| `ui.stationScience.094` | 最多再用 | 待本地化 |
+| `ui.stationScience.095` | 仓库留存 | 待本地化 |
+| `ui.stationScience.096` | 授权用药 | 待本地化 |
+| `ui.stationScience.097` | 停止续用 | 待本地化 |
+| `ui.stationScience.098` | 仅在实际研究时领药。换人后药效跟随原用药者，离岗期间仍计时。 | 待本地化 |
+| `ui.stationScience.099` | 剩余药效 {p1} 小时 · 授权余量 {p2} 枚 | 待本地化 |
+| `ui.stationScience.100` | 本次研究速度 ×{p1} | 待本地化 |
+| `ui.stationScience.101` | 按离线上限备料 | 待本地化 |
+| `ui.stationScience.102` | 备齐下一次离线所需材料 | 待本地化 |
+| `ui.stationScience.103` | 停止本次备料 | 待本地化 |
+| `ui.stationScience.104` | 已下达一次备料单，完成后不再续单。 | 待本地化 |
+| `ui.stationScience.105` | 精研收益 +{p1}% | 待本地化 |
+| `ui.stationScience.107` | 已完成 {p1} 项研究 | 待本地化 |
+| `ui.stationScience.108` | 实验用料 | 待本地化 |
+| `ui.stationScience.109` | 研究用药 {p1} 枚 | 待本地化 |
+| `ui.stationScience.110` | {p1} 缺料停工 {p2} 小时 | 待本地化 |
+| `ui.stationScience.111` | {p1} 达到第 {p2} 阶段 | 待本地化 |
+| `ui.stationScience.112` | 研究员 {p1} · 正在研究{p2} | 待本地化 |
+| `ui.stationScience.113` | 还没有可用的研究室。 | 待本地化 |
+| `ui.stationScience.114` | 星图核对需要有效的协会委托。 | 待本地化 |
+| `ui.stationScience.115` | 等待协会与居民直接往来。 | 待本地化 |
+| `ui.stationScience.118` | 本次最多结算 {p1} 小时，实际用量随工时和药效变化。 | 待本地化 |
+| `ui.stationScience.119` | 将缺少的前置一并排入计划 | 待本地化 |
+| `ui.stationScience.121` | 下一阶段 | 待本地化 |
+| `ui.stationScience.122` | 仍缺 {p1} 件 | 待本地化 |
+| `ui.stationScience.125` | 阶段 {p1} · +{p2}% | 待本地化 |
+| `ui.stationScience.131` | 在授课或校准的研究员会先接手研究任务。 | 待本地化 |
+| `ui.stationScience.133` | 先选择研究方向。 | 待本地化 |
+| `ui.stationScience.135` | 最高阶段已达成 | 待本地化 |
+| `ui.stationScience.136` | 实验供料 | 待本地化 |
+| `ui.stationScience.139` | 剩余 {p1} 分钟 | 待本地化 |
+| `ui.stationScience.140` | 最先缺少{p1}。 | 待本地化 |
+| `ui.stationScience.141` | 无须补制。 | 待本地化 |
+| `ui.stationScience.142` | 本次需要另行组装的零件 | 待本地化 |
+| `ui.stationScience.143` | 允许精炼现有原矿 | 待本地化 |
+| `ui.stationScience.144` | 保留量和用量必须是非负整数。 | 待本地化 |
+| `ui.stationScience.145` | 已有一席在研究这个方向。 | 待本地化 |
+| `ui.stationScience.146` | 缺少前置或实验材料时，允许暂做已选精研。 | 待本地化 |
+| `ui.stationScience.147` | 自动补制 {p1} 批 | 待本地化 |
+| `ui.stationScience.154` | 研究目标已达成 | 待本地化 |
+| `ui.stationScience.155` | 每组可研究 {p1} 基础分钟 | 待本地化 |
+| `ui.stationScience.157` | 预计需要 {p1} 小时 | 待本地化 |
+| `ui.stationScience.160` | 还有 {p1} 个已授权目标 | 待本地化 |
+| `ui.stationScience.161` | 共需 {p1} 种零件 | 待本地化 |
+| `ui.stationScience.163` | 仅使用现有材料，不会自动补制。 | 待本地化 |
+| `ui.fieldService.001` | 报告 {p1}/{p2} 套 · 随货结算 {p3} 信用点 | 待本地化 |
+| `ui.fieldService.002` | 研究员派驻 | 待本地化 |
+| `ui.fieldService.003` | 协会星图核对 | 待本地化 |
+| `ui.fieldService.004` | 每期 {p1} 份观测资料，每份基础工时 {p2} 小时。每核对完一份，协会支付 {p3} 信用点。 | 待本地化 |
+| `ui.fieldService.005` | 第 {p1} 期 · 已交 {p2}/{p3} 份 · 已收 {p4} 信用点 | 待本地化 |
+| `ui.fieldService.006` | 签下第 {p1} 期 | 待本地化 |
+| `ui.fieldService.007` | 主工位完成研究计划后再核对星图。也可以另派一名研究员在第二席核对。 | 待本地化 |
+| `ui.fieldService.008` | 等待协会发来新的观测资料。 | 待本地化 |
+| `ui.fieldService.009` | 继续核对星图 | 待本地化 |
+| `ui.fieldService.010` | 暂停核对星图 | 待本地化 |
+| `ui.fieldService.011` | 等待主工位空闲、研究员到岗和供电恢复。 | 待本地化 |
+| `ui.fieldService.012` | 第 {p1} 席 · 本份已完成 {p2}/{p3} 分钟基础工时 | 待本地化 |
+| `ui.fieldService.013` | {p1} 号研究员 · {p2} 号地块研究室 | 待本地化 |
+| `ui.fieldService.014` | 星图核对已暂停 | 待本地化 |
+| `ui.fieldService.015` | 检查研究员是否在站、研究室是否受损或断电。 | 待本地化 |
+| `ui.fieldService.016` | 本份预计还需 {p1} 分钟 | 待本地化 |
+| `ui.fieldService.017` | 加派 {p1} 号研究员到 {p2} 号地块第二席 | 待本地化 |
+| `ui.fieldService.018` | 派 {p1} 号研究员到 {p2} 号地块的主工位 | 待本地化 |
+| `ui.fieldService.019` | 需要在线的二级研究室才能同时核对两份资料。 | 待本地化 |
+| `ui.fieldService.020` | 需要一座正常供电的研究室。 | 待本地化 |
+| `ui.fieldService.021` | 没有空闲的研究员。 | 待本地化 |
+| `ui.fieldService.022` | 现场 {p1}/{p2} 人 · 用电 {p1} | 待本地化 |
+| `ui.fieldService.023` | 研究星图比对可承接协会委托，研究训练分析可派人带教。 | 待本地化 |
+| `ui.fieldService.024` | 设备服务已收 {p1} 信用点 · 模拟训练已节省 {p2} 分钟 | 待本地化 |
+| `ui.fieldService.025` | 余电不足，每个现场岗位需要 1 电。 | 待本地化 |
+| `ui.fieldService.026` | 优先带教，余下人手再处理设备 | 待本地化 |
+| `ui.fieldService.027` | 协会设备检测 | 待本地化 |
+| `ui.fieldService.028` | 航标校准 · 每套基础工时 {p1} 分钟，加收 {p2} 信用点 | 待本地化 |
+| `ui.fieldService.029` | 船用系统联调 · 每套基础工时 {p1} 分钟，加收 {p2} 信用点 | 待本地化 |
+| `ui.fieldService.030` | 与协会建立直联后可承接设备检测。 | 待本地化 |
+| `ui.fieldService.031` | 设备送达组装厂后按到站顺序检测。班船照常发货，只结算交货时已完成的报告。 | 待本地化 |
+| `ui.fieldService.032` | 第 {p1} 批 · 已完成 {p2}/{p3} 套 · {p4} 人检测中 | 待本地化 |
+| `ui.fieldService.033` | 下一套设备检测进度 | 待本地化 |
+| `ui.fieldService.034` | 训练分析 | 待本地化 |
+| `ui.fieldService.035` | 研究员随席位轮换带教。带教期间模拟训练用时缩短 {p1}%，资格考核和实战照常进行。 | 待本地化 |
+| `ui.fieldService.036` | 建好培训中心后可选择带教席位。 | 待本地化 |
+| `ui.fieldService.037` | {p1} 号地块 · 第 {p2} 席 | 待本地化 |
+| `ui.fieldService.038` | {p1} 号研究员正在指导{p2} | 待本地化 |
+| `ui.fieldService.039` | 等待模拟训练 | 待本地化 |
+| `ui.fieldService.040` | 其中检测费 {p1} 信用点 | 待本地化 |
+| `ui.fieldService.041` | 已向协会交回 {p1} 份星图资料，到账 {p2} 信用点 | 待本地化 |
+| `ui.fieldService.042` | 带教节省模拟训练时间 {p1} 分钟 | 待本地化 |
+| `ui.fieldService.043` | 组装厂停工，设备检测已暂停。 | 待本地化 |
+| `ui.scienceDefense.001` | 备用弹种 | 待本地化 |
+| `ui.scienceDefense.002` | 站内编队出击前按舰预装。首选弹不够时，只有获准的同系备用弹能替换。攻城和救援共用战备额度。 | 待本地化 |
+| `ui.scienceDefense.003` | 舰船 | 待本地化 |
+| `ui.scienceDefense.004` | {p1} · 库存 {p2} 发 | 待本地化 |
+| `ui.scienceDefense.005` | 出动结束后可调整。 | 待本地化 |
+| `ui.scienceDefense.006` | 请选择装有耗弹武器的舰船。 | 待本地化 |
+| `ui.scienceDefense.007` | 首选{p1} · 预装 {p2} 发 | 待本地化 |
+| `ui.scienceDefense.008` | 授权备用弹 | 待本地化 |
+| `ui.scienceDefense.009` | 仅用首选弹 | 待本地化 |
+| `ui.scienceDefense.010` | 轮值换防 | 待本地化 |
+| `ui.scienceDefense.011` | 未指定备用编队 | 待本地化 |
+| `ui.scienceDefense.012` | 备用编队接防后，原守备队撤回整备，转为备用编队。原分波预案撤销，战备额度不变。 | 待本地化 |
+| `ui.scienceDefense.013` | 确认接防 | 待本地化 |
+| `ui.scienceDefense.014` | 分波预案 | 待本地化 |
+| `ui.scienceDefense.015` | 未安排换防 | 待本地化 |
+| `ui.scienceDefense.016` | 备用编队只支援指定战线，从选定波次起逐波检查。人手、舰船、指挥点或弹药不足时保留原队。近防和决战接防需空出一个外派席位。接防后守到战役结束。 | 待本地化 |
+| `ui.scienceDefense.017` | 到点接防 | 待本地化 |
+| `ui.scienceDefense.018` | 仅在有舰船耗尽护盾或装甲时接防 | 待本地化 |
+| `ui.scienceDefense.019` | 撤销预案 | 待本地化 |
+| `ui.scienceDefense.020` | 请先开启自动防卫并指定备用编队。 | 待本地化 |
+| `ui.scienceDefense.021` | 接防波次 | 待本地化 |
+| `ui.scienceDefense.022` | 保存预案 | 待本地化 |
+| `ui.scienceDefense.023` | 战例重演 | 待本地化 |
+| `ui.scienceDefense.024` | 编队对练 | 待本地化 |
+| `ui.scienceDefense.025` | 用当前编队的副本自由演习。弹药不足时补发演习弹。不消耗物资，不计入出勤、学习和交班。 | 待本地化 |
+| `ui.scienceDefense.026` | 甲队 | 待本地化 |
+| `ui.scienceDefense.027` | 标准演习 | 待本地化 |
+| `ui.scienceDefense.028` | 本次演练 | 待本地化 |
+| `ui.scienceDefense.029` | 攻城战报 | 待本地化 |
+| `ui.scienceDefense.030` | 留存演练 | 待本地化 |
+| `ui.scienceDefense.031` | 沿线战报 | 待本地化 |
+| `ui.scienceDefense.032` | 留存本次演练波次 | 待本地化 |
+| `ui.scienceDefense.033` | 用本次演练替换留存波次 | 待本地化 |
+| `ui.scienceDefense.034` | 请安排守备队，或让已结训的舰员带舰待命。 | 待本地化 |
+| `ui.scienceDefense.035` | 重演波次 | 待本地化 |
+| `ui.scienceDefense.036` | 重演这一波 | 待本地化 |
+| `ui.scienceDefense.037` | 乙队 | 待本地化 |
+| `ui.scienceDefense.038` | 开始对练 | 待本地化 |
+| `ui.scienceDefense.039` | 请另备一支没有重复舰船的编队。可在编队页保存模板。 | 待本地化 |
+| `ui.scienceDefense.040` | 编队或战例已变动，请重新选择。 | 待本地化 |
+| `ui.scienceDefense.041` | 用时 {p1} 秒 · 击毁 {p2} / {p3} 艘 · 耗弹 {p4} 发 | 待本地化 |
+| `ui.scienceDefense.042` | 未分胜负 | 待本地化 |
+| `ui.scienceDefense.043` | 甲队胜 | 待本地化 |
+| `ui.scienceDefense.044` | 乙队胜 | 待本地化 |
+| `ui.scienceDefense.045` | {p1} · 可战 {p2} / {p3} 艘 · 造成伤害 {p4} · 耗弹 {p5} 发 | 待本地化 |
+| `ui.workRate.001` | {p1} · 约 {p2} 秒/批 | 待本地化 |
+| `ui.workRate.002` | m³ · 基础循环 | 待本地化 |
+| `ui.workRate.003` | {p1} · 预计耗时 {p2} | 待本地化 |
+| `ui.workBoost.001` | 火控协调剂 | 待本地化 |
+| `ui.workBoost.002` | 提高出击编队对敌舰造成的伤害。空间站自主防卫和演练不受影响。 | 待本地化 |
+| `ui.workBoost.003` | 应激稳定剂 | 待本地化 |
+| `ui.workBoost.004` | 降低出击编队在战斗中受到的伤害。空间站自主防卫和演练不受影响。 | 待本地化 |
+| `ui.workBoost.005` | 采掘激励剂 | 待本地化 |
+| `ui.workBoost.006` | 加快编队、独立 AI 和居民矿船的采集速度。航行时间和每次采量不变。 | 待本地化 |
+| `ui.workBoost.007` | 回收解析剂 | 待本地化 |
+| `ui.workBoost.008` | 加快编队和独立 AI 的打捞速度，也能加快精炼炉回收残骸的速度。 | 待本地化 |
+| `ui.workBoost.009` | 工业协调剂 | 待本地化 |
+| `ui.workBoost.010` | 加快主控、AI 和居民的精炼、组装与造船速度。实验室制药和残骸回收不受影响。 | 待本地化 |
+| `ui.workBoost.011` | 出击编队对舰伤害 | 待本地化 |
+| `ui.workBoost.012` | 出击编队承受的战斗伤害 | 待本地化 |
+| `ui.workBoost.013` | 采集速度 | 待本地化 |
+| `ui.workBoost.014` | 打捞与残骸回收速度 | 待本地化 |
+| `ui.workBoost.015` | 精炼、组装与造船速度 | 待本地化 |
+| `ui.workBoost.016` | 当前无法使用或制作作业药。 | 待本地化 |
+| `ui.workBoost.017` | 另一种作业药还在生效，可先安排下一种。 | 待本地化 |
+| `ui.workBoost.018` | 续用份数须为正整数，保留份数须为非负整数。 | 待本地化 |
+| `ui.workBoost.019` | 现有药量不足或已达保留量。 | 待本地化 |
+| `ui.workBoost.020` | 自动续用{p1} ×{p2} | 待本地化 |
+| `ui.workBoost.021` | 已使用{p1} ×{p2} | 待本地化 |
+| `ui.workBoost.022` | 作业药 | 待本地化 |
+| `ui.workBoost.023` | {p1}剩余 {p2} | 待本地化 |
+| `ui.workBoost.024` | 暂无药效 | 待本地化 |
+| `ui.workBoost.025` | {p1}还可续用 {p2} 份，保留 {p3} 份 | 待本地化 |
+| `ui.workBoost.026` | 未授权续用 | 待本地化 |
+| `ui.workBoost.027` | 药剂 | 待本地化 |
+| `ui.workBoost.028` | 持有 {p1} 份，每份 {p2} | 待本地化 |
+| `ui.workBoost.029` | 立即使用 1 份 | 待本地化 |
+| `ui.workBoost.030` | 同一时间只能用一种作业药。同种药只延长时间，停工后仍计时。突触加速剂可同时使用。 | 待本地化 |
+| `ui.workBoost.031` | 最多续用 | 待本地化 |
+| `ui.workBoost.032` | 至少保留 | 待本地化 |
+| `ui.workBoost.033` | 授权续用 | 待本地化 |
+| `ui.workBoost.034` | 取消续用 | 待本地化 |
+| `ui.workBoost.035` | 已取消续用，当前药效保留。 | 待本地化 |
+| `ui.workBoost.036` | 已授权续用{p1}，最多 {p2} 份。 | 待本地化 |
+| `ui.workBoost.037` | 替换续用安排 | 待本地化 |
+| `ui.workBoost.038` | 药效结束后，开始对应作业时才会自动用药。先用主控货仓，再用物品仓库。两处合计保留指定份数。 | 待本地化 |
+| `ui.workBoost.039` | 等待当前药效结束 | 待本地化 |
+| `ui.workBoost.040` | 正在作业，即将续用 | 待本地化 |
+| `ui.workBoost.041` | 等待开工 | 待本地化 |
+| `ui.workBoost.042` | 今后 24 小时最多自动用药 {p1} 份 | 待本地化 |
+| `ui.workBoost.043` | 在工业页的实验室使用或安排续用 | 待本地化 |
+
+## 空间站回站诊断、居民协作与协会合同（2026-12-27）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationReturn.001` | 已可复航，请在防务确认。 | 待本地化 |
+| `ui.stationReturn.002` | 尚未安排守备。请先编队值守。 | 待本地化 |
+| `ui.stationReturn.003` | 守备舰失能，需拖回检修。 | 待本地化 |
+| `ui.stationReturn.004` | 守备编队受限，请核对指挥点和声望。 | 待本地化 |
+| `ui.stationReturn.005` | 守备已暂停。请到防务恢复值守。 | 待本地化 |
+| `ui.stationReturn.006` | 委托可以继续，请确认派船。 | 待本地化 |
+| `ui.stationReturn.007` | 站内暂无居民，先接收居民。 | 待本地化 |
+| `ui.stationReturn.008` | 等站内新制的{p1}备妥。 | 待本地化 |
+| `ui.stationReturn.009` | 返回原任务 | 待本地化 |
+| `ui.stationReturn.010` | 已停工 {p1} | 待本地化 |
+| `ui.stationReturn.011` | 已手动暂停，等待恢复 | 待本地化 |
+| `ui.stationReturn.012` | 留存后用料不足 | 待本地化 |
+| `ui.stationReturn.013` | 已手动暂停 {p1} 个工位 · 查看{p2} | 待本地化 |
+| `ui.stationReturn.014` | 接人或运输占船 | 待本地化 |
+| `ui.stationReturn.015` | 采矿占船 | 待本地化 |
+| `ui.stationReturn.016` | 整备占船 | 待本地化 |
+| `ui.stationReturn.017` | 商路占船 | 待本地化 |
+| `ui.stationReturn.018` | 培训占船，可暂离 | 待本地化 |
+| `ui.stationReturn.019` | 防务占船 | 待本地化 |
+| `ui.stationReturn.020` | 失能待修 | 待本地化 |
+| `ui.stationReturn.021` | 守备暂停，仍占船 | 待本地化 |
+| `ui.stationReturn.022` | 返航中，仍占船 | 待本地化 |
+| `ui.stationReturn.023` | 停靠来源站 | 待本地化 |
+| `ui.stationReturn.024` | 候训中，可出动 | 待本地化 |
+| `ui.stationReturn.025` | 停课中，可出动 | 待本地化 |
+| `ui.stationReturn.026` | 候补第 {p1} 位 | 待本地化 |
+| `ui.stationReturn.027` | 入席时间未定 | 待本地化 |
+| `ui.stationReturn.028` | 预计 {p1}后入席 | 待本地化 |
+| `ui.stationReturn.029` | 让{p1}暂离培训，转为驻站守备？解除守备后按原计划候训，已暂停的课程仍会暂停。 | 待本地化 |
+| `ui.stationReturn.030` | 让{p1}暂离培训出动？保留训练进度，返港后按原计划候训。已暂停的课程仍会暂停。 | 待本地化 |
+| `ui.stationReturn.031` | 站时 {p1} · {p2}前 | 待本地化 |
+| `ui.stationReturn.032` | 出勤，未交火 | 待本地化 |
+| `ui.stationReturn.033` | 未授权使用修理组件和无人机 | 待本地化 |
+| `ui.stationReturn.034` | 上次出战缺少 {p1}，请核对共仓库存和授权额度。 | 待本地化 |
+| `ui.stationReturn.035` | 沿线缴获已入共仓 · {p1} | 待本地化 |
+| `ui.stationReturn.036` | 已入共仓 | 待本地化 |
+| `ui.stationReturn.037` | 查看缴获和消耗 | 待本地化 |
+| `ui.stationReturn.038` | 试单已停运，货物已保留。可恢复派船。 | 待本地化 |
+| `ui.stationReturn.039` | 沿线缴获 | 待本地化 |
+| `ui.stationReturn.040` | 随战报自动入库 | 待本地化 |
+| `ui.stationReturn.041` | 沿线消耗 | 待本地化 |
+| `ui.stationReturn.042` | 沿线净值 | 待本地化 |
+| `ui.stationReturn.043` | 按沿线记录累计，含清剿缴获。物资按目录基础价折合信用点。 | 待本地化 |
+| `ui.stationReturn.044` | 海盗袭扰，精炼和组装临时停工。预计 {p1}后解除。 | 待本地化 |
+| `ui.stationReturn.045` | 海盗袭扰，造船与整备临时停工。预计 {p1}后解除。 | 待本地化 |
+| `ui.stationReturn.046` | 警戒阵列受到干扰。预计 {p1}后解除。 | 待本地化 |
+| `ui.stationWorkshop.001` | 居民完成 {p1} 张生产单 | 待本地化 |
+| `ui.stationWorkshop.002` | 进行中的订单已交付 {p1} 批 | 待本地化 |
+| `ui.stationWorkshop.003` | 自动补库 {p1} 批 | 待本地化 |
+| `ui.stationWorkshop.004` | 协会签收 {p1} 套，到账 {p2} 信用点 | 待本地化 |
+| `ui.stationWorkshop.005` | 本期已结清 | 待本地化 |
+| `ui.stationWorkshop.006` | 收到协会设备 {p1} 套 | 待本地化 |
+| `ui.stationWorkshop.007` | 居民完成 {p1} 道合同工序 | 待本地化 |
+| `ui.stationWorkshop.008` | 已完工待签收 {p1} 套 | 待本地化 |
+| `ui.stationOrders.001` | 手动派工 | 待本地化 |
+| `ui.stationOrders.002` | 居民接单 | 待本地化 |
+| `ui.stationOrders.003` | 补足一次 | 待本地化 |
+| `ui.stationOrders.004` | 常备补库 | 待本地化 |
+| `ui.stationOrders.005` | 库存补足后居民就会离岗。以后每次库存低于目标，居民都会自动补做，直到停单。 | 待本地化 |
+| `ui.stationOrders.006` | 空闲居民可同时接手多批。完成后自动离岗，不再续单。 | 待本地化 |
+| `ui.stationOrders.007` | 工单优先级 | 待本地化 |
+| `ui.stationOrders.008` | 优先 | 待本地化 |
+| `ui.stationOrders.009` | 常规 | 待本地化 |
+| `ui.stationOrders.010` | 靠后 | 待本地化 |
+| `ui.stationOrders.011` | 交给居民 | 待本地化 |
+| `ui.stationOrders.012` | 可先下单，余料不足时等补给，来料后续做。 | 待本地化 |
+| `ui.stationOrders.013` | {p1} 库存 {p2} / {p3} · 在途 {p4} · 另已排产 {p5} · 还需 {p6} 批 | 待本地化 |
+| `ui.stationOrders.014` | 按地块 {p1} 的 {p2} 个工位全开估算，单批 {p3} 秒，余料可做 {p4} 批，约需 {p5} 秒。 | 待本地化 |
+| `ui.stationOrders.015` | 每批 {p1} · 在库 {p2} · 本单可用 {p3} | 待本地化 |
+| `ui.stationOrders.016` | 居民单 {p1} · {p2} | 待本地化 |
+| `ui.stationOrders.017` | {p1} 单位居民当班 · 在制 {p2} 批 | 待本地化 |
+| `ui.stationOrders.018` | 已补足，待命中 | 待本地化 |
+| `ui.stationOrders.019` | 等待到货或其他工单交付 | 待本地化 |
+| `ui.stationOrders.020` | 查看其余 {p1} 张居民单 | 待本地化 |
+| `ui.stationOrders.021` | 用料与产出 · 当前可做 {p1} 批 | 待本地化 |
+| `ui.stationOrders.022` | 停单 | 待本地化 |
+| `ui.stationOrders.023` | 居民单已满，请先结清或停止已有工单。 | 待本地化 |
+| `ui.stationOrders.024` | 等待居民接手 | 待本地化 |
+| `ui.stationOrders.025` | 等待空闲工位 | 待本地化 |
+| `ui.stationOrders.026` | 进度最快的一批 | 待本地化 |
+| `ui.stationOrders.027` | 收起其余居民单 | 待本地化 |
+| `ui.stationOrders.028` | 工位当班，可调回 | 待本地化 |
+| `ui.stationOrders.029` | 工程清单 · 预排 {p1} 项 · 可自制 {p2} 种 | 待本地化 |
+| `ui.stationOrders.030` | 交给居民备料 | 待本地化 |
+| `ui.stationOrders.031` | 只为当前预排补做一次，已扣除库存、在途和已排产的数量。原料留存照旧，不自动采购。 | 待本地化 |
+| `ui.stationOrders.032` | {p1} 缺 {p2} 件 · 最多做 {p3} 批 | 待本地化 |
+| `ui.stationOrders.033` | {p1} 缺 {p2} · 需另行备料 | 待本地化 |
+| `ui.stationOrders.034` | 现有库存和待交付物资已够用。 | 待本地化 |
+| `ui.stationOrders.035` | 停止工程备料 | 待本地化 |
+| `ui.stationOrders.036` | 居民备料中 · 工程 {p1} 项 · 还剩 {p2} 种 | 待本地化 |
+| `ui.stationOrders.037` | 查看工单和批数上限，可在组装厂暂停或调整优先级。 | 待本地化 |
+| `ui.stationContract.001` | 协会长期合同 | 待本地化 |
+| `ui.stationContract.002` | 商路航标翻修 | 待本地化 |
+| `ui.stationContract.003` | 运输船队成套改装 | 待本地化 |
+| `ui.stationContract.004` | 工程 | 待本地化 |
+| `ui.stationContract.005` | 往返上限 | 待本地化 |
+| `ui.stationContract.006` | 每套 {p1} m³ · 每批 {p2} 套 · 一期最多 {p3} 批，共 {p4} 套 | 待本地化 |
+| `ui.stationContract.007` | 每套拆检 {p1} 份、装配 {p2} 份，每份基础工时 {p3} 小时。交回协会后每套收 {p4} 信用点。 | 待本地化 |
+| `ui.stationContract.008` | 班船每 {p1} 趟才能运齐一箱。 | 待本地化 |
+| `ui.stationContract.009` | 往返上限须在 {p1} 到 {p2} 趟之间。 | 待本地化 |
+| `ui.stationContract.010` | 班船货舱太小，{p1} 趟内无法送齐并交回一套设备。 | 待本地化 |
+| `ui.stationContract.011` | 允许自制配件 | 待本地化 |
+| `ui.stationContract.012` | 每套新制电路基板 {p1} 块、冷却导管 {p2} 根、民用修理组件 {p3} 件，另收 {p4} 信用点。 | 待本地化 |
+| `ui.stationContract.013` | 派船前一次扣齐整批原料，先留足自用。蓝图或余料不足时，整批由协会供料。 | 待本地化 |
+| `ui.stationContract.014` | 每套配件占用组装工位 {p1} 秒，原料按目录价折合 {p2} 信用点。 | 待本地化 |
+| `ui.stationContract.015` | 缺少制造许可，暂由协会供料。 | 待本地化 |
+| `ui.stationContract.016` | {p1} 最低留存 | 待本地化 |
+| `ui.stationContract.017` | 仓内 {p1} · 留存及备料 {p2} · 每批用 {p3} · 整期最多用 {p4} | 待本地化 |
+| `ui.stationContract.018` | 当前最高买价 {p1} 信用点 | 待本地化 |
+| `ui.stationContract.019` | 暂无可成交的买单 | 待本地化 |
+| `ui.stationContract.020` | 留存须为非负整数。 | 待本地化 |
+| `ui.stationContract.021` | 余料不够一批，班船将带来配件。 | 待本地化 |
+| `ui.stationContract.022` | 签订一期 | 待本地化 |
+| `ui.stationContract.023` | 班船收送设备，居民用空闲工位加工。每次只签一期。 | 待本地化 |
+| `ui.stationContract.024` | 已往返 {p1}/{p2} 趟 · 交回 {p3} 套 · 到账 {p4} 信用点 | 待本地化 |
+| `ui.stationContract.025` | 自制配件 | 待本地化 |
+| `ui.stationContract.026` | 协会来料 | 待本地化 |
+| `ui.stationContract.027` | 第 {p1} 批 · {p2} 套 | 待本地化 |
+| `ui.stationContract.028` | 拆检 | 待本地化 |
+| `ui.stationContract.029` | 配件制作 | 待本地化 |
+| `ui.stationContract.030` | 装配 | 待本地化 |
+| `ui.stationContract.031` | {p1} 已完成 {p2}/{p3} 份 | 待本地化 |
+| `ui.stationContract.032` | {p1} 人开工 · 在制 {p2} 份 · 最快一份 {p3}% | 待本地化 |
+| `ui.stationContract.033` | 已完工，等班船取货。 | 待本地化 |
+| `ui.stationContract.034` | 班船来站，剩余 {p1} 秒 | 待本地化 |
+| `ui.stationContract.035` | 班船返航，剩余 {p1} 秒 | 待本地化 |
+| `ui.stationContract.036` | 班船遇袭折返，剩余 {p1} 秒。原料留给这批设备。 | 待本地化 |
+| `ui.stationContract.037` | 班船避让后返航，剩余 {p1} 秒 | 待本地化 |
+| `ui.stationContract.038` | 封港期间照常加工，复航后再收发设备。 | 待本地化 |
+| `ui.stationContract.039` | 班船等当前贸易委托返航。 | 待本地化 |
+| `ui.stationContract.040` | 暂停履约 | 待本地化 |
+| `ui.stationContract.041` | 继续履约 | 待本地化 |
+| `ui.stationContract.042` | 停接新批次 | 待本地化 |
+| `ui.stationContract.043` | 暂停后保留工时，已出发的班船走完这趟。停接会恢复加工，交回已接的设备。 | 待本地化 |
+| `ui.stationContract.044` | 已停接，交回剩余设备后结清。 | 待本地化 |
+| `ui.stationContract.045` | 已暂停，设备和工时保留。 | 待本地化 |
+| `ui.stationContract.046` | 本期已结清 | 待本地化 |
+| `ui.stationContract.047` | 已领自有原料 | 待本地化 |
+| `ui.stationContract.048` | 交回途中 | 待本地化 |
+| `ui.stationContract.049` | 工业设施正在避险，工时已保留。 | 待本地化 |
+| `ui.stationContract.050` | 协会供料 {p1} 批 · 自制配件 {p2} 批 | 待本地化 |
+| `ui.stationContract.051` | 余料或许可不足，已改由协会供料。 | 待本地化 |
+| `ui.stationContract.052` | 第 {p1} 批等待运齐 | 待本地化 |
+| `ui.stationContract.053` | 站内最多保管两批设备。班船只在运输期间占用航线。 | 待本地化 |
+| `ui.stationContract.054` | 每套配套费扣除原料目录价后约余 {p1} 信用点。 | 待本地化 |
+| `ui.stationContract.055` | 待交回 {p1} 套 · 工费及配套费 {p2} 信用点 | 待本地化 |
+| `ui.stationContract.056` | 首批原料将在班船出发时扣除。 | 待本地化 |
+| `ui.stationContract.057` | 第 {p1} 批已领料，等班船送达。 | 待本地化 |
+| `ui.stationDebrief.001` | 换弹预览中 {p1}% | 待本地化 |
+| `ui.stationDebrief.002` | 仓库弹药不足，无法完成预装。 | 待本地化 |
+| `ui.stationDebrief.003` | 弹药授权余量不足。 | 待本地化 |
+| `ui.stationDebrief.004` | 舰船失能，编队暂停出战。 | 待本地化 |
+| `ui.stationDebrief.005` | 交战超时，仍有敌舰未被击毁。 | 待本地化 |
+| `ui.stationDebrief.006` | 敌舰在射程外，编队未能开火。 | 待本地化 |
+| `ui.stationDebrief.007` | 船体受损，编队撤退。 | 待本地化 |
+| `ui.stationDebrief.008` | 失守原因未知。 | 待本地化 |
+| `ui.stationDebrief.009` | 登陆艇 | 待本地化 |
+| `ui.stationDebrief.010` | 接应艇 | 待本地化 |
+| `ui.stationDebrief.011` | 破坏舰 | 待本地化 |
+| `ui.stationDebrief.012` | 攻城舰 | 待本地化 |
+| `ui.stationDebrief.013` | 干扰舰 | 待本地化 |
+| `ui.stationDebrief.014` | 旗舰 | 待本地化 |
+| `ui.stationDebrief.015` | 中继舰 | 待本地化 |
+| `ui.stationDebrief.016` | {p1}第 {p2} 波 | 待本地化 |
+| `ui.stationDebrief.017` | {p1}第 {p2} 轮第 {p3} 波 | 待本地化 |
+| `ui.stationDebrief.018` | 预览中守住了空间站并恢复通航。 | 待本地化 |
+| `ui.stationDebrief.019` | 战后两小时仍未恢复出勤 | 待本地化 |
+| `ui.stationDebrief.020` | 预装需 {p1} 发，授权剩余 {p2} / {p3} 发 | 待本地化 |
+| `ui.stationDebrief.021` | 仓库还缺 {p1} | 待本地化 |
+| `ui.stationDebrief.022` | 拦截来袭舰队 | 待本地化 |
+| `ui.stationDebrief.023` | 已完成行动 | 待本地化 |
+| `ui.stationDebrief.024` | 已击毁 | 待本地化 |
+| `ui.stationDebrief.025` | 未击毁 | 待本地化 |
+| `ui.stationDebrief.026` | 演练战报 · 来袭 {p1} 艘 · 击毁 {p2} 艘 | 待本地化 |
+| `ui.stationDebrief.027` | 首次受挫 · {p1} | 待本地化 |
+| `ui.stationDebrief.028` | 近防最后接战 · {p1} · 击毁 {p2} / {p3} 艘 · 可战 {p4} / {p5} 艘 | 待本地化 |
+| `ui.stationDebrief.029` | {p1}失能 · {p2}，先后未知 | 待本地化 |
+| `ui.stationDebrief.030` | {p1}最先失能 · {p2} | 待本地化 |
+| `ui.stationDebrief.031` | 失能舰 · {p1} | 待本地化 |
+| `ui.stationDebrief.032` | {p1}未能出战 · {p2} | 待本地化 |
+| `ui.stationDebrief.033` | 弹药授权上限 {p1} 发 · 演练前余 {p2} 发 · 演练后余 {p3} 发 | 待本地化 |
+| `ui.stationDebrief.034` | {p1} 艘首选 · 库存 {p2} 发 · 演练消耗 {p3} 发 · 余 {p4} 发 | 待本地化 |
+| `ui.stationDebrief.035` | 编队无需预装弹药。 | 待本地化 |
+| `ui.stationDebrief.036` | 全程按首选弹种预装。 | 待本地化 |
+| `ui.stationDebrief.037` | {p1} · {p2}首次从{p3}改用{p4}。 | 待本地化 |
+| `ui.stationDebrief.038` | 其他演练消耗 · {p1} | 待本地化 |
+| `ui.stationDebrief.039` | {p1}（{p2} 发） | 待本地化 |
+| `ui.stationDebrief.040` | 比较仓库弹药 | 待本地化 |
+| `ui.stationDebrief.041` | 同一场景试两次，只换同系首选弹药。预览不改装、不扣库存。实际换弹后，仍需按当前编队做无损演练。 | 待本地化 |
+| `ui.stationDebrief.042` | 比较{p1}与{p2} | 待本地化 |
+| `ui.stationDebrief.043` | 同系弹药至少要有两档各够一艘舰预装。 | 待本地化 |
+
+## 空间站交班、军需补给与分区（2026-12-26）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationSections.001` | 站内布局 | 待本地化 |
+| `ui.stationSections.002` | 运输 | 待本地化 |
+| `ui.stationSections.003` | 施工计划 | 待本地化 |
+| `ui.stationSections.004` | 扩建升级 | 待本地化 |
+| `ui.stationSections.005` | 接收居民 | 待本地化 |
+| `ui.stationSections.006` | 岗位与名册 | 待本地化 |
+| `ui.stationSections.007` | 基础课程 | 待本地化 |
+| `ui.stationSections.008` | 培训中心 | 待本地化 |
+| `ui.stationSections.009` | 精炼 | 待本地化 |
+| `ui.stationSections.010` | 采矿 | 待本地化 |
+| `ui.stationSections.011` | 组装 | 待本地化 |
+| `ui.stationSections.012` | 造船与整备 | 待本地化 |
+| `ui.stationSections.013` | 研究与排程 | 待本地化 |
+| `ui.stationSections.014` | 项目目录 | 待本地化 |
+| `ui.stationSections.015` | 团队名册 | 待本地化 |
+| `ui.stationSections.016` | 组建 | 待本地化 |
+| `ui.stationSections.017` | 席位与来信 | 待本地化 |
+| `ui.stationSections.018` | 培养 | 待本地化 |
+| `ui.stationSections.019` | 技能 | 待本地化 |
+| `ui.stationSections.020` | 服役 | 待本地化 |
+| `ui.stationSections.021` | 选拔重组 | 待本地化 |
+| `ui.stationSections.022` | 防务 | 待本地化 |
+| `ui.stationSections.023` | 损管营救 | 待本地化 |
+| `ui.stationSections.024` | 缴获 | 待本地化 |
+| `ui.stationSections.025` | 编队 | 待本地化 |
+| `ui.stationSections.026` | 航线 | 待本地化 |
+| `ui.stationSections.027` | 情报战报 | 待本地化 |
+| `ui.stationSections.028` | 前往编队 | 待本地化 |
+| `ui.stationSections.029` | 选择团队 | 待本地化 |
+| `ui.stationSections.030` | 没有符合条件的团队 | 待本地化 |
+| `ui.stationSections.031` | 当前团队正在选拔，可在选拔重组中查看进度。 | 待本地化 |
+| `ui.stationSections.032` | 暂无培训席位或待回复的来信 | 待本地化 |
+| `ui.stationSections.033` | 站体建设 | 待本地化 |
+| `ui.stationRearm.001` | 已缴获军需 | 待本地化 |
+| `ui.stationRearm.002` | 防卫实耗 | 待本地化 |
+| `ui.stationRearm.003` | 军需净收益 | 待本地化 |
+| `ui.stationRearm.004` | 按目录基础价折合信用点。净收益包含待取回的军需，已扣除区域作战和营救消耗的弹药、修理组件及无人机。 | 待本地化 |
+| `ui.stationRearm.005` | 取回方式 | 待本地化 |
+| `ui.stationRearm.006` | 保留原材料 | 待本地化 |
+| `ui.stationRearm.007` | {p1} · 每发 {p2} 信用点 | 待本地化 |
+| `ui.stationRearm.008` | 可将待取回的军需等值换成普通弹，余下的材料一同入库。 | 待本地化 |
+| `ui.stationRearm.009` | 全区军需总值 {p1} 信用点，已入库物资价值 {p2} 信用点。 | 待本地化 |
+| `ui.stationRearm.010` | 若全部额度用于普通弹，按目录基础价折合 {p1} 至 {p2} 信用点。MK2 和 MK3 弹药更贵。 | 待本地化 |
+| `ui.stationRearm.011` | 暂无法估价 | 待本地化 |
+| `ui.stationRearm.012` | 待取回物资价值 {p1} 信用点 | 待本地化 |
+| `ui.stationFarewell.001` | 常住人口 {p1} 单位 · {p2}×{p2} 站体 · {p3} 座设施 | 待本地化 |
+| `ui.stationFarewell.002` | 常住人口 {p1} 单位 · 已预留 {p2} 单位 · 还能接收 {p3} 单位 | 待本地化 |
+| `ui.stationFarewell.003` | 成长纪事 · {p1}/{p2} | 待本地化 |
+| `ui.stationFarewell.004` | 居民供养 | 待本地化 |
+| `ui.stationFarewell.005` | 补给生产 | 待本地化 |
+| `ui.stationFarewell.006` | 协会直接往来 | 待本地化 |
+| `ui.stationFarewell.007` | 居民守备 | 待本地化 |
+| `ui.stationFarewell.008` | 自主守城 | 待本地化 |
+| `ui.stationFarewell.009` | 无损演练 | 待本地化 |
+| `ui.stationFarewell.010` | 取消演练 | 待本地化 |
+| `ui.stationFarewell.011` | 按当前编队和库存模拟守城与复航，不消耗物资，不推进游戏时间。提前清剿或未遇袭也能演练，演练通过与实战自守同样有效。 | 待本地化 |
+| `ui.stationFarewell.012` | 演练中 {p1}% | 待本地化 |
+| `ui.stationFarewell.013` | 演练通过。居民能自行守住空间站，恢复通航。 | 待本地化 |
+| `ui.stationFarewell.014` | 站况已变。请核对守备编队、库存和防务授权，再试一次。 | 待本地化 |
+| `ui.stationFarewell.015` | 检查近防守备的舰船、舰员和指挥上限。 | 待本地化 |
+| `ui.stationFarewell.016` | 守备补给不足。请核对仓库余量和弹药授权。 | 待本地化 |
+| `ui.stationFarewell.017` | 演练中未能守住空间站。请调整编队和防务安排。 | 待本地化 |
+| `ui.stationFarewell.018` | 请核对营救、抢修与补给，确保能复航并再次出勤。 | 待本地化 |
+| `ui.stationFarewell.019` | 已取消演练。 | 待本地化 |
+| `ui.stationFarewell.020` | 演练中断，请重试。 | 待本地化 |
+| `ui.stationFarewell.021` | 沿线仍有警情，待行动结束后再演练。 | 待本地化 |
+| `ui.stationFarewell.022` | 请在安全页授权居民自动防卫。 | 待本地化 |
+| `ui.stationFarewell.023` | 核对常住人口和在途名额，接回仍在等待营救的居民。 | 待本地化 |
+| `ui.stationFarewell.024` | 请核对民用修理组件蓝图，留出可用的制造工位。 | 待本地化 |
+| `ui.stationFarewell.025` | 制造工位缺人。请安排能接班的居民。 | 待本地化 |
+| `ui.stationFarewell.026` | 民用修理组件缺料。请核对制造用料和仓库预留。 | 待本地化 |
+| `ui.stationFarewell.027` | 在安全页完成协会试单、护送与维护交付，由居民接管航线。 | 待本地化 |
+| `ui.stationFarewell.028` | 交班条件 | 待本地化 |
+| `ui.stationFarewell.029` | 提前清剿 | 待本地化 |
+| `ui.stationFarewell.030` | 无损演练 · 模拟来袭 {p1} 艘 · 模拟击毁 {p2} 艘 · 预计用弹 {p3} 发 | 待本地化 |
+| `ui.stationFarewell.031` | 守城实战 · 来袭 {p1} 艘 · 击毁 {p2} 艘 · 用弹 {p3} 发 | 待本地化 |
+| `ui.stationFarewell.032` | 最后一盏引航灯亮了。外侧泊位很安静，居民照常换班。 | 待本地化 |
+| `ui.stationFarewell.033` | 守城与复航 | 待本地化 |
+| `ui.stationFarewell.034` | 居民守住了空间站。沿线的引航灯重新亮起。 | 待本地化 |
+| `ui.stationFarewell.035` | 交班 | 待本地化 |
+| `ui.stationFarewell.036` | 交班需要 {p1} 点繁荣值，还差 {p2} 点。 | 待本地化 |
+| `ui.stationFarewell.037` | 繁荣值已达 {p1} 点。请核对当前站况。 | 待本地化 |
+| `ui.stationFarewell.038` | 繁荣值已达 {p1} 点，居民可以接班。 | 待本地化 |
+| `ui.stationFarewell.039` | 制造工位供电不足。请检查发电和用电安排。 | 待本地化 |
+| `ui.stationFarewell.040` | 交班条件有变化，请重新核对站况。 | 待本地化 |
+| `ui.stationFarewell.041` | 这班轮到居民值守。码头外，班船的航道一直亮着。 | 待本地化 |
+| `ui.stationFarewell.042` | 八项记录见证空间站的成长，无需集齐就能交班。 | 待本地化 |
+| `ui.stationFarewell.043` | 未达成 | 待本地化 |
+| `ui.stationFarewell.044` | 常住人口达到 3 单位，生活保障正常 | 待本地化 |
+| `ui.stationFarewell.045` | 待演练 | 待本地化 |
+
+## 空间站攻城、营救与损管（2026-12-24）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationSiege.001` | 区域防务 | 待本地化 |
+| `ui.stationSiege.002` | 海盗尚未集结 | 待本地化 |
+| `ui.stationSiege.003` | 海盗正在集结 | 待本地化 |
+| `ui.stationSiege.004` | 截击增援先遣队 | 待本地化 |
+| `ui.stationSiege.005` | 三线防卫 | 待本地化 |
+| `ui.stationSiege.006` | 站前决战 | 待本地化 |
+| `ui.stationSiege.007` | 攻城威胁已解除 | 待本地化 |
+| `ui.stationSiege.008` | 清剿切断了敌军动员 | 待本地化 |
+| `ui.stationSiege.009` | 敌军撤退 | 待本地化 |
+| `ui.stationSiege.010` | 守住了空间站 | 待本地化 |
+| `ui.stationSiege.011` | 站防失守 | 待本地化 |
+| `ui.stationSiege.012` | 距出击还有 {p1} | 待本地化 |
+| `ui.stationSiege.013` | 下一次交火还有 {p1} | 待本地化 |
+| `ui.stationSiege.014` | 敌军还需整补 {p1} | 待本地化 |
+| `ui.stationSiege.015` | 第 {p1} / {p2} 轮 | 待本地化 |
+| `ui.stationSiege.016` | {p1} 小时 {p2} 分钟 | 待本地化 |
+| `ui.stationSiege.017` | 商路封锁 | 待本地化 |
+| `ui.stationSiege.018` | 增援航道 | 待本地化 |
+| `ui.stationSiege.019` | 近站防线 | 待本地化 |
+| `ui.stationSiege.020` | 备用编队 | 待本地化 |
+| `ui.stationSiege.021` | 自动追击 | 待本地化 |
+| `ui.stationSiege.022` | 护送班船。失去商路，订单将延期。 | 待本地化 |
+| `ui.stationSiege.023` | 截击中继舰，削弱决战时的增援。 | 待本地化 |
+| `ui.stationSiege.024` | 近防由下方守备编队负责，站前决战继续由该队迎战。 | 待本地化 |
+| `ui.stationSiege.025` | 战线出现失能舰时，由空闲的备用编队接替。 | 待本地化 |
+| `ui.stationSiege.026` | 指定后即可自动追击，无须开启自动防卫。登陆艇撤离后有 {p1} 分钟，空闲时只追一次。 | 待本地化 |
+| `ui.stationSiege.027` | 准备接战 | 待本地化 |
+| `ui.stationSiege.028` | 交火中 | 待本地化 |
+| `ui.stationSiege.029` | 等待下一轮 | 待本地化 |
+| `ui.stationSiege.030` | 已截断 | 待本地化 |
+| `ui.stationSiege.031` | 防线失守 | 待本地化 |
+| `ui.stationSiege.032` | 中继舰突破 {p1} 艘 · 决战敌舰强度 × {p2} | 待本地化 |
+| `ui.stationSiege.033` | 商路受阻，班船延期。 | 待本地化 |
+| `ui.stationSiege.034` | 动员 {p1} 艘 · 出场 {p2} 艘 · 击毁 {p3} 艘 | 待本地化 |
+| `ui.stationSiege.035` | 交战 {p1} 次 · 胜出 {p2} 次 · 击毁 {p3} 艘 | 待本地化 |
+| `ui.stationSiege.036` | 攻城情报 | 待本地化 |
+| `ui.stationSiege.037` | 驻站人口 {p1} / {p2} 单位 | 待本地化 |
+| `ui.stationSiege.038` | 敌方尚未查明站址 | 待本地化 |
+| `ui.stationSiege.039` | 敌方已掌握站址 | 待本地化 |
+| `ui.stationSiege.040` | 近期驻防回报 {p1} / {p2} 份 | 待本地化 |
+| `ui.stationSiege.041` | 海盗的补给线受到威胁 | 待本地化 |
+| `ui.stationSiege.042` | 海盗的补给线尚未受到威胁 | 待本地化 |
+| `ui.stationSiege.043` | 反扑部队已传回战报 | 待本地化 |
+| `ui.stationSiege.044` | 海盗尚未收到反扑战报 | 待本地化 |
+| `ui.stationSiege.045` | 前哨和重装据点仍在，海盗才有机会调集援军。可派队清剿来源，或拦截侦察艇。 | 待本地化 |
+| `ui.stationSiege.046` | 先打增援集结点 | 待本地化 |
+| `ui.stationSiege.047` | 由增援航道编队先迎击 {p1} 艘先遣舰。成功后，后续增援不再出发。 | 待本地化 |
+| `ui.stationSiege.048` | 已安排截援 | 待本地化 |
+| `ui.stationSiege.049` | 编队与战备授权 | 待本地化 |
+| `ui.stationSiege.050` | 自动防卫 | 待本地化 |
+| `ui.stationSiege.051` | 主动疏散 | 待本地化 |
+| `ui.stationSiege.052` | 攻城时疏散居民。要调动守备，请开启自动防卫并保存。日常值守不受影响。 | 待本地化 |
+| `ui.stationSiege.053` | 攻城时按部署调动守备和外派编队。出击后，本次防务安排锁定。 | 待本地化 |
+| `ui.stationSiege.054` | 战役已开始，结束后可调整编队与授权。 | 待本地化 |
+| `ui.stationSiege.055` | 每队最多 {p1} 艘。各队分别核对指挥点，同一舰员团队只能选一次。 | 待本地化 |
+| `ui.stationSiege.056` | 添加空闲团队 | 待本地化 |
+| `ui.stationSiege.057` | 移除{p1}的{p2} | 待本地化 |
+| `ui.stationSiege.058` | 未安排 | 待本地化 |
+| `ui.stationSiege.059` | 已选 {p1} / {p2} 队 | 待本地化 |
+| `ui.stationSiege.060` | 已选团队暂不可用。请移除或等待归队。 | 待本地化 |
+| `ui.stationSiege.061` | 弹药授权上限 | 待本地化 |
+| `ui.stationSiege.062` | 剩余额度 {p1} / {p2} 发 | 待本地化 |
+| `ui.stationSiege.063` | 区域作战和营救共用额度，所有弹型合计。实际出战还需共仓有对应弹药。 | 待本地化 |
+| `ui.stationSiege.064` | 近防 {p1} 发 | 待本地化 |
+| `ui.stationSiege.065` | 截援 {p1} 发 | 待本地化 |
+| `ui.stationSiege.066` | 三线 {p1} 发 | 待本地化 |
+| `ui.stationSiege.067` | 允许消耗修理组件和无人机 | 待本地化 |
+| `ui.stationSiege.068` | 每次授权最多使用 {p1} 件修理组件，军用和民用合计。无人机共 {p2} 架。不动用损管组件，不自动采购。 | 待本地化 |
+| `ui.stationSiege.069` | 保存防务安排 | 待本地化 |
+| `ui.stationSiege.070` | 重新授权 | 待本地化 |
+| `ui.stationSiege.071` | 保存后弹药额度重置为 {p1} 发，已授权的修理组件和无人机额度也会重置。 | 待本地化 |
+| `ui.stationSiege.072` | 输入有效的整发数量。 | 待本地化 |
+| `ui.stationSiege.073` | 撤销修改 | 待本地化 |
+| `ui.stationSiege.074` | 已授权追击 | 待本地化 |
+| `ui.stationSiege.075` | 未授权追击 | 待本地化 |
+| `ui.stationSiege.076` | 先在下方预留守备编队。 | 待本地化 |
+| `ui.stationSiege.077` | 出战编队 | 待本地化 |
+| `ui.stationSiege.078` | 战备实耗 | 待本地化 |
+| `ui.stationSiege.079` | 已封港 | 待本地化 |
+| `ui.stationSiege.080` | 袭站后封港 | 待本地化 |
+| `ui.stationSiege.081` | 攻城后封港 | 待本地化 |
+| `ui.stationSiege.082` | 暂缓危险出港和新一轮攻城。返航、营救、清剿和维修可以继续。 | 待本地化 |
+| `ui.stationSiege.083` | 先接回待救居民。 | 待本地化 |
+| `ui.stationSiege.084` | 先恢复供电、生命维持和服务中心。 | 待本地化 |
+| `ui.stationSiege.085` | 战役尚未结束，暂时无法复航。 | 待本地化 |
+| `ui.stationSiege.086` | 先恢复守备，检查舰船和弹药。 | 待本地化 |
+| `ui.stationSiege.087` | 先修复受损设施。 | 待本地化 |
+| `ui.stationSiege.088` | 恢复高风险作业 | 待本地化 |
+| `ui.stationSiege.089` | 复航后可能再次遇袭。手动暂停的计划仍会保留。 | 待本地化 |
+| `ui.stationSiege.090` | 失能舰 {p1} 艘 | 待本地化 |
+| `ui.stationSiege.091` | 拖回检修 | 待本地化 |
+| `ui.stationSiege.092` | 拖回后需检修 {p1} 分钟，完成后方可重新服役。 | 待本地化 |
+| `ui.stationSiege.093` | 检修中 | 待本地化 |
+| `ui.stationSiege.094` | 待救人口 {p1} 单位 | 待本地化 |
+| `ui.stationSiege.095` | 战损设施 {p1} 座 | 待本地化 |
+| `ui.stationSiege.096` | 已封港 {p1} | 待本地化 |
+| `ui.stationSiege.097` | 查看防务 | 待本地化 |
+| `ui.stationSiege.098` | 回站报告 | 待本地化 |
+| `ui.stationSiege.099` | 供电 {p1} · 用电 {p2} | 待本地化 |
+| `ui.stationSiege.100` | 已接回 {p1} 单位人口 | 待本地化 |
+| `ui.stationSiege.101` | 已修复 {p1} 座设施 | 待本地化 |
+| `ui.stationSiege.102` | 待回收 {p1} 批 | 待本地化 |
+| `ui.stationSiege.103` | 守备缺额 | 待本地化 |
+| `ui.stationSiege.104` | 已安排备用编队 | 待本地化 |
+| `ui.stationSiege.105` | 战役记录 | 待本地化 |
+| `ui.stationSiege.106` | 留守近站，外线遇险时船只避让。未拦下的增援会加强决战敌军。 | 待本地化 |
+| `ui.stationSiege.107` | 出击前可调整授权。若要提前截援，请先安排增援航道编队。 | 待本地化 |
+| `ui.stationSiege.108` | 弹药额度已用完 | 待本地化 |
+| `ui.stationSiege.109` | 守备暂停 | 待本地化 |
+| `ui.stationSiege.110` | 防务累计 | 待本地化 |
+| `ui.stationSiege.111` | {p1} 秒 | 待本地化 |
+| `ui.stationSiege.112` | 只用弹药 | 待本地化 |
+| `ui.stationSiege.113` | 未开启自动防卫 | 待本地化 |
+| `ui.stationSiege.114` | 已启用自动防卫 | 待本地化 |
+| `ui.stationSiege.115` | 本次遇险 {p1} 单位人口 | 待本地化 |
+| `ui.stationSiege.116` | 已复航 | 待本地化 |
+| `ui.stationSiege.117` | 追击编队已出发 | 待本地化 |
+| `ui.stationSiege.118` | 营救编队已出发 | 待本地化 |
+| `ui.stationSiege.119` | 正在接回居民 | 待本地化 |
+| `ui.stationSiege.120` | 自动损管还需 {p1} | 待本地化 |
+| `ui.stationSiege.121` | 等待来袭舰队撤离。 | 待本地化 |
+| `ui.stationSiege.122` | 空闲外派位 {p1} / {p2} | 待本地化 |
+| `ui.stationSiege.123` | 外线和追击都要用空闲外派位。未启用第二个外派位时，两条外线无法同时出战。 | 待本地化 |
+| `ui.stationSiege.124` | 剩余修理组件额度 {p1} 件 · 无人机额度 {p2} 架 | 待本地化 |
+| `ui.stationSiege.125` | 守备缺少 {p1} | 待本地化 |
+| `ui.stationSiege.126` | 外派位不足。请先结束其他外派，或只安排一条外线。 | 待本地化 |
+| `ui.stationSiege.127` | 本次未出战 | 待本地化 |
+| `ui.stationSiege.128` | 攻城期间由已部署的编队自动接战。 | 待本地化 |
+| `ui.stationSiege.129` | 救援队出动中。返航后可调整授权和拖回失能舰。 | 待本地化 |
+| `ui.stationSiege.130` | 守备与授权 | 待本地化 |
+| `ui.stationDamage.001` | 建筑损管 | 待本地化 |
+| `ui.stationDamage.002` | 受损 | 待本地化 |
+| `ui.stationDamage.003` | 重创 | 待本地化 |
+| `ui.stationDamage.004` | 第 {p1} 格 · {p2} {p3} 级 | 待本地化 |
+| `ui.stationDamage.005` | 第 {p1} 个工位受损，约 {p2} 分钟后恢复。进度和用料保留。 | 待本地化 |
+| `ui.stationDamage.006` | 受损，约 {p1} 分钟后自动恢复，无需材料。 | 待本地化 |
+| `ui.stationDamage.007` | 重创停工，修复后恢复原等级和进度。 | 待本地化 |
+| `ui.stationDamage.008` | 保障设施重创，修复后才能复航。断电时也能修。 | 待本地化 |
+| `ui.stationDamage.009` | 应急修复 | 待本地化 |
+| `ui.stationDamage.010` | 派工程师修复 | 待本地化 |
+| `ui.stationDamage.011` | 派无人装置修复 | 待本地化 |
+| `ui.stationDamage.012` | 修复中，约 {p1} 分钟后完工。 | 待本地化 |
+| `ui.stationDamage.013` | 修复已暂停，可在建设页继续。 | 待本地化 |
+| `ui.stationDamage.014` | 另一座设施正在修复。 | 待本地化 |
+| `ui.stationDamage.015` | {p1} · {p2} 分钟 | 待本地化 |
+| `ui.stationDamage.016` | {p1} 还缺 {p2} 件 | 待本地化 |
+| `ui.stationDamage.017` | 授权自动修复一座 | 待本地化 |
+| `ui.stationDamage.018` | 撤销授权并退料 | 待本地化 |
+| `ui.stationDamage.019` | 授权后从共仓留出下列备料。设施重创时优先修复生活保障，剩余材料退回共仓。 | 待本地化 |
+| `ui.stationDamage.020` | 已预留一次修复用料。离线时照常修复，不足的材料需自行补齐。 | 待本地化 |
+| `ui.stationDamage.021` | 备料清单 | 待本地化 |
+| `ui.stationDamage.022` | 修复用料 | 待本地化 |
+| `ui.stationDamage.023` | 全部设施完好 | 待本地化 |
+| `ui.stationDamage.024` | 生活保障不足。居民已避难，可在母港备齐修复材料。 | 待本地化 |
+| `ui.stationDamage.025` | 上次袭击造成 {p1} 处受损、{p2} 处重创，现已修复。 | 待本地化 |
+| `ui.stationDamage.026` | 重创 {p1} · 受损 {p2} | 待本地化 |
+| `ui.stationDamage.027` | 共仓可用 {p1} 件，已预留 {p2} 件 | 待本地化 |
+| `ui.stationRescue.001` | 居民营救 | 待本地化 |
+| `ui.stationRescue.002` | 待接回 {p1} 单位人口，原床位和资格保留。 | 待本地化 |
+| `ui.stationRescue.003` | 居民编号 {p1} | 待本地化 |
+| `ui.stationRescue.004` | 登陆艇正撤往{p1}，还需 {p2} 分钟。 | 待本地化 |
+| `ui.stationRescue.005` | {p1}关押区还有 {p2} 艘看守舰。 | 待本地化 |
+| `ui.stationRescue.006` | {p1}的接应点已有 {p2} 单位人口脱险，可派船接回。 | 待本地化 |
+| `ui.stationRescue.007` | 清剿编队正带回 {p1} 单位人口。 | 待本地化 |
+| `ui.stationRescue.008` | {p1} 单位人口已抵达避难区。恢复供电、生命维持和服务中心后可重新安置。 | 待本地化 |
+| `ui.stationRescue.009` | 派队追击 | 待本地化 |
+| `ui.stationRescue.010` | 派队营救 | 待本地化 |
+| `ui.stationRescue.011` | 派船接回 | 待本地化 |
+| `ui.stationRescue.012` | 选择空闲且已合格的队伍。每单位人口需要 {p1} m³ 空舱，可分趟接回。 | 待本地化 |
+| `ui.stationRescue.013` | 本趟可接回 {p1} 单位人口，单程 {p2} 分钟。交战另计。 | 待本地化 |
+| `ui.stationRescue.014` | 追击队已出动。登陆艇抵达据点后可再派队营救。 | 待本地化 |
+| `ui.stationRescue.015` | 所选编队赶不上登陆艇，可在敌艇抵达后营救。 | 待本地化 |
+| `ui.stationRescue.016` | 打捞队工会可代接 {p1} 单位人口，往返 {p2} 分钟，无需站内供电。 | 待本地化 |
+| `ui.stationRescue.017` | 民用修理组件需 {p1} 件，可用 {p2} 件。 | 待本地化 |
+| `ui.stationRescue.018` | 委托工会接回 | 待本地化 |
+| `ui.stationRescue.019` | 交付 {p1} 件民用修理组件，委托打捞队工会接回 {p2} 单位人口？ | 待本地化 |
+| `ui.stationRescue.020` | 工会正在接人，还需 {p1} 分钟。 | 待本地化 |
+| `ui.stationRescue.021` | 救援编队正在赶往目标，还需 {p1} 分钟。 | 待本地化 |
+| `ui.stationRescue.022` | 救援编队正在交战，还需 {p1} 分钟。 | 待本地化 |
+| `ui.stationRescue.023` | 救援编队正带回 {p1} 单位人口，还需 {p2} 分钟。 | 待本地化 |
+| `ui.stationRescue.024` | 本趟未接到居民，编队将在 {p1} 分钟后返港。 | 待本地化 |
+| `ui.stationRescue.025` | 上次接回 {p1} 单位人口。 | 待本地化 |
+| `ui.stationRescue.026` | 上次出动未接到居民。 | 待本地化 |
+| `ui.stationRescue.027` | 所选舰船没有足够的空舱。 | 待本地化 |
+| `ui.stationRescue.028` | 暂无空闲的合格队伍。 | 待本地化 |
+| `ui.stationRescue.029` | 追击或营救只使用已授权的战斗补给。 | 待本地化 |
+| `ui.stationSpoils.001` | 区域军需 | 待本地化 |
+| `ui.stationSpoils.002` | 待取回 {p1} 批 · 已入库 {p2} 批 | 待本地化 |
+| `ui.stationSpoils.003` | 合并取回 | 待本地化 |
+| `ui.stationSpoils.004` | 缴获明细 | 待本地化 |
+| `ui.stationSpoils.005` | 全区共 {p1} 批。守军夺下军需后，取回的物资才会存入仓库。 | 待本地化 |
+| `ui.stationSpoils.006` | 每批 | 待本地化 |
+| `ui.stationSpoils.007` | 待取回 | 待本地化 |
+| `ui.stationSpoils.008` | 已入库 | 待本地化 |
+| `ui.stationSpoils.009` | 商路封锁 | 待本地化 |
+| `ui.stationSpoils.010` | 增援航道 | 待本地化 |
+| `ui.stationSpoils.011` | 近站防线 | 待本地化 |
+| `ui.stationSpoils.012` | 站前决战 | 待本地化 |
+| `ui.stationSpoils.013` | 保住预警 | 待本地化 |
+| `ui.stationSpoils.014` | 救下遇袭居民 | 待本地化 |
+| `ui.stationSpoils.015` | 保住关键设施 | 待本地化 |
+| `ui.stationSpoils.016` | 控制旗舰残骸 | 待本地化 |
+| `ui.stationSpoils.017` | 未缴获 | 待本地化 |
+| `ui.stationSpoils.018` | 缴获 {p1} / {p2} 批 | 待本地化 |
+
+## 空间站协会班船、繁荣与海盗（2026-12-24）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationAssociation.001` | 章鱼人协会 | 待本地化 |
+| `ui.stationAssociation.002` | 安置居民，完成服务中心调度研究。派副船到市场买货或出售余货，成交返航后可接试单。 | 待本地化 |
+| `ui.stationAssociation.003` | 导航设备试单 | 待本地化 |
+| `ui.stationAssociation.004` | 协会班船已开通。出售余货时可选协会自提。 | 待本地化 |
+| `ui.stationAssociation.005` | 繁荣值 {p1} / {p2} · 达标后可由居民接管航线。 | 待本地化 |
+| `ui.stationAssociation.006` | 航线交接 | 待本地化 |
+| `ui.stationAssociation.007` | 居民已接管航线。协会直接向站内值班员发单。 | 待本地化 |
+| `ui.stationAssociation.008` | 协会回执 | 待本地化 |
+| `ui.stationAssociation.009` | “这处聚落我们头一回见。{p1}，订单先登记你的呼号，行吗？” | 待本地化 |
+| `ui.stationAssociation.010` | “导航设备装好了。你看，第一班船已经找到你们的泊位了。” | 待本地化 |
+| `ui.stationAssociation.011` | “值班员，下一单直接发给你们。{p1}，我也抄送了你一份。” | 待本地化 |
+| `ui.stationAssociation.012` | 交付 {p1} 块电路基板，换取协会班船自提服务。这笔试单不付货款。 | 待本地化 |
+| `ui.stationAssociation.013` | 授权后，在「生产 → 站内制造」安排居民分批制造{p1}。只收授权后站内新制的货。 | 待本地化 |
+| `ui.stationAssociation.014` | 待产 {p1} 块 · 待运 {p2} 块 · 在途 {p3} 块 · 已交 {p4} 块 | 待本地化 |
+| `ui.stationAssociation.015` | 预计 {p1} 批用料 | 待本地化 |
+| `ui.stationAssociation.016` | 还缺 {p1} | 待本地化 |
+| `ui.stationAssociation.017` | 每趟最多 {p1} 块 · 预计 {p2} 趟 · 往返 {p3} 分钟 | 待本地化 |
+| `ui.stationAssociation.018` | 授权试单 | 待本地化 |
+| `ui.stationAssociation.019` | 撤销试单 | 待本地化 |
+| `ui.stationAssociation.020` | 撤销后，未交的货退回共仓，在途货随船返港。已交数量保留。 | 待本地化 |
+| `ui.stationAssociation.021` | 修改留存与用船 | 待本地化 |
+| `ui.stationAssociation.022` | 施工备料和仓库留存优先，余量才装船。缺料时可先补货。 | 待本地化 |
+| `ui.stationAssociation.023` | 仓内 {p1} 件 · 留存及备料 {p2} 件 | 待本地化 |
+| `ui.stationAssociation.024` | 航程剩余 {p1} 秒 | 待本地化 |
+| `ui.stationAssociation.025` | 班船单趟货舱 {p1} m³ · 往返 {p2} 分钟 | 待本地化 |
+| `ui.stationAssociation.026` | 协会自提 | 待本地化 |
+| `ui.stationAssociation.027` | 按开线时最后一趟的货舱和航程派船。只卖给市场买方，无人出价时不成交。 | 待本地化 |
+| `ui.stationAssociation.028` | 航线有拦截风险，协会暂停派船。派队护送新港商路并顺利返航，或先解除威胁。 | 待本地化 |
+| `ui.stationAssociation.029` | 遭遇拦截，班船正在避让。未售出的货随船退回。 | 待本地化 |
+| `ui.stationAssociation.030` | 航线交战中，等待战报。 | 待本地化 |
+| `ui.stationAssociation.031` | 居民守备护送一趟班船，再交付 {p1} 件民用修理组件用于离港维护。备货和护送可同时进行。 | 待本地化 |
+| `ui.stationAssociation.032` | 启动交接 | 待本地化 |
+| `ui.stationAssociation.033` | 护送已完成，补齐维护物资即可交接。 | 待本地化 |
+| `ui.stationAssociation.034` | 待产 {p1} 件 · 已备 {p2} 件 · 已交 {p3} 件 | 待本地化 |
+| `ui.stationAssociation.035` | 尚未完成补给生产研究。 | 待本地化 |
+| `ui.stationAssociation.036` | 请先学会民用修理组件蓝图。 | 待本地化 |
+| `ui.stationAssociation.037` | 已掌握补给生产和民用修理组件蓝图。 | 待本地化 |
+| `ui.stationAssociation.038` | 前往「安全」安排居民守备。已有守备可直接出勤。 | 待本地化 |
+| `ui.stationAssociation.039` | 守备暂停中，请在「安全」恢复值守。 | 待本地化 |
+| `ui.stationAssociation.040` | 先处理来袭的敌舰，守备空闲后再护送。 | 待本地化 |
+| `ui.stationAssociation.041` | 护送中 | 待本地化 |
+| `ui.stationAssociation.042` | 值守 {p1} 艘 · 占用 {p2} 单位人口 | 待本地化 |
+| `ui.stationAssociation.043` | 预计装载 | 待本地化 |
+| `ui.stationAssociation.044` | 航线上有拦截风险，可派外勤队提前护航。 | 待本地化 |
+| `ui.stationAssociation.045` | 沿线暂未发现拦截。 | 待本地化 |
+| `ui.stationAssociation.046` | 沿线威胁已清除，守备照常接应班船。 | 待本地化 |
+| `ui.stationAssociation.047` | 护送未完成，备货已保留。整备后可重试。 | 待本地化 |
+| `ui.stationAssociation.048` | 暂停派船 | 待本地化 |
+| `ui.stationAssociation.049` | 恢复派船 | 待本地化 |
+| `ui.stationAssociation.050` | 已暂停，未交的货留在站内。 | 待本地化 |
+| `ui.stationAssociation.051` | 正在返港，剩余 {p1} 秒 | 待本地化 |
+| `ui.stationAssociation.052` | 守备 {p1} · 交货居民 {p2} 号 | 待本地化 |
+| `ui.stationAssociation.053` | 委托位已有航次，返港并结束委托后可派船。 | 待本地化 |
+| `ui.stationAssociation.054` | 开线后，协会按最后一趟的可用货舱和航程派船。 | 待本地化 |
+| `ui.stationAssociation.055` | 站内制造尚未安排这项生产。 | 待本地化 |
+| `ui.stationAssociation.056` | 按实际交战扣除弹药和维修物资。 | 待本地化 |
+| `ui.stationAssociation.057` | 船队正在避让，返港后可重新派船。 | 待本地化 |
+| `ui.stationAssociation.058` | 调整留存 | 待本地化 |
+| `ui.stationAssociation.059` | 护送编队超过指挥上限，请在「安全」调整守备。 | 待本地化 |
+| `ui.stationAssociation.060` | 守备舰有旧伤，请检查泊位整备。 | 待本地化 |
+| `ui.stationAssociation.061` | 出发后变更用船与留存，从下一趟起生效。 | 待本地化 |
+| `ui.stationAssociation.062` | 授权后按设置自动装船，副船空闲时出发。 | 待本地化 |
+| `ui.stationAssociation.063` | 护送失败，守备正在返港。 | 待本地化 |
+| `ui.stationAssociation.064` | 用于交接的守备已返港 | 待本地化 |
+| `ui.stationAssociation.065` | 优先留存的物资尚未备齐，请继续生产或调整留存。 | 待本地化 |
+| `ui.stationAssociation.066` | 航次尚未开始，可先备货。 | 待本地化 |
+| `ui.stationAssociation.067` | 继续备货 | 待本地化 |
+| `ui.stationAssociation.068` | 留存量须为非负整数。 | 待本地化 |
+| `ui.stationAssociation.069` | 计划承运 | 待本地化 |
+| `ui.stationAssociation.070` | 已交 {p1} / {p2} 块 | 待本地化 |
+| `ui.stationProsperity.001` | 繁荣值 {p1} | 待本地化 |
+| `ui.stationProsperity.002` | 繁荣值 {p1}/{p2} | 待本地化 |
+| `ui.stationProsperity.003` | 常住人口 {p1} 点 · 建筑 {p2}/{p3} 点 · 站级 {p4} 点 | 待本地化 |
+| `ui.stationProsperity.004` | 查看繁荣值明细 | 待本地化 |
+| `ui.stationProsperity.005` | 常住人口每单位 1 点。在途和等待安置的人口暂不计入。 | 待本地化 |
+| `ui.stationProsperity.006` | 已供电的完好建筑共 {p1} 座，分属 {p2} 类。每类首座 2 点，其余每座 1 点，已完成的升级另计 {p3} 点。 | 待本地化 |
+| `ui.stationProsperity.007` | 满仓待命和按计划错峰作业的建筑照常计分。停用、受损、断电或尚未建成的建筑不计分。 | 待本地化 |
+| `ui.stationProsperity.008` | 站体 {p1}×{p1}。每次扩建增加 {p2} 点。 | 待本地化 |
+| `ui.stationProsperity.009` | 航线交接需开通班船，繁荣值达到 {p1} 点。还差 {p2} 点。 | 待本地化 |
+| `ui.stationProsperity.010` | 繁荣值已达 {p1} 点。班船开通后，居民可接手航线保障。 | 待本地化 |
+| `ui.stationProsperity.011` | 交班需要 {p1} 点繁荣值，还差 {p2} 点。 | 待本地化 |
+| `ui.stationProsperity.012` | 繁荣值已达 {p1} 点。请核对居民供养、生产、协会往来和自主防务。 | 待本地化 |
+| `ui.stationProsperity.013` | 繁荣值已达 {p1} 点。居民已准备好接班。 | 待本地化 |
+| `ui.stationProsperity.014` | 据点已自主。繁荣值变化不影响交班记录。 | 待本地化 |
+| `ui.stationProsperity.015` | 接收人口 | 待本地化 |
+| `ui.stationProsperity.016` | 建设与扩建 | 待本地化 |
+| `ui.stationPirates.001` | 矿带尾随 | 待本地化 |
+| `ui.stationPirates.002` | 航道接力 | 待本地化 |
+| `ui.stationPirates.003` | 远距测绘 | 待本地化 |
+| `ui.stationPirates.004` | 火力试探 | 待本地化 |
+| `ui.stationPirates.005` | 矿带驱逐 | 待本地化 |
+| `ui.stationPirates.006` | 狙击货船 | 待本地化 |
+| `ui.stationPirates.007` | 拦截接人船 | 待本地化 |
+| `ui.stationPirates.008` | 围堵班船 | 待本地化 |
+| `ui.stationPirates.009` | 干扰警戒 | 待本地化 |
+| `ui.stationPirates.010` | 码头抢人 | 待本地化 |
+| `ui.stationPirates.011` | 破坏工场 | 待本地化 |
+| `ui.stationPirates.012` | 伏击返航队 | 待本地化 |
+| `ui.stationPirates.013` | 佯攻换向 | 待本地化 |
+| `ui.stationPirates.014` | 双线封锁 | 待本地化 |
+| `ui.stationPirates.015` | 登陆突袭 | 待本地化 |
+| `ui.stationPirates.016` | 据点反扑 | 待本地化 |
+| `ui.stationPirates.017` | 侦察艇沿航迹尾随。拦下它，阻止它带回航向。 | 待本地化 |
+| `ui.stationPirates.018` | 海盗在航道出口接应。赶走接应艇，截断跟踪。 | 待本地化 |
+| `ui.stationPirates.019` | 观测舰正在测定站址。拦下它，别让坐标传回据点。 | 待本地化 |
+| `ui.stationPirates.020` | 探针艇在试探守备火力。守住港口，阻止它带回部署情报。 | 待本地化 |
+| `ui.stationPirates.021` | 海盗摸清了采矿航线。掩护矿船带矿返航。 | 待本地化 |
+| `ui.stationPirates.022` | 海盗盯上了运货航线。赶走狙击舰，掩护货船通过。 | 待本地化 |
+| `ui.stationPirates.023` | 海盗在接人途中设伏。护送接人船安全通过。 | 待本地化 |
+| `ui.stationPirates.024` | 海盗封锁了班船航线。护送班船驶出封锁区。 | 待本地化 |
+| `ui.stationPirates.025` | 海盗已查明站址。驱离干扰舰，保护警戒阵列。 | 待本地化 |
+| `ui.stationPirates.026` | 登陆艇正逼近码头。掩护当班居民避让。 | 待本地化 |
+| `ui.stationPirates.027` | 破坏舰正朝工场靠近。守住工场外侧的航道。 | 待本地化 |
+| `ui.stationPirates.028` | 海盗守在进港航道上。接应返航编队靠港。 | 待本地化 |
+| `ui.stationPirates.029` | 海盗摸清了驻防规律，正从侧翼逼近泊位。留队守港。 | 待本地化 |
+| `ui.stationPirates.030` | 矿线和商路同时遭到封锁。接应两路船只返航。 | 待本地化 |
+| `ui.stationPirates.031` | 海盗分批掩护登陆艇进港。守住码头，掩护居民避让。 | 待本地化 |
+| `ui.stationPirates.032` | 海盗集结装甲舰，企图夺回补给点。守备编队需连续迎战。 | 待本地化 |
+| `ui.stationPirates.033` | 首次发现尾随 | 待本地化 |
+| `ui.stationPirates.034` | 已截获侦察艇 | 待本地化 |
+| `ui.stationPirates.035` | 侦察艇脱离，可能带回情报 | 待本地化 |
+| `ui.stationPirates.036` | 已避让 | 待本地化 |
+| `ui.stationPirates.037` | 守住目标 | 待本地化 |
+| `ui.stationPirates.038` | 未能守住 | 待本地化 |
+| `ui.stationPirates.039` | 已清除来源 | 待本地化 |
+| `ui.stationPirates.040` | 海盗撤销行动 | 待本地化 |
+| `ui.stationPirates.041` | 采矿航线 | 待本地化 |
+| `ui.stationPirates.042` | 货运航线 | 待本地化 |
+| `ui.stationPirates.043` | 接人航线 | 待本地化 |
+| `ui.stationPirates.044` | 协会班船 | 待本地化 |
+| `ui.stationPirates.045` | 外派编队 | 待本地化 |
+| `ui.stationPirates.046` | 尚可拦截 | 待本地化 |
+| `ui.stationPirates.047` | 正在交战，已无法增派拦截 | 待本地化 |
+| `ui.stationPirates.048` | 拦截已结束 | 待本地化 |
+| `ui.stationPirates.049` | 敌舰 {p1} 艘 | 待本地化 |
+| `ui.stationPirates.050` | 第 {p1} / {p2} 波 | 待本地化 |
+| `ui.stationPirates.051` | 预计 {p1} 秒后抵达 | 待本地化 |
+| `ui.stationPirates.052` | 警戒阵列离线，船上只能辨认航迹。 | 待本地化 |
+| `ui.stationPirates.053` | 海盗只记下了航向，尚未交火。可派队巡逻，或预留守备编队拦截后续侦察。 | 待本地化 |
+| `ui.stationPirates.054` | 暂无敌舰来袭 | 待本地化 |
+| `ui.stationPirates.055` | 海盗会跟踪外出的船只。巡逻可查明敌情，清剿可永久解除对应威胁。 | 待本地化 |
+| `ui.stationPirates.056` | 当地海盗来源已全部清除，不会再派舰来袭。 | 待本地化 |
+| `ui.stationPirates.057` | 班船航线受阻。若遇封锁，可完成一次新港商路护航或清剿对应来源。 | 待本地化 |
+| `ui.stationPirates.058` | 避让还需 {p1} 分钟 | 待本地化 |
+| `ui.stationPirates.059` | 已掌握站址 | 待本地化 |
+| `ui.stationPirates.060` | 尚未查明站址 | 待本地化 |
+| `ui.stationPirates.061` | 驻防情报 {p1} 份 | 待本地化 |
+| `ui.stationPirates.062` | 可出动 {p1} 艘 | 待本地化 |
+| `ui.stationPirates.063` | 据点余货 | 待本地化 |
+| `ui.stationPirates.064` | 余货耗尽 | 待本地化 |
+| `ui.stationPirates.065` | 跟踪航迹，截击新港商路。 | 待本地化 |
+| `ui.stationPirates.066` | 派出观测舰定位，拦截过往船只并袭站。 | 待本地化 |
+| `ui.stationPirates.067` | 派装甲舰增援，联合前哨袭站。 | 待本地化 |
+| `ui.stationPirates.068` | 巡逻可查明这处敌情。 | 待本地化 |
+| `ui.stationPirates.069` | 基础威胁 {p1} | 待本地化 |
+| `ui.stationPirates.070` | 海盗查明了站址。可清剿对应据点，阻止后续袭站。 | 待本地化 |
+| `ui.stationPirates.071` | 海盗须带回情报才能继续追查。可派队巡逻或安排护航。 | 待本地化 |
+| `ui.stationPirates.072` | 守备战报 | 待本地化 |
+| `ui.stationPirates.073` | 守住 {p1} 波 · 避让 {p2} 波 · 失守 {p3} 波 | 待本地化 |
+| `ui.stationPirates.074` | 缴获 | 待本地化 |
+| `ui.stationPirates.075` | 拦下任务舰 | 待本地化 |
+| `ui.stationPirates.076` | 任务舰脱离 | 待本地化 |
+| `ui.stationPirates.077` | 控制战场 | 待本地化 |
+| `ui.stationPirates.078` | 未控制战场 | 待本地化 |
+| `ui.stationPirates.079` | 第 {p1} 波 | 待本地化 |
+| `ui.stationPirates.080` | 拦下任务舰可缴获随队物资的 60%，控制战场可打捞余下部分。清剿后可收取据点余货。 | 待本地化 |
+| `ui.stationPirates.081` | 最近记录 | 待本地化 |
+| `ui.stationPirates.082` | 累计战果 | 待本地化 |
+| `ui.stationPirates.083` | 编队行动记录 | 待本地化 |
+| `ui.stationPirates.084` | 最近一次 | 待本地化 |
+| `ui.stationPirates.085` | 交战后按实耗扣除共仓物资。连续值守还需留足下次出战的弹药。 | 待本地化 |
+| `ui.stationPirates.086` | 离站以来 | 待本地化 |
+| `ui.stationPirates.087` | 守备累计 | 待本地化 |
+| `ui.stationPirates.088` | 缴获 {p1} | 待本地化 |
+| `ui.stationPirates.089` | 实耗 {p1} | 待本地化 |
+| `ui.stationPirates.090` | 班船航线受阻 | 待本地化 |
+| `ui.stationPirates.091` | 海盗来源已全部清除 | 待本地化 |
+| `ui.stationPirates.092` | 敌舰来袭 | 待本地化 |
+| `ui.stationPirates.093` | 护航出发时不扣物资。交战后只扣实际消耗。 | 待本地化 |
+| `ui.stationPirates.094` | 新港截击队仍在活动。 | 待本地化 |
+| `ui.stationPirates.095` | 守备编队会自动迎战。检查余弹和舰船损伤，准备下一次出战。 | 待本地化 |
+| `ui.stationPirates.096` | 先预留守备编队，来袭时自动迎战。 | 待本地化 |
+| `ui.stationPirates.097` | 恢复守备，准备迎战。 | 待本地化 |
+| `ui.stationPirates.098` | 补齐弹药后再恢复守备。 | 待本地化 |
+| `ui.stationPirates.099` | 补齐弹药，准备迎战。 | 待本地化 |
+| `ui.stationPirates.100` | 守备正在迎战 | 待本地化 |
+| `ui.stationPirates.101` | 整备守备编队，或清剿来源，阻止下一次出击。 | 待本地化 |
+| `ui.stationPirates.102` | 也可派队前往对应来源巡逻，或护送受威胁的航线。 | 待本地化 |
+| `ui.stationPirates.103` | 也可安排护航，掩护在途船只。 | 待本地化 |
+| `ui.stationPirates.104` | 两路需分派不同编队。可用护航队接应一路，守备编队接应另一路。 | 待本地化 |
+| `ui.stationPirates.105` | 码头 | 待本地化 |
+| `ui.stationPirates.106` | 工场 | 待本地化 |
+| `ui.stationPirates.107` | 返航编队 | 待本地化 |
+| `ui.stationPirates.108` | 泊位 | 待本地化 |
+| `ui.stationPirates.109` | 补给点 | 待本地化 |
+| `ui.stationPirates.110` | 警戒阵列在线后可辨认来向，预计敌舰抵达时间。 | 待本地化 |
+| `ui.stationPirates.111` | 护送班船中 | 待本地化 |
+| `ui.stationPirates.112` | 敌舰已撤离 | 待本地化 |
+| `ui.stationPirates.113` | 巡逻可查明部署，清剿可收取余货并永久解除该处威胁。 | 待本地化 |
+| `ui.stationPirates.114` | 封锁补给 | 待本地化 |
+| `ui.stationPirates.115` | 先巡逻查明前哨的部署，再派队封锁补给。 | 待本地化 |
+| `ui.stationPirates.116` | 可封锁一次。用时与巡逻相同，绕开守军，不获战利品。敌方掌握站址和驻防情况、三处兵力齐全时，可能派出 36 艘船反扑。 | 待本地化 |
+| `ui.stationPirates.117` | 补给已切断。敌方须集齐兵力、摸清驻防情况，才能组织反扑。 | 待本地化 |
+| `ui.stationPirates.118` | {p1} 分钟前 | 待本地化 |
+| `ui.stationReception.001` | 本次接收 | 待本地化 |
+| `ui.stationReception.002` | 复苏与安置每组最多 {p1} 单位人口 | 待本地化 |
+| `ui.stationReception.003` | 目标人口须为 {p1} 至 {p2} 的整数。 | 待本地化 |
+| `ui.stationReception.004` | 同组每单位人口需要一座运行中的生命维持设施。本站每组上限为 {p1} 单位。 | 待本地化 |
+| `ui.stationReception.005` | 全部安置后常住人口将达 {p1} 单位。 | 待本地化 |
+
+## 空间站守备、演习、整备与经营（2026-12-24）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationWorks.001` | 允许并行施工，条件齐备的项目可先开工 | 待本地化 |
+| `ui.stationWorks.002` | 加入预排 | 待本地化 |
+| `ui.stationWorks.003` | 已预排 | 待本地化 |
+| `ui.stationWorks.004` | 工程预排 · {p1} 项 | 待本地化 |
+| `ui.stationWorks.005` | 暂停预排 | 待本地化 |
+| `ui.stationWorks.006` | 继续预排 | 待本地化 |
+| `ui.stationWorks.007` | 已暂停自动开工。正在施工的项目照常进行。 | 待本地化 |
+| `ui.stationWorks.008` | 默认逐项施工，开工时从仓库扣料。预排不占用人手或材料。 | 待本地化 |
+| `ui.stationWorks.009` | 等待前项完工 | 待本地化 |
+| `ui.stationWorks.010` | 本项还缺 {p1} | 待本地化 |
+| `ui.stationWorks.011` | 移到首位 | 待本地化 |
+| `ui.stationWorks.012` | 移出预排 | 待本地化 |
+| `ui.stationWorks.013` | 预排新建筑 | 待本地化 |
+| `ui.stationWorks.014` | 选择建筑 | 待本地化 |
+| `ui.stationWorks.015` | 物资和床位充足时，预计 {p1} 趟，合计 {p2} 分钟。 | 待本地化 |
+| `ui.stationWorks.016` | 按当前床位安排，还需腾出 {p1} 个床位。 | 待本地化 |
+| `ui.stationWorks.017` | 本趟全部安置预计还需 {p1} 分钟。 | 待本地化 |
+| `ui.stationWorks.018` | 连同前置研究安排 · {p1} 项 | 待本地化 |
+| `ui.stationWorks.019` | 安排后，请给首项研究指派研究员。只排研究，扩建等条件仍需另行满足。 | 待本地化 |
+| `ui.stationWorks.020` | 当前研究结束后依次进行，其余排队项目顺延。 | 待本地化 |
+| `ui.stationWorks.021` | 按下列顺序调整当前研究，保留进度和暂停状态。其余排队项目顺延。 | 待本地化 |
+| `ui.stationWorks.022` | 按此顺序安排 | 待本地化 |
+| `ui.stationFirePlan.008` | 自动交距 {p1} 米，按在场舰船的主武器、弹药和可用机群调整。手动设置交距后按你的指令行动。 | 待本地化 |
+| `ui.stationFirePlan.009` | {p1} 的主武器在当前交距下无法充分发挥。 | 待本地化 |
+| `ui.stationFirePlan.010` | 空间站自动指挥混编舰队时，激光优先拦截高闪避舰，动能炮压制护盾，导弹攻击暴露的装甲。 | 待本地化 |
+| `ui.stationFirePlan.011` | 预演开战交距 | 待本地化 |
+| `ui.stationFirePlan.012` | 沿用已设置的交距 {p1} 米。 | 待本地化 |
+| `ui.stationFirePlan.013` | 未能预演，请检查编队和弹药。 | 待本地化 |
+| `ui.stationDrills.001` | 轻炮收尾 | 待本地化 |
+| `ui.stationDrills.002` | 一号舰是主目标，二号舰只剩 3 点船体。两组炮同时就绪。 | 待本地化 |
+| `ui.stationDrills.003` | 轻炮能击沉二号舰时，让它先打，重炮就能继续攻击一号舰。 | 待本地化 |
+| `ui.stationDrills.004` | 首发落空 | 待本地化 |
+| `ui.stationDrills.005` | 二号舰仍剩 3 点船体。这次演习舰的第一炮会打偏。 | 待本地化 |
+| `ui.stationDrills.006` | 轻炮落空，二号舰还在。重炮可能得补这一炮，留意第二发的去向。 | 待本地化 |
+| `ui.stationDrills.007` | 拉开脱网 | 待本地化 |
+| `ui.stationDrills.008` | 本舰带队，自动控制距离。敌舰施网后停在原地。 | 待本地化 |
+| `ui.stationDrills.009` | 拉开到捕获网之外，舰员会恢复原定距离。远射程武器在脱网时仍能开火。 | 待本地化 |
+| `ui.stationDrills.010` | 短炮遇追兵 | 待本地化 |
+| `ui.stationDrills.011` | 敌舰施网后继续逼近。演习舰这次换上了短射程炮。 | 待本地化 |
+| `ui.stationDrills.012` | 脱网时若主炮已够不到敌舰，就得靠友舰接应，或改装射程更远的武器。 | 待本地化 |
+| `ui.stationDrills.013` | 省下一件组件 | 待本地化 |
+| `ui.stationDrills.014` | 本舰装甲只缺 4 点。两套维修装置同时就绪，消耗组件的装置排在前面。 | 待本地化 |
+| `ui.stationDrills.015` | 后面的装置能免费修满时，舱段值守会跳过前一次维修。 | 待本地化 |
+| `ui.stationDrills.016` | 友舰告急 | 待本地化 |
+| `ui.stationDrills.017` | 本舰仍只缺 4 点装甲，友舰的装甲却只剩两成。 | 待本地化 |
+| `ui.stationDrills.018` | 同时掌握舱段值守和余量调配，舰员会在余量能救急时用掉组件，兼顾两艘船。 | 待本地化 |
+| `ui.stationDrills.019` | 伤舰待援 | 待本地化 |
+| `ui.stationDrills.020` | 友舰装甲受损，尚无维修机支援。演习舰的战斗机排在前面。 | 待本地化 |
+| `ui.stationDrills.021` | 若维修机能立即救援，舰员会让它先出舱。对比本轮的维修量和伤害。 | 待本地化 |
+| `ui.stationDrills.022` | 掩护已到 | 待本地化 |
+| `ui.stationDrills.023` | 友军维修机已到位。一号舰只剩 4 点船体，演习舰的维修机排在前面。 | 待本地化 |
+| `ui.stationDrills.024` | 机群协作进阶生效时，舰员会把首个出舱位置留给能开火的战斗机。看它能否先击沉一号舰。 | 待本地化 |
+| `ui.stationDrills.025` | 追查施网舰 | 待本地化 |
+| `ui.stationDrills.026` | 本舰原本瞄准一号舰，二号舰向本舰张开捕获网。 | 待本地化 |
+| `ui.stationDrills.027` | 能确定施网舰且射程足够时，舰员可以调一组武器反击二号舰。 | 待本地化 |
+| `ui.stationDrills.028` | 干扰源不明 | 待本地化 |
+| `ui.stationDrills.029` | 全队射程受到干扰，无法确认是哪艘敌舰所为。 | 待本地化 |
+| `ui.stationDrills.030` | 找不到可靠的干扰源，舰员就按原计划开火。 | 待本地化 |
+| `ui.stationDrills.031` | 余量转送 | 待本地化 |
+| `ui.stationDrills.032` | 本舰只缺 6 点装甲，友舰也在等维修。 | 待本地化 |
+| `ui.stationDrills.033` | 修满本舰后，舰员能把部分余量转给友舰。对比同样一件组件能修多少。 | 待本地化 |
+| `ui.stationDrills.034` | 自救优先 | 待本地化 |
+| `ui.stationDrills.035` | 本舰装甲耗尽，船体只剩 1 点。友舰也受了损。 | 待本地化 |
+| `ui.stationDrills.036` | 本舰还没修满就没有余量可分。可以试试单次维修量更大的装置。 | 待本地化 |
+| `ui.stationDrills.037` | 接应友舰 | 待本地化 |
+| `ui.stationDrills.038` | 二号舰只剩 3 点船体，正用捕获网困住一艘无力还击的友舰。 | 待本地化 |
+| `ui.stationDrills.039` | 派一组武器接应友舰，其余武器仍可打主目标。比较两组火力的去向。 | 待本地化 |
+| `ui.stationDrills.040` | 友舰能还手 | 待本地化 |
+| `ui.stationDrills.041` | 二号舰再次施网，这次受困的友舰能自行反击。 | 待本地化 |
+| `ui.stationDrills.042` | 友舰能自己对付施网舰时，本舰不必分出火力接应。 | 待本地化 |
+| `ui.stationDrills.043` | 两组能同时开火的单体武器，最好一轻一重。单组齐射不能拆开。 | 待本地化 |
+| `ui.stationDrills.044` | 带队舰自动控距，装有舰载武器。能否脱网还要看受困后的航速。 | 待本地化 |
+| `ui.stationDrills.045` | 先装消耗维修组件的装置，再装能同时免费维修的装置。 | 待本地化 |
+| `ui.stationDrills.046` | 战斗无人机和维修无人机各至少一架，维修机要能立即维修。 | 待本地化 |
+| `ui.stationDrills.047` | 能打到干扰源的单体武器，留意锁定装置对选敌的影响。 | 待本地化 |
+| `ui.stationDrills.048` | 使用维修组件的装甲或船体维修装置，单次维修量要有富余。 | 待本地化 |
+| `ui.stationDrills.049` | 至少一组能打到施网舰的单体武器，且未被其他目标占用。 | 待本地化 |
+| `ui.stationDrills.050` | 自由演习 · {p1} 场 | 待本地化 |
+| `ui.stationDrills.051` | 任选一场，看看技能会怎样改变本队的行动。演习场供应弹药和组件，不消耗库存，没有收益，也不计成长、出勤或实绩。 | 待本地化 |
+| `ui.stationDrills.052` | 演习类别 | 待本地化 |
+| `ui.stationDrills.053` | 适用装备 | 待本地化 |
+| `ui.stationDrills.054` | 用本舰演习 | 待本地化 |
+| `ui.stationDrills.055` | 借演习舰 | 待本地化 |
+| `ui.stationDrills.056` | 本队现状 | 待本地化 |
+| `ui.stationDrills.057` | 试学「{p1}」 | 待本地化 |
+| `ui.stationDrills.058` | 暂时去掉「{p1}」 | 待本地化 |
+| `ui.stationDrills.059` | 试用机群协作进阶 | 待本地化 |
+| `ui.stationDrills.060` | 暂时停用机群协作进阶 | 待本地化 |
+| `ui.stationDrills.061` | 试用舱段值守和余量调配 | 待本地化 |
+| `ui.stationDrills.062` | 暂时去掉余量调配 | 待本地化 |
+| `ui.stationDrills.063` | 本舰 | 待本地化 |
+| `ui.stationDrills.064` | 演习舰 | 待本地化 |
+| `ui.stationDrills.065` | 演习记录 · {p1} | 待本地化 |
+| `ui.stationDrills.066` | 本场装备 | 待本地化 |
+| `ui.stationDrills.067` | 本场技能触发 {p1} 次 | 待本地化 |
+| `ui.stationDrills.068` | 其中进阶 {p1} 次 | 待本地化 |
+| `ui.stationDrills.069` | 本场技能未触发 | 待本地化 |
+| `ui.stationDrills.070` | 第 {p1} 发 · {p2} 攻击 {p3} 号舰 | 待本地化 |
+| `ui.stationDrills.071` | 命中，造成 {p1} 点伤害 | 待本地化 |
+| `ui.stationDrills.072` | 落空 | 待本地化 |
+| `ui.stationDrills.073` | 本轮没有开火，请检查射程和武器状态。 | 待本地化 |
+| `ui.stationDrills.074` | 二号舰已击沉 | 待本地化 |
+| `ui.stationDrills.075` | 总伤害 {p1} | 待本地化 |
+| `ui.stationDrills.076` | 本舰带有锁定装置，可能优先攻击已锁定的目标。 | 待本地化 |
+| `ui.stationDrills.077` | 已脱网，恢复原定距离指令 | 待本地化 |
+| `ui.stationDrills.078` | 已脱网 | 待本地化 |
+| `ui.stationDrills.079` | 仍受捕获网限制 | 待本地化 |
+| `ui.stationDrills.080` | 本舰未被网住 | 待本地化 |
+| `ui.stationDrills.081` | 相距 {p1} 米 · 最远射程 {p2} 米 | 待本地化 |
+| `ui.stationDrills.082` | 仍能开火 | 待本地化 |
+| `ui.stationDrills.083` | 暂时无法开火 | 待本地化 |
+| `ui.stationDrills.084` | 本舰修复 {p1} / {p2} | 待本地化 |
+| `ui.stationDrills.085` | 友舰获援 {p1} | 待本地化 |
+| `ui.stationDrills.086` | 使用组件 {p1} 件 | 待本地化 |
+| `ui.stationDrills.087` | 维修机先出舱 | 待本地化 |
+| `ui.stationDrills.088` | 战斗机先出舱 | 待本地化 |
+| `ui.stationDrills.089` | 本轮没有无人机出舱 | 待本地化 |
+| `ui.stationDrills.090` | 本舰的维修机修复 {p1} | 待本地化 |
+| `ui.stationDrills.091` | 友军的维修机修复 {p1} | 待本地化 |
+| `ui.stationDrills.092` | 一号舰已击沉 | 待本地化 |
+| `ui.stationDrills.093` | 这支队伍暂时无法演习。 | 待本地化 |
+| `ui.stationDrills.094` | 尚未绑定舰船，可以先借演习舰。 | 待本地化 |
+| `ui.stationDrills.095` | 演习场景暂不可用。 | 待本地化 |
+| `ui.stationDrills.096` | 缺少可用的单体舰载武器。 | 待本地化 |
+| `ui.stationDrills.097` | 可用的舰载武器不足两组，单组齐射无法拆开。 | 待本地化 |
+| `ui.stationDrills.098` | 缺少使用维修组件的维修装置。 | 待本地化 |
+| `ui.stationDrills.099` | 请在消耗组件的装置之后，加装一套免费维修装置。 | 待本地化 |
+| `ui.stationDrills.100` | 需要同时搭载战斗无人机和维修无人机。 | 待本地化 |
+| `ui.stationDrills.101` | 两组使用相同的装配和初始条件。技能变动只在演习中生效。 | 待本地化 |
+| `ui.stationDrills.102` | 演习要点 | 待本地化 |
+| `ui.stationDrills.103` | 本轮伤害 {p1} | 待本地化 |
+| `ui.stationDrills.104` | 本场比较 | 待本地化 |
+| `ui.stationDrills.105` | 机群协作进阶 | 待本地化 |
+| `ui.stationDrills.106` | 舱段值守与余量调配 | 待本地化 |
+| `ui.stationDrills.107` | 本次未能施网，无法据此判断反击效果。 | 待本地化 |
+| `ui.stationGuard.001` | 每 {p1} 小时检查一次。期间各队外派合计满 {p2} 分钟，未清除的据点才会来袭。 | 待本地化 |
+| `ui.stationGuard.002` | 交战前需从共仓装载 {p1}。战后只扣实际消耗。 | 待本地化 |
+| `ui.stationGuard.003` | 带伤出勤的舰船有 {p1}。战中只修复本场新增的损伤。 | 待本地化 |
+| `ui.stationGuard.004` | 来袭未被拦截 | 待本地化 |
+| `ui.stationGuard.005` | 守备缺弹，暂时无法迎战 | 待本地化 |
+| `ui.stationPlanner.001` | 工程备料清单 | 待本地化 |
+| `ui.stationPlanner.002` | 勾选工程合并计算。主体已扣除送达材料，同一地块只计一项。清单不会下单或占用库存。 | 待本地化 |
+| `ui.stationPlanner.003` | 加入清单 | 待本地化 |
+| `ui.stationPlanner.004` | 清空清单 | 待本地化 |
+| `ui.stationPlanner.005` | 已选 {p1} 项 · 施工合计 {p2} | 待本地化 |
+| `ui.stationPlanner.006` | 共仓 {p1} · 在途 {p2} · 待产 {p3} | 待本地化 |
+| `ui.stationPlanner.007` | 生产占用 {p1} | 待本地化 |
+| `ui.stationPlanner.008` | 需求 {p1} · 净缺 {p2} | 待本地化 |
+| `ui.stationPlanner.009` | 卖盘可供 {p1} · {p2} | 待本地化 |
+| `ui.stationPlanner.010` | 查看市场 | 待本地化 |
+| `ui.stationPlanner.011` | 暂无市场报价 | 待本地化 |
+| `ui.stationPlanner.012` | 直接采购估价 {p1} | 待本地化 |
+| `ui.stationPlanner.013` | 现有卖盘合计 {p1} | 待本地化 |
+| `ui.stationPlanner.014` | 余量按基准价估算，成交以市场确认为准。 | 待本地化 |
+| `ui.stationPlanner.015` | 部分物资无报价，未计入合计。 | 待本地化 |
+| `ui.stationPlanner.016` | 余额不足以买齐当前卖盘可供的数量。 | 待本地化 |
+| `ui.stationPlanner.017` | 部分产线暂停或受阻，待产数量可能延迟。 | 待本地化 |
+| `ui.stationPlanner.018` | 自制 {p1} 批 · {p2} | 待本地化 |
+| `ui.stationPlanner.019` | 自制用料 · 单线合计 {p1} | 待本地化 |
+| `ui.stationPlanner.020` | 按当前最快在线产线计算，不含排队和停工时间。 | 待本地化 |
+| `ui.stationPlanner.021` | 暂无在线制造设施，按基础工时估算。 | 待本地化 |
+| `ui.stationPlanner.022` | 可用 {p1} · 需 {p2} · 缺 {p3} | 待本地化 |
+| `ui.stationPlanner.023` | 返回工程清单 | 待本地化 |
+| `ui.stationPlanner.024` | {p1} · 离站时净缺 {p2} | 待本地化 |
+| `ui.stationPlanner.025` | 开启后 | 待本地化 |
+| `ui.stationPlanner.026` | 关闭后 | 待本地化 |
+| `ui.stationPlanner.027` | 再开一项作业 | 待本地化 |
+| `ui.stationPlanner.028` | 施工期间 | 待本地化 |
+| `ui.stationPlanner.029` | 实耗 {p1} / {p2} · 净变化 {p3} | 待本地化 |
+| `ui.stationPlanner.030` | 需电 {p1} · 剩余 {p2} · 床位 {p3} | 待本地化 |
+| `ui.stationPlanner.031` | 将断电　{p1} | 待本地化 |
+| `ui.stationPlanner.032` | 将复电　{p1} | 待本地化 |
+| `ui.stationPlanner.033` | 将停工　{p1} | 待本地化 |
+| `ui.stationPlanner.034` | 将暂停接收居民 | 待本地化 |
+| `ui.stationPlanner.035` | 该设施仍无法供电 | 待本地化 |
+| `ui.stationPlanner.036` | 待命 {p1} · 首项作业增耗 {p2} | 待本地化 |
+| `ui.stationPlanner.037` | 按备料齐全、各项单独开工预演 | 待本地化 |
+| `ui.stationPlanner.038` | {p1} 级 | 待本地化 |
+| `ui.stationPlanner.039` | 地块 | 待本地化 |
+| `ui.stationPlanner.040` | 当前卖盘不足，缺 {p1} | 待本地化 |
+| `ui.stationPlanner.041` | 无可选工程，可在空地块添加建筑。 | 待本地化 |
+| `ui.stationPlanner.042` | 主体 | 待本地化 |
+| `ui.stationPlanner.043` | 扩建至 {p1} × {p1} | 待本地化 |
+| `ui.stationPlanner.044` | 待产按已承诺批次计算。自制原料已预留工程和现有生产用量。 | 待本地化 |
+| `ui.stationPlanner.045` | 自制用料仅涵盖可在站内制造的缺件。 | 待本地化 |
+| `ui.stationPlanner.046` | 选择建筑 | 待本地化 |
+| `ui.stationPlanner.047` | 选中地块上的建筑将替换清单中同地块的工程。 | 待本地化 |
+| `ui.stationPlanner.048` | 市场尚未解锁此商品 | 待本地化 |
+| `ui.stationPlanner.049` | 时长按当前效率相加，实际完工时间取决于并行施工和供电。 | 待本地化 |
+| `ui.stationRefit.001` | 战损修复技术 | 待本地化 |
+| `ui.stationRefit.002` | 整备泊位可拆除一条指定的战损船插。每次占用 1 名居民和 3 件军用修理组件，基础工时 30 分钟。普通船插和其他战损保留。 | 待本地化 |
+| `ui.stationRefit.003` | 战损修复 | 待本地化 |
+| `ui.stationRefit.004` | 研究「战损修复技术」后可在此处理战损。先完成「舰船整备」和「装备组装」。 | 待本地化 |
+| `ui.stationRefit.005` | 这艘船没有战损船插。 | 待本地化 |
+| `ui.stationRefit.006` | 选择要修复的战损 | 待本地化 |
+| `ui.stationRefit.007` | 请选择一条战损 | 待本地化 |
+| `ui.stationRefit.008` | 第 {p1} 条 · {p2} | 待本地化 |
+| `ui.stationRefit.009` | {p1}　{p2} → {p3} | 待本地化 |
+| `ui.stationRefit.010` | 护盾容量 | 待本地化 |
+| `ui.stationRefit.011` | 装甲容量 | 待本地化 |
+| `ui.stationRefit.012` | 结构容量 | 待本地化 |
+| `ui.stationRefit.013` | 基础航速（米/秒） | 待本地化 |
+| `ui.stationRefit.014` | 货舱容量（立方米） | 待本地化 |
+| `ui.stationRefit.015` | 最高武器射程（米） | 待本地化 |
+| `ui.stationRefit.016` | 战损后的属性倍率 | 待本地化 |
+| `ui.stationRefit.017` | 结构动能抗性 | 待本地化 |
+| `ui.stationRefit.018` | 结构能量抗性 | 待本地化 |
+| `ui.stationRefit.019` | 拆除后，战损管理插件提供的结构抗性会降低。 | 待本地化 |
+| `ui.stationRefit.020` | 占用 1 名居民，消耗 {p1} 件军用修理组件。{p2} | 待本地化 |
+| `ui.stationRefit.021` | 共仓 {p1} 件，战备保留 {p2} 件，可用 {p3} 件。 | 待本地化 |
+| `ui.stationRefit.022` | 可用军用修理组件还差 {p1} 件。 | 待本地化 |
+| `ui.stationRefit.023` | 确认修复第 {p1} 条战损 | 待本地化 |
+| `ui.stationRefit.024` | 只移除所选战损。保留其他船插，装甲和结构的剩余比例不变。 | 待本地化 |
+| `ui.stationRefit.025` | 已预扣 {p1} 件军用修理组件。取消后原数退回。 | 待本地化 |
+| `ui.stationRefit.026` | 舰船、占用记录或战损清单发生变化，修复已隔离。请核对后取消，取回预扣的组件。 | 待本地化 |
+| `ui.stationRefit.027` | 取消修复并退回组件 | 待本地化 |
+| `ui.stationRefit.028` | {p1} · 战损 {p2} 条 | 待本地化 |
+| `ui.stationRefit.029` | 仅列出已停靠的空闲副船。如需修复旗舰，请先换驾。 | 待本地化 |
+| `ui.stationRefit.030` | 为战备保留的军用修理组件 | 待本地化 |
+| `ui.stationRefit.031` | 保存战备留量 | 待本地化 |
+| `ui.stationShift.001` | 缺料时 | 待本地化 |
+| `ui.stationShift.002` | 原员留岗等料 | 待本地化 |
+| `ui.stationShift.003` | 先离岗，补齐等原员 | 待本地化 |
+| `ui.stationShift.004` | 先离岗，补齐可换人 | 待本地化 |
+| `ui.stationShift.005` | 工位和进度保留。补齐后优先由原员返岗，原员忙时由空闲的普通居民接班。 | 待本地化 |
+| `ui.stationShift.006` | 工位和进度保留。补齐后，原员空闲时自动返岗。 | 待本地化 |
+| `ui.stationShift.007` | {p1} 仍在等料，占用 1 人 | 待本地化 |
+| `ui.stationShift.008` | {p1} 已离岗，订单保留，不占人 | 待本地化 |
+| `ui.stationShift.009` | {p1} 还缺 {p2} · 每批 {p3} · 库存 {p4} · 留存 {p5} | 待本地化 |
+| `ui.stationShift.010` | 已持续 {p1} 分钟 | 待本地化 |
+| `ui.stationShift.011` | 材料已齐，等原员空闲 | 待本地化 |
+| `ui.stationShift.012` | 材料已齐，等原员或普通居民空闲 | 待本地化 |
+| `ui.stationShift.013` | 指派留岗 | 待本地化 |
+| `ui.stationShift.014` | 已手动安排交接，前往人口页调整。 | 待本地化 |
+| `ui.stationShift.015` | 余下 {p1} 批，预计 {p2} 分钟后完工放人 | 待本地化 |
+| `ui.stationShift.016` | 按现有库存可再做 {p1} 批，预计 {p2} 分钟后需要补料 | 待本地化 |
+| `ui.stationShift.017` | 预计 {p1} 分钟后交接本批 | 待本地化 |
+| `ui.stationShift.018` | 按本工位单独用料估算，共用库存或供电变化会影响时间。 | 待本地化 |
+| `ui.stationShift.019` | 空闲 {p1} / {p2} 人 | 待本地化 |
+| `ui.stationShift.020` | 普通居民 {p1} · 工程师 {p2} · 研究员 {p3} | 待本地化 |
+| `ui.stationShift.021` | 等料占用 {p1} 人 · 已放人待复工 {p2} 单 | 待本地化 |
+| `ui.stationShift.022` | 缺料留岗，可在生产页调整 | 待本地化 |
+| `ui.stationShift.023` | 上次查看以来，精炼交付 {p1} 批，制造交付 {p2} 批，完工 {p3} 单 | 待本地化 |
+| `ui.stationShift.024` | 现有订单累计交付 · 精炼 {p1} 批 · 制造 {p2} 批 · 已完成 {p3} 单 | 待本地化 |
+| `ui.stationShift.025` | 停工最久 · {p1} | 待本地化 |
+| `ui.stationShift.026` | 下一步 · {p1} | 待本地化 |
+| `ui.stationShift.027` | 待补料 · {p1} 缺 {p2} | 待本地化 |
+| `ui.stationShift.028` | 选择接班人 | 待本地化 |
+| `ui.stationShift.029` | 本批进度已保留，指派后改为原员留岗。 | 待本地化 |
+| `ui.stationShift.030` | 岗位计划尚缺 {p1} 人 | 待本地化 |
+| `ui.stationShift.031` | 本次停工不到 1 分钟 | 待本地化 |
+| `ui.stationShift.032` | 换班后由 {p1} 在岗 | 待本地化 |
+| `ui.stationShift.033` | 上次查看以来有 {p1} 单已复工 | 待本地化 |
+
+## 舰员进阶、轮训和带教（2026-12-24）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationCareer.001` | 训练目标 | 待本地化 |
+| `ui.stationCareer.002` | 练至潜力上限 | 待本地化 |
+| `ui.stationCareer.003` | {p1} 格 | 待本地化 |
+| `ui.stationCareer.004` | 每 4 格轮换一次 | 待本地化 |
+| `ui.stationCareer.005` | 达到目标或潜力上限时，结束训练并释放舰船和席位。 | 待本地化 |
+| `ui.stationCareer.006` | 已达目标 | 待本地化 |
+| `ui.stationCareer.007` | 练至 {p1} 格还需 {p2} | 待本地化 |
+| `ui.stationCareer.008` | 到 {p1} 格还需训练 {p2} | 待本地化 |
+| `ui.stationCareer.009` | 已达潜力上限 | 待本地化 |
+| `ui.stationCareer.010` | 成长 {p1}/{p2} · 出勤 {p3} · 交战 {p4} · 进阶 {p5}/{p6} · 实绩 {p7} | 待本地化 |
+| `ui.stationCareer.011` | 练至 {p1} 格后离席 | 待本地化 |
+| `ui.stationCareer.012` | 每 4 格轮换 | 待本地化 |
+| `ui.stationCareer.013` | 资格考核还需 {p1} | 待本地化 |
+| `ui.stationCareer.014` | 出勤 {p1} 次 · 交战 {p2} 次 · 实绩 {p3} 项 | 待本地化 |
+| `ui.stationCareer.015` | 技能进阶 {p1} / {p2} | 待本地化 |
+| `ui.stationCareer.016` | 剩余 {p1} 个名额 | 待本地化 |
+| `ui.stationCareer.017` | 先学会基础技能，再选择进阶。启用后，装配和战况符合条件时才会生效。停用仍占名额。 | 待本地化 |
+| `ui.stationCareer.018` | 第 {p1} 项 · 成长 {p2}/{p3} 格 · 出勤 {p4}/{p5} 次 | 待本地化 |
+| `ui.stationCareer.019` | 需先完成资格进修 | 待本地化 |
+| `ui.stationCareer.020` | 尚未学会基础技能 | 待本地化 |
+| `ui.stationCareer.021` | 需交战 1 次 | 待本地化 |
+| `ui.stationCareer.022` | 暂无进阶名额 | 待本地化 |
+| `ui.stationCareer.023` | 进阶 | 待本地化 |
+| `ui.stationCareer.024` | 为「{p1}」选定「{p2}」进阶？\n{p3}\n选定后永久占用 1 个名额，可随时停用。重组会清除全部进阶和实绩。 | 待本地化 |
+| `ui.stationCareer.025` | 启用 | 待本地化 |
+| `ui.stationCareer.026` | 停用 | 待本地化 |
+| `ui.stationCareer.027` | 已启用 | 待本地化 |
+| `ui.stationCareer.028` | 已停用 | 待本地化 |
+| `ui.stationCareer.029` | 已有实绩 | 待本地化 |
+| `ui.stationCareer.030` | 尚无实绩 | 待本地化 |
+| `ui.stationCareer.031` | 技能带教 | 待本地化 |
+| `ui.stationCareer.032` | 每支团队只能接受一次带教。属性达标后，下次普通成长事件优先提供所选技能的学习机会。学习仍需花费技能点，获得机会前可取消带教。 | 待本地化 |
+| `ui.stationCareer.033` | 等待「{p1}」的学习机会 | 待本地化 |
+| `ui.stationCareer.034` | 已接受过带教 | 待本地化 |
+| `ui.stationCareer.035` | 暂无合适的导师。 | 待本地化 |
+| `ui.stationCareer.036` | 导师与技能 | 待本地化 |
+| `ui.stationCareer.037` | 安排带教 | 待本地化 |
+| `ui.stationCareer.038` | 取消带教 | 待本地化 |
+| `ui.stationCareer.039` | 清除进阶与实绩 · {p1} | 待本地化 |
+| `ui.stationCareer.040` | 取消带教 · {p1} | 待本地化 |
+| `ui.stationCareer.041` | 友舰能接手收尾时，轻炮可转攻其他目标。当前目标无法一轮击沉时也可转攻残敌。空间站自动指挥时会考虑命中把握，并尽量保持集火。 | 待本地化 |
+| `ui.stationCareer.042` | 友舰已有捕获目标时，可预拦另一艘能冲锋的敌舰。空间站自动指挥时，同等优先级下先拦正在施网或刚击伤友舰的敌人。 | 待本地化 |
+| `ui.stationCareer.043` | 本舰射程不足时，可指引一艘有舰员的友舰用一组武器反击干扰源。空间站自动指挥时也能指引友舰反击施网舰。 | 待本地化 |
+| `ui.stationCareer.044` | 接应受困友舰时，可让能击沉施网舰的轻武器先开火。空间站自动指挥时，还可趁友舰刚打破护盾，接力攻击暴露的装甲。 | 待本地化 |
+| `ui.stationCareer.045` | 两艘友舰近 2 秒都受过伤，剩余耐久比例相差不超过 10 个百分点且无需抢修时，可分摊维修余量。空间站自动指挥时，修满首舰后剩余的部分也能转给另一艘伤舰。 | 待本地化 |
+| `ui.stationCareer.046` | 无需抢修时，可让同一时刻紧接着的同种组件单独修满。结构完好、装甲至少剩 80% 且至少一半维修量会溢出时，每场可视情况缓修一次。空间站自动指挥时，近 2 秒受过伤就不缓修。 | 待本地化 |
+| `ui.stationCareer.047` | 友军维修机能及时支援且伤舰无需抢修时，先放能立即攻击的战斗机。空间站自动指挥时，战斗机还可掩护本舰维修机刚支援过的友舰，反击近期击伤它的敌人。 | 待本地化 |
+| `ui.stationCareer.048` | 每次外派或守备获胜记 1 次出勤。随玩家获胜时，敌方开过火，或我方造成伤害且战斗满 30 秒，也记 1 次。出勤中发生战斗才计交战，胜局中生效过的进阶记为实绩。 | 待本地化 |
+| `ui.stationCareer.049` | 选择带教团队与技能 | 待本地化 |
+| `ui.stationCareer.050` | 本队已达潜力上限，无法接受带教。 | 待本地化 |
+| `ui.stationCareer.051` | 成长达到 48 格后，团队可带教有实绩的进阶所对应的基础技能。 | 待本地化 |
+| `ui.stationCareer.052` | 本格还需 {p1} | 待本地化 |
+| `ui.stationCareer.053` | 可进阶 | 待本地化 |
+| `ui.stationCareer.054` | 可选 {p1} 项 | 待本地化 |
+| `ui.stationCareer.055` | 其中进阶生效 {p1} 次 | 待本地化 |
+| `ui.stationCareer.056` | 出动时保留培训进度。归队后按原计划候训，已暂停的课程仍会暂停。 | 待本地化 |
+
+## 舰员天赋、技能分组与特性提示（2026-12-24）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationCrewBook.624` | 团队天赋 | 待本地化 |
+| `ui.stationCrewBook.625` | {p1}专精 | 待本地化 |
+| `ui.stationCrewBook.626` | {p1}兼修 | 待本地化 |
+| `ui.stationCrewBook.627` | 普通 | 待本地化 |
+| `ui.stationCrewBook.628` | 优秀 | 待本地化 |
+| `ui.stationCrewBook.629` | 杰出 | 待本地化 |
+| `ui.stationCrewBook.630` | 卓越 | 待本地化 |
+| `ui.stationCrewBook.631` | 默认 | 待本地化 |
+| `ui.stationCrewBook.632` | 选定{p1} | 待本地化 |
+| `ui.stationCrewBook.633` | 为「{p1}」选定「{p2}」？选定后无法更换，已有成长、技能和特性都会保留。 | 待本地化 |
+| `ui.stationCrewBook.634` | 通过考核后，团队待命时可选定天赋。 | 待本地化 |
+| `ui.stationCrewBook.635` | 首次积累经验时，若还未选择天赋，团队会自动选定第一项。 | 待本地化 |
+| `ui.stationCrewBook.636` | 尚未成长的团队首次积累经验时默认选定第一项天赋。已有成长的团队须手动选择。 | 待本地化 |
+| `ui.stationCrewBook.637` | 四个方向的满练表现 | 待本地化 |
+| `ui.stationCrewBook.638` | 与同等条件下的普通潜力相比，增幅随成长提高。只对本舰相应的作业生效。 | 待本地化 |
+| `ui.stationCrewBook.639` | 当前 +{p1}% | 待本地化 |
+| `ui.stationCrewBook.640` | 三档满练 +{p1}% | 待本地化 |
+| `ui.stationCrewBook.641` | 学习{p1}和{p2}技能时，先用专精点。 | 待本地化 |
+| `ui.stationCrewBook.642` | 额外属性优先补足{p1}，还有机会发现跨岗技能。 | 待本地化 |
+| `ui.stationCrewBook.643` | 兼修保持原有节奏。 | 待本地化 |
+| `ui.stationCrewBook.644` | 普通潜力保留原有表现。 | 待本地化 |
+| `ui.stationCrewBook.645` | 舰载武器持续伤害 | 待本地化 |
+| `ui.stationCrewBook.646` | 本舰对编队战斗航速的贡献 | 待本地化 |
+| `ui.stationCrewBook.647` | 持续维修量 | 待本地化 |
+| `ui.stationCrewBook.648` | 战斗无人机持续伤害 | 待本地化 |
+| `ui.stationCrewBook.649` | 专精提高单发伤害，装填更慢。 | 待本地化 |
+| `ui.stationCrewBook.650` | 专精让推进时航速更快，恢复时更慢。 | 待本地化 |
+| `ui.stationCrewBook.651` | 专精提高单次修复量，维修间隔更长。 | 待本地化 |
+| `ui.stationCrewBook.652` | 专精让战斗无人机攻击更快，每击伤害降低。 | 待本地化 |
+| `ui.stationCrewBook.653` | 专精在第 12、36、60 步各得 1 个专精点。兼修每 6 步多得 1 点属性。 | 待本地化 |
+| `ui.stationCrewBook.654` | 含兼修 {p1} | 待本地化 |
+| `ui.stationCrewBook.655` | 普通成长 {p1} / {p2} | 待本地化 |
+| `ui.stationCrewBook.656` | 通用点剩余 {p1} · 累计 {p2} / {p3} | 待本地化 |
+| `ui.stationCrewBook.657` | 专精点剩余 {p1} · 累计 {p2} | 待本地化 |
+| `ui.stationCrewBook.658` | 通用 {p1} 点 · 专精 {p2} 点 | 待本地化 |
+| `ui.stationCrewBook.659` | 通用 {p1} 点 | 待本地化 |
+| `ui.stationCrewBook.660` | 专精 {p1} 点 | 待本地化 |
+| `ui.stationCrewBook.661` | 火力运用 | 待本地化 |
+| `ui.stationCrewBook.662` | 机动 | 待本地化 |
+| `ui.stationCrewBook.663` | 防护损管 | 待本地化 |
+| `ui.stationCrewBook.664` | 机群运用 | 待本地化 |
+| `ui.stationCrewBook.665` | 电子对抗 | 待本地化 |
+| `ui.stationCrewBook.666` | 后勤支援 | 待本地化 |
+| `ui.stationCrewBook.667` | 编队协同 | 待本地化 |
+| `ui.stationCrewBook.668` | 技能与学习机会 | 待本地化 |
+| `ui.stationCrewBook.669` | 已学 | 待本地化 |
+| `ui.stationCrewBook.670` | 可学 | 待本地化 |
+| `ui.stationCrewBook.671` | 已学技能在条件满足时自动使用。 | 待本地化 |
+| `ui.stationCrewBook.672` | 技能修正 | 待本地化 |
+| `ui.stationCrewBook.673` | 行为习惯 | 待本地化 |
+| `ui.stationCrewBook.674` | 学习特性 | 待本地化 |
+| `ui.stationCrewBook.675` | 已生效 | 待本地化 |
+| `ui.stationCrewBook.676` | 未生效 | 待本地化 |
+| `ui.stationCrewBook.677` | 没有指定目标且行动优先级相同时，团队才按习惯选择。 | 待本地化 |
+| `ui.stationCrewBook.678` | 优先发现属性达标的技能学习机会。 | 待本地化 |
+| `ui.stationCrewBook.679` | 若本轮火力不足以击沉原目标，优先攻击总耐久剩余不超过 10% 且预计能击沉的敌舰。 | 待本地化 |
+| `ui.stationCrewBook.680` | 优先跟随友舰集火。 | 待本地化 |
+| `ui.stationCrewBook.681` | 优先攻击用捕获网困住本舰的敌人。 | 待本地化 |
+| `ui.stationCrewBook.682` | 伤势相同时，优先维修耐久上限较低的舰船。 | 待本地化 |
+| `ui.stationCrewBook.683` | 伤势相同时，优先维修后列舰船。 | 待本地化 |
+| `ui.stationCrewBook.684` | 伤势相同时，优先维修搭载维修无人机的舰船。 | 待本地化 |
+| `ui.stationCrewBook.685` | 战斗无人机与维修无人机交替出舱。 | 待本地化 |
+| `ui.stationCrewBook.686` | 缺少维修支援时，优先派出维修无人机。 | 待本地化 |
+| `ui.stationCrewBook.687` | 优先拦截威胁友舰的敌人。 | 待本地化 |
+| `ui.stationCrewBook.688` | 满练单发伤害 +{p1}% · 装填时间 +{p2}% | 待本地化 |
+| `ui.stationCrewBook.689` | 满练单次修复量 +{p1}% · 维修间隔 +{p2}% | 待本地化 |
+| `ui.stationCrewBook.690` | 满练每击伤害 −{p1}% · 攻击间隔 −{p2}% | 待本地化 |
+| `ui.stationCrewBook.691` | 装备无法调整作业间隔时，按兼修的节奏结算。 | 待本地化 |
+| `ui.stationCrewBook.692` | 普通成长每 4 步得 1 个通用点，已用 {p1} 个。 | 待本地化 |
+| `ui.stationCrewBook.693` | 没有可用推进装置时，按兼修提升航速。 | 待本地化 |
+| `ui.stationCrewBook.694` | 团队已有成长，继续培养也不会自动选定天赋。请在待命时手动选择。 | 待本地化 |
+| `ui.stationCrewBook.695` | 天赋待选 | 待本地化 |
+| `ui.stationCrewBook.696` | 本舰常驻加成 | 待本地化 |
+| `ui.stationCrewBook.697` | 非无人机武器伤害 +{p1}% | 待本地化 |
+| `ui.stationCrewBook.698` | 战斗无人机伤害 +{p1}% | 待本地化 |
+| `ui.stationCrewBook.699` | 护盾、装甲和结构上限 +{p1}% | 待本地化 |
+| `ui.stationCrewBook.700` | 机群技能的常驻火力只提高战斗无人机伤害。 | 待本地化 |
+| `ui.stationCrewBook.701` | 选定天赋后，同类特性的修正先相加。增减超过 20% 的部分逐渐衰减，合计不超过 40%。技能提供的常驻火力和防护分别累计，各自前 5% 全额计入，超出部分按 35% 计入。 | 待本地化 |
+| `ui.stationCrewBook.702` | 属性加成另算。属性和技能合计每项最多提高{p1}%，天赋对主职责的提升另计。 | 待本地化 |
+| `ui.stationCrewBook.703` | 舰载武器能自由选靶时才会按技能转火，防空和目标锁定优先。 | 待本地化 |
+| `ui.stationCrewBook.704` | 再考核一次 | 待本地化 |
+| `ui.stationCrewBook.705` | 占用培训席位重新考核，基础用时 30 分钟。保留所选候选，完成后再抽两项。 | 待本地化 |
+| `ui.stationCrewBook.706` | 保留「{p1}」再考核一次 | 待本地化 |
+| `ui.stationCrewBook.707` | 上轮保留 | 待本地化 |
+| `ui.stationCrewBook.708` | 重新考核只保留所选的一项，其他候选将被替换。 | 待本地化 |
+| `ui.stationCrewBook.709` | 考核完成后显示候选天赋。 | 待本地化 |
+| `ui.stationCrewBook.710` | 第 {p1} 秒，{p2} 首次运用「{p3}」，本场共 {p4} 次。{p5} | 待本地化 |
+| `ui.stationCrewBook.711` | 计入特性后，技能数值为基础值的 {p1}%。 | 待本地化 |
+
+## 舰员重组、训练机与自动选拔（2026-12-24）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationCrewBook.712` | 技能训练机 | 待本地化 |
+| `ui.stationCrewBook.713` | 作战资料硬盘 {p1} 个 | 待本地化 |
+| `ui.stationCrewBook.714` | 训练机库存 {p1} 台 | 待本地化 |
+| `ui.stationCrewBook.715` | 指定技能 | 待本地化 |
+| `ui.stationCrewBook.716` | 只看有库存的训练机 | 待本地化 |
+| `ui.stationCrewBook.717` | 暂无训练机，取消库存筛选后可以兑换。 | 待本地化 |
+| `ui.stationCrewBook.718` | {p1} · 硬盘 {p2} 个 · 库存 {p3} 台 | 待本地化 |
+| `ui.stationCrewBook.719` | 兑换一台 | 待本地化 |
+| `ui.stationCrewBook.720` | 用 {p1} 个作战资料硬盘兑换一台「{p2}」训练机？兑换后存入全站库存。 | 待本地化 |
+| `ui.stationCrewBook.721` | 还缺 {p1} 个作战资料硬盘。 | 待本地化 |
+| `ui.stationCrewBook.722` | 用作战资料硬盘兑换指定技能的训练机。每台供一支团队使用一次，学会技能仍需满足属性要求并花费技能点。 | 待本地化 |
+| `ui.stationCrewBook.723` | 使用团队 · {p1} | 待本地化 |
+| `ui.stationCrewBook.724` | 可用通用点 {p1} · 专精点 {p2} | 待本地化 |
+| `ui.stationCrewBook.725` | 使用一台并学习 | 待本地化 |
+| `ui.stationCrewBook.726` | 让「{p1}」使用一台「{p2}」训练机并立即学会该技能？将消耗{p3}。 | 待本地化 |
+| `ui.stationCrewBook.727` | 选择一支团队后可查看学习条件。 | 待本地化 |
+| `ui.stationCrewBook.728` | 库存中没有这项技能的训练机。 | 待本地化 |
+| `ui.stationCrewBook.729` | 培训中心运行后可兑换和使用训练机。 | 待本地化 |
+| `ui.stationCrewBook.730` | 团队待命且没有其他安排时才能使用训练机。 | 待本地化 |
+| `ui.stationCrewBook.731` | 团队已学会这项技能。 | 待本地化 |
+| `ui.stationCrewBook.732` | 团队已有这项学习机会，可直接在技能列表中学习。 | 待本地化 |
+| `ui.stationCrewBook.733` | 这项技能在待答通讯中，请先回复通讯。 | 待本地化 |
+| `ui.stationCrewBook.734` | 团队属性未达标，请先补足所需属性。 | 待本地化 |
+| `ui.stationCrewBook.735` | 技能点不足。请先积累通用点或对应方向的专精点。 | 待本地化 |
+| `ui.stationCrewBook.736` | 团队重组 | 待本地化 |
+| `ui.stationCrewBook.737` | 可回收作战资料硬盘 {p1} 个 | 待本地化 |
+| `ui.stationCrewBook.738` | 重组会让原队永久退役。每完成 {p1} 步普通成长可回收 1 个作战资料硬盘。临时调回成员可选封存。 | 待本地化 |
+| `ui.stationCrewBook.739` | 服务中心运行后才能重组团队。 | 待本地化 |
+| `ui.stationCrewBook.740` | 团队须全员返站、配齐舰船并处于待命状态。请先结束任务和训练安排。 | 待本地化 |
+| `ui.stationCrewBook.741` | 重组后自动选拔 | 待本地化 |
+| `ui.stationCrewBook.742` | 核对重组安排 | 待本地化 |
+| `ui.stationCrewBook.743` | 原队退役后无法恢复。天赋、属性、点数、技能、特性和学习机会全部清除。 | 待本地化 |
+| `ui.stationCrewBook.744` | 原队「{p1}」 · {p2} · {p3} 档 · 成员 {p4} | 待本地化 |
+| `ui.stationCrewBook.745` | 普通成长 {p1} / {p2} · 本步已用 {p3} 秒 | 待本地化 |
+| `ui.stationCrewBook.746` | 普通属性 | 待本地化 |
+| `ui.stationCrewBook.747` | 兼修额外属性 | 待本地化 |
+| `ui.stationCrewBook.748` | 通用点剩余 {p1}，已用 {p2} · 专精点剩余 {p3}，已用 {p4} | 待本地化 |
+| `ui.stationCrewBook.749` | 待答通讯 | 待本地化 |
+| `ui.stationCrewBook.750` | 培养事件进度、出勤经历和个人战绩一并清除。旧通讯仅供回看，未答选项不再发放奖励。 | 待本地化 |
+| `ui.stationCrewBook.751` | 新队沿用 {p1} 档编制、原成员和舰船，重新考核资格。 | 待本地化 |
+| `ui.stationCrewBook.752` | 新队通过考核前不能出勤。不会自动安排替班或撤防，请另行安排。 | 待本地化 |
+| `ui.stationCrewBook.753` | 附带自动选拔 · {p1} · 最低潜力{p2} | 待本地化 |
+| `ui.stationCrewBook.754` | 不附带自动选拔，重新考核后手动选择天赋。 | 待本地化 |
+| `ui.stationCrewBook.755` | 确认重组「{p1}」？原队将永久退役。 | 待本地化 |
+| `ui.stationCrewBook.756` | 确认重组 | 待本地化 |
+| `ui.stationCrewBook.757` | 返回 | 待本地化 |
+| `ui.stationCrewBook.758` | 退役记录 · {p1} 支团队 | 待本地化 |
+| `ui.stationCrewBook.759` | 记录 {p1} · {p2} · 成长 {p3} 步 · 回收硬盘 {p4} 个 | 待本地化 |
+| `ui.stationCrewBook.760` | 未回复 · {p1} | 待本地化 |
+| `ui.stationCrewBook.761` | 自动选拔 | 待本地化 |
+| `ui.stationCrewBook.762` | 目标天赋 | 待本地化 |
+| `ui.stationCrewBook.763` | 最低潜力 | 待本地化 |
+| `ui.stationCrewBook.764` | 开始选拔 | 待本地化 |
+| `ui.stationCrewBook.765` | 修改条件 | 待本地化 |
+| `ui.stationCrewBook.766` | 停止选拔 | 待本地化 |
+| `ui.stationCrewBook.767` | 选拔中 | 待本地化 |
+| `ui.stationCrewBook.768` | 已保留的候选 | 待本地化 |
+| `ui.stationCrewBook.769` | 选定「{p1}」 | 待本地化 |
+| `ui.stationCrewBook.770` | 为「{p1}」选定「{p2}」并结束选拔？其余候选不再保留。未通过资格考核的团队还须参加考核。 | 待本地化 |
+| `ui.stationCrewBook.771` | 舰员选拔中心运行后才能启动、继续或修改选拔。 | 待本地化 |
+| `ui.stationCrewBook.772` | 同一候选的天赋和潜力都符合条件时自动选定。每种天赋只保留潜力最高的一项。 | 待本地化 |
+| `ui.stationCrewBook.773` | {p1} · 最低潜力{p2} | 待本地化 |
+| `ui.stationCrewBook.774` | 已停选 | 待本地化 |
+| `ui.stationCrewBook.775` | 继续选拔 | 待本地化 |
+| `ui.stationCrewBook.776` | 已完成 {p1} 轮 · 保留 {p2} 项 | 待本地化 |
+| `ui.stationCrewBook.777` | 本轮还需 {p1} 秒 | 待本地化 |
+| `ui.stationCrewBook.778` | 每轮达标概率 {p1}% · 平均约 {p2} 分钟 | 待本地化 |
+| `ui.stationCrewBook.779` | 按当前条件估算，不含停工和资格考核时间。实际轮数可能更多。 | 待本地化 |
+| `ui.stationCrewBook.780` | 下轮条件 · {p1} | 待本地化 |
+| `ui.stationCrewBook.781` | 本轮沿用原条件。若本轮没有选中，结算时按新条件核对已保留的候选。 | 待本地化 |
+| `ui.stationCrewBook.782` | 停选后保留进度和候选。解散会释放成员，并清除所有进度和候选。 | 待本地化 |
+| `ui.stationCrewBook.783` | 等待可用的选拔中心。本轮开始后，需要同级或更高等级的中心才能继续。 | 待本地化 |
+| `ui.stationCrewBook.784` | 尚未保留候选。 | 待本地化 |
+| `ui.stationCrewBook.785` | 选拔结束 · 完成 {p1} 轮 · {p2} | 待本地化 |
+| `ui.stationCrewBook.786` | 目标方向概率 {p1}% | 待本地化 |
+| `ui.stationCrewBook.787` | 天赋已选定，资格考核还需 {p1} 秒。 | 待本地化 |
+| `ui.stationCrewBook.788` | 解散「{p1}」并释放 {p2} 单位人口？选拔进度和所有候选将永久清除。 | 待本地化 |
+| `ui.stationCrewBook.789` | 每轮 {p1} 分钟 | 待本地化 |
+| `ui.stationCrewBook.790` | 选拔不占培训席位。尚未通过资格考核的团队，选定天赋后仍须参加考核。 | 待本地化 |
+| `ui.stationCrewBook.791` | 团队须配船、全员返站且没有培养安排。资格考核已开始时，须先完成考核。 | 待本地化 |
+| `ui.stationCrewBook.792` | 为「{p1}」开始自动选拔？符合「{p2}」的候选会直接成为团队天赋。 | 待本地化 |
+| `ui.stationCrewBook.793` | 将「{p1}」的选拔条件设为「{p2}」并继续选拔？按新条件核对时，已有候选达标就会自动选定。 | 待本地化 |
+| `ui.stationCrewBook.794` | 第 {p1} 格 · {p2} 级 | 待本地化 |
+| `ui.stationCrewBook.795` | 查看接班团队「{p1}」 | 待本地化 |
+| `ui.stationCrewBook.796` | 停运 | 待本地化 |
+| `ui.stationCrewBook.797` | 舰员选拔中心 · 运行 {p1} / {p2} | 待本地化 |
+| `ui.stationCrewBook.798` | 另有 {p1} 支配船团队待命。 | 待本地化 |
+| `ui.stationCrewBook.799` | 没有其他配船待命的团队。 | 待本地化 |
+
+## 舰员选拔中心与设施相邻效果（2026-12-24）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationCrewBook.800` | 舰员选拔中心 | 待本地化 |
+| `ui.stationCrewBook.801` | 每座中心同时为一支团队选拔舰员。升级能提高目标天赋的出现概率，队列数不变。 | 待本地化 |
+| `ui.stationCrewBook.802` | 选拔队列 × {p1} | 待本地化 |
+| `ui.stationCrewBook.803` | 选拔中心 | 待本地化 |
+| `ui.stationCrewBook.804` | 舰员选拔 | 待本地化 |
+| `ui.stationCrewBook.805` | 人口容量 | 待本地化 |
+| `ui.stationCrewBook.806` | 站体扩建到 4 × 4 后可建造舰员选拔中心。 | 待本地化 |
+| `ui.stationCrewBook.807` | 每轮 {p1} 分钟 | 待本地化 |
+| `ui.stationCrewBook.808` | 方向命中率 {p1}% | 待本地化 |
+| `ui.stationCrewBook.809` | 一至三级方向命中率依次为 {p1}%、{p2}%、{p3}%。 | 待本地化 |
+| `ui.stationCrewBook.810` | 每与一座在线的基础培训中心或初级研究室共边，每轮用时缩短 {p1}%。 | 待本地化 |
+| `ui.stationCrewBook.811` | 升级选拔中心 | 待本地化 |
+| `ui.stationCrewBook.812` | 方向命中率 {p1}% → {p2}% · 仍为 1 条队列 | 待本地化 |
+| `ui.stationCrewBook.813` | 站体扩建到 5 × 5 后可升至三级。 | 待本地化 |
+| `ui.stationCrewBook.814` | 每与一座在线的生命维持设施或服务中心共边，人口容量增加 {p1}%。各设施分别四舍五入。 | 待本地化 |
+| `ui.stationCrewBook.815` | 为 {p1} 增加人口容量 | 待本地化 |
+| `ui.stationCrewBook.816` | 基础容量 {p1} · 相邻 +{p2}% · 实际容量 {p3} | 待本地化 |
+| `ui.stationCrewBook.817` | {p1} · 人口容量 {p2} → {p3} | 待本地化 |
+| `ui.stationCrewBook.818` | 全站人口容量 {p1} → {p2} | 待本地化 |
+| `ui.stationCrewBook.819` | 用电 / 供电　{p1} → {p2} | 待本地化 |
+| `ui.stationCrewBook.820` | {p1} · 每轮 {p2} → {p3} 分钟 | 待本地化 |
+| `ui.stationCrewBook.821` | {p1} · 每 60 分钟基础工时实际用时 {p2} → {p3} 分钟 | 待本地化 |
+| `ui.stationCrewBook.822` | 建成预览 | 待本地化 |
+| `ui.stationCrewBook.823` | 按当前用电量，建成后供电不足。 | 待本地化 |
+| `ui.stationCrewBook.824` | 相邻加成不变。 | 待本地化 |
+| `ui.stationCrewBook.825` | 发电量和基础人口容量增加约 {p1}%，常规作业效率提高 {p1}%。面板已计入这些加成。 | 待本地化 |
+| `ui.stationCrewBook.826` | 选拔中心在其他设施和工程之后获得供电。 | 待本地化 |
+| `ui.stationCrewBook.827` | 用电 {p1} / 供电 {p2} | 待本地化 |
+| `ui.stationCrewBook.828` | 生命维持和服务中心优先，选拔中心在其他设施和工程之后获得供电。 | 待本地化 |
+| `ui.stationCrewBook.829` | 居民 {p1} / 容量 {p2} | 待本地化 |
+| `ui.stationCrewBook.830` | 升级后全站人口容量 {p1} → {p2} | 待本地化 |
+| `ui.stationCrewBook.831` | {p1} · 供电中断 | 待本地化 |
+| `ui.stationCrewBook.832` | {p1} · 恢复供电 | 待本地化 |
+| `ui.stationCrewBook.833` | 开工后工程余电 {p1} | 待本地化 |
+| `ui.stationCrewBook.834` | 查看升级 | 待本地化 |
+| `ui.stationCrewBook.835` | {p1} · 基础工时 60 分钟，增效后需 {p2} 分钟 | 待本地化 |
+
+## 空间站经营与交班集中审阅（2026-12-23）
+
+本轮按船长授权直接写入中文。新增 1,206 项，含舰员库 623 项和经营、战斗及片尾 583 项。末尾补录的分组接续前面的同名表。原有四封通讯仅调整下方 `ui.stationMail.002`，去掉测试舱数。保留已有英文，新项待译。具体情境见[实施记录](design/station-implementation-20261223.md)。
+
+### 站体与调位
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.001` | 造船厂 | 待本地化 |
+| `ui.stationExpansion.002` | 利用已掌握的蓝图建造舰船。完工后，实船编入你的舰队。 | 待本地化 |
+| `ui.stationExpansion.003` | 可同时建造 {p1} 艘船 | 待本地化 |
+| `ui.stationExpansion.004` | 整备泊位 | 待本地化 |
+| `ui.stationExpansion.005` | 为返港的舰船维修船体、补充物资。 | 待本地化 |
+| `ui.stationExpansion.006` | 可同时整备 {p1} 艘船 | 待本地化 |
+| `ui.stationExpansion.007` | 站体 | 待本地化 |
+| `ui.stationExpansion.008` | 列表 | 待本地化 |
+| `ui.stationExpansion.009` | 开工后余电 {p1} · 建成后余电 {p2} | 待本地化 |
+| `ui.stationExpansion.010` | 施工序列 | 待本地化 |
+| `ui.stationExpansion.011` | 作业中 | 待本地化 |
+| `ui.stationExpansion.012` | 选择设施 | 待本地化 |
+| `ui.stationExpansion.013` | 预排首批设施 | 待本地化 |
+| `ui.stationExpansion.014` | 默认逐座施工，开工时才扣料。缺料或缺电会等待。 | 待本地化 |
+| `ui.stationExpansion.015` | 排入计划 | 待本地化 |
+| `ui.stationExpansion.016` | 移除 | 待本地化 |
+| `ui.stationExpansion.017` | 等待主体建成 | 待本地化 |
+| `ui.stationExpansion.018` | 等待前项或开工条件 | 待本地化 |
+| `ui.stationExpansion.019` | 待建 | 待本地化 |
+| `ui.stationExpansion.020` | 原位改建 | 待本地化 |
+| `ui.stationExpansion.021` | 确认改建 | 待本地化 |
+| `ui.stationExpansion.022` | 完工时才替换旧设施，已装的设备也会拆除。中途取消只退还未施工部分的材料。 | 待本地化 |
+| `ui.stationExpansion.023` | 请先停用设施，结束关联作业，修复故障，等接收船返港。最后一座升级过的电源和生命维持设施必须保留。 | 待本地化 |
+| `ui.stationExpansion.024` | 等级 {p1} | 待本地化 |
+| `ui.stationExpansion.025` | 可住 {p1} 人 | 待本地化 |
+| `ui.stationExpansion.026` | 已装 {p1} 个工位 | 待本地化 |
+| `ui.stationExpansion.027` | 发电 {p1} | 待本地化 |
+| `ui.stationExpansion.028` | 耗电 {p1} | 待本地化 |
+| `ui.stationExpansion.029` | 相邻效果 | 待本地化 |
+| `ui.stationExpansion.030` | {p1} · {p2} × {p3} | 待本地化 |
+| `ui.stationExpansion.031` | 为 {p1} 缩短{p2}工时 | 待本地化 |
+| `ui.stationExpansion.032` | 完成「服务中心调度」研究后，相邻效果生效。 | 待本地化 |
+| `ui.stationExpansion.033` | 交换位置 | 待本地化 |
+| `ui.stationExpansion.034` | 在站体上选择第二格。人员和已完成的工时随设施保留。 | 待本地化 |
+| `ui.stationExpansion.035` | 交换 {p1} 和 {p2} | 待本地化 |
+| `ui.stationExpansion.036` | 供电 {p1}、床位 {p2} 不变。未列出的工时不变。 | 待本地化 |
+| `ui.stationExpansion.037` | 各工序用时均不变。 | 待本地化 |
+| `ui.stationExpansion.038` | 确认换位 | 待本地化 |
+| `ui.stationExpansion.039` | 优先供电 | 待本地化 |
+| `ui.stationExpansion.040` | 生命维持和服务中心优先。其余设施按指定次序供电。 | 待本地化 |
+| `ui.stationExpansion.041` | 恢复默认顺序 | 待本地化 |
+| `ui.stationExpansion.042` | 每小时工序用时（分） | 待本地化 |
+| `ui.stationExpansion.043` | 设施停用或缺电，暂不向周围提供加成。 | 待本地化 |
+| `ui.stationExpansion.044` | 前往{p1} | 待本地化 |
+| `ui.stationExpansion.045` | 下次完工或交接约在 {p1} 分钟后 | 待本地化 |
+| `ui.stationExpansion.046` | {p1} · {p2} | 待本地化 |
+| `ui.stationExpansion.047` | 本次没有待处理的异常 | 待本地化 |
+| `ui.stationExpansion.048` | 可派居民 {p1} | 待本地化 |
+| `ui.stationExpansion.049` | 交班记录 | 待本地化 |
+| `ui.stationExpansion.050` | 有 {p1} 封班组来信待回复 | 待本地化 |
+| `ui.stationExpansion.051` | 共仓 {p1} · 在途 {p2} · 待回收 {p3} | 待本地化 |
+| `ui.stationExpansion.052` | 缺电，点选负荷检查供电 | 待本地化 |
+| `ui.stationExpansion.053` | 等待派工 | 待本地化 |
+| `ui.stationExpansion.054` | 原址保留 {p1} | 待本地化 |
+| `ui.stationExpansion.055` | 生产与值守 | 待本地化 |
+| `ui.stationExpansion.056` | 清除选择 | 待本地化 |
+| `ui.stationExpansion.057` | 每条有效边缩短基础工时 10%，最多 40%。 | 待本地化 |
+| `ui.stationExpansion.058` | 培训中心 | 待本地化 |
+| `ui.stationExpansion.059` | {p1} 号位 | 待本地化 |
+| `ui.stationExpansion.060` | 共仓与运输 | 待本地化 |
+| `ui.stationExpansion.061` | 查看站况 | 待本地化 |
+| `ui.stationExpansion.062` | 工程师 {p1} 约 {p2} 分钟后完工 | 待本地化 |
+| `ui.stationExpansion.063` | 暂停中 | 待本地化 |
+| `ui.stationExpansion.064` | 待命 | 待本地化 |
+| `ui.stationExpansion.065` | 下一步 | 待本地化 |
+| `ui.stationExpansion.066` | 升级 | 待本地化 |
+| `ui.stationExpansion.067` | 抢修 | 待本地化 |
+| `ui.stationExpansion.068` | 基础课 | 待本地化 |
+| `ui.stationExpansion.069` | 改训 | 待本地化 |
+| `ui.stationExpansion.070` | 精炼 | 待本地化 |
+| `ui.stationExpansion.071` | 加装产线 | 待本地化 |
+| `ui.stationExpansion.072` | 组装 | 待本地化 |
+| `ui.stationExpansion.073` | 装备组装 | 待本地化 |
+| `ui.stationExpansion.074` | 科研 | 待本地化 |
+| `ui.stationExpansion.075` | 防卫科研 | 待本地化 |
+| `ui.stationExpansion.076` | 团队考核 | 待本地化 |
+| `ui.stationExpansion.077` | 岗位培训 | 待本地化 |
+| `ui.stationExpansion.078` | 护航准备 | 待本地化 |
+| `ui.stationExpansion.079` | 巡逻准备 | 待本地化 |
+| `ui.stationExpansion.080` | 造船 | 待本地化 |
+| `ui.stationExpansion.081` | 重型造船 | 待本地化 |
+| `ui.stationExpansion.082` | 船体维修 | 待本地化 |
+| `ui.stationExpansion.083` | 补给 | 待本地化 |
+
+### 战报
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.084` | 第 {p1} 秒，{p2} 把维修余量转给 {p3}。本场共修复 {p4} 点，转修 {p5} 次。 | 待本地化 |
+| `ui.stationExpansion.085` | 第 {p1} 秒，{p2} 掩护 {p3}，持续 10 秒，共挡下 {p4} 点伤害。 | 待本地化 |
+| `ui.stationExpansion.086` | 第 {p1} 秒，{p2} 的分层防护首次生效。本场共减免 {p3} 点伤害，生效 {p4} 次。 | 待本地化 |
+| `ui.stationExpansion.087` | 第 {p1} 秒，{p2} 的无人机首次获得导控增益。本场多造成 {p3} 点伤害，生效 {p4} 次。 | 待本地化 |
+| `ui.stationExpansion.088` | 第 {p1} 秒，{p2} 开始校准解算。本场射程压制最多减少 {p3} 个百分点。 | 待本地化 |
+
+### 舰员与成长
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationCrewBook.001` | 余量调配 | 待本地化 |
+| `ui.stationCrewBook.002` | 普通维修修满主目标后，把剩余维修量的50%转给一艘受损友舰。 | 待本地化 |
+| `ui.stationCrewBook.003` | 危机掩护 | 待本地化 |
+| `ui.stationCrewBook.004` | 友舰装甲降至40%或以下时，为其减伤20%，持续10秒。全队每场仅一次。 | 待本地化 |
+| `ui.stationCrewBook.005` | 分层防护 | 待本地化 |
+| `ui.stationCrewBook.006` | 本舰没有护盾时，落在装甲上的伤害降低10%。结构不受保护。 | 待本地化 |
+| `ui.stationCrewBook.007` | 稳定导控 | 待本地化 |
+| `ui.stationCrewBook.008` | 本舰无人机首次开火15秒后，仍在出击的无人机本场增伤5%。 | 待本地化 |
+| `ui.stationCrewBook.009` | 解算校准 | 待本地化 |
+| `ui.stationCrewBook.010` | 本舰受到的净射程压制降低20%。未受压制时不增加射程。 | 待本地化 |
+| `ui.stationCrewBook.011` | 提前量夹定 | 待本地化 |
+| `ui.stationCrewBook.012` | 若换靶能让命中率提高至少 15 个百分点，非激光舰载武器会优先攻击更容易命中的敌舰。操舰越高，火力增幅越大，操舰达到 16 时火力 +3.2%。 | 待本地化 |
+| `ui.stationCrewBook.013` | 冷管校轴 | 待本地化 |
+| `ui.stationCrewBook.014` | 轮流核对热胀偏差，工程越熟，火力增幅越大。工程达到16时，火力+3.4%。 | 待本地化 |
+| `ui.stationCrewBook.015` | 警戒齐射 | 待本地化 |
+| `ui.stationCrewBook.016` | 值守时，舰载武器优先攻击正在冲锋的敌舰。火力+2.3%，防护+0.8%。 | 待本地化 |
+| `ui.stationCrewBook.017` | 逐级试距 | 待本地化 |
+| `ui.stationCrewBook.018` | 各炮位依次修正瞄点，指挥越熟，火力增幅越大。指挥达到16时，火力+4.1%。 | 待本地化 |
+| `ui.stationCrewBook.019` | 侧滑转向 | 待本地化 |
+| `ui.stationCrewBook.020` | 本舰带队自动控距时，若敌舰逼近将使双方距离小于期望距离，就暂时减少前进距离或后撤。防护随操舰提高，操舰达到16时防护+3.5%。 | 待本地化 |
+| `ui.stationCrewBook.021` | 伴飞掠阵 | 待本地化 |
+| `ui.stationCrewBook.022` | 站内外派时绕到队形外缘，掩护主队转向。火力+0.9%，防护+2.2%。 | 待本地化 |
+| `ui.stationCrewBook.023` | 脱离点火 | 待本地化 |
+| `ui.stationCrewBook.024` | 本舰带队自动控距时，若未受网、推进器正在加速且射程占优，就尝试拉开距离，避开射程较短的敌炮。火力和防护随工程提高，工程达到16时火力+1.3%，防护+2.7%。 | 待本地化 |
+| `ui.stationCrewBook.025` | 隔舱断火 | 待本地化 |
+| `ui.stationCrewBook.026` | 本舰护盾剩余20%或更低时，护盾投送力场只支援结构受损或装甲剩余40%及以下的友舰。防护随工程提高，工程达到16时防护+3.2%。 | 待本地化 |
+| `ui.stationCrewBook.027` | 龙骨加固 | 待本地化 |
+| `ui.stationCrewBook.028` | 值守时按泊位受力方向增设支撑，提高防护。防护+3.1%。 | 待本地化 |
+| `ui.stationCrewBook.029` | 泵组轮换 | 待本地化 |
+| `ui.stationCrewBook.030` | 护盾投送力场同时支援两艘友舰时，一艘补满后，把多余的护盾转给另一艘。防护随指挥提高，指挥达到16时防护+4.4%。 | 待本地化 |
+| `ui.stationCrewBook.031` | 交织航道 | 待本地化 |
+| `ui.stationCrewBook.032` | 队首战斗无人机打不到敌舰时，让能立即攻击的战斗无人机先出舱。操舰越高，增幅越大。操舰达到16时战斗无人机伤害+2.2%，防护+1.2%。 | 待本地化 |
+| `ui.stationCrewBook.033` | 前哨机群 | 待本地化 |
+| `ui.stationCrewBook.034` | 值守时，若本舰已派出哨戒机和维修机以外的无人机，防空武器优先拦截刚向友舰开火的敌机。战斗无人机伤害+1.9%，防护+1.3%。 | 待本地化 |
+| `ui.stationCrewBook.035` | 旁频备份 | 待本地化 |
+| `ui.stationCrewBook.036` | 受到射程压制且能辨认干扰源时，优先攻击干扰最强的敌舰。火力和防护随火控提高，火控达到16时火力+1.7%，防护+1.9%。 | 待本地化 |
+| `ui.stationCrewBook.037` | 随队配载 | 待本地化 |
+| `ui.stationCrewBook.038` | 站内外派时把应急件分放在两舷，缩短抢修绕行。火力+0.8%，防护+2.5%。 | 待本地化 |
+| `ui.stationCrewBook.039` | 配平装载 | 待本地化 |
+| `ui.stationCrewBook.040` | 按航线重排重件，操舰越熟，防护增幅越大。操舰达到16时，防护+4.2%。 | 待本地化 |
+| `ui.stationCrewBook.041` | 僚舰基准 | 待本地化 |
+| `ui.stationCrewBook.042` | 友舰刚击破敌舰护盾且敌舰仍有装甲时，本舰在同一轮开火中优先接手追击。火力和防护随指挥提高，指挥达到16时火力+1.8%，防护+1.7%。 | 待本地化 |
+| `ui.stationCrewBook.043` | 侧翼交替 | 待本地化 |
+| `ui.stationCrewBook.044` | 站内外派时错开两翼的接敌时刻，增强本舰火力和防护。火力+3.4%，防护+0.7%。 | 待本地化 |
+| `ui.stationCrewBook.045` | 轮廓辨舰 | 待本地化 |
+| `ui.stationCrewBook.046` | 火力类技能额外效果+25%，电子类技能额外效果+12%。 | 待本地化 |
+| `ui.stationCrewBook.047` | 盲区预判 | 待本地化 |
+| `ui.stationCrewBook.048` | 机动类技能额外效果+24%，火力类技能额外效果+14%。 | 待本地化 |
+| `ui.stationCrewBook.049` | 识破假锁 | 待本地化 |
+| `ui.stationCrewBook.050` | 电子类技能额外效果+30%，火力类技能额外效果+10%，机群类技能额外效果-10%。 | 待本地化 |
+| `ui.stationCrewBook.051` | 提前量直觉 | 待本地化 |
+| `ui.stationCrewBook.052` | 操舰达到6时，火力类技能额外效果+32%，机动类技能额外效果+8%。 | 待本地化 |
+| `ui.stationCrewBook.053` | 薄处先攻 | 待本地化 |
+| `ui.stationCrewBook.054` | 火力类技能额外效果+35%，损管类技能额外效果-12%。 | 待本地化 |
+| `ui.stationCrewBook.055` | 航迹推演 | 待本地化 |
+| `ui.stationCrewBook.056` | 机群类技能额外效果+22%，机动类技能额外效果+16%。 | 待本地化 |
+| `ui.stationCrewBook.057` | 静默间隙 | 待本地化 |
+| `ui.stationCrewBook.058` | 电子类技能额外效果+26%，协同类技能额外效果+13%。 | 待本地化 |
+| `ui.stationCrewBook.059` | 交叉判距 | 待本地化 |
+| `ui.stationCrewBook.060` | 指挥达到6时，火力类技能额外效果+26%，协同类技能额外效果+14%。 | 待本地化 |
+| `ui.stationCrewBook.061` | 弹痕辨向 | 待本地化 |
+| `ui.stationCrewBook.062` | 损管类技能额外效果+19%，火力类技能额外效果+18%。 | 待本地化 |
+| `ui.stationCrewBook.063` | 并线判读 | 待本地化 |
+| `ui.stationCrewBook.064` | 机群类技能额外效果+16%，电子类技能额外效果+17%，火力类技能额外效果+9%。 | 待本地化 |
+| `ui.stationCrewBook.065` | 先救急舱 | 待本地化 |
+| `ui.stationCrewBook.066` | 后勤类技能额外效果+25%，损管类技能额外效果+19%，火力类技能额外效果-9%。 | 待本地化 |
+| `ui.stationCrewBook.067` | 向量直觉 | 待本地化 |
+| `ui.stationCrewBook.068` | 工程达到6时，机动类技能额外效果+32%，电子类技能额外效果+12%。 | 待本地化 |
+| `ui.stationCrewBook.069` | 最后一眼 | 待本地化 |
+| `ui.stationCrewBook.070` | 协同类技能额外效果+16%，后勤类技能额外效果+16%，电子类技能额外效果+10%。 | 待本地化 |
+| `ui.stationCrewBook.071` | 短令复诵 | 待本地化 |
+| `ui.stationCrewBook.072` | 协同类技能额外效果+25%，火力类技能额外效果+11%。 | 待本地化 |
+| `ui.stationCrewBook.073` | 逐项划销 | 待本地化 |
+| `ui.stationCrewBook.074` | 后勤类技能额外效果+25%，电子类技能额外效果+12%。 | 待本地化 |
+| `ui.stationCrewBook.075` | 越线即停 | 待本地化 |
+| `ui.stationCrewBook.076` | 损管类技能额外效果+28%，机动类技能额外效果+14%，火力类技能额外效果-8%。 | 待本地化 |
+| `ui.stationCrewBook.077` | 点射计数 | 待本地化 |
+| `ui.stationCrewBook.078` | 火力类技能额外效果+25%，机群类技能额外效果+12%。 | 待本地化 |
+| `ui.stationCrewBook.079` | 双重口令 | 待本地化 |
+| `ui.stationCrewBook.080` | 指挥达到6时，电子类技能额外效果+27%，后勤类技能额外效果+16%。 | 待本地化 |
+| `ui.stationCrewBook.081` | 双岗互验 | 待本地化 |
+| `ui.stationCrewBook.082` | 协同类技能额外效果+19%，损管类技能额外效果+19%。 | 待本地化 |
+| `ui.stationCrewBook.083` | 净频交班 | 待本地化 |
+| `ui.stationCrewBook.084` | 电子类技能额外效果+23%，机群类技能额外效果+17%。 | 待本地化 |
+| `ui.stationCrewBook.085` | 按拍放飞 | 待本地化 |
+| `ui.stationCrewBook.086` | 操舰达到6时，机群类技能额外效果+31%，协同类技能额外效果+9%。 | 待本地化 |
+| `ui.stationCrewBook.087` | 准点归航 | 待本地化 |
+| `ui.stationCrewBook.088` | 机动类技能额外效果+18%，后勤类技能额外效果+22%。 | 待本地化 |
+| `ui.stationCrewBook.089` | 秒表对时 | 待本地化 |
+| `ui.stationCrewBook.090` | 协同类技能额外效果+28%，机群类技能额外效果+14%，机动类技能额外效果-8%。 | 待本地化 |
+| `ui.stationCrewBook.091` | 逐门复封 | 待本地化 |
+| `ui.stationCrewBook.092` | 工程达到6时，损管类技能额外效果+33%，后勤类技能额外效果+10%。 | 待本地化 |
+| `ui.stationCrewBook.093` | 等令再射 | 待本地化 |
+| `ui.stationCrewBook.094` | 火力类技能额外效果+24%，电子类技能额外效果+15%，机动类技能额外效果-6%。 | 待本地化 |
+| `ui.stationCrewBook.095` | 晨班自检 | 待本地化 |
+| `ui.stationCrewBook.096` | 损管类技能额外效果+16%，电子类技能额外效果+11%，后勤类技能额外效果+15%。 | 待本地化 |
+| `ui.stationCrewBook.097` | 贴线制动 | 待本地化 |
+| `ui.stationCrewBook.098` | 机动类技能额外效果+35%，损管类技能额外效果-10%。 | 待本地化 |
+| `ui.stationCrewBook.099` | 熄火滑行 | 待本地化 |
+| `ui.stationCrewBook.100` | 机动类技能额外效果+24%，电子类技能额外效果+17%。 | 待本地化 |
+| `ui.stationCrewBook.101` | 借力掉头 | 待本地化 |
+| `ui.stationCrewBook.102` | 机动类技能额外效果+27%，后勤类技能额外效果+11%。 | 待本地化 |
+| `ui.stationCrewBook.103` | 倾身取角 | 待本地化 |
+| `ui.stationCrewBook.104` | 火力类技能额外效果+24%，机动类技能额外效果+18%，损管类技能额外效果-8%。 | 待本地化 |
+| `ui.stationCrewBook.105` | 微推修正 | 待本地化 |
+| `ui.stationCrewBook.106` | 操舰达到6时，机动类技能额外效果+30%，机群类技能额外效果+15%。 | 待本地化 |
+| `ui.stationCrewBook.107` | 大弧回转 | 待本地化 |
+| `ui.stationCrewBook.108` | 损管类技能额外效果+23%，机动类技能额外效果+16%，火力类技能额外效果-8%。 | 待本地化 |
+| `ui.stationCrewBook.109` | 尾流跟航 | 待本地化 |
+| `ui.stationCrewBook.110` | 协同类技能额外效果+22%，机动类技能额外效果+19%。 | 待本地化 |
+| `ui.stationCrewBook.111` | 舷侧接机 | 待本地化 |
+| `ui.stationCrewBook.112` | 机群类技能额外效果+26%，机动类技能额外效果+14%。 | 待本地化 |
+| `ui.stationCrewBook.113` | 低漂移 | 待本地化 |
+| `ui.stationCrewBook.114` | 工程达到6时，机动类技能额外效果+25%，损管类技能额外效果+18%。 | 待本地化 |
+| `ui.stationCrewBook.115` | 抢占内圈 | 待本地化 |
+| `ui.stationCrewBook.116` | 火力类技能额外效果+28%，协同类技能额外效果+12%，机动类技能额外效果-9%。 | 待本地化 |
+| `ui.stationCrewBook.117` | 手动接管 | 待本地化 |
+| `ui.stationCrewBook.118` | 机动类技能额外效果+23%，火力类技能额外效果+12%，电子类技能额外效果+9%。 | 待本地化 |
+| `ui.stationCrewBook.119` | 逆推消摆 | 待本地化 |
+| `ui.stationCrewBook.120` | 机动类技能额外效果+18%，后勤类技能额外效果+17%，损管类技能额外效果+10%。 | 待本地化 |
+| `ui.stationCrewBook.121` | 错位转向 | 待本地化 |
+| `ui.stationCrewBook.122` | 指挥达到6时，协同类技能额外效果+27%，机动类技能额外效果+17%。 | 待本地化 |
+| `ui.stationCrewBook.123` | 工具定位 | 待本地化 |
+| `ui.stationCrewBook.124` | 后勤类技能额外效果+28%，损管类技能额外效果+13%。 | 待本地化 |
+| `ui.stationCrewBook.125` | 备线随行 | 待本地化 |
+| `ui.stationCrewBook.126` | 电子类技能额外效果+21%，损管类技能额外效果+21%。 | 待本地化 |
+| `ui.stationCrewBook.127` | 防尘封装 | 待本地化 |
+| `ui.stationCrewBook.128` | 机群类技能额外效果+21%，后勤类技能额外效果+19%。 | 待本地化 |
+| `ui.stationCrewBook.129` | 热机补漏 | 待本地化 |
+| `ui.stationCrewBook.130` | 损管类技能额外效果+29%，后勤类技能额外效果+12%，机动类技能额外效果-9%。 | 待本地化 |
+| `ui.stationCrewBook.131` | 油迹寻漏 | 待本地化 |
+| `ui.stationCrewBook.132` | 损管类技能额外效果+27%，机动类技能额外效果+13%。 | 待本地化 |
+| `ui.stationCrewBook.133` | 均载布线 | 待本地化 |
+| `ui.stationCrewBook.134` | 工程达到6时，电子类技能额外效果+23%，后勤类技能额外效果+19%。 | 待本地化 |
+| `ui.stationCrewBook.135` | 轮换炮管 | 待本地化 |
+| `ui.stationCrewBook.136` | 火力类技能额外效果+28%，后勤类技能额外效果+14%。 | 待本地化 |
+| `ui.stationCrewBook.137` | 对角紧固 | 待本地化 |
+| `ui.stationCrewBook.138` | 损管类技能额外效果+22%，火力类技能额外效果+17%。 | 待本地化 |
+| `ui.stationCrewBook.139` | 线束分色 | 待本地化 |
+| `ui.stationCrewBook.140` | 工程达到6时，电子类技能额外效果+29%，机群类技能额外效果+13%。 | 待本地化 |
+| `ui.stationCrewBook.141` | 便携补片 | 待本地化 |
+| `ui.stationCrewBook.142` | 后勤类技能额外效果+32%，损管类技能额外效果+11%，火力类技能额外效果-8%。 | 待本地化 |
+| `ui.stationCrewBook.143` | 库位追溯 | 待本地化 |
+| `ui.stationCrewBook.144` | 后勤类技能额外效果+23%，协同类技能额外效果+17%。 | 待本地化 |
+| `ui.stationCrewBook.145` | 热路标绘 | 待本地化 |
+| `ui.stationCrewBook.146` | 火力类技能额外效果+18%，损管类技能额外效果+14%，电子类技能额外效果+12%。 | 待本地化 |
+| `ui.stationCrewBook.147` | 末箱留用 | 待本地化 |
+| `ui.stationCrewBook.148` | 指挥达到6时，后勤类技能额外效果+35%，协同类技能额外效果+10%。 | 待本地化 |
+| `ui.stationCrewBook.149` | 分批返舱 | 待本地化 |
+| `ui.stationCrewBook.150` | 机群类技能额外效果+25%，后勤类技能额外效果+16%。 | 待本地化 |
+| `ui.stationCrewBook.151` | 信标接力 | 待本地化 |
+| `ui.stationCrewBook.152` | 机群类技能额外效果+22%，协同类技能额外效果+18%。 | 待本地化 |
+| `ui.stationCrewBook.153` | 单向起降 | 待本地化 |
+| `ui.stationCrewBook.154` | 机群类技能额外效果+30%，机动类技能额外效果+13%，火力类技能额外效果-9%。 | 待本地化 |
+| `ui.stationCrewBook.155` | 双机互认 | 待本地化 |
+| `ui.stationCrewBook.156` | 指挥达到6时，机群类技能额外效果+28%，电子类技能额外效果+14%。 | 待本地化 |
+| `ui.stationCrewBook.157` | 低油先收 | 待本地化 |
+| `ui.stationCrewBook.158` | 后勤类技能额外效果+24%，机群类技能额外效果+18%。 | 待本地化 |
+| `ui.stationCrewBook.159` | 遮蔽转发 | 待本地化 |
+| `ui.stationCrewBook.160` | 电子类技能额外效果+24%，协同类技能额外效果+18%。 | 待本地化 |
+| `ui.stationCrewBook.161` | 分层绕飞 | 待本地化 |
+| `ui.stationCrewBook.162` | 操舰达到6时，机群类技能额外效果+29%，机动类技能额外效果+15%。 | 待本地化 |
+| `ui.stationCrewBook.163` | 预留僚机 | 待本地化 |
+| `ui.stationCrewBook.164` | 机群类技能额外效果+32%，协同类技能额外效果+12%，火力类技能额外效果-10%。 | 待本地化 |
+| `ui.stationCrewBook.165` | 召回短音 | 待本地化 |
+| `ui.stationCrewBook.166` | 机群类技能额外效果+23%，电子类技能额外效果+12%，后勤类技能额外效果+9%。 | 待本地化 |
+| `ui.stationCrewBook.167` | 箱形布哨 | 待本地化 |
+| `ui.stationCrewBook.168` | 协同类技能额外效果+23%，机群类技能额外效果+19%。 | 待本地化 |
+| `ui.stationCrewBook.169` | 灯带引导 | 待本地化 |
+| `ui.stationCrewBook.170` | 机群类技能额外效果+26%，损管类技能额外效果+13%。 | 待本地化 |
+| `ui.stationCrewBook.171` | 静默轮值 | 待本地化 |
+| `ui.stationCrewBook.172` | 电子类技能额外效果+19%，机群类技能额外效果+17%，机动类技能额外效果+8%。 | 待本地化 |
+| `ui.stationCrewBook.173` | 共屏监看 | 待本地化 |
+| `ui.stationCrewBook.174` | 机群类技能额外效果+22%，火力类技能额外效果+18%。 | 待本地化 |
+| `ui.stationCrewBook.175` | 公开报位 | 待本地化 |
+| `ui.stationCrewBook.176` | 协同类技能额外效果+24%，电子类技能额外效果+15%。 | 待本地化 |
+| `ui.stationCrewBook.177` | 静默领航 | 待本地化 |
+| `ui.stationCrewBook.178` | 协同类技能额外效果+23%，机动类技能额外效果+18%，电子类技能额外效果-6%。 | 待本地化 |
+| `ui.stationCrewBook.179` | 副手复令 | 待本地化 |
+| `ui.stationCrewBook.180` | 协同类技能额外效果+27%，后勤类技能额外效果+14%。 | 待本地化 |
+| `ui.stationCrewBook.181` | 轮流讲解 | 待本地化 |
+| `ui.stationCrewBook.182` | 协同类技能额外效果+18%，电子类技能额外效果+14%，火力类技能额外效果+11%。 | 待本地化 |
+| `ui.stationCrewBook.183` | 均分急件 | 待本地化 |
+| `ui.stationCrewBook.184` | 指挥达到6时，后勤类技能额外效果+22%，协同类技能额外效果+22%。 | 待本地化 |
+| `ui.stationCrewBook.185` | 约定集结 | 待本地化 |
+| `ui.stationCrewBook.186` | 协同类技能额外效果+30%，损管类技能额外效果+14%，机动类技能额外效果-9%。 | 待本地化 |
+| `ui.stationCrewBook.187` | 火线领班 | 待本地化 |
+| `ui.stationCrewBook.188` | 协同类技能额外效果+23%，火力类技能额外效果+20%。 | 待本地化 |
+| `ui.stationCrewBook.189` | 殿后习惯 | 待本地化 |
+| `ui.stationCrewBook.190` | 损管类技能额外效果+24%，协同类技能额外效果+17%。 | 待本地化 |
+| `ui.stationCrewBook.191` | 双人掌舵 | 待本地化 |
+| `ui.stationCrewBook.192` | 机动类技能额外效果+21%，协同类技能额外效果+21%。 | 待本地化 |
+| `ui.stationCrewBook.193` | 接应分区 | 待本地化 |
+| `ui.stationCrewBook.194` | 操舰达到6时，协同类技能额外效果+26%，机群类技能额外效果+17%。 | 待本地化 |
+| `ui.stationCrewBook.195` | 先护新手 | 待本地化 |
+| `ui.stationCrewBook.196` | 后勤类技能额外效果+21%，损管类技能额外效果+15%，协同类技能额外效果+10%，火力类技能额外效果-9%。 | 待本地化 |
+| `ui.stationCrewBook.197` | 轮值带班 | 待本地化 |
+| `ui.stationCrewBook.198` | 指挥达到6时，协同类技能额外效果+34%，后勤类技能额外效果+9%。 | 待本地化 |
+| `ui.stationCrewBook.199` | 统一呼号 | 待本地化 |
+| `ui.stationCrewBook.200` | 协同类技能额外效果+19%，电子类技能额外效果+19%，机群类技能额外效果+9%。 | 待本地化 |
+| `ui.stationCrewBook.201` | 失电重启 | 待本地化 |
+| `ui.stationCrewBook.202` | 损管类技能额外效果+28%，电子类技能额外效果+14%。 | 待本地化 |
+| `ui.stationCrewBook.203` | 破口穿行 | 待本地化 |
+| `ui.stationCrewBook.204` | 机动类技能额外效果+26%，损管类技能额外效果+15%。 | 待本地化 |
+| `ui.stationCrewBook.205` | 低温抢修 | 待本地化 |
+| `ui.stationCrewBook.206` | 损管类技能额外效果+26%，机群类技能额外效果+16%。 | 待本地化 |
+| `ui.stationCrewBook.207` | 残片识别 | 待本地化 |
+| `ui.stationCrewBook.208` | 火力类技能额外效果+21%，电子类技能额外效果+20%。 | 待本地化 |
+| `ui.stationCrewBook.209` | 背靠背 | 待本地化 |
+| `ui.stationCrewBook.210` | 协同类技能额外效果+26%，损管类技能额外效果+17%，火力类技能额外效果-8%。 | 待本地化 |
+| `ui.stationCrewBook.211` | 断链自持 | 待本地化 |
+| `ui.stationCrewBook.212` | 机群类技能额外效果+22%，电子类技能额外效果+20%。 | 待本地化 |
+| `ui.stationCrewBook.213` | 断供节用 | 待本地化 |
+| `ui.stationCrewBook.214` | 后勤类技能额外效果+31%，机动类技能额外效果+11%。 | 待本地化 |
+| `ui.stationCrewBook.215` | 盲区引航 | 待本地化 |
+| `ui.stationCrewBook.216` | 指挥达到6时，机动类技能额外效果+28%，电子类技能额外效果+15%。 | 待本地化 |
+| `ui.stationCrewBook.217` | 高温作业 | 待本地化 |
+| `ui.stationCrewBook.218` | 工程达到6时，损管类技能额外效果+32%，火力类技能额外效果+11%。 | 待本地化 |
+| `ui.stationCrewBook.219` | 末轮齐射 | 待本地化 |
+| `ui.stationCrewBook.220` | 火力类技能额外效果+34%，协同类技能额外效果+11%，损管类技能额外效果-12%。 | 待本地化 |
+| `ui.stationCrewBook.221` | 以身为障 | 待本地化 |
+| `ui.stationCrewBook.222` | 损管类技能额外效果+30%，协同类技能额外效果+14%，机动类技能额外效果-10%。 | 待本地化 |
+| `ui.stationCrewBook.223` | 失标重编 | 待本地化 |
+| `ui.stationCrewBook.224` | 协同类技能额外效果+22%，电子类技能额外效果+13%，机动类技能额外效果+10%。 | 待本地化 |
+| `ui.stationCrewBook.225` | 避险余地 | 待本地化 |
+| `ui.stationCrewBook.226` | 损管类技能额外效果+19%，后勤类技能额外效果+15%，机动类技能额外效果+12%。 | 待本地化 |
+| `ui.stationCrewBook.227` | 射表批注 | 待本地化 |
+| `ui.stationCrewBook.228` | 火力类技能额外效果+14%。学习火力类技能少用1点，至少仍需1点。 | 待本地化 |
+| `ui.stationCrewBook.229` | 操舵日记 | 待本地化 |
+| `ui.stationCrewBook.230` | 机动类技能额外效果+14%。学习机动类技能少用1点，至少仍需1点。 | 待本地化 |
+| `ui.stationCrewBook.231` | 故障树 | 待本地化 |
+| `ui.stationCrewBook.232` | 损管类技能额外效果+14%。学习损管类技能少用1点，至少仍需1点。 | 待本地化 |
+| `ui.stationCrewBook.233` | 航迹回放 | 待本地化 |
+| `ui.stationCrewBook.234` | 机群类技能额外效果+14%。学习机群类技能少用1点，至少仍需1点。 | 待本地化 |
+| `ui.stationCrewBook.235` | 频谱图册 | 待本地化 |
+| `ui.stationCrewBook.236` | 电子类技能额外效果+14%。学习电子类技能少用1点，至少仍需1点。 | 待本地化 |
+| `ui.stationCrewBook.237` | 备件索引 | 待本地化 |
+| `ui.stationCrewBook.238` | 后勤类技能额外效果+14%。学习后勤类技能少用1点，至少仍需1点。 | 待本地化 |
+| `ui.stationCrewBook.239` | 队形推盘 | 待本地化 |
+| `ui.stationCrewBook.240` | 协同类技能额外效果+14%。学习协同类技能少用1点，至少仍需1点。 | 待本地化 |
+| `ui.stationCrewBook.241` | 缩尺试验 | 待本地化 |
+| `ui.stationCrewBook.242` | 火力类技能额外效果+19%，机动类技能额外效果+18%。 | 待本地化 |
+| `ui.stationCrewBook.243` | 对照班记 | 待本地化 |
+| `ui.stationCrewBook.244` | 电子类技能额外效果+18%，损管类技能额外效果+16%，后勤类技能额外效果+11%。 | 待本地化 |
+| `ui.stationCrewBook.245` | 互教领飞 | 待本地化 |
+| `ui.stationCrewBook.246` | 指挥达到6时，机群类技能额外效果+18%，协同类技能额外效果+17%，机动类技能额外效果+13%。 | 待本地化 |
+| `ui.stationCrewBook.247` | 错例归档 | 待本地化 |
+| `ui.stationCrewBook.248` | 损管类技能额外效果+21%，后勤类技能额外效果+21%。 | 待本地化 |
+| `ui.stationCrewBook.249` | 随舰速写 | 待本地化 |
+| `ui.stationCrewBook.250` | 火力类技能额外效果+21%，机群类技能额外效果+15%，协同类技能额外效果+9%。 | 待本地化 |
+| `ui.stationCrewBook.251` | 交叉见习 | 待本地化 |
+| `ui.stationCrewBook.252` | 工程达到6时，机动类技能额外效果+17%，电子类技能额外效果+17%，后勤类技能额外效果+13%。 | 待本地化 |
+| `ui.stationCrewBook.253` | 多出的一截绿条 | 待本地化 |
+| `ui.stationCrewBook.254` | 模拟舱已经补满，隔壁舱还亮着红灯。损管班把最后一段维修曲线移到隔壁，核对了能送去多少。 | 待本地化 |
+| `ui.stationCrewBook.255` | 谁来挡这一轮 | 待本地化 |
+| `ui.stationCrewBook.256` | 僚舰的装甲读数跌到四成。三艘船同时挡在它前面，教官暂停推演，让大家只留一个掩护位置。 | 待本地化 |
+| `ui.stationCrewBook.257` | 蓝光熄灭 | 待本地化 |
+| `ui.stationCrewBook.258` | 模拟弹正好打穿护盾。班组把同一次冲击拆成两段，重新标出装甲从哪一刻开始受力。 | 待本地化 |
+| `ui.stationCrewBook.259` | 起飞后的十五秒 | 待本地化 |
+| `ui.stationCrewBook.260` | 第一批无人机开火后，操作席连续改了五次方向。第二次演练让它们先稳住航线，弹着点收拢了。 | 待本地化 |
+| `ui.stationCrewBook.261` | 少掉的刻度 | 待本地化 |
+| `ui.stationCrewBook.262` | 干扰把靶标推到了射程圈外。电子班对照干扰前的标尺，算出了真正丢掉的距离。 | 待本地化 |
+| `ui.stationCrewBook.263` | 弯道尽头 | 待本地化 |
+| `ui.stationCrewBook.264` | 移动靶在两个浮标间来回折返。炮手放弃追着靶心转，改在下一次拐弯前等它。 | 待本地化 |
+| `ui.stationCrewBook.265` | 发热的炮座 | 待本地化 |
+| `ui.stationCrewBook.266` | 靶场记录里，头发三弹都偏向同一侧。工程席找到了升温时膨胀得最快的那枚垫片。 | 待本地化 |
+| `ui.stationCrewBook.267` | 窄门 | 待本地化 |
+| `ui.stationCrewBook.268` | 练习舰横着擦过闸门。舵手重放最后一秒，发现只要早收半拍推力，就能把船尾甩过去。 | 待本地化 |
+| `ui.stationCrewBook.269` | 回程余量 | 待本地化 |
+| `ui.stationCrewBook.270` | 追逐靶刚刚熄灭，撤离灯就亮了。驾驶席这才发现上一次冲刺已经把推力用尽。 | 待本地化 |
+| `ui.stationCrewBook.271` | 逆行的机群 | 待本地化 |
+| `ui.stationCrewBook.272` | 回收航线与下一批起飞航线重合。调度员把返航高度降了一层，两队终于顺利错开。 | 待本地化 |
+| `ui.stationCrewBook.273` | 备用频段 | 待本地化 |
+| `ui.stationCrewBook.274` | 训练台掐掉了主频道。班组从一串低频校验音里拼回友舰的识别码。 | 待本地化 |
+| `ui.stationCrewBook.275` | 漂移的参照物 | 待本地化 |
+| `ui.stationCrewBook.276` | 队形图向右偏，仪表却都显示正常。领航员让各舰暂时只盯住同一艘僚舰的舷灯。 | 待本地化 |
+| `ui.stationCrewBook.277` | 成双的光点 | 待本地化 |
+| `ui.stationCrewBook.278` | 两个光点几乎重叠，模拟器只给出一个真目标。值班员用两次扫频之间的停顿拆穿了假锁定。 | 待本地化 |
+| `ui.stationCrewBook.279` | 交叉弹道 | 待本地化 |
+| `ui.stationCrewBook.280` | 两条射线在敌舰前方交汇，炮手却看见了完全不同的距离。复盘时大家把各自的观测原点画回图上。 | 待本地化 |
+| `ui.stationCrewBook.281` | 半截剪影 | 待本地化 |
+| `ui.stationCrewBook.282` | 目标从残骸后露出一段船首。识别席凭散热鳍的位置先一步认出了它的朝向。 | 待本地化 |
+| `ui.stationCrewBook.283` | 舰腹阴影 | 待本地化 |
+| `ui.stationCrewBook.284` | 交火记录里有几秒空白。舵手把舰体模型转了半圈，发现敌方恰好贴着观测盲区移动。 | 待本地化 |
+| `ui.stationCrewBook.285` | 曳光的尽头 | 待本地化 |
+| `ui.stationCrewBook.286` | 同一串命中里，只有靠近接缝的几发留下明显凹痕。炮班在靶图上圈出了那条窄线。 | 待本地化 |
+| `ui.stationCrewBook.287` | 倾斜火线 | 待本地化 |
+| `ui.stationCrewBook.288` | 炮手几乎跟丢横移的目标，舰体倾斜的一瞬却正好留出射角。驾驶席把那个角度记了下来。 | 待本地化 |
+| `ui.stationCrewBook.289` | 烟幕里的间隔 | 待本地化 |
+| `ui.stationCrewBook.290` | 连续开火扬起的碎屑盖住了目标。有人在录音里数出了能看清落点的最短停顿。 | 待本地化 |
+| `ui.stationCrewBook.291` | 半句口令 | 待本地化 |
+| `ui.stationCrewBook.292` | 发射指令被杂音切断。炮班等到复诵才扣下扳机，避开了一条刚穿过射线的航迹。 | 待本地化 |
+| `ui.stationCrewBook.293` | 舱壁回响 | 待本地化 |
+| `ui.stationCrewBook.294` | 同一轮冲击在两个舱段里听起来一轻一重。工程员顺着振动找回了入射方向。 | 待本地化 |
+| `ui.stationCrewBook.295` | 余热未散 | 待本地化 |
+| `ui.stationCrewBook.296` | 火线转远，检修口仍烫得碰不得。工程班先从背面接入冷却软管，再轮换开盖。 | 待本地化 |
+| `ui.stationCrewBook.297` | 碎片也在加速 | 待本地化 |
+| `ui.stationCrewBook.298` | 追踪框跟着一块装甲飞走了。观测员从它规律翻滚的反光里认出了误锁。 | 待本地化 |
+| `ui.stationCrewBook.299` | 擦肩之距 | 待本地化 |
+| `ui.stationCrewBook.300` | 敌舰从舷窗外掠过。航迹回放显示，提早制动反会让侧舷在火线上多留两秒。 | 待本地化 |
+| `ui.stationCrewBook.301` | 反向震动 | 待本地化 |
+| `ui.stationCrewBook.302` | 炮座后坐让准星来回摆动。舵手在第二次摆动前补了一小段反向推力。 | 待本地化 |
+| `ui.stationCrewBook.303` | 短暂的安静 | 待本地化 |
+| `ui.stationCrewBook.304` | 接战录音里，两阵连续噪声间恰有一拍空隙。电子席挑在这一拍送出了修正数据。 | 待本地化 |
+| `ui.stationCrewBook.305` | 最后一排指示灯 | 待本地化 |
+| `ui.stationCrewBook.306` | 目标即将退出视野，剩余炮位各自追瞄。炮长举手倒数，把最后的瞄点统一到舰尾。 | 待本地化 |
+| `ui.stationCrewBook.307` | 裂隙航线 | 待本地化 |
+| `ui.stationCrewBook.308` | 爆开的残片挡住原路。驾驶席沿碎片散开的方向挤过一条只够舰首通过的缝隙。 | 待本地化 |
+| `ui.stationCrewBook.309` | 短暂黑屏 | 待本地化 |
+| `ui.stationCrewBook.310` | 战斗记录仪重启时跳过了两项自检。值班员借备用电源的读数补回了启动顺序。 | 待本地化 |
+| `ui.stationCrewBook.311` | 消失的标记 | 待本地化 |
+| `ui.stationCrewBook.312` | 一处队形标记被干扰吞没。领航员改用相邻两处标记的夹角报位，直到坐标恢复。 | 待本地化 |
+| `ui.stationCrewBook.313` | 背靠背 | 待本地化 |
+| `ui.stationCrewBook.314` | 两个席位同时收到避险提示。一个盯住外侧航线，另一个守住舱内警报，谁也没有漏看第二次闪灯。 | 待本地化 |
+| `ui.stationCrewBook.315` | 两座栈桥之间 | 待本地化 |
+| `ui.stationCrewBook.316` | 巡查时发现，停靠的货舰会遮住一处炮位。值守班把另一侧射界向栈桥内移了一格。 | 待本地化 |
+| `ui.stationCrewBook.317` | 系缆绷紧 | 待本地化 |
+| `ui.stationCrewBook.318` | 靠泊时，船底传来反复的轻响。轮机员算出横向拉力后，在最吃力的肋骨下加了支撑。 | 待本地化 |
+| `ui.stationCrewBook.319` | 外圈灯灭了 | 待本地化 |
+| `ui.stationCrewBook.320` | 远端航标按计划熄灯，观察窗里只剩星光。值班员调出机群旧航拍，补画了外圈盲区。 | 待本地化 |
+| `ui.stationCrewBook.321` | 慢了一拍 | 待本地化 |
+| `ui.stationCrewBook.322` | 内外两台扫描器对同一艘运输船给出不同时间。值班员把两份回波叠在一起，找出了时钟偏差。 | 待本地化 |
+| `ui.stationCrewBook.323` | 警戒线外 | 待本地化 |
+| `ui.stationCrewBook.324` | 值守期间，一只无人货箱缓缓向禁区漂去。班组按预先画好的边线叫停了拖船。 | 待本地化 |
+| `ui.stationCrewBook.325` | 重复的通行码 | 待本地化 |
+| `ui.stationCrewBook.326` | 两艘轮班艇报出同一串通行码。值守员追问当天的回令，查出一台终端还停在昨天。 | 待本地化 |
+| `ui.stationCrewBook.327` | 两张巡查图 | 待本地化 |
+| `ui.stationCrewBook.328` | 巡查图上少了一处背光的检修口。两名值班员交换方向重走一遍，补齐了遗漏。 | 待本地化 |
+| `ui.stationCrewBook.329` | 低频嗡鸣 | 待本地化 |
+| `ui.stationCrewBook.330` | 空闲频道里始终有一条微弱的亮线。值班组逐个关掉测试源，定位到未复位的校验器。 | 待本地化 |
+| `ui.stationCrewBook.331` | 推力尾迹 | 待本地化 |
+| `ui.stationCrewBook.332` | 例行巡查靠近观察窗时，尾焰总会盖住一片星空。驾驶席提前收油，让船安静地滑过去。 | 待本地化 |
+| `ui.stationCrewBook.333` | 三盏绿灯 | 待本地化 |
+| `ui.stationCrewBook.334` | 从外侧看，回收灯和引航灯排成了一列。调度员让中间那盏错开一拍，远处就能辨出入口。 | 待本地化 |
+| `ui.stationCrewBook.335` | 四角测距 | 待本地化 |
+| `ui.stationCrewBook.336` | 警戒浮标慢慢偏离方位。值班组按四边的距离重新画出边界，发现西角漏出了一条通道。 | 待本地化 |
+| `ui.stationCrewBook.337` | 两个光标 | 待本地化 |
+| `ui.stationCrewBook.338` | 一艘作业艇反复进入两名观察员的扫描区。共用屏幕上换用两色光标后，重复通报停了。 | 待本地化 |
+| `ui.stationCrewBook.339` | 塔后转弯 | 待本地化 |
+| `ui.stationCrewBook.340` | 航标塔背面看不见入口。舵手把转弯点对准远处恒星，让下一班在阴影里也能找到路。 | 待本地化 |
+| `ui.stationCrewBook.341` | 熄灯巡查 | 待本地化 |
+| `ui.stationCrewBook.342` | 值守班轮流关掉发亮的监视屏。眼睛适应黑暗后，观察窗边一处细小闪光终于能被看见。 | 待本地化 |
+| `ui.stationCrewBook.343` | 无声值守 | 待本地化 |
+| `ui.stationCrewBook.344` | 与外圈浮标的连接偶尔中断。监视员按最后一次可信坐标外推位置，等线路恢复后再核对。 | 待本地化 |
+| `ui.stationCrewBook.345` | 落后的货船 | 待本地化 |
+| `ui.stationCrewBook.346` | 船队加速后，队尾在雷达边缘闪烁。护航艇绕到外圈，替慢船留了一条重新并队的弧线。 | 待本地化 |
+| `ui.stationCrewBook.347` | 舱门被挡 | 待本地化 |
+| `ui.stationCrewBook.348` | 途中检查发现应急箱被最后装船的货物压在下面。班组把常用的几件物资分到左右两舷。 | 待本地化 |
+| `ui.stationCrewBook.349` | 错开的转向 | 待本地化 |
+| `ui.stationCrewBook.350` | 两翼同时回转时，船队中间空了一拍。领队把另一翼的口令推迟到第一翼重新就位后。 | 待本地化 |
+| `ui.stationCrewBook.351` | 借拖船的力 | 待本地化 |
+| `ui.stationCrewBook.352` | 满载货轮掉头很慢。驾驶席沿它拖缆的方向让出半个船位，领航艇顺势完成转向。 | 待本地化 |
+| `ui.stationCrewBook.353` | 货船的弧线 | 待本地化 |
+| `ui.stationCrewBook.354` | 空载和满载货船绕同一座航标，画出的弧却不一样。护航员按吃水记录修正了集合点。 | 待本地化 |
+| `ui.stationCrewBook.355` | 大船过弯 | 待本地化 |
+| `ui.stationCrewBook.356` | 第一艘运输船转弯时，尾部几乎扫到护航线。领航员把后面的船都带到更外一圈。 | 待本地化 |
+| `ui.stationCrewBook.357` | 尾流中的空位 | 待本地化 |
+| `ui.stationCrewBook.358` | 编队里的小船总在加速后左右摇晃。驾驶席试着错开一段尾流，船身终于平稳。 | 待本地化 |
+| `ui.stationCrewBook.359` | 内圈空档 | 待本地化 |
+| `ui.stationCrewBook.360` | 一艘慢船被甩到最后。护航艇沿航标内侧抄近路，赶在下一个弯道前回到它身旁。 | 待本地化 |
+| `ui.stationCrewBook.361` | 错峰掉头 | 待本地化 |
+| `ui.stationCrewBook.362` | 两列货船要在同一个路口掉头。领航员逐列点名，等上一列的船尾让开再放行。 | 待本地化 |
+| `ui.stationCrewBook.363` | 看不见领舰 | 待本地化 |
+| `ui.stationCrewBook.364` | 后排货轮看不到前方的灯号。中间两艘船依次复闪，队尾终于收到了减速信号。 | 待本地化 |
+| `ui.stationCrewBook.365` | 弯道通信 | 待本地化 |
+| `ui.stationCrewBook.366` | 运输船穿过岩带拐角，领航频道变得断断续续。护航艇留在拐角转述队尾的报位。 | 待本地化 |
+| `ui.stationCrewBook.367` | 队尾清点 | 待本地化 |
+| `ui.stationCrewBook.368` | 过完狭道，领舰报出的数字少了一艘。殿后的班组逐个读回尾灯编号，找出了并排的两船。 | 待本地化 |
+| `ui.stationCrewBook.369` | 错过集合点 | 待本地化 |
+| `ui.stationCrewBook.370` | 两支货队把相邻的岩块认成同一个集合点。护航员补上了一颗远星的方位作参照。 | 待本地化 |
+| `ui.stationCrewBook.371` | 重箱先走 | 待本地化 |
+| `ui.stationCrewBook.372` | 两艘拖船的耗时差得太多。调度员把零散急件分装到较轻的一艘，缩短了队尾等待。 | 待本地化 |
+| `ui.stationCrewBook.373` | 延长航程 | 待本地化 |
+| `ui.stationCrewBook.374` | 临时绕行让沿途补给点变得稀疏。班组在航图上标出最后一次可以安全折返的位置。 | 待本地化 |
+| `ui.stationCrewBook.375` | 陌生呼号 | 待本地化 |
+| `ui.stationCrewBook.376` | 新加入的货船听不懂编队缩语。护航班打开公共频道，用完整方位把它带进队列。 | 待本地化 |
+| `ui.stationCrewBook.377` | 让行区间 | 待本地化 |
+| `ui.stationCrewBook.378` | 两队运输船在入口相遇。领航员先把小船引入侧方空域，给迎面的大船腾出转弯半径。 | 待本地化 |
+| `ui.stationCrewBook.379` | 封条没拆 | 待本地化 |
+| `ui.stationCrewBook.380` | 运输船送来最后一箱通用件的清单。护航班把沿途能替换的零件逐一圈出，留着封箱应急。 | 待本地化 |
+| `ui.stationCrewBook.381` | 两道舱门 | 待本地化 |
+| `ui.stationCrewBook.382` | 检查舱门时，一股试验烟绕过密封条钻进了风管。损管班给两道门补上独立的通风切断顺序。 | 待本地化 |
+| `ui.stationCrewBook.383` | 左舷下沉 | 待本地化 |
+| `ui.stationCrewBook.384` | 换船后的第一次配平，旧船的装载表让左舷低了一截。班组按新龙骨的位置重排了重件。 | 待本地化 |
+| `ui.stationCrewBook.385` | 多出来的扳手 | 待本地化 |
+| `ui.stationCrewBook.386` | 旧工具板上空着一个钩，新船却多出一把扳手。轮机员按实际检修顺序重画了挂位。 | 待本地化 |
+| `ui.stationCrewBook.387` | 接头差一指 | 待本地化 |
+| `ui.stationCrewBook.388` | 两段备用线在新舰上刚好接不上。电工沿另一侧线槽走了一遍，找到更短的路径。 | 待本地化 |
+| `ui.stationCrewBook.389` | 舱盖上的细灰 | 待本地化 |
+| `ui.stationCrewBook.390` | 机群检查图像里留着一串亮斑。沿着进气口查回去，原来是回收舱的防尘套没有扣紧。 | 待本地化 |
+| `ui.stationCrewBook.391` | 带压补片 | 待本地化 |
+| `ui.stationCrewBook.392` | 演练台上的补片总被水压顶开。损管班先在背面撑住破口，再沿边框压紧。 | 待本地化 |
+| `ui.stationCrewBook.393` | 漏油的尽头 | 待本地化 |
+| `ui.stationCrewBook.394` | 油迹从模拟泵下方一直拖到舱门。检修员逆着油流找到真正漏液的上层接头。 | 待本地化 |
+| `ui.stationCrewBook.395` | 抖动的电表 | 待本地化 |
+| `ui.stationCrewBook.396` | 备用天线接通时，旁边的仪表总跳一下。电子班把两条供电线分开后重新测了一遍。 | 待本地化 |
+| `ui.stationCrewBook.397` | 长短两道痕 | 待本地化 |
+| `ui.stationCrewBook.398` | 校验画面上两门炮的磨痕差了一倍。炮班补了一张按使用次序轮换的检修表。 | 待本地化 |
+| `ui.stationCrewBook.399` | 翘起的法兰 | 待本地化 |
+| `ui.stationCrewBook.400` | 演练管线压到最后一颗螺栓时，另一端翘了起来。轮机员改从对角分两次拧紧。 | 待本地化 |
+| `ui.stationCrewBook.401` | 同色线束 | 待本地化 |
+| `ui.stationCrewBook.402` | 排查信号时，三束灰线都通向同一块面板。班组在两头都加上颜色和方向标识。 | 待本地化 |
+| `ui.stationCrewBook.403` | 过窄的舱口 | 待本地化 |
+| `ui.stationCrewBook.404` | 新船的检修口容不下旧抢修箱。工程班拆出一套能随人穿过舱口的薄型补片。 | 待本地化 |
+| `ui.stationCrewBook.405` | 移位的货架 | 待本地化 |
+| `ui.stationCrewBook.406` | 备件箱的架号没变，通道却在另一层。仓管员从领用点反向走了一遍，修正了索引。 | 待本地化 |
+| `ui.stationCrewBook.407` | 热斑迁移 | 待本地化 |
+| `ui.stationCrewBook.408` | 连续校射时，散热图上的红点沿舱壁移动。炮班按热量到达的先后顺序画出回路。 | 待本地化 |
+| `ui.stationCrewBook.409` | 回收口堵塞 | 待本地化 |
+| `ui.stationCrewBook.410` | 演练里所有机群同时抵达回收口。调度员按剩余航程分批叫回，留出空档给受损机位。 | 待本地化 |
+| `ui.stationCrewBook.411` | 迎面相遇 | 待本地化 |
+| `ui.stationCrewBook.412` | 试飞航迹里有两条线在舱口相交。调度席把起飞口固定在上层，回收口留在下层。 | 待本地化 |
+| `ui.stationCrewBook.413` | 反向的操纵杆 | 待本地化 |
+| `ui.stationCrewBook.414` | 新舰备用台的横向输入和旧舰相反。驾驶员在接管前先用低推力走完一遍校验动作。 | 待本地化 |
+| `ui.stationCrewBook.415` | 停机表上的空白 | 待本地化 |
+| `ui.stationCrewBook.416` | 两台模拟水泵被排在同一分钟检修。轮机员把下一班的开机确认提到了本班停机之前。 | 待本地化 |
+| `ui.stationCrewBook.417` | 没划掉的一行 | 待本地化 |
+| `ui.stationCrewBook.418` | 交班本最后一行没有勾选。新班次顺着旧读数查下去，发现备用通道还没切回。 | 待本地化 |
+| `ui.stationCrewBook.419` | 三个字的回令 | 待本地化 |
+| `ui.stationCrewBook.420` | 录音里有两段长指令盖住了对方。接班人试着只复诵方向和动作，两个席位都听清了。 | 待本地化 |
+| `ui.stationCrewBook.421` | 少一枚封签 | 待本地化 |
+| `ui.stationCrewBook.422` | 交班清点时，箱子数量没错，封签却少了一枚。值班员把整箱确认改成逐格划销。 | 待本地化 |
+| `ui.stationCrewBook.423` | 两只慢表 | 待本地化 |
+| `ui.stationCrewBook.424` | 两班人都说自己准点到岗。把终端摆在一起才发现，两只表分别慢了不同的秒数。 | 待本地化 |
+| `ui.stationCrewBook.425` | 天亮前的噪声 | 待本地化 |
+| `ui.stationCrewBook.426` | 接班前最后一次自检录下一声轻响。下一班从同一个启动步骤重试，找到了松动的卡扣。 | 待本地化 |
+| `ui.stationCrewBook.427` | 接班人的复述 | 待本地化 |
+| `ui.stationCrewBook.428` | 领班交代了三处改动，副手复述时只剩两处。大家回到航图旁把缺失的那一处补进交班簿。 | 待本地化 |
+| `ui.stationCrewBook.429` | 新手画的图 | 待本地化 |
+| `ui.stationCrewBook.430` | 刚接手的值班员画出一张简图，老手发现惯用的两个地名原来指向同一处。图留在了值班台上。 | 待本地化 |
+| `ui.stationCrewBook.431` | 双手离杆 | 待本地化 |
+| `ui.stationCrewBook.432` | 两班驾驶员在演练中同时松开控制。第二遍由接班人先报出推力读数，交班人才松手。 | 待本地化 |
+| `ui.stationCrewBook.433` | 谁接这批船 | 待本地化 |
+| `ui.stationCrewBook.434` | 两张轮值表把同一段引航任务划给了不同班组。值班长把交接地点定在外圈第一盏灯旁。 | 待本地化 |
+| `ui.stationCrewBook.435` | 第一次夜班 | 待本地化 |
+| `ui.stationCrewBook.436` | 新人把两个相似的警报音记反了。老班组在离岗前多留了一轮，用实际操作演示差别。 | 待本地化 |
+| `ui.stationCrewBook.437` | 换个位置交班 | 待本地化 |
+| `ui.stationCrewBook.438` | 平日只记读数的值班员试着主持交接，发现表里没有留给异常情况的位置。 | 待本地化 |
+| `ui.stationCrewBook.439` | 两个领航员 | 待本地化 |
+| `ui.stationCrewBook.440` | 不同班次都把自己的领航员叫作一号。交接时大家约定先报岗位，再报呼号。 | 待本地化 |
+| `ui.stationCrewBook.441` | 相反的结论 | 待本地化 |
+| `ui.stationCrewBook.442` | 两份值班记录对同一段震动的描述正相反。对照时间轴后，班组发现中间还隔着一次转向。 | 待本地化 |
+| `ui.stationCrewBook.443` | 没做成的那次 | 待本地化 |
+| `ui.stationCrewBook.444` | 交班会上只讲成功的做法，接班人却又踩到了昨天的坑。班组专门留了一页记录失败的尝试。 | 待本地化 |
+| `ui.stationCrewBook.445` | 靶标迟到了 | 待本地化 |
+| `ui.stationCrewBook.446` | 最后一只靶标比预计晚了两秒。炮长想让各炮位轮流报距，教官想先把这次偏差写进射表。 | 待本地化 |
+| `ui.stationCrewBook.447` | 手指宽的余量 | 待本地化 |
+| `ui.stationCrewBook.448` | 狭道练习只差一点就能无接触通过。驾驶员愿意把最后一段微推练熟，副手想先整理历次操舵记录。 | 待本地化 |
+| `ui.stationCrewBook.449` | 警灯又亮了 | 待本地化 |
+| `ui.stationCrewBook.450` | 模拟故障刚排除，隔壁舱又响了警报。先把故障之间的关系画出来，还是让每个舱口多做一轮复封？ | 待本地化 |
+| `ui.stationCrewBook.451` | 发射台上的停顿 | 待本地化 |
+| `ui.stationCrewBook.452` | 领机在舱口停了半拍。起飞班想跟着节拍器重新排队，回收班希望逐帧重看每一条航迹。 | 待本地化 |
+| `ui.stationCrewBook.453` | 两段窄频 | 待本地化 |
+| `ui.stationCrewBook.454` | 干扰练习留下两段能用的窄频。有人想把特征编进图册，有人想把其中一段留给备用通话。 | 待本地化 |
+| `ui.stationCrewBook.455` | 吸不牢的模型 | 待本地化 |
+| `ui.stationCrewBook.456` | 复盘用的磁片总从队形图上滑下来。班组想重做变阵推盘，也有人提议直接用缩尺船模试一轮。 | 待本地化 |
+| `ui.stationCrewBook.457` | 新来的领机 | 待本地化 |
+| `ui.stationCrewBook.458` | 模拟领机总和后队脱节。调度员提议先让两架飞机互认，领飞员则愿意和后队交换一次岗位。 | 待本地化 |
+| `ui.stationCrewBook.459` | 提前开火的理由 | 待本地化 |
+| `ui.stationCrewBook.460` | 炮手坚持盯住目标下一次转向，观察员主张逐级试距再统一修正。两套办法在回放里都救回过一次瞄点。 | 待本地化 |
+| `ui.stationCrewBook.461` | 先接哪一路 | 待本地化 |
+| `ui.stationCrewBook.462` | 两路警报在同一秒亮起。损管班建议按伤势先救急舱，护卫班提出把支援位置摆到火线前。 | 待本地化 |
+| `ui.stationCrewBook.463` | 横移过快 | 待本地化 |
+| `ui.stationCrewBook.464` | 接敌时横向速度几乎失控。驾驶席想练习从速度箭头判断转向，轮机席想先把漂移压低。 | 待本地化 |
+| `ui.stationCrewBook.465` | 靠口令还是靠图 | 待本地化 |
+| `ui.stationCrewBook.466` | 火线突然偏转，值班长的口令和观察员画的方位图都派上了用场。下一班该沿用哪一种？ | 待本地化 |
+| `ui.stationCrewBook.467` | 舱口结霜 | 待本地化 |
+| `ui.stationCrewBook.468` | 交战结束，回收舱外沿结了霜。检修班要练低温作业，调度班则想给回收路线另开一道侧口。 | 待本地化 |
+| `ui.stationCrewBook.469` | 迟到的支援 | 待本地化 |
+| `ui.stationCrewBook.470` | 战斗复盘里，救援窗口只有短短几秒。是先练掩护濒危友舰，还是学会把修理后的余量送出去？ | 待本地化 |
+| `ui.stationCrewBook.471` | 最暗的十秒 | 待本地化 |
+| `ui.stationCrewBook.472` | 护盾和测距读数在回放里一起变差。工程席请求补强装甲防护，电子席希望先校准被压低的射程。 | 待本地化 |
+| `ui.stationCrewBook.473` | 没放出的后队 | 待本地化 |
+| `ui.stationCrewBook.474` | 交战图上，后方空域一直留着一片空白。班组在考虑保留后备机群，还是把精力放在已出击机群的导控上。 | 待本地化 |
+| `ui.stationCrewBook.475` | 灯火管制 | 待本地化 |
+| `ui.stationCrewBook.476` | 低可见度值守时，舵手靠预定手势就能领航。通信员则建议保留通话，轮流清理背景噪声。 | 待本地化 |
+| `ui.stationCrewBook.477` | 多看一圈 | 待本地化 |
+| `ui.stationCrewBook.478` | 外圈最后一个观察点时常晚报。有人要求到点就收队，有人愿意调整扫描顺序，把这个点提前。 | 待本地化 |
+| `ui.stationCrewBook.479` | 值夜屏幕 | 待本地化 |
+| `ui.stationCrewBook.480` | 两块监视屏的亮光映在观察窗上。轮流关屏能看清远处，共用一块屏幕却更容易互相提醒。 | 待本地化 |
+| `ui.stationCrewBook.481` | 通道口的陌生人 | 待本地化 |
+| `ui.stationCrewBook.482` | 一艘陌生艇问路。值班员想先核验回令，再告诉它方位。领航员认为应先用公共频道把它引离警戒线。 | 待本地化 |
+| `ui.stationCrewBook.483` | 远处的反光 | 待本地化 |
+| `ui.stationCrewBook.484` | 航道尽头偶尔有反光。把机群观测点推远能早些看清，重排泊位射界则能照顾近处的死角。 | 待本地化 |
+| `ui.stationCrewBook.485` | 看不见的塔尖 | 待本地化 |
+| `ui.stationCrewBook.486` | 引航塔顶的指示灯被尘云遮住了。驾驶席建议改认远星，值班组想增设第二个交叉观察点。 | 待本地化 |
+| `ui.stationCrewBook.487` | 停泊的轻响 | 待本地化 |
+| `ui.stationCrewBook.488` | 夜间巡检听见船底轻响。轮机员想加固受力处，巡检员想先把工具安放到随手可取的位置。 | 待本地化 |
+| `ui.stationCrewBook.489` | 两次慢回波 | 待本地化 |
+| `ui.stationCrewBook.490` | 一小块漂浮物连续触发两次通报。学会辨认它的反光，或把两套记录并起来看，都能少跑一趟。 | 待本地化 |
+| `ui.stationCrewBook.491` | 余量告急 | 待本地化 |
+| `ui.stationCrewBook.492` | 随行机群有的快要耗尽燃料，有的还在远端。按余量逐架叫回，还是统一用短音召回？ | 待本地化 |
+| `ui.stationCrewBook.493` | 上下两条路 | 待本地化 |
+| `ui.stationCrewBook.494` | 货队穿过狭长空域时，平面阵形太宽。机群班建议分层伴飞，护航员希望仍守住货队四角。 | 待本地化 |
+| `ui.stationCrewBook.495` | 慢船掉队 | 待本地化 |
+| `ui.stationCrewBook.496` | 队尾慢慢脱离了灯号范围。护航艇可以从外侧带它追上，也可以留在最后逐艘点名。 | 待本地化 |
+| `ui.stationCrewBook.497` | 重件压舱 | 待本地化 |
+| `ui.stationCrewBook.498` | 运输船移交了一批重件。按重心配载能减轻偏航，分放两舷能给急用备件留出通道。 | 待本地化 |
+| `ui.stationCrewBook.499` | 两翼之间 | 待本地化 |
+| `ui.stationCrewBook.500` | 货队拐进侧道时，两翼差点迎头相遇。领航员想改成交替转向，副手想指定一艘基准船。 | 待本地化 |
+| `ui.stationCrewBook.501` | 隔着一座岩丘 | 待本地化 |
+| `ui.stationCrewBook.502` | 后队看不到领舰。沿途逐船复闪灯号能把指令传下去，留一艘护航艇在拐角也能办到。 | 待本地化 |
+| `ui.stationCrewBook.503` | 再绕一段 | 待本地化 |
+| `ui.stationCrewBook.504` | 绕行让后队开始担心余量。补给席要先划出节用区间，领航席建议先定下失散后的集合点。 | 待本地化 |
+| `ui.stationCrewBook.505` | 第一次带队 | 待本地化 |
+| `ui.stationCrewBook.506` | 新护航员把两次报位挤到了一起。老手愿意陪他再走一趟，领队也可以接过全队的指令。 | 待本地化 |
+| `ui.stationCrewBook.507` | 风平的一侧 | 待本地化 |
+| `ui.stationCrewBook.508` | 慢船转弯后留下长长的尾流。驾驶员看中尾流旁的安稳空档，领航员更愿意让全队绕一圈大弧。 | 待本地化 |
+| `ui.stationCrewBook.509` | 接手旧船 | 待本地化 |
+| `ui.stationCrewBook.510` | 旧舰的备件箱标签已经褪色。仓管员想重新建索引，新班组提议各岗位交换一天，亲自找齐要用的东西。 | 待本地化 |
+| `ui.stationCrewBook.511` | 只有一道舱门 | 待本地化 |
+| `ui.stationCrewBook.512` | 新舰回收口偏在左舷。调整转身姿态能更快接机，把外侧航线分成单向也能减少等待。 | 待本地化 |
+| `ui.stationCrewBook.513` | 冷却过头 | 待本地化 |
+| `ui.stationCrewBook.514` | 模拟抢修时，舱温在管路堵住后急速下降。工程员想练低温拆装，队友则想先学带压封堵。 | 待本地化 |
+| `ui.stationCrewBook.515` | 备用线的去处 | 待本地化 |
+| `ui.stationCrewBook.516` | 检修台剩下一捆电缆。给易损线路预留旁路，还是先把所有线束按用途分色？ | 待本地化 |
+| `ui.stationCrewBook.517` | 走廊太长 | 待本地化 |
+| `ui.stationCrewBook.518` | 从新舰机房走到备件架要过四道门。随身带小套件可以少跑一趟，重排架号也能让全班更快取件。 | 待本地化 |
+| `ui.stationCrewBook.519` | 同一条回路 | 待本地化 |
+| `ui.stationCrewBook.520` | 两台演练泵接在同一条回路上。错峰检修能保持抽排，重新隔舱则让故障不易扩散。 | 待本地化 |
+| `ui.stationCrewBook.521` | 换管时间 | 待本地化 |
+| `ui.stationCrewBook.522` | 校射记录显示炮管升温太快。先找出散热瓶颈，还是按磨耗程度让几根炮管轮换？ | 待本地化 |
+| `ui.stationCrewBook.523` | 新船总偏航 | 待本地化 |
+| `ui.stationCrewBook.524` | 换舰后，控制杆回中仍会向左漂。轮机班想重调推力分配，驾驶员愿意练习手动接管。 | 待本地化 |
+| `ui.stationCrewBook.525` | 口令没记全 | 待本地化 |
+| `ui.stationCrewBook.526` | 交接录音丢了最后半句。副手愿意逐句复诵，值班长想把关键动作写成一页交接表。 | 待本地化 |
+| `ui.stationCrewBook.527` | 迟到的指令 | 待本地化 |
+| `ui.stationCrewBook.528` | 同一声回令在两个席位上差了三秒。接班人想重新对表，老值班员则要把长句缩成短令。 | 待本地化 |
+| `ui.stationCrewBook.529` | 今天谁主持 | 待本地化 |
+| `ui.stationCrewBook.530` | 新班次第一次接手全套值守。轮流主持能让每人熟悉全局，让新人讲一遍更容易发现理解上的偏差。 | 待本地化 |
+| `ui.stationCrewBook.531` | 剩下一分钟 | 待本地化 |
+| `ui.stationCrewBook.532` | 交班会快结束了。最后一分钟用来比对两份相反的记录，还是专讲一次失败的操作？ | 待本地化 |
+| `ui.stationCrewBook.533` | 箱签重号 | 待本地化 |
+| `ui.stationCrewBook.534` | 清点时发现两个箱子贴着同一张标签。班组可以逐格勾销，也可以在离岗前专查最后留下的异常。 | 待本地化 |
+| `ui.stationCrewBook.535` | 交班重叠 | 待本地化 |
+| `ui.stationCrewBook.536` | 新旧两班同时接到了靠泊请求。按岗位统一呼号能分清谁在回答，以接应区划分职责也能避免撞车。 | 待本地化 |
+| `ui.stationCrewBook.537` | 空着的副座 | 待本地化 |
+| `ui.stationCrewBook.538` | 副手临时去处理检修单。舵手想固定双人接班，也有人希望其他岗位轮流上来熟悉操舵。 | 待本地化 |
+| `ui.stationCrewBook.539` | 留给下一班的纸 | 待本地化 |
+| `ui.stationCrewBook.540` | 一张空纸只够画下半个舱段。领班想画出最容易走错的岔口，仓管员要写下常用备件的架号。 | 待本地化 |
+| `ui.stationCrewBook.541` | 现役旗舰随玩家出击，模拟训练请换用停靠的副船。 | 待本地化 |
+| `ui.stationCrewBook.542` | 完成「专业模拟」研究后可开课。 | 待本地化 |
+| `ui.stationCrewBook.543` | 训练舰需要可开火的炮塔、导弹或激光武器。 | 待本地化 |
+| `ui.stationCrewBook.544` | 训练舰需要装甲或结构维修设备。 | 待本地化 |
+| `ui.stationCrewBook.545` | 训练舰需要实际装载无人机。 | 待本地化 |
+| `ui.stationCrewBook.546` | 训练舰需要推进器或提高航速的装备。 | 待本地化 |
+| `ui.stationCrewBook.547` | 训练舰需要目标锁定、射程压制或捕获网设备。 | 待本地化 |
+| `ui.stationCrewBook.548` | 训练舰需要护盾力场或支援设备。 | 待本地化 |
+| `ui.stationCrewBook.549` | 火控模拟 | 待本地化 |
+| `ui.stationCrewBook.550` | 损管模拟 | 待本地化 |
+| `ui.stationCrewBook.551` | 机群模拟 | 待本地化 |
+| `ui.stationCrewBook.552` | 机动模拟 | 待本地化 |
+| `ui.stationCrewBook.553` | 电子模拟 | 待本地化 |
+| `ui.stationCrewBook.554` | 编队协同模拟 | 待本地化 |
+| `ui.stationCrewBook.555` | 守备值班 | 待本地化 |
+| `ui.stationCrewBook.556` | 随舰外派 | 待本地化 |
+| `ui.stationCrewBook.557` | 第二队外派 | 待本地化 |
+| `ui.stationCrewBook.558` | 护航 | 待本地化 |
+| `ui.stationCrewBook.559` | 实战 | 待本地化 |
+| `ui.stationCrewBook.560` | 换船整备 | 待本地化 |
+| `ui.stationCrewBook.561` | 交接班 | 待本地化 |
+| `ui.stationCrewBook.562` | 全部 | 待本地化 |
+| `ui.stationCrewBook.563` | 后备 | 待本地化 |
+| `ui.stationCrewBook.564` | 旗舰与在途舰船 | 待本地化 |
+| `ui.stationCrewBook.565` | 考核与轮训 | 待本地化 |
+| `ui.stationCrewBook.566` | 站内守备 | 待本地化 |
+| `ui.stationCrewBook.567` | 外派 | 待本地化 |
+| `ui.stationCrewBook.568` | 封存 | 待本地化 |
+| `ui.stationCrewBook.569` | {p1} {p2} / 需要 {p3} | 待本地化 |
+| `ui.stationCrewBook.570` | 这支团队已封存。补齐成员并复岗后可回复。 | 待本地化 |
+| `ui.stationCrewBook.571` | 原参战舰 | 待本地化 |
+| `ui.stationCrewBook.572` | 获得「{p1}」的学习机会 | 待本地化 |
+| `ui.stationCrewBook.573` | 形成永久特性「{p1}」 | 待本地化 |
+| `ui.stationCrewBook.574` | 技能战报 · {p1} 条 | 待本地化 |
+| `ui.stationCrewBook.575` | 首次触发 | 待本地化 |
+| `ui.stationCrewBook.576` | 近期经历　{p1} | 待本地化 |
+| `ui.stationCrewBook.577` | 班组记录 · {p1} 条 | 待本地化 |
+| `ui.stationCrewBook.578` | 第 {p1} 步 · {p2} · {p3} | 待本地化 |
+| `ui.stationCrewBook.579` | 等待回复 | 待本地化 |
+| `ui.stationCrewBook.580` | 已封存 | 待本地化 |
+| `ui.stationCrewBook.581` | 按原资格补齐 {p1} 名成员才能复岗。现有 {p2} 名待派居民。 | 待本地化 |
+| `ui.stationCrewBook.582` | 每成长 4 步得 1 点，已用 {p1} 点，本级累计上限 {p2} 点。 | 待本地化 |
+| `ui.stationCrewBook.583` | 主练{p1}，兼练{p2} | 待本地化 |
+| `ui.stationCrewBook.584` | 封存「{p1}」并交回舰船与 {p2} 名成员？培养记录和通讯保留，复岗前停止成长，所有加成暂停。 | 待本地化 |
+| `ui.stationCrewBook.585` | 封存全队 | 待本地化 |
+| `ui.stationCrewBook.586` | 补员复岗 | 待本地化 |
+| `ui.stationCrewBook.587` | （旗舰） | 待本地化 |
+| `ui.stationCrewBook.588` | 第 {p1} 舰员队 | 待本地化 |
+| `ui.stationCrewBook.589` | 在编 {p1} 人 · 待派 {p2} 人 | 待本地化 |
+| `ui.stationCrewBook.590` | 第 {p1} 格 · 第 {p2} 席 | 待本地化 |
+| `ui.stationCrewBook.591` | 本段还需 {p1} 秒 | 待本地化 |
+| `ui.stationCrewBook.592` | 空席 | 待本地化 |
+| `ui.stationCrewBook.593` | 候补顺序 · {p1} 队 | 待本地化 |
+| `ui.stationCrewBook.594` | 申请资格 | 待本地化 |
+| `ui.stationCrewBook.595` | 占用 {p1} 人，余下 {p2} 人可安排培训、建设或科研。 | 待本地化 |
+| `ui.stationCrewBook.596` | 队名或船名 | 待本地化 |
+| `ui.stationCrewBook.597` | 编组 | 待本地化 |
+| `ui.stationCrewBook.598` | 查看团队 | 待本地化 |
+| `ui.stationCrewBook.599` | 没有符合条件的团队 | 待本地化 |
+| `ui.stationCrewBook.600` | 批量安排模拟训练 | 待本地化 |
+| `ui.stationCrewBook.601` | 取消全选 | 待本地化 |
+| `ui.stationCrewBook.602` | 选中符合条件的 {p1} 队 | 待本地化 |
+| `ui.stationCrewBook.603` | 安排 {p1} 队轮训 | 待本地化 |
+
+### 船坞与泊位
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.089` | 舰船建造 | 待本地化 |
+| `ui.stationExpansion.090` | 整备泊位 | 待本地化 |
+| `ui.stationExpansion.091` | 可调派 {p1} 人。造船需 2 人，整修或装货需 1 人。 | 待本地化 |
+| `ui.stationExpansion.092` | 预计 {p1} 秒，相邻设施减时 {p2}% | 待本地化 |
+| `ui.stationExpansion.093` | 工位 | 待本地化 |
+| `ui.stationExpansion.094` | 第 {p1} 格 | 待本地化 |
+| `ui.stationExpansion.095` | （停机） | 待本地化 |
+| `ui.stationExpansion.096` | 第 {p1} 格 · {p2} · {p3} | 待本地化 |
+| `ui.stationExpansion.097` | 当班居民编号 {p1}，相邻设施减时 {p2}% | 待本地化 |
+| `ui.stationExpansion.098` | {p1} ×{p2} | 待本地化 |
+| `ui.stationExpansion.099` | 已付维修费 {p1} 信用点 | 待本地化 |
+| `ui.stationExpansion.100` | 已投入的图纸与材料 | 待本地化 |
+| `ui.stationExpansion.101` | 已消耗一次性图纸 1 张 | 待本地化 |
+| `ui.stationExpansion.102` | 取消并退还投入 | 待本地化 |
+| `ui.stationExpansion.103` | 所有工位都在作业。 | 待本地化 |
+| `ui.stationExpansion.104` | 建造整备泊位后，可为返港副船修复船体或装载补给。 | 待本地化 |
+| `ui.stationExpansion.105` | 完成舰船整备研究，解锁整备泊位。 | 待本地化 |
+| `ui.stationExpansion.106` | 暂无停靠且空闲的副船。 | 待本地化 |
+| `ui.stationExpansion.107` | 返港副船 | 待本地化 |
+| `ui.stationExpansion.108` | 装甲 {p1}% · 结构 {p2}% · 货舱空余 {p3} 立方米 | 待本地化 |
+| `ui.stationExpansion.109` | 装甲和结构完好 | 待本地化 |
+| `ui.stationExpansion.110` | 维修费 {p1} 信用点，{p2} | 待本地化 |
+| `ui.stationExpansion.111` | 整修船体 | 待本地化 |
+| `ui.stationExpansion.112` | 信用点不足，无法支付维修费。 | 待本地化 |
+| `ui.stationExpansion.113` | 补给品 | 待本地化 |
+| `ui.stationExpansion.114` | 船上目标数量 | 待本地化 |
+| `ui.stationExpansion.115` | 本趟装载上限 | 待本地化 |
+| `ui.stationExpansion.116` | 船上 {p1}，仓库 {p2}，货舱可再装 {p3}，本趟装 {p4}。 | 待本地化 |
+| `ui.stationExpansion.117` | 装载补给 | 待本地化 |
+| `ui.stationExpansion.118` | 上次完工 · {p1} · {p2} {p3} | 待本地化 |
+| `ui.stationExpansion.119` | 船体图纸 | 待本地化 |
+| `ui.stationExpansion.120` | T{p1} · {p2}{p3} | 待本地化 |
+| `ui.stationExpansion.121` | （未授权） | 待本地化 |
+| `ui.stationExpansion.122` | 请先学习配方或取得对应的一次性图纸。 | 待本地化 |
+| `ui.stationExpansion.123` | 开工消耗一次性图纸 1 张 | 待本地化 |
+| `ui.stationExpansion.124` | 已学习配方 | 待本地化 |
+| `ui.stationExpansion.125` | 库存 {p1} / 需要 {p2} | 待本地化 |
+| `ui.stationExpansion.126` | ，缺 {p1} | 待本地化 |
+| `ui.stationExpansion.127` | 完工后直接编入舰队。 | 待本地化 |
+| `ui.stationExpansion.128` | 建造舰船 | 待本地化 |
+| `ui.stationExpansion.129` | 建造造船厂后，可按已获许可的图纸制造船体。 | 待本地化 |
+| `ui.stationExpansion.130` | 完成造船厂工程研究，解锁造船厂。 | 待本地化 |
+| `ui.stationExpansion.131` | 作业已暂停 | 待本地化 |
+| `ui.stationExpansion.132` | 供电或生活保障不足，检查设施是否开机。 | 待本地化 |
+| `ui.stationExpansion.133` | 可调派居民不足。 | 待本地化 |
+| `ui.stationExpansion.134` | 仓库物资不足。 | 待本地化 |
+| `ui.stationExpansion.135` | 已达到装载目标。 | 待本地化 |
+| `ui.stationExpansion.136` | 货舱空间不足。 | 待本地化 |
+| `ui.stationExpansion.137` | 请输入正整数。 | 待本地化 |
+
+### 交班纪事与片尾
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.138` | 交班纪事 | 待本地化 |
+| `ui.stationExpansion.139` | 交班 · {p1}/{p2} | 待本地化 |
+| `ui.stationExpansion.140` | 自主进度 | 待本地化 |
+| `ui.stationExpansion.141` | 站内纪事 | 待本地化 |
+| `ui.stationExpansion.142` | 返回空间站 | 待本地化 |
+| `ui.stationExpansion.143` | 跳过片尾 | 待本地化 |
+| `ui.stationExpansion.144` | 改读纪事 | 待本地化 |
+| `ui.stationExpansion.145` | 回看片尾 | 待本地化 |
+| `ui.stationExpansion.146` | 回看简版 | 待本地化 |
+| `ui.stationExpansion.147` | 取消静音 | 待本地化 |
+| `ui.stationExpansion.148` | 片尾静音 | 待本地化 |
+| `ui.stationExpansion.149` | 音效已关闭 | 待本地化 |
+| `ui.stationExpansion.150` | 减弱动态 | 待本地化 |
+| `ui.stationExpansion.151` | 继续播放 | 待本地化 |
+| `ui.stationExpansion.152` | 暂停播放 | 待本地化 |
+| `ui.stationExpansion.153` | 已跟随系统或游戏设置减弱动态 | 待本地化 |
+| `ui.stationExpansion.154` | 片尾进度 | 待本地化 |
+| `ui.stationExpansion.155` | 第 {p1} 幕，共 {p2} 幕 | 待本地化 |
+| `ui.stationExpansion.156` | 暂不交班 | 待本地化 |
+| `ui.stationExpansion.157` | 交班前核对 | 待本地化 |
+| `ui.stationExpansion.158` | 确认后，居民接过这一班。运输、生产和出勤照常继续，仍可回站调度。 | 待本地化 |
+| `ui.stationExpansion.159` | 交班未登记。请核对站况后重试。 | 待本地化 |
+| `ui.stationExpansion.160` | 查看现在的站 | 待本地化 |
+| `ui.stationExpansion.161` | 交班时的站 | 待本地化 |
+| `ui.stationExpansion.162` | 这次交班只留下了八项成果。站体、人数与战报没有留存。 | 待本地化 |
+| `ui.stationExpansion.163` | 居民交班簿 | 待本地化 |
+| `ui.stationExpansion.164` | 还没有班组留言。 | 待本地化 |
+| `ui.stationExpansion.165` | 交班以后 | 待本地化 |
+| `ui.stationExpansion.166` | 站时 {p1} 时 {p2} 分 | 待本地化 |
+| `ui.stationExpansion.167` | 往来通讯 | 待本地化 |
+| `ui.stationExpansion.168` | 没有待补给、待修或暂停的工作。 | 待本地化 |
+| `ui.stationExpansion.169` | 本班待办 | 待本地化 |
+| `ui.stationExpansion.170` | 曾达成，当前保障不足 | 待本地化 |
+| `ui.stationExpansion.171` | 已达成 | 待本地化 |
+| `ui.stationExpansion.172` | 已掌握 {p1} 项研究，启用 {p2} 座设施 | 待本地化 |
+| `ui.stationExpansion.173` | 安置 {p1} 人 · {p2}×{p2} 站体 · {p3} 座设施 | 待本地化 |
+| `ui.stationExpansion.174` | 护航返港 {p1} 次 | 待本地化 |
+| `ui.stationExpansion.175` | 交班时，{p1} · {p2} · 成长 {p3} 步 | 待本地化 |
+| `ui.stationExpansion.176` | 已掌握{p1} | 待本地化 |
+| `ui.stationExpansion.177` | {p1}「{p2}」 | 待本地化 |
+| `ui.stationExpansion.178` | 安置 {p1} 人，预留 {p2} 个床位，可用 {p3} 个 | 待本地化 |
+| `ui.stationExpansion.179` | 检查供电、生命维持与服务中心 | 待本地化 |
+| `ui.stationExpansion.180` | 扩充生命维持，腾出接收名额 | 待本地化 |
+| `ui.stationExpansion.181` | 从古站接回 {p1} 人 | 待本地化 |
+| `ui.stationExpansion.182` | 接人船正在执行任务 | 待本地化 |
+| `ui.stationExpansion.183` | 精炼{p1} · 制造{p2} | 待本地化 |
+| `ui.stationExpansion.184` | 已交货 | 待本地化 |
+| `ui.stationExpansion.185` | 待交货 | 待本地化 |
+| `ui.stationExpansion.186` | 安排{p1}交货 | 待本地化 |
+| `ui.stationExpansion.187` | 基础研究 {p1}/{p2} · 空闲研究员 {p3} 人 | 待本地化 |
+| `ui.stationExpansion.188` | 下一项 · {p1} | 待本地化 |
+| `ui.stationExpansion.189` | {p1} · 成长 {p2} 步 | 待本地化 |
+| `ui.stationExpansion.190` | 舰员成长记录已归档 | 待本地化 |
+| `ui.stationExpansion.191` | 可用工程师 {p1} 人 | 待本地化 |
+| `ui.stationExpansion.192` | 首次扩站 | 待本地化 |
+| `ui.stationExpansion.193` | 升级{p1} | 待本地化 |
+| `ui.stationExpansion.194` | 安排团队训练或出击 | 待本地化 |
+| `ui.stationExpansion.195` | 可用训练舰 · {p1} | 待本地化 |
+| `ui.stationExpansion.196` | 准备一艘可用的训练舰并检查装配 | 待本地化 |
+| `ui.stationExpansion.197` | 派队护航，等候返港 | 待本地化 |
+| `ui.stationExpansion.198` | {p1} · {p2} · 本段还需 {p3} 秒 | 待本地化 |
+| `ui.stationExpansion.199` | 还缺{p1} × {p2} | 待本地化 |
+| `ui.stationExpansion.200` | 可出勤团队 {p1} 支 | 待本地化 |
+| `ui.stationExpansion.201` | 安排留守团队，备好舰船与弹药 | 待本地化 |
+| `ui.stationExpansion.202` | 还需有效值守 {p1} 分钟 | 待本地化 |
+| `ui.stationExpansion.203` | 守备值班记录 · {p1} 分钟 | 待本地化 |
+| `ui.stationExpansion.204` | 防务记录 · 击退袭扰 {p1} 次 | 待本地化 |
+| `ui.stationExpansion.205` | 仍在活动 · {p1} | 待本地化 |
+| `ui.stationExpansion.206` | 原有三处威胁已解除 | 待本地化 |
+| `ui.stationExpansion.207` | {p1} · {p2} 号位 · {p3} | 待本地化 |
+| `ui.stationExpansion.208` | 离线 | 待本地化 |
+| `ui.stationExpansion.209` | 待修 | 待本地化 |
+| `ui.stationExpansion.210` | 生活保障不足 | 待本地化 |
+| `ui.stationExpansion.211` | {p1} · {p2} | 待本地化 |
+| `ui.stationExpansion.212` | {p1} 号位 · {p2} | 待本地化 |
+| `ui.stationExpansion.213` | 工作受阻 | 待本地化 |
+| `ui.stationExpansion.214` | 专业培训 | 待本地化 |
+| `ui.stationExpansion.215` | 采矿 | 待本地化 |
+| `ui.stationExpansion.216` | 从码头到仓库 | 待本地化 |
+| `ui.stationExpansion.217` | 研究室的灯 | 待本地化 |
+| `ui.stationExpansion.218` | 站内交货与研究 | 待本地化 |
+| `ui.stationExpansion.219` | 外侧泊位 | 待本地化 |
+| `ui.stationExpansion.220` | 三处威胁已解除，护航船已返港。守备记录已归档。 | 待本地化 |
+| `ui.stationExpansion.221` | 精炼和制造都交过货，六项基础研究已经完成。 | 待本地化 |
+| `ui.stationExpansion.222` | 两座站之间，一束微弱的回讯穿过星图。 | 待本地化 |
+| `ui.stationExpansion.223` | 第一扇窗亮了。有人走过交班窗。 | 待本地化 |
+| `ui.stationExpansion.224` | 交班时，站内已完成 {p1} 项研究。 | 待本地化 |
+| `ui.stationExpansion.225` | 值守交接。三个信号依次转静。 | 待本地化 |
+| `ui.stationExpansion.226` | 守备回放。袭扰退去，三个信号依次转静。 | 待本地化 |
+| `ui.stationExpansion.227` | 码头渐远，交班窗里仍有灯光。 | 待本地化 |
+| `ui.stationExpansion.228` | 值班簿 · {p1} | 待本地化 |
+| `ui.stationExpansion.229` | 第一批货已经送回仓库。 | 待本地化 |
+| `ui.stationExpansion.230` | 主母线通电。配电盘上的第一行指示灯亮了。 | 待本地化 |
+| `ui.stationExpansion.231` | 第一位居民接了班。值班表从今天起有人签字了。 | 待本地化 |
+| `ui.stationExpansion.232` | 第一张结业单送到了服务中心。新岗位是{p1}。 | 待本地化 |
+| `ui.stationExpansion.233` | 「{p1}」回港，卸下{p2} × {p3}。货舱已交回下一班。 | 待本地化 |
+| `ui.stationExpansion.234` | {p1}交出第一批货。仓库签收了{p2} × {p3}。 | 待本地化 |
+| `ui.stationExpansion.235` | {p1}的库存达到 {p2} 件，产线按计划停机。 | 待本地化 |
+| `ui.stationExpansion.236` | {p1}抢修完毕。检修班收回了故障牌。 | 待本地化 |
+| `ui.stationExpansion.237` | 同一艘接人船送来的 {p1} 位居民，都办完了安置手续。 | 待本地化 |
+| `ui.stationExpansion.238` | 加床后又有居民从古站到站。现在住着 {p1} 人。 | 待本地化 |
+| `ui.stationExpansion.239` | {p1}接过外侧泊位的防务。交接簿上有了第一笔。 | 待本地化 |
+| `ui.stationExpansion.240` | {p1}完成护航，平安返港。引航灯可以熄了。 | 待本地化 |
+| `ui.stationExpansion.241` | 「{p1}」解除。值班员移走了星图上最后一枚威胁标记。 | 待本地化 |
+| `ui.stationExpansion.242` | 等候已安排的交货 | 待本地化 |
+| `ui.stationExpansion.243` | {p1}×{p1} 站体 · 发电 {p2} 级 · 生命维持 {p3} 级 | 待本地化 |
+| `ui.stationExpansion.244` | 阅读五幕纪事 | 待本地化 |
+
+### 工业
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.245` | 地块 {p1} · 工位 {p2} | 待本地化 |
+| `ui.stationExpansion.246` | 其他工位已排产，等待交付 | 待本地化 |
+| `ui.stationExpansion.247` | {p1} 库存 {p2} / {p3} | 待本地化 |
+| `ui.stationExpansion.248` | 释放人员，放弃本批进度。尚未交付的批次不扣料。 | 待本地化 |
+| `ui.stationExpansion.249` | 查投入与停工记录 · 余料可做 {p1} 批 · 工时缩短 {p2}% | 待本地化 |
+| `ui.stationExpansion.250` | {p1} · 每批 {p2} · 库存 {p3} · 留存 {p4} | 待本地化 |
+| `ui.stationExpansion.251` | 下一批还缺 {p1} × {p2}。 | 待本地化 |
+| `ui.stationExpansion.252` | 每批产出 {p1} × {p2} | 待本地化 |
+| `ui.stationExpansion.253` | {p1} · 累计 {p2} 秒 | 待本地化 |
+| `ui.stationExpansion.254` | 批数须为 1 至 {p1} 的整数，库存目标须为正整数，留存须为非负整数。 | 待本地化 |
+| `ui.stationExpansion.255` | 该工位已有任务 | 待本地化 |
+| `ui.stationExpansion.256` | 没有空闲居民 | 待本地化 |
+| `ui.stationExpansion.257` | 库存已达目标 | 待本地化 |
+| `ui.stationExpansion.258` | 产物 | 待本地化 |
+| `ui.stationExpansion.259` | 生产计划 | 待本地化 |
+| `ui.stationExpansion.260` | 连续精炼 | 待本地化 |
+| `ui.stationExpansion.261` | 按批次 | 待本地化 |
+| `ui.stationExpansion.262` | 按库存 | 待本地化 |
+| `ui.stationExpansion.263` | 目标库存 | 待本地化 |
+| `ui.stationExpansion.264` | 最低留存 | 待本地化 |
+| `ui.stationExpansion.265` | {p1} 最低留存 | 待本地化 |
+| `ui.stationExpansion.266` | 基础工时 {p1} 秒 · 相邻减时 {p2}% · 每批 {p3} 秒 | 待本地化 |
+| `ui.stationExpansion.267` | {p1} · 现有 {p2} · 已排产 {p3} · 还需 {p4} 批 | 待本地化 |
+| `ui.stationExpansion.268` | 按现有余料单独生产，可做 {p1} 批，需 {p2} 秒。 | 待本地化 |
+| `ui.stationExpansion.269` | 可先派工，备齐材料后开工。 | 待本地化 |
+| `ui.stationExpansion.270` | 可精炼{p1}，在库 {p2}，矿船载有 {p3}。 | 待本地化 |
+| `ui.stationExpansion.271` | 研究装备组装后可生产采集器和动能舰炮，研究补给生产后可生产轻型动能弹药和民用修理组件。需学会相应蓝图。 | 待本地化 |
+
+### 科研与升级
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.272` | 主工位 | 待本地化 |
+| `ui.stationExpansion.273` | 并行工位 | 待本地化 |
+| `ui.stationExpansion.274` | 派往并行工位 | 待本地化 |
+| `ui.stationExpansion.275` | 基础 {p1} / {p2} · 进阶 {p3} / {p4} | 待本地化 |
+| `ui.stationExpansion.276` | 预计还需 {p1} 分钟 · 相邻减时 {p2}% | 待本地化 |
+| `ui.stationExpansion.277` | 已入队 | 待本地化 |
+| `ui.stationExpansion.278` | 尚缺前置条件 | 待本地化 |
+| `ui.stationExpansion.279` | 基础研究 | 待本地化 |
+| `ui.stationExpansion.280` | 站体工程 | 待本地化 |
+| `ui.stationExpansion.281` | 生产与生活 | 待本地化 |
+| `ui.stationExpansion.282` | 隐蔽与防卫 | 待本地化 |
+| `ui.stationExpansion.283` | 前往{p1} | 待本地化 |
+| `ui.stationExpansion.284` | 前置研究 | 待本地化 |
+| `ui.stationExpansion.285` | 尚需完成 {p1} | 待本地化 |
+| `ui.stationExpansion.286` | {p1} 个工位 | 待本地化 |
+| `ui.stationExpansion.287` | 外圈建成并完成扩展桁架研究后，在扩建区为研究室增购工位即可并行研究。 | 待本地化 |
+| `ui.stationExpansion.288` | 并行工位需要另一名研究员。请选择工位齐备的研究室和主工位队列之外的项目。 | 待本地化 |
+| `ui.stationExpansion.289` | 主工位队列 | 待本地化 |
+| `ui.stationExpansion.290` | 研究清单与用途 | 待本地化 |
+| `ui.stationExpansion.291` | 初次扩站施工 | 待本地化 |
+| `ui.stationExpansion.292` | 初次扩站施工 | 待本地化 |
+| `ui.stationExpansion.293` | 安置首位居民 | 待本地化 |
+| `ui.stationExpansion.294` | 接收首位居民 | 待本地化 |
+| `ui.stationExpansion.295` | 完成一批精炼或制造 | 待本地化 |
+| `ui.stationExpansion.296` | 分区配电 | 待本地化 |
+| `ui.stationExpansion.297` | 支持电源设施继续升级，并可安排非关键负荷的供电顺序。 | 待本地化 |
+| `ui.stationExpansion.298` | 扩展桁架 | 待本地化 |
+| `ui.stationExpansion.299` | 在扩建区施工铺设外圈。外圈竣工后，可为研究室增购并行工位。 | 待本地化 |
+| `ui.stationExpansion.300` | 造船厂工程 | 待本地化 |
+| `ui.stationExpansion.301` | 可建设造船厂，用已获许可的蓝图和共仓材料建造舰船。 | 待本地化 |
+| `ui.stationExpansion.302` | 舰船整备 | 待本地化 |
+| `ui.stationExpansion.303` | 可建设整备泊位，为返港舰船安排维修和装载。 | 待本地化 |
+| `ui.stationExpansion.304` | 批量接收调度 | 待本地化 |
+| `ui.stationExpansion.305` | 可继续扩充生活舱，按岗位缺口接收居民并保留空床。 | 待本地化 |
+| `ui.stationExpansion.306` | 装备组装 | 待本地化 |
+| `ui.stationExpansion.307` | 可生产已获许可的装备，也可为精炼和制造设施增购设备。 | 待本地化 |
+| `ui.stationExpansion.308` | 补给生产 | 待本地化 |
+| `ui.stationExpansion.309` | 可在站内生产弹药和修理组件，为精炼和制造设施添置下一台设备。 | 待本地化 |
+| `ui.stationExpansion.310` | 服务中心调度 | 待本地化 |
+| `ui.stationExpansion.311` | 可在服务中心安排有限外派。相邻的配套设施可缩短对应作业的工时。 | 待本地化 |
+| `ui.stationExpansion.312` | 被动观测 | 待本地化 |
+| `ui.stationExpansion.313` | 查看敌方部署，查明商路和据点可能遭遇的增援。 | 待本地化 |
+| `ui.stationExpansion.314` | 航线管制 | 待本地化 |
+| `ui.stationExpansion.315` | 可按商路风险限制自动发船，在有截击时等待护航或暂缓运输。 | 待本地化 |
+| `ui.stationExpansion.316` | 专业模拟 | 待本地化 |
+| `ui.stationExpansion.317` | 开放机动、电子和编队课程。外圈建成后可为培训中心增购席位。 | 待本地化 |
+| `ui.stationExpansion.318` | 联合指挥 | 待本地化 |
+| `ui.stationExpansion.319` | 可派出第二支外派队。两队能分段攻坚，威胁清除后可参加联合演练。 | 待本地化 |
+| `ui.stationExpansion.320` | 站体扩建 · {p1}×{p1} → {p2}×{p2} | 待本地化 |
+| `ui.stationExpansion.321` | 可用面积 {p1} → {p2} 格 | 待本地化 |
+| `ui.stationExpansion.322` | 增购设备 | 待本地化 |
+| `ui.stationExpansion.323` | 工位 {p1} → {p2} | 待本地化 |
+| `ui.stationExpansion.324` | 修复受损设施，无需派遣工程师或额外供电。 | 待本地化 |
+| `ui.stationExpansion.325` | 供电 {p1} → {p2} | 待本地化 |
+| `ui.stationExpansion.326` | 床位 {p1} → {p2} · 用电 {p3} → {p4} | 待本地化 |
+| `ui.stationExpansion.327` | 施工可用电力 {p1} | 待本地化 |
+| `ui.stationExpansion.328` | 外圈已建成，可继续升级设施或增购工位。 | 待本地化 |
+| `ui.stationExpansion.329` | 取消后退回共仓的余料为 {p1}。 | 待本地化 |
+| `ui.stationExpansion.330` | 确认取消施工 | 待本地化 |
+| `ui.stationExpansion.331` | 需要研究「{p1}」 | 待本地化 |
+| `ui.stationExpansion.332` | 材料清单 · {p2} 项中缺 {p1} 项 | 待本地化 |
+| `ui.stationExpansion.333` | 还缺 {p1} | 待本地化 |
+
+### 居民与培训
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.334` | 课程数 | 待本地化 |
+| `ui.stationExpansion.335` | 开课将占用一名普通居民，采矿、精炼与组队要等其他人接手。 | 待本地化 |
+| `ui.stationExpansion.336` | 改训与返岗 | 待本地化 |
+| `ui.stationExpansion.337` | 待命人员 | 待本地化 |
+| `ui.stationExpansion.338` | 改训为{p1} | 待本地化 |
+| `ui.stationExpansion.339` | 普通居民 | 待本地化 |
+| `ui.stationExpansion.340` | 基础工程师 | 待本地化 |
+| `ui.stationExpansion.341` | 基础研究员 | 待本地化 |
+| `ui.stationExpansion.342` | 结课后将失去{p1}资格。受训期间不能派工，中途取消保留原资格。 | 待本地化 |
+| `ui.stationExpansion.343` | 结课后站内有 {p2} 名{p1}，岗位计划需要 {p3} 人。 | 待本地化 |
+| `ui.stationExpansion.344` | 退回普通池 | 待本地化 |
+| `ui.stationExpansion.345` | 请先让工程师或研究员离岗待命。 | 待本地化 |
+| `ui.stationExpansion.346` | 改训与基础课共用一个席位，请等本课结束或取消本课。 | 待本地化 |
+| `ui.stationExpansion.347` | 预计还需 {p1} 分钟 | 待本地化 |
+| `ui.stationExpansion.348` | 取消本课 | 待本地化 |
+| `ui.stationExpansion.349` | 撤下这批课程 | 待本地化 |
+| `ui.stationExpansion.350` | 第 {p1} 项起 · {p2} 门 | 待本地化 |
+| `ui.stationExpansion.351` | 服务中心 {p1} 号格 | 待本地化 |
+| `ui.stationExpansion.352` | {p1} 号格 · 第 {p2} 席 | 待本地化 |
+| `ui.stationExpansion.353` | 当前没有空席。等待结课，或到舰员页调整训练安排。 | 待本地化 |
+| `ui.stationExpansion.354` | 没有空闲的普通居民。可从古站接人，或让待命人员退回普通池。 | 待本地化 |
+| `ui.stationExpansion.355` | 每门 {p1} 分钟 | 待本地化 |
+| `ui.stationExpansion.356` | 改训或退回需 {p1} 分钟 | 待本地化 |
+| `ui.stationExpansion.357` | 退回普通池 | 待本地化 |
+| `ui.stationExpansion.358` | 这名居民是站内最后一名{p1}，改训后相应岗位将无人接手。 | 待本地化 |
+| `ui.stationExpansion.359` | 返港交班 | 待本地化 |
+| `ui.stationExpansion.360` | 卸货后停船 | 待本地化 |
+| `ui.stationExpansion.361` | 返港卸货后由 {p1} 号居民接班。若届时已被占用，矿船留港待命。 | 待本地化 |
+| `ui.stationExpansion.362` | 本趟返港后交班 | 待本地化 |
+| `ui.stationExpansion.363` | 继续原任务 | 待本地化 |
+| `ui.stationExpansion.364` | 本趟卸货后释放矿船和采矿人员。 | 待本地化 |
+| `ui.stationExpansion.365` | 采矿将占用一艘副船和一名居民。出港后可安排返港交班。 | 待本地化 |
+| `ui.stationExpansion.366` | 岗位计划 | 待本地化 |
+| `ui.stationExpansion.367` | 目标人数 | 待本地化 |
+| `ui.stationExpansion.368` | 已安置 | 待本地化 |
+| `ui.stationExpansion.369` | 结课后 | 待本地化 |
+| `ui.stationExpansion.370` | 普通居民人数包括在编舰员。按缺口接收会先计入已安排的课程和在途人员。 | 待本地化 |
+| `ui.stationExpansion.371` | 还需接收 {p1} 人 | 待本地化 |
+| `ui.stationExpansion.372` | 在编舰员 {p1} 人 | 待本地化 |
+| `ui.stationExpansion.373` | 保存岗位计划 | 待本地化 |
+| `ui.stationExpansion.374` | 补排工程课 {p1} 门、研究课 {p2} 门 | 待本地化 |
+| `ui.stationExpansion.375` | 请先保存人数，再按计划排课。 | 待本地化 |
+| `ui.stationExpansion.376` | 目标人数之和不能超过 {p1}。 | 待本地化 |
+| `ui.stationExpansion.377` | 在岗 | 待本地化 |
+| `ui.stationExpansion.378` | 空岗 | 待本地化 |
+| `ui.stationExpansion.379` | 已装工位 | 待本地化 |
+| `ui.stationExpansion.380` | 岗位 | 待本地化 |
+| `ui.stationExpansion.381` | 精炼 | 待本地化 |
+| `ui.stationExpansion.382` | 精炼 | 待本地化 |
+| `ui.stationExpansion.383` | 制造 | 待本地化 |
+| `ui.stationExpansion.384` | 科研 | 待本地化 |
+| `ui.stationExpansion.385` | 培训 | 待本地化 |
+| `ui.stationExpansion.386` | 生产交班 | 待本地化 |
+| `ui.stationExpansion.387` | {p1} · {p2} 号格 · 第 {p3} 线 | 待本地化 |
+| `ui.stationExpansion.388` | 本批交付后离岗 | 待本地化 |
+| `ui.stationExpansion.389` | 立即离岗 | 待本地化 |
+| `ui.stationExpansion.390` | 召回原班 | 待本地化 |
+| `ui.stationExpansion.391` | 撤销返岗安排 | 待本地化 |
+| `ui.stationExpansion.392` | 原班已离岗，可安排其他工作。临时工作结束后自动返岗。 | 待本地化 |
+| `ui.stationExpansion.393` | 原班另有工作，产线等待交班。 | 待本地化 |
+| `ui.stationExpansion.394` | 交班记录 | 待本地化 |
+| `ui.stationExpansion.395` | {p1} 号居民已从 {p2} 号格的{p3}线离岗。 | 待本地化 |
+| `ui.stationExpansion.396` | {p1} 号居民已回到 {p2} 号格的{p3}线。 | 待本地化 |
+| `ui.stationExpansion.397` | 交班后保留原单。原班临时调岗后，空闲时自动回来。另派人开新单会替换原安排。 | 待本地化 |
+| `ui.stationExpansion.398` | 等待本批交付后离岗 | 待本地化 |
+| `ui.stationExpansion.399` | 请输入 0 至 {p1} 的整数。 | 待本地化 |
+| `ui.stationExpansion.400` | 可用床位 | 待本地化 |
+| `ui.stationExpansion.401` | 复苏中 {p1} · 待运 {p2} · 在途 {p3} · 接收中 {p4} | 待本地化 |
+| `ui.stationExpansion.402` | 古站正在保护 {p1} 人，仍保留床位。接回时优先登船，无需再交复苏材料。 | 待本地化 |
+| `ui.stationExpansion.403` | 保留空床 | 待本地化 |
+| `ui.stationExpansion.404` | 按缺口接回 {p1} 人 | 待本地化 |
+| `ui.stationExpansion.405` | 填满空床 | 待本地化 |
+| `ui.stationExpansion.406` | 首趟只接一人。后续自动续运，每趟最多 {p1} 人。 | 待本地化 |
+| `ui.stationExpansion.407` | 可供 {p1} 人复苏，每趟最多 {p2} 人。 | 待本地化 |
+| `ui.stationExpansion.408` | 请准备一艘至少空出 {p1} m³ 的副船。 | 待本地化 |
+| `ui.stationExpansion.409` | 床位已满。升级或增建生命维持设施后，接收计划会继续。 | 待本地化 |
+| `ui.stationExpansion.410` | 保留 {p1} 张空床。要更改预留，请停止后续接收，再重新安排。 | 待本地化 |
+| `ui.stationExpansion.411` | 古站已无可接回人员。 | 待本地化 |
+| `ui.stationExpansion.412` | 接收人数须为 1 至 {p1} 的整数。 | 待本地化 |
+| `ui.stationExpansion.413` | 人员名册 | 待本地化 |
+| `ui.stationExpansion.414` | 筛选人员 | 待本地化 |
+| `ui.stationExpansion.415` | 全部居民 | 待本地化 |
+| `ui.stationExpansion.416` | 待命 | 待本地化 |
+| `ui.stationExpansion.417` | 已派工 | 待本地化 |
+| `ui.stationExpansion.418` | 接收预留 | 待本地化 |
+| `ui.stationExpansion.419` | 上一页 | 待本地化 |
+| `ui.stationExpansion.420` | 下一页 | 待本地化 |
+| `ui.stationExpansion.421` | 第 {p1} 页，共 {p2} 页 | 待本地化 |
+| `ui.stationExpansion.422` | 待命 {p1} · 已派工 {p2} | 待本地化 |
+| `ui.stationExpansion.423` | 没有符合条件的人员。 | 待本地化 |
+| `ui.stationExpansion.424` | 缺口 | 待本地化 |
+| `ui.stationExpansion.425` | 补齐复苏材料后，运输船会自动出发。 | 待本地化 |
+| `ui.stationExpansion.426` | 岗位资格 | 待本地化 |
+| `ui.stationExpansion.427` | 完成批量接收调度研究后，可按岗位缺口接收并保留空床。 | 待本地化 |
+| `ui.stationExpansion.428` | 按岗位缺口自动接收 | 待本地化 |
+| `ui.stationExpansion.429` | 本次还需复苏 {p1} 人 | 待本地化 |
+| `ui.stationExpansion.430` | 每人所需 | 待本地化 |
+| `ui.stationExpansion.431` | 空船返航，不占用新床位。 | 待本地化 |
+
+### 外派与守备
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.432` | 外派甲 | 待本地化 |
+| `ui.stationExpansion.433` | 外派乙 | 待本地化 |
+| `ui.stationExpansion.434` | 联合攻坚 | 待本地化 |
+| `ui.stationExpansion.435` | 联合演练 | 待本地化 |
+| `ui.stationExpansion.436` | 截断补给 | 待本地化 |
+| `ui.stationExpansion.437` | 进攻据点 | 待本地化 |
+| `ui.stationExpansion.438` | 甲队先截断补给，乙队随后进攻。两队各自核算指挥点。 | 待本地化 |
+| `ui.stationExpansion.439` | 两队消耗实弹与维修物资，演练不发放奖励。 | 待本地化 |
+| `ui.stationExpansion.440` | 撤回两队 | 待本地化 |
+| `ui.stationExpansion.441` | 等待甲队战果 | 待本地化 |
+| `ui.stationExpansion.442` | 交战中 | 待本地化 |
+| `ui.stationExpansion.443` | 敌军补给已断 | 待本地化 |
+| `ui.stationExpansion.444` | 敌军仍有补给 | 待本地化 |
+| `ui.stationExpansion.445` | 敌方增援到场 | 待本地化 |
+| `ui.stationExpansion.446` | 护送完成，未交火 | 待本地化 |
+| `ui.stationExpansion.447` | 补给航线 | 待本地化 |
+| `ui.stationExpansion.448` | 新港商路 | 待本地化 |
+| `ui.stationExpansion.449` | 近港航线 | 待本地化 |
+| `ui.stationExpansion.450` | 途中有截击，交战另耗共仓弹药及维修物资。 | 待本地化 |
+| `ui.stationExpansion.451` | 沿途未发现截击者。 | 待本地化 |
+| `ui.stationExpansion.452` | {p1} 需 {p2}，共仓 {p3} | 待本地化 |
+| `ui.stationExpansion.453` | 补给不足，需补充 {p1} | 待本地化 |
+| `ui.stationExpansion.454` | 本次未能胜出。检查武器射程、备弹和维修装配后再出发。 | 待本地化 |
+| `ui.stationExpansion.455` | 交战 {p1} 秒 | 待本地化 |
+| `ui.stationExpansion.456` | 查看更多战报 | 待本地化 |
+| `ui.stationExpansion.457` | 显示占用中的团队 | 待本地化 |
+| `ui.stationExpansion.458` | 清空选择 | 待本地化 |
+| `ui.stationExpansion.459` | 编队模板 | 待本地化 |
+| `ui.stationExpansion.460` | 第 {p1} 组 | 待本地化 |
+| `ui.stationExpansion.461` | 保存编队 | 待本地化 |
+| `ui.stationExpansion.462` | 覆盖模板 | 待本地化 |
+| `ui.stationExpansion.463` | 载入编队 | 待本地化 |
+| `ui.stationExpansion.464` | 删除模板 | 待本地化 |
+| `ui.stationExpansion.465` | 原舰船或团队已更换，请重新编队。 | 待本地化 |
+| `ui.stationExpansion.466` | 暂无可派团队。勾选显示占用中的团队可查看原因。 | 待本地化 |
+| `ui.stationExpansion.467` | 无在册舰船 | 待本地化 |
+| `ui.stationExpansion.468` | {p1} 点 | 待本地化 |
+| `ui.stationExpansion.469` | 现役旗舰，仅随舰长出击 | 待本地化 |
+| `ui.stationExpansion.470` | 舰船 {p1} / {p2} · 指挥点 {p3} / {p4} | 待本地化 |
+| `ui.stationExpansion.471` | 累计协会声望 {p1}，多舰需 {p2}，单舰单独放行。 | 待本地化 |
+| `ui.stationExpansion.472` | 新港截击队 | 待本地化 |
+| `ui.stationExpansion.473` | 边境海盗前哨 | 待本地化 |
+| `ui.stationExpansion.474` | 占港重装据点 | 待本地化 |
+| `ui.stationExpansion.475` | 截击新港商路的补给船，迫使护航队停航。 | 待本地化 |
+| `ui.stationExpansion.476` | 前哨袭扰会迫使在途队伍暂停作业。 | 待本地化 |
+| `ui.stationExpansion.477` | 派遣增援，支援其他据点和来袭部队。 | 待本地化 |
+| `ui.stationExpansion.478` | 新港商路的截击已解除。 | 待本地化 |
+| `ui.stationExpansion.479` | 前哨停发袭扰指令，外派不再受其打断。 | 待本地化 |
+| `ui.stationExpansion.480` | 重装据点已撤空，其他敌军失去增援。 | 待本地化 |
+| `ui.stationExpansion.481` | 巡逻记录显示，截击队盯上了商路转向点。近港航线可绕开它们。 | 待本地化 |
+| `ui.stationExpansion.482` | 巡逻队截获了前哨的出击信号。遇袭后可恢复任务或召回补给。 | 待本地化 |
+| `ui.stationExpansion.483` | 巡逻队查明了装甲舰的补给线。联合行动可先截断补给。 | 待本地化 |
+| `ui.stationExpansion.484` | 指挥点不足，请减少舰船或提升指挥技能。 | 待本地化 |
+| `ui.stationExpansion.485` | 累计协会声望不足，只能派一艘船。 | 待本地化 |
+| `ui.stationExpansion.486` | 超过编队舰船上限。 | 待本地化 |
+| `ui.stationExpansion.487` | 完成联合指挥研究后可派出第二队。 | 待本地化 |
+
+### 有限委托
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.488` | 服务中心外派 | 待本地化 |
+| `ui.stationExpansion.489` | 委托 | 待本地化 |
+| `ui.stationExpansion.490` | 紧缺零件采购 | 待本地化 |
+| `ui.stationExpansion.491` | 限价补弹 | 待本地化 |
+| `ui.stationExpansion.492` | 余货交付 | 待本地化 |
+| `ui.stationExpansion.493` | 专船转运 | 待本地化 |
+| `ui.stationExpansion.494` | 近站护送 | 待本地化 |
+| `ui.stationExpansion.495` | 新港商路护送 | 待本地化 |
+| `ui.stationExpansion.496` | 按仓库缺口向市场补一趟基础零件。抵达时只买仍然缺少的数量。 | 待本地化 |
+| `ui.stationExpansion.497` | 分趟从市场买入轻型动能弹药。每趟按到达时的挂单、余额和剩余预算成交。 | 待本地化 |
+| `ui.stationExpansion.498` | 把高于留存量的余货送到市场，只交给达到底价的收购方。未售出的货随船带回。 | 待本地化 |
+| `ui.stationExpansion.499` | 将复苏耗材运到古代休眠站。只卸下当地需要的数量，多余物资原船带回。 | 待本地化 |
+| `ui.stationExpansion.500` | 护送近站补给船，按实际出勤消耗补给。任务完成后仍要等舰船返港。 | 待本地化 |
+| `ui.stationExpansion.501` | 护送补给船通过新港商路。遭拦截时由出勤团队应战，失败或缺弹会返港。 | 待本地化 |
+| `ui.stationExpansion.502` | 只接受本地市场的普通挂单。到达后核对报价，未成交的部分不挂单。 | 待本地化 |
+| `ui.stationExpansion.503` | 指定副船 | 待本地化 |
+| `ui.stationExpansion.504` | 物资 | 待本地化 |
+| `ui.stationExpansion.505` | 目标库存 | 待本地化 |
+| `ui.stationExpansion.506` | 总数量上限 | 待本地化 |
+| `ui.stationExpansion.507` | 仓库最低留存 | 待本地化 |
+| `ui.stationExpansion.508` | 最高买入单价 | 待本地化 |
+| `ui.stationExpansion.509` | 最低收购单价 | 待本地化 |
+| `ui.stationExpansion.510` | 采购预算 | 待本地化 |
+| `ui.stationExpansion.511` | 成交总额上限 | 待本地化 |
+| `ui.stationExpansion.512` | 最多趟数 | 待本地化 |
+| `ui.stationExpansion.513` | 新港航线管制 | 待本地化 |
+| `ui.stationExpansion.514` | 照常发船 | 待本地化 |
+| `ui.stationExpansion.515` | 威胁解除后发船 | 待本地化 |
+| `ui.stationExpansion.516` | 等本单护航返港 | 待本地化 |
+| `ui.stationExpansion.517` | 护航返港后点继续。每趟需一次新港护航，清除截击队后可直接通行。 | 待本地化 |
+| `ui.stationExpansion.518` | 共仓 {p1} 件 · 本船还能装 {p2} 件 | 待本地化 |
+| `ui.stationExpansion.519` | 当前最优单价 {p1} 信用点 | 待本地化 |
+| `ui.stationExpansion.520` | 预计本趟成交 {p1} 件 · 挂单总额 {p2} 信用点 | 待本地化 |
+| `ui.stationExpansion.521` | 本趟装载 {p1} 件 · 古站已有 {p2} 件 | 待本地化 |
+| `ui.stationExpansion.522` | 去程 {p1} 分钟，另需返航 | 待本地化 |
+| `ui.stationExpansion.523` | 暂缓发船 | 待本地化 |
+| `ui.stationExpansion.524` | 派船 | 待本地化 |
+| `ui.stationExpansion.525` | 委托进度 | 待本地化 |
+| `ui.stationExpansion.526` | 派队护送 | 待本地化 |
+| `ui.stationExpansion.527` | 停止并返航 | 待本地化 |
+| `ui.stationExpansion.528` | 结束委托 | 待本地化 |
+| `ui.stationExpansion.529` | 继续委托 | 待本地化 |
+| `ui.stationExpansion.530` | 护航团队 | 待本地化 |
+| `ui.stationExpansion.531` | 暂无可以出勤的团队。请在舰员页检查配船和培训。 | 待本地化 |
+| `ui.stationExpansion.532` | 新港商路仍有截击风险 | 待本地化 |
+| `ui.stationExpansion.533` | 新港商路的截击队已清除 | 待本地化 |
+| `ui.stationExpansion.534` | 航线情况不明。可派队巡逻，或完成被动观测研究并启用警戒设施。 | 待本地化 |
+| `ui.stationExpansion.535` | 完成航线管制研究后可设置发船条件。 | 待本地化 |
+| `ui.stationExpansion.536` | 完成服务中心调度研究后开放有限订单。 | 待本地化 |
+| `ui.stationExpansion.537` | 出发消耗 {p1} | 待本地化 |
+| `ui.stationExpansion.538` | 成功交付 {p1} | 待本地化 |
+| `ui.stationExpansion.539` | {p1} · {p2} · 本段还需 {p3} 秒 | 待本地化 |
+| `ui.stationExpansion.540` | 可在防务记录查看交战与返航情况。 | 待本地化 |
+| `ui.stationExpansion.541` | {p1} · {p2} · {p3} | 待本地化 |
+| `ui.stationExpansion.542` | 已成交 {p1} 件 · 出勤 {p2}/{p3} 趟 | 待本地化 |
+| `ui.stationExpansion.543` | 古站签收 {p1} 件 · 出勤 {p2}/{p3} 趟 | 待本地化 |
+| `ui.stationExpansion.544` | 实付 {p1} 信用点 · 剩余预算 {p2} | 待本地化 |
+| `ui.stationExpansion.545` | 挂单总额 {p1} · 税后到账 {p2} 信用点 | 待本地化 |
+| `ui.stationExpansion.546` | 船上 {p1} 件 | 待本地化 |
+| `ui.stationExpansion.547` | 数量上限 {p1} · 单价限制 {p2} · 金额上限 {p3} · 留存 {p4} | 待本地化 |
+| `ui.stationExpansion.548` | 执行中 | 待本地化 |
+| `ui.stationExpansion.549` | 等待调度 | 待本地化 |
+| `ui.stationExpansion.550` | 正在撤回 | 待本地化 |
+| `ui.stationExpansion.551` | 已结束 | 待本地化 |
+| `ui.stationExpansion.552` | 该物资不能通过本地市场成交。 | 待本地化 |
+| `ui.stationExpansion.553` | 报价越过限制。等价格回到范围内，或重设限价。 | 待本地化 |
+| `ui.stationExpansion.554` | 剩余额度不足。请调整总额后再派船。 | 待本地化 |
+| `ui.stationExpansion.555` | 市场声望不足，请先提升协会声望。 | 待本地化 |
+| `ui.stationExpansion.556` | 信用点不足。补足余额后再试。 | 待本地化 |
+| `ui.stationExpansion.557` | 没有可用卖单。等市场补货后再试。 | 待本地化 |
+| `ui.stationExpansion.558` | 没有可用收购单。等买方出价后再试。 | 待本地化 |
+| `ui.stationExpansion.559` | 仓库没有可调拨的余量。请补货或降低留存。 | 待本地化 |
+| `ui.stationExpansion.560` | 货舱装不下一件。请卸货或换船。 | 待本地化 |
+| `ui.stationExpansion.561` | 请选用一艘停靠在本地的空闲副船。 | 待本地化 |
+| `ui.stationExpansion.562` | 生活保障中断。请先恢复保障。 | 待本地化 |
+| `ui.stationExpansion.563` | 暂缓发船，清除新港截击队后可继续。 | 待本地化 |
+| `ui.stationExpansion.564` | 等待新港商路护航成功返港。 | 待本地化 |
+| `ui.stationExpansion.565` | 尚未掌握所需的调度技术。 | 待本地化 |
+| `ui.stationExpansion.566` | 请先确保服务中心在线。 | 待本地化 |
+| `ui.stationExpansion.567` | 请先结束当前委托。 | 待本地化 |
+| `ui.stationExpansion.568` | 请填写整数。数量、限价和总额须为正，留存可为零，趟数不得超过 {p1}。 | 待本地化 |
+| `ui.stationExpansion.569` | 委托目标已达到。 | 待本地化 |
+| `ui.stationExpansion.570` | 已达到出勤趟数上限。 | 待本地化 |
+| `ui.stationExpansion.571` | 古站已有足够的这项耗材。 | 待本地化 |
+| `ui.stationExpansion.572` | 委托已撤回。 | 待本地化 |
+
+### 舰员与成长
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationCrewBook.604` | 批量队务 | 待本地化 |
+| `ui.stationCrewBook.605` | 批量组队 | 待本地化 |
+| `ui.stationCrewBook.606` | 选中符合条件的 {p1} 艘船 | 待本地化 |
+| `ui.stationCrewBook.607` | 选中本页 | 待本地化 |
+| `ui.stationCrewBook.608` | 取消本页 | 待本地化 |
+| `ui.stationCrewBook.609` | 已选 {p1} 队，涉及 {p2} 名成员 | 待本地化 |
+| `ui.stationCrewBook.610` | 封存后释放 {p1} 名成员 | 待本地化 |
+| `ui.stationCrewBook.611` | 确认封存选中的 {p1} 支团队？交回舰船与 {p2} 名成员，暂停训练并保留成长和通讯。 | 待本地化 |
+| `ui.stationCrewBook.612` | 按列表中预览的舰船为 {p1} 支团队补齐 {p2} 名成员并复岗？ | 待本地化 |
+| `ui.stationCrewBook.613` | 还缺 {p1} 名待派居民。 | 待本地化 |
+| `ui.stationCrewBook.614` | 队名、船名或成员编号 | 待本地化 |
+| `ui.stationCrewBook.615` | 玩家当前编队 | 待本地化 |
+| `ui.stationCrewBook.616` | 所选队伍或舰船状态有变，请重新选择。 | 待本地化 |
+| `ui.stationCrewBook.617` | 共 {p1} 队 · 在编 {p2} 人 | 待本地化 |
+| `ui.stationCrewBook.618` | 共 {p1} 艘可配员舰船 | 待本地化 |
+| `ui.stationCrewBook.619` | 复岗配船 · {p1} | 待本地化 |
+| `ui.stationCrewBook.620` | 组建 {p1} 支团队 | 待本地化 |
+| `ui.stationCrewBook.621` | 停止所选轮训 | 待本地化 |
+| `ui.stationCrewBook.622` | 本次补员 {p1} 人，余下 {p2} 人可派工。 | 待本地化 |
+| `ui.stationCrewBook.623` | 选择「{p1}」 | 待本地化 |
+
+### 外派与守备
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.573` | 基础威胁 {p1} · 已来袭 {p2} 次 | 待本地化 |
+| `ui.stationExpansion.574` | 可获得重装据点增援 | 待本地化 |
+| `ui.stationExpansion.575` | 上一页 | 待本地化 |
+| `ui.stationExpansion.576` | 下一页 | 待本地化 |
+
+### 站体与调位
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.577` | 精炼厂 | 待本地化 |
+| `ui.stationExpansion.578` | 组装厂 | 待本地化 |
+| `ui.stationExpansion.579` | 研究室 | 待本地化 |
+
+### 外派与守备
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationExpansion.580` | 旧编队保留航程和已用物资。可立即下令返航，或在满足指挥要求后继续。 | 待本地化 |
+| `ui.stationExpansion.581` | 旧编队已投入作业，按原进度结算后返航。已开战的任务须先结清战果。 | 待本地化 |
+| `ui.stationExpansion.582` | 旧编队已暂停值守。解除守备后可重新编队。 | 待本地化 |
+| `ui.stationExpansion.583` | 本次防守结算后将暂停值守，届时可解除守备。 | 待本地化 |
+
+## 空间站主线与续运（2026-12-23）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.playerStation.611` | 扫描星系时，可以先备好建站材料。 | 待本地化 |
+| `ui.playerStation.612` | 查看古代休眠站 | 待本地化 |
+| `ui.playerStation.613` | 建好接收站，接回第一位居民。 | 待本地化 |
+| `ui.playerStation.614` | 第一位居民已安置。 | 待本地化 |
+| `ui.playerStation.615` | 据点已自主。你可以继续建设、生产或远航。 | 待本地化 |
+| `ui.playerStation.616` | 在通讯中回顾这段旅程 | 待本地化 |
+| `ui.playerStation.617` | 单趟运料 | 待本地化 |
+| `ui.playerStation.618` | 运完主体缺料 | 待本地化 |
+| `ui.playerStation.619` | 每趟按当前缺口装货，缺料时停止。 | 待本地化 |
+| `ui.playerStation.620` | 停止续运 | 待本地化 |
+| `ui.playerStation.621` | 本趟送达后停止 | 待本地化 |
+| `ui.playerStation.622` | 续运中 | 待本地化 |
+| `ui.playerStation.623` | 续运已停止 | 待本地化 |
+| `ui.playerStation.624` | {p1} 已送达 {p2} 趟 | 待本地化 |
+| `ui.playerStation.625` | 仓库缺料，补齐后可重新派船。 | 待本地化 |
+| `ui.playerStation.626` | 货舱装不下所需物资，请换船。 | 待本地化 |
+| `ui.playerStation.627` | 副船不可用，请重新选船。 | 待本地化 |
+| `ui.playerStation.628` | 主体物资已送齐 | 待本地化 |
+| `ui.playerStation.629` | 仍缺 {p1} × {p2} | 待本地化 |
+| `ui.playerStation.630` | 下一步，选址建造发电设施。 | 待本地化 |
+| `ui.playerStation.631` | 接下来建造生命维持设施和服务中心，再接居民。 | 待本地化 |
+| `ui.playerStation.632` | 可前往古代休眠站接人。 | 待本地化 |
+| `ui.stationMail.001` | 穹顶墓园的回讯 | 待本地化 |
+| `ui.stationMail.002` | 收到你的扫描信号。休眠舱仍在运行。请先建好接收站，恢复供电和生命维持，再来接我们。 | 待本地化 |
+| `ui.stationMail.003` | 第一位居民 | 待本地化 |
+| `ui.stationMail.004` | 我听见风扇在转。睁开眼的时候，我还以为自己在船上。谢谢你来接我。下一班，我来值。 | 待本地化 |
+| `ui.stationMail.005` | 第一批交货 | 待本地化 |
+| `ui.stationMail.006` | 货已经送回仓库。以前是你给我们送物资，这一回，换我们给你交货。 | 待本地化 |
+| `ui.stationMail.007` | 自主据点 | 待本地化 |
+| `ui.stationMail.008` | 你送来的第一船矿，我们已经炼成了零件。现在，研究室有人，码头有船，轮值表也排满了。今晚你可以放心远航。这里是我们的家了。 | 待本地化 |
+| `ui.stationMail.009` | 古代休眠站 | 待本地化 |
+| `ui.stationMail.010` | 居民 | 待本地化 |
+
+## 新手装配与演习（2026-12-23）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `core.state.044` | 初始资金 0 信用点。鲣鱼级待修，磷虾级已装上民用舰炮，仓库备有 150 发动能弹药。请先扫描母港。 | 待本地化 |
+| `ui.firstTasks.015` | 也可以换回鲣鱼级，保持高槽空置，用基础舰炮参加母港的『演习场驱逐令』。 | 待本地化 |
+| `first-bounty.detail` | 磷虾级预装民用舰炮，出发前检查动能弹药 | 已有英文待更新 |
+| `first-salvage.detail` | 建议用修好的鲣鱼级打捞，保留磷虾级采集器给 AI 采矿 | 已有英文待更新 |
+| `first-ai.detail`、`ui.firstSkill.002` | 已驾驶其他舰船时无需再换船，入口为「AI 指挥中心」 | 已有英文待更新 |
+
+其余中文调整见[55 条原文对照表](design/player-copy-review-20261223.md)。本次保留既有英文，后续准备英文时一并核对。
+
+## 寻找人类与古代休眠站（2026-12-23）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `core.onboarding.006` | ◆ 寻找人类：穹顶墓园传来微弱的回讯。信号来自一座古代休眠站。 | 待本地化 |
+| `ui.ImportantTasks.009` | 古代休眠站内保存着人类休眠舱。 | 待本地化 |
+| `ui.ImportantTasks.010` | 在星图上查看穹顶墓园的古代休眠站 | 待本地化 |
+| `ui.ImportantTasks.011` | 已发现古代休眠站 | 待本地化 |
+
 ## 信号空间期望距离（2026-11-30）
 
 | ID | 内容 | 状态 |
 |---|---|---|
 | `ui.signalSpace.116` | 本次期望距离（米） | 待本地化 |
-| `ui.signalSpace.117` | 向左拖拉开距离，向右拖接近；本次信号空间内后续战斗沿用。 | 待本地化 |
+| `ui.signalSpace.117` | 向左拖动可拉开距离，向右拖动可靠近敌方。本次信号空间内的后续战斗会沿用这个距离。 | 待本地化 |
 
 ## 装配靶场参数（2026-11-24）
 
@@ -22,6 +3027,17 @@
 |---|---|---|
 | `mod.gravekeeperGear.007` | 协议说明：除无人机外所有武器的射程与伤害 | 待本地化 |
 | `ui.gravekeeperGear.010` | 协议参数行：武器适用范围 | 待本地化 |
+
+## 浏览器存档与空间站经营（2026-12-23）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.saveGuard.029` | 进度已保存在本浏览器中，本地文件未同步。请到『设置 → 存档』重新连接。 | 待本地化 |
+| `ui.saveGuard.030` | 档案已在本浏览器中重置，本地文件未同步。请到『设置 → 存档』重新连接。 | 待本地化 |
+| `ui.saveGuard.031` | 读取本地存档文件超时，已暂停写入该文件。请到『设置 → 存档』重新连接并核对进度。 | 待本地化 |
+| `ui.playerStation.608` | 普通课程占用培训席位 | 待本地化 |
+| `ui.playerStation.609` | 供电不足 | 待本地化 |
+| `ui.playerStation.610` | 施工缺电 | 待本地化 |
 
 ## 正式空间站与舰员内容（2026-11-21）
 
@@ -159,7 +3175,7 @@
 | `ui.playerStation.128` | 人类精炼和站内制造均有实际产出 | 待本地化 |
 | `ui.playerStation.129` | 掌握全部六项基础科研 | 待本地化 |
 | `ui.playerStation.130` | 完成首次站体扩容及保障升级 | 待本地化 |
-| `ui.playerStation.131` | 至少一支团队完成资格与一次有效训练 | 待本地化 |
+| `ui.playerStation.131` | 至少一支舰员团队通过训练或出击获得成长 | 待本地化 |
 | `ui.playerStation.132` | 完成一次实际外派护航并安全返回 | 待本地化 |
 | `ui.playerStation.133` | 清除三处已知敌对来源 | 待本地化 |
 | `ui.playerStation.134` | 专用守备有效值守30分钟，或实际击退袭扰 | 待本地化 |
@@ -453,33 +3469,33 @@
 | `ui.playerStation.422` | 待回收材料 | 待本地化 |
 | `ui.playerStation.423` | 无待回收材料 | 待本地化 |
 | `ui.playerStation.424` | 目标判读 | 待本地化 |
-| `ui.playerStation.425` | 辨认目标变化，改进本舰火力分配。 | 待本地化 |
+| `ui.playerStation.425` | 两组以上舰载武器同时就绪时，若较轻的一组预计能击沉受损敌舰，就让它先开火，重武器再选目标。齐射不拆分，落空照常耗弹。火力+1.2%。 | 待本地化 |
 | `ui.playerStation.426` | 射击解算 | 待本地化 |
-| `ui.playerStation.427` | 统合火控与航向读数，改进本舰火力运用。 | 待本地化 |
+| `ui.playerStation.427` | 本舰刚击破敌舰护盾且敌舰仍有装甲时，同轮下一组适合对付该装甲的武器优先追击。火力+2.5%。 | 待本地化 |
 | `ui.playerStation.428` | 避险航线 | 待本地化 |
-| `ui.playerStation.429` | 预留规避路径，增强本舰防护收益。 | 待本地化 |
+| `ui.playerStation.429` | 本舰带队并自动控制距离时，若被捕获网困住且有足够的速度和空间脱身，就暂时拉开距离，脱网后恢复原计划。防护+1.2%。 | 待本地化 |
 | `ui.playerStation.430` | 截击姿态 | 待本地化 |
-| `ui.playerStation.431` | 协调接敌航向，兼顾本舰火力与防护。 | 待本地化 |
+| `ui.playerStation.431` | 本舰的捕获网优先拦截正在冲锋且不免疫拦截的敌舰。网住期间压制其冲锋加速。火力+1.2%，防护+0.8%。 | 待本地化 |
 | `ui.playerStation.432` | 舱段值守 | 待本地化 |
-| `ui.playerStation.433` | 保持舱段巡查，增强本舰防护收益。 | 待本地化 |
+| `ui.playerStation.433` | 同一时刻，本舰后续的无消耗维修足以修满时，跳过这次消耗组件的维修。维修余量能救急时仍照常使用组件。防护+1.5%。 | 待本地化 |
 | `ui.playerStation.434` | 损管分流 | 待本地化 |
-| `ui.playerStation.435` | 协调损管班次，增强本舰持续防护。 | 待本地化 |
+| `ui.playerStation.435` | 本舰装甲和结构同时受损时，维修装置先集中修复结构，再用剩余修复量补装甲。防护+2.6%。 | 待本地化 |
 | `ui.playerStation.436` | 机群观测 | 待本地化 |
-| `ui.playerStation.437` | 统合机群观测记录，改善本舰火力判断。 | 待本地化 |
+| `ui.playerStation.437` | 战斗无人机可自由选靶时，优先攻击护盾、装甲和结构合计剩余比例最低的受损敌舰。战斗无人机伤害+1.1%。 | 待本地化 |
 | `ui.playerStation.438` | 机群协作 | 待本地化 |
-| `ui.playerStation.439` | 协调机群与舰上班组，兼顾本舰火力和防护。 | 待本地化 |
+| `ui.playerStation.439` | 本舰尚无维修无人机在外时，若有受损友舰且组件充足，就让能立即维修的无人机先于战斗无人机出舱。战斗无人机伤害+1.8%，防护+0.6%。 | 待本地化 |
 | `ui.playerStation.440` | 信号判读 | 待本地化 |
-| `ui.playerStation.441` | 交叉核对战场信号，改善本舰接敌判断。 | 待本地化 |
+| `ui.playerStation.441` | 本舰受网时优先攻击正在施网的敌舰。若没有可攻击的施网舰，受到射程压制时优先反击能辨认的干扰源。火力+0.6%，防护+0.6%。 | 待本地化 |
 | `ui.playerStation.442` | 频谱值守 | 待本地化 |
-| `ui.playerStation.443` | 持续核对频谱变化，增强本舰防护收益。 | 待本地化 |
+| `ui.playerStation.443` | 本舰优先反击困住友舰的施网舰。配有舰员团队的友舰也会接应受网的本舰。双方都能优先攻击可辨认的射程压制来源。火力+0.7%，防护+1.6%。 | 待本地化 |
 | `ui.playerStation.444` | 补给核对 | 待本地化 |
-| `ui.playerStation.445` | 统一补给检查，增强本舰防护收益。 | 待本地化 |
+| `ui.playerStation.445` | 只剩最后一件维修组件时，若目标结构完好、装甲至少剩90%，本舰每场可暂缓一次维修。余量能救急时照常使用。暂缓期间其他舰船仍可取用组件。防护+1.3%。 | 待本地化 |
 | `ui.playerStation.446` | 值班接力 | 待本地化 |
-| `ui.playerStation.447` | 衔接各班职责，兼顾本舰火力与防护。 | 待本地化 |
+| `ui.playerStation.447` | 维修无人机为友舰修复装甲和结构时，一层修满后，剩余修复量可用于另一层。火力+0.6%，防护+1.9%。 | 待本地化 |
 | `ui.playerStation.448` | 队形判读 | 待本地化 |
-| `ui.playerStation.449` | 从队形变化中判断接敌位置，改善本舰火力。 | 待本地化 |
+| `ui.playerStation.449` | 友舰用捕获网持续困住敌舰时，本舰优先攻击被网住的目标。网断开后恢复正常选靶。火力+1.3%。 | 待本地化 |
 | `ui.playerStation.450` | 协同时序 | 待本地化 |
-| `ui.playerStation.451` | 统一接敌时序，兼顾本舰火力和防护。 | 待本地化 |
+| `ui.playerStation.451` | 友舰被网住且无法自行反击时，本舰可用一组武器攻击施网舰。同一轮内，每艘受困友舰只由一艘船接应一次。火力+1.4%，防护+1.2%。 | 待本地化 |
 | `ui.playerStation.452` | 果断判断 | 待本地化 |
 | `ui.playerStation.453` | 强化火力运用与队形判读带来的团队收益。 | 待本地化 |
 | `ui.playerStation.454` | 交叉核对 | 待本地化 |

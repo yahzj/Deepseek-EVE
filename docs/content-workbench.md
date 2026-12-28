@@ -1,19 +1,19 @@
 # 内容工作台
 
-> 在Excel/WPS编辑存量内容，再由工具按主键写回权威源。工作簿与CSV不是第二份数据源；旧表数、行数与交付过程已封存。
+> Excel 工作簿只供查阅。需要批量回写时，使用对应表的 CSV 文件。工具按主键校验并更新游戏数据。
 
 ## 导出与导入
 
 ```powershell
 npm run content:export
 npm run content:export D:\my
-npm run content:import items content-csv/content-workbench.xlsx --dry-run
-npm run content:import items content-csv/content-workbench.xlsx
+npm run content:import items D:\my\items.csv --dry-run
+npm run content:import items D:\my\items.csv
 ```
 
-默认输出`content-csv/content-workbench.xlsx`及兼容CSV，产物不入库。工作簿包含skills、items、modules、ships、anomalies、belts、market七张表，数量由当前目录现算；指定表名时自动读取对应sheet。
+前两行导出命令任选其一。默认目录为 `content-csv/`，指定目录时以上例的 `D:\my` 为准。输出包括 `content-workbench.xlsx` 和每张表的同名 CSV。产物不入库。
 
-**重导前先核对未导入编辑**，先导入、另存或写新目录，不能用源重导覆盖草稿。XLSX为日常主格式，CSV选择UTF8；导入端支持的旧表头由`content-schema.ts`统一归一，不手改匹配键。
+**重导前先保留手改草稿。** 旧工作簿中有尚未回写的编辑时，将对应工作表另存为 UTF-8 CSV，保留完整行和表头。先用 `--dry-run` 核对差异，再执行回写。旧表头由 `content-schema.ts` 统一归一。
 
 ## 列与边界
 

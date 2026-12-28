@@ -241,11 +241,11 @@ export function pickFoeDroneTarget(
   b: import('../state').BattleState,
   foes: readonly UnitSpec[],
   dist: number,
-  w: { minRangeM: number; maxRangeM: number },
+  w: { minRangeM: number; maxRangeM: number; canHitDrones?: boolean },
   wi = 0,
   myTag = 'player',
   volleyFollowup = false,
-): { foeTag: string; pool: import('../state').DronePoolEntry } | null {
+): { foeTag: string; pool: import('../state').DronePoolEntry; picket?: true } | null {
   const pools = b.foeDronePools
   if (!pools) return null;
   const tokenAt = b.droneHitAt?.me
@@ -281,6 +281,20 @@ export function pickFoeDroneTarget(
     }
   }
   if (cands.length === 0) return null
+  if (w.canHitDrones && b.crew?.byTag[myTag]?.actions?.includes('drone-picket')
+    && Object.entries(b.dronePools ?? {}).some(([key, p]) => (p.owner ?? dronePoolOwner(key)) === myTag
+      && p.alive && p.launched !== false && !p.inHangar && p.artId && !PD_NEAR_DRONE_IDS.has(p.artId))) {
+    for (let i = b.fx.length - 1; i >= 0; i--) {
+      const shot = b.fx[i]!
+      if (shot.side !== 'foe' || shot.src !== 'drone' || shot.droneDown || !shot.artId
+        || !shot.to || shot.to === myTag || b.units[shot.to]?.side !== 'me' || !isAlive(b, shot.to)
+        || shot.atMs < tokenAt || shot.atMs > b.lastTickGameMs) continue
+      const threat = cands.find(c => c.foeTag === shot.tag && c.pool.artId === shot.artId)
+      if (!threat) continue
+      markAnswered()
+      return { foeTag: threat.foeTag, pool: threat.pool, ...(cands.length > 1 ? { picket: true as const } : {}) }
+    }
+  }
   const focusBy = b.mePdFocusBy
   const locked = focusBy ? focusBy[lockKey] : b.mePdFocus?.[wi]
   if (locked) {

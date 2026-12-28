@@ -31,14 +31,19 @@ function start(f: ReturnType<typeof fixture>, kind: 'clear' | 'patrol' | 'escort
 }
 
 describe('玩家站非破坏安全 core', () => {
-  it('三来源固定真实身份；拒绝重复队伍、无队伍、超过四队、未知来源', () => {
+  it('三来源固定真实身份；拒绝重复队伍、无队伍、超过十二队、未知来源', () => {
     const f = fixture()
     expect(f.state.sources.map(s => s.id)).toEqual(STATION_SECURITY_SOURCES.map(s => s.id))
-    for (const teamIds of [[], ['a', 'a'], ['a', 'b', 'c', 'd', 'e'], ['missing']])
+    const ids = [...'abcdefghijklm']
+    for (const id of ids) f.ships[id] = 'ship-' + id
+    for (const teamIds of [[], ['a', 'a'], ids, ['missing']])
       expect(stationSecurityCommand(f.state, f.host, { kind: 'start', missionKind: 'clear', teamIds, sourceId }).ok).toBe(false)
     expect(stationSecurityCommand(f.state, f.host, { kind: 'start', missionKind: 'clear', teamIds: ['a'], sourceId: 'bad' }).ok).toBe(false)
     expect(stationSecurityCommand(f.state, f.host, { kind: 'start', missionKind: 'escort', teamIds: ['a'], sourceId }).ok).toBe(false)
     expect(f.locked.size).toBe(0)
+    expect(stationSecurityCommand(f.state, f.host, { kind: 'start', missionKind: 'clear', teamIds: ids.slice(0, 12), sourceId }).ok).toBe(true)
+    expect(f.locked.size).toBe(12)
+    expect(cleanStationSecurity(f.state, f.host)).toEqual(f.state)
   })
   it('出发原子锁船，守备同船不可外派，暂停仍保留锁', () => {
     const f = fixture()
@@ -203,6 +208,40 @@ describe('玩家站非破坏安全 core', () => {
     expect(f.locked.has('b')).toBe(true)
     expect(f.state.sources.every(s => !s.cleared)).toBe(true)
   })
+  it('出航随即召回的两毫秒不引战，读档跨 64 小时也不追发', () => {
+    const f = fixture()
+    expect(start(f).ok).toBe(true)
+    advanceStationSecurity(f.state, f.host, 1)
+    expect(stationSecurityCommand(f.state, f.host, { kind: 'stop' }).ok).toBe(true)
+    advanceStationSecurity(f.state, f.host, 1)
+    expect(f.state.exposure).toBe(2)
+    const saved = cleanStationSecurity(f.state, f.host)
+    advanceStationSecurity(saved, f.host, 64 * 3_600_000 - 2)
+    expect(saved.sources.map(s => s.raids)).toEqual([0, 0, 0])
+    expect(saved.reports.filter(r => r.kind === 'harassment')).toHaveLength(0)
+    expect(saved.exposure).toBe(2)
+    expect(f.calls).toBe(0)
+  })
+  it('外派达到门槛只引来一轮，跨轮读档不会重算，重新出勤可再触发', () => {
+    const f = fixture()
+    expect(start(f, 'escort').ok).toBe(true)
+    advanceStationSecurity(f.state, f.host, STATION_SECURITY_RAID_MS)
+    expect(f.state.sources.map(s => s.raids)).toEqual([1, 1, 1])
+    const legacy = structuredClone(f.state)
+    for (const source of legacy.sources) delete source.checkedExposure
+    const migrated = cleanStationSecurity(legacy, f.host)
+    advanceStationSecurity(migrated, f.host, STATION_SECURITY_RAID_MS)
+    expect(migrated.sources.map(s => s.raids)).toEqual([1, 1, 1])
+    const saved = cleanStationSecurity(f.state, f.host)
+    advanceStationSecurity(saved, f.host, STATION_SECURITY_RAID_MS * 5)
+    expect(saved.sources.map(s => s.raids)).toEqual([1, 1, 1])
+    expect(saved.exposure).toBe(STATION_SECURITY_JOB_MS)
+    expect(stationSecurityCommand(saved, f.host, { kind: 'start', teamIds: ['a'], missionKind: 'escort' }).ok).toBe(true)
+    advanceStationSecurity(saved, f.host, STATION_SECURITY_RAID_MS)
+    expect(saved.sources.map(s => s.raids)).toEqual([2, 2, 2])
+    saved.sources[0]!.checkedExposure = saved.exposure + 1
+    expect(() => cleanStationSecurity(saved, f.host)).toThrow()
+  })
   it('守备缺弹暂停且持锁；无守备袭扰暂停在途任务，警戒不改变状态', () => {
     const f = fixture()
     start(f, 'escort')
@@ -216,12 +255,12 @@ describe('玩家站非破坏安全 core', () => {
     expect(f.locked.has('b')).toBe(true)
     expect(f.state.reports.some(r => r.reason === 'supplies' && r.materialRisk)).toBe(true)
     f.stock['ammo-kinetic-l'] = 100
-    advanceStationSecurity(f.state, f.host, STATION_SECURITY_RAID_MS - 1)
-    start(f)
+    advanceStationSecurity(f.state, f.host, STATION_SECURITY_RAID_MS - STATION_SECURITY_TRAVEL_MS)
+    start(f, 'escort')
     const before = structuredClone(f.state)
     stationSecurityView(f.state, f.host)
     expect(f.state).toEqual(before)
-    advanceStationSecurity(f.state, f.host, 1)
+    advanceStationSecurity(f.state, f.host, STATION_SECURITY_TRAVEL_MS)
     expect(f.state.mission?.paused).toBe(true)
     expect(f.state.mission?.reason).toBe('harassment')
     expect(f.calls).toBe(1)

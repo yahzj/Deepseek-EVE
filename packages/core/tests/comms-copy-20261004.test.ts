@@ -90,12 +90,25 @@ describe('三封已审通讯的中英接线', () => {
   })
 })
 
+const stationMessages = ['msg-station-discovery', 'msg-station-resident', 'msg-station-production', 'msg-station-independence']
+
 describe('其余通讯整批中英接线与行为守恒', () => {
   beforeEach(() => { language.en = false })
   it.each(COMMS_MESSAGES)('$id 正文与主题在英文下完整，不因段数变化回落', (message) => {
     language.en = true
     const body = commsBodyText(message.id, message.body)
     expect(body).toHaveLength(message.body.length)
+    const index = stationMessages.indexOf(message.id)
+    if (index >= 0) {
+      const title = L10N[`ui.stationMail.00${index * 2 + 1}`]!
+      const paragraph = L10N[`ui.stationMail.00${index * 2 + 2}`]!
+      expect(message.subject).toBe(title.zh)
+      expect(message.body).toEqual([paragraph.zh])
+      expect(commsSubjectText(message.id, message.subject)).toBe(l10nEntryText(title, 'en'))
+      expect(body).toEqual([l10nEntryText(paragraph, 'en')])
+      for (const entry of [title, paragraph]) expect(entry.enDeferred || !!entry.en).toBe(true)
+      return
+    }
     if (message.id === 'msg-black-market-unlock') {
       expect(body.join('')).not.toMatch(/[\u4e00-\u9fff]/)
       expect(commsSubjectText(message.id, message.subject)).toBe(L10N['ui.commsBlackMarket.001']!.en)
@@ -146,8 +159,9 @@ describe('其余通讯整批中英接线与行为守恒', () => {
       })
     }
     const original = bindings.result as unknown as typeof COMMS_MESSAGES
-    expect(COMMS_MESSAGES).toHaveLength(original.length + 3)
-    expect(policy(COMMS_MESSAGES.filter(message => !['msg-black-market-unlock', 'msg-fleet-command-unlock', 'msg-industrial-fleet-risk'].includes(message.id)))).toEqual(policy(original))
+    const added = ['msg-black-market-unlock', 'msg-fleet-command-unlock', 'msg-industrial-fleet-risk', ...stationMessages]
+    expect(COMMS_MESSAGES).toHaveLength(original.length + added.length)
+    expect(policy(COMMS_MESSAGES.filter(message => !added.includes(message.id)))).toEqual(policy(original))
     expect(COMMS_MESSAGES.find(message => message.id === 'msg-industrial-fleet-risk')).toMatchObject({
       holdWhenBusy: true, hint: { page: 'ship', shipTab: 'fleet' }, trigger: { kind: 'industrialFleetRisk' },
     })

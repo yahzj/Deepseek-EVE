@@ -1,5 +1,6 @@
 import { clamp } from './combatMath'
 import type { BattleBreakReason, BattleReportRecord, BattleReportSource, GameState } from '../state'
+import { settlePlayerBattleCrew } from '../playerStation/crewBattle'
 
 export function spreadWinChance(p: number, k: number): number {
   const t = clamp(0.001, 0.999, p)
@@ -30,6 +31,7 @@ export function captureBattleReport(
     shipsLost?: readonly string[]
   },
 ): BattleReportRecord {
+  if (opts.source !== 'ai' && battle.crew?.source === 'player') settlePlayerBattleCrew(state, battle)
   const entries = battle.myFleet && battle.myFleet.length > 0 ? battle.myFleet : [{ tag: 'player' }]
   const myUnits: BattleReportRecord['myUnits'] = []
   const derivedLost: string[] = []
@@ -65,6 +67,8 @@ export function captureBattleReport(
   const dronesGone = dr && dr.battleStartedAtGameMs === battle.startedAtGameMs ? Math.max(0, dr.gone) : 0
   const shipsLost = (opts.shipsLost ?? derivedLost).filter((n) => n.length > 0)
   const rec: BattleReportRecord = {
+    ...(opts.source !== 'ai' && battle.crew?.source === 'player' && battle.crew.events.length
+      ? { crewEvents: battle.crew.events.map(e => ({ ...e })) } : {}),
     battleStartedAtGameMs: battle.startedAtGameMs,
     source: opts.source,
     outcome: opts.outcome,

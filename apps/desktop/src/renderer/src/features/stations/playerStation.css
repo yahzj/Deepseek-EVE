@@ -172,6 +172,91 @@
 .app-player-station-project progress::-moz-progress-bar { background: rgb(var(--wui-accent)); }
 .app-player-station-progress-value { font-variant-numeric: tabular-nums; }
 .app-player-station-notice { margin: 0; }
+.app-player-station-goals {
+  display: grid;
+  gap: var(--wui-sp-8);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.app-player-station-crew-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--wui-sp-8);
+}
+.app-player-station-crew-options .app-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  padding: var(--wui-sp-8);
+  text-align: left;
+  white-space: normal;
+}
+.app-player-station-crew-option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wui-sp-6);
+  padding: var(--wui-sp-8);
+  min-width: 0;
+  border: 1px solid rgb(var(--wui-border));
+}
+.app-player-station-crew-option > .app-player-station-actions { margin-top: auto; }
+.app-player-station-crew-option .app-btn { align-items: center; justify-content: center; }
+.app-player-station-crew-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--wui-sp-8);
+  align-items: center;
+}
+.app-player-station-crew-entry > div > span { display: block; }
+.app-player-station-crew-active { color: rgb(var(--wui-accent)); }
+.app-player-station-crew-service { min-width: 0; overflow-wrap: anywhere; }
+.app-player-station-crew-service :is(.app-player-station-field, select) { min-width: 0; max-width: 100%; }
+.app-player-station-crew-service summary { cursor: pointer; }
+.app-player-station-crew-service :is(select, summary):focus-visible {
+  outline: 2px solid rgb(var(--wui-accent));
+  outline-offset: 2px;
+}
+.app-player-station-crew-section,
+.app-player-station-crew-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wui-sp-6);
+  min-width: 0;
+  padding-block: var(--wui-sp-6);
+}
+.app-player-station-crew-review {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  column-gap: var(--wui-sp-16);
+  padding: var(--wui-sp-12);
+  background: rgb(var(--wui-border) / 0.12);
+  border-block: 1px solid rgb(var(--wui-border));
+}
+.app-player-station-crew-review p { margin: 0; min-width: 0; line-height: 1.5; }
+.app-player-station-crew-review :is(.is-missing, p:first-child, p:last-child) { grid-column: 1 / -1; }
+.app-player-station-crew-review :is(p:first-child, p:last-child) { color: rgb(var(--wui-accent)); font-weight: 600; }
+.app-player-station-crew-section progress { width: 100%; }
+.app-player-station-crew-summary,
+.app-player-station-crew-milestones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wui-sp-2) var(--wui-sp-12);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  max-width: 100%;
+}
+.app-player-station-crew-queue > li { padding-block: var(--wui-sp-6); }
+.app-player-station-crew-mastery {
+  padding-block: var(--wui-sp-6);
+  border-top: 1px solid rgb(var(--wui-border) / 0.55);
+}
+.app-player-station-crew-mastery .app-btn { min-width: 5em; }
+.app-player-station-crew-milestones strong { color: rgb(var(--wui-accent)); }
 .app-player-station :is(button, input):focus-visible,
 .app-player-station-wheel button:focus-visible { outline: 2px solid rgb(var(--wui-accent)); outline-offset: 2px; }
 .app-player-station-sr-only {
@@ -217,6 +302,12 @@
 .app-player-station-field { display: flex; align-items: center; flex-wrap: wrap; gap: var(--wui-sp-6); max-width: 100%; }
 .app-player-station-field select { max-width: 100%; min-height: 32px; }
 .app-player-station-field input { width: 64px; min-height: 32px; padding: var(--wui-sp-4); }
+.app-player-station-field input[type="number"][inputmode="numeric"] {
+  width: 15ch;
+  max-width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
 .app-player-station-people th:first-child { width: 40%; }
 .app-player-station-revival-bill caption { text-align: left; margin-bottom: var(--wui-sp-6); color: rgb(var(--wui-text-dim)); }
 .app-player-station-training-queue { display: grid; gap: var(--wui-sp-6); padding-top: var(--wui-sp-10); border-top: 1px solid rgb(var(--wui-border)); }
@@ -319,7 +410,72 @@
   .app-player-station-wheel-detail { margin-top: 0; padding-top: 0; border-top: 0; padding-left: var(--wui-sp-16); border-left: 1px solid rgb(var(--wui-border)); }
 }
 
+/* HUD 状态条：页头另起一行，读数与标签同域对齐，不改全局令牌。 */
+.app-player-station-hud {
+  flex: 1 0 100%;
+  padding-top: var(--wui-sp-6);
+  border-top: 1px solid rgb(var(--wui-border) / 0.45);
+}
+.app-player-station-hud.is-missing { color: rgb(var(--wui-amber)); }
+.app-player-station-hud > div.is-missing dd { color: rgb(var(--wui-amber)); }
+
+/* 页签待办标记：用 data-badge 承载计数，不进入 textContent，也不新增 aria-live 区域。 */
+.app-page-content[data-page="playerStation"] .app-subtab[data-badge]::after {
+  content: attr(data-badge);
+  flex: 0 0 auto;
+  min-width: 16px;
+  padding-inline: var(--wui-sp-4);
+  border-radius: 8px;
+  background: rgb(var(--wui-accent) / 0.15);
+  color: rgb(var(--wui-accent));
+  font-size: var(--wui-fs-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+.app-page-content[data-page="playerStation"] .app-subtab[data-badge-alert="true"]::after {
+  background: rgb(var(--wui-amber) / 0.18);
+  color: rgb(var(--wui-amber));
+}
+
+/* 区块折叠：运输/回收在建成后默认收起，仍可完整展开；在途进度在 summary 保留。 */
+.app-player-station-disclosure > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wui-sp-6);
+  min-width: 0;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.app-player-station-disclosure > summary::-webkit-details-marker { display: none; }
+.app-player-station-disclosure > summary::before {
+  content: '▸';
+  flex: 0 0 auto;
+  color: rgb(var(--wui-text-dim));
+  font-size: var(--wui-fs-md);
+  transition: transform 120ms ease-out;
+}
+.app-player-station-disclosure[open] > summary::before { transform: rotate(90deg); }
+.app-player-station-disclosure > summary:focus-visible { outline: 2px solid rgb(var(--wui-accent)); outline-offset: 2px; }
+.app-player-station-disclosure > summary progress {
+  width: 96px;
+  max-width: 40%;
+  height: var(--wui-sp-6);
+  border: 0;
+  background: rgb(var(--wui-bg-field));
+  accent-color: rgb(var(--wui-accent));
+}
+
+/* 区块标题提一级，与正文拉开字号对比；嵌套 h4 保持原尺寸。 */
+.app-player-station > .app-player-station-title,
+.app-player-station-head > .app-player-station-title { font-size: var(--wui-fs-md); }
+
 @media (max-width: 620px) {
   .app-player-station-grid { flex-basis: 100%; }
   .app-player-station-selection { flex-basis: 100%; }
+  .app-player-station-disclosure > summary progress { width: 64px; }
 }

@@ -1,3 +1,9 @@
+import { SCIENCE_CATALOG, isMastery, isReview, scienceProject, experiment, type ScienceBill } from './scienceCatalog'
+import { HOUR, MASTERY_HOURS, masteryStage } from './masteryRate'
+import { cleanProgram, newProgram, rotationRemaining, validDose, validSupply, type ScienceProgram, type ScienceHost, type SupplyPolicy } from './sciencePlan'
+export { EXPERIMENT_RESEARCH } from './scienceCatalog'
+import { workRemaining, advanceWork, validRemainder, type StationWork } from './adjacency'
+import { STATION_MAX_CELLS, STATION_MAX_PEOPLE } from './stationLimits'
 export const STATION_FIRST_RESEARCH = Object.freeze({ id: 'station-expansion-1', durationMs: 60 * 60_000 } as const)
 /** 六项基础科研互不设前置，也不向宿主收取材料。 */
 export const STATION_RESEARCH_CATALOG = Object.freeze([
@@ -8,27 +14,80 @@ export const STATION_RESEARCH_CATALOG = Object.freeze([
   Object.freeze({ id: 'station-training', durationMs: 90 * 60_000 } as const),
   Object.freeze({ id: 'station-warning', durationMs: 60 * 60_000 } as const),
 ] as const)
-export type StationResearchProjectId = typeof STATION_RESEARCH_CATALOG[number]['id']
-export interface StationResearchProgress { progressMs: number; completed: boolean }
+const advanced = <I extends string>(id:I, minutes:number, requirements: string[]) => ({id, durationMs:minutes*60000, requirements})
+export const STATION_ADVANCED_RESEARCH = [
+  advanced('station-grid',120,['station-power-2']),
+  advanced('station-truss',240,['station-expansion-1']),
+  advanced('station-shipyard',240,['station-manufacturing','station-expansion-1']),
+  advanced('station-berth',120,['station-warning','station-manufacturing']),
+  advanced('station-habitat',120,['station-life-2']),
+  advanced('station-equipment',150,['station-manufacturing']),
+  advanced('station-supplies',150,['station-manufacturing']),
+  advanced('station-dispatch',90,[]),
+  advanced('station-observation',90,['station-warning']),
+  advanced('station-routing',120,['station-observation']),
+  advanced('station-simulation',150,['station-training']),
+  advanced('station-joint',180,['station-simulation','station-observation']),
+  advanced('station-refit',180,['station-berth','station-equipment']),
+] as const
+type AdvancedCategory = 'engineering' | 'industry' | 'defense'
+const categories: Record<typeof STATION_ADVANCED_RESEARCH[number]['id'], AdvancedCategory> = {
+  'station-grid': 'engineering', 'station-truss': 'engineering', 'station-shipyard': 'engineering', 'station-berth': 'engineering',
+  'station-habitat': 'industry', 'station-equipment': 'industry', 'station-supplies': 'industry', 'station-dispatch': 'industry',
+  'station-observation': 'defense', 'station-routing': 'defense', 'station-simulation': 'defense', 'station-joint': 'defense',
+  'station-refit': 'industry',
+}
+export function stationResearchCategory(id: string) {
+  const extra = scienceProject(id)
+  if (extra) return extra.category
+  return Object.hasOwn(categories, id) ? categories[id as keyof typeof categories] : 'basic'
+}
+export const ALL_STATION_RESEARCH = [...STATION_RESEARCH_CATALOG,...STATION_ADVANCED_RESEARCH]
+export const RESEARCH_OPTIONS = [...ALL_STATION_RESEARCH, ...SCIENCE_CATALOG]
+export type StationResearchProjectId = typeof RESEARCH_OPTIONS[number]['id']
+export function researchNeeds(state:StationResearch, id:string, host: StationResearchHost){
+  const extra=scienceProject(id)
+  const needs = (extra ?? STATION_ADVANCED_RESEARCH.find(p=>p.id===id))?.requirements.filter(key=>!researchCompleted(state,key))??[]
+  if (extra) {
+    const status=state.projectId===id?state:state.archives[extra.id]
+    if (!host.science || (!host.science.expanded() && (!isMastery(id) || (status?.progressMs??0)>=12*HOUR))
+      || host.permitted?.(id)===false || isReview(id) && !host.science.reviewReady(id)) needs.push('operation')
+  }
+  if (!host.permitted?.(id) && STATION_ADVANCED_RESEARCH.some(p=>p.id===id)) needs.push('operation')
+  return needs
+}
+export interface StationResearchProgress { remainder?:number; progressMs: number; completed: boolean }
 
 export interface StationResearch extends StationResearchProgress {
+  program?: ScienceProgram
   version: 2
   projectId: StationResearchProjectId
   /** 仅保存非当前项目；未开始的项目无需记录。 */
   archives: Partial<Record<StationResearchProjectId, StationResearchProgress>>
   queue: StationResearchProjectId[]
+  parallel?: { cellIndex:number; personIndex:number; paused:boolean; projectId:StationResearchProjectId }
   assignment?: { cellIndex: number; personIndex: number; paused: boolean }
 }
 export interface StationResearchHost {
+  science?: ScienceHost
+  factor?(cell:number,work:StationWork):number
+  slots?(cell:number):number
+  permitted?(id:string):boolean
   /** 已接收且取得基础研究资格的身份，不复制人口或资格账。 */
   researchers(): readonly number[]
   personAvailable(index: number): boolean
   facilityAvailable(cellIndex: number): boolean
   /** 宿主统一检查生活保障、中心与研究室作业供电。 */
   powered(cellIndex: number): boolean
+  damageHeld?(cellIndex: number, slot: number): boolean
 }
 export type StationResearchAction = { kind: 'assign'; cellIndex: number; personIndex: number; projectId?: string }
+  | { kind:'plan'; projects:string[]; level:number; supply:SupplyPolicy; cover?:boolean; insert?:boolean; second?:boolean; cellIndex?:number; personIndex?:number }
+  | { kind:'dose'; user:string; left:number; keep:number }
+  | { kind:'parallel'; projectId:string; cellIndex:number; personIndex:number }
+  | { kind:'parallel-pause'|'parallel-resume'|'parallel-release' }
   | { kind: 'enqueue'; projectId: string }
+  | { kind: 'sequence'; projectId: string }
   | { kind: 'remove'; index: number }
   | { kind: 'move'; fromIndex: number; toIndex: number }
   | { kind: 'pause' | 'resume' | 'release' }
@@ -39,9 +98,9 @@ export function createStationResearch(): StationResearch {
   return { version: 2, projectId: STATION_FIRST_RESEARCH.id, progressMs: 0, completed: false, archives: {}, queue: [] }
 }
 function researchProject(id: unknown) {
-  return STATION_RESEARCH_CATALOG.find(project => project.id === id)
+  return RESEARCH_OPTIONS.find(project => project.id === id)
 }
-function researchProgress(state: StationResearch, id: StationResearchProjectId): StationResearchProgress {
+export function researchProgress(state: StationResearch, id: StationResearchProjectId): StationResearchProgress {
   return id === state.projectId ? state : state.archives[id] ?? { progressMs: 0, completed: false }
 }
 export function researchCompleted(state: StationResearch, id: string): boolean {
@@ -51,9 +110,10 @@ export function researchCompleted(state: StationResearch, id: string): boolean {
 function selectResearch(state: StationResearch, id: StationResearchProjectId): void {
   if (id === state.projectId) return
   const progress = researchProgress(state, id)
-  state.archives[state.projectId] = { progressMs: state.progressMs, completed: state.completed }
+  state.archives[state.projectId] = { ...(state.remainder ? {remainder:state.remainder}:{}), progressMs: state.progressMs, completed: state.completed }
   delete state.archives[id]
   state.projectId = id
+  if(progress.remainder) state.remainder=progress.remainder; else delete state.remainder
   state.progressMs = progress.progressMs
   state.completed = progress.completed
 }
@@ -62,27 +122,102 @@ function nextResearch(state: StationResearch): void {
   if (next) selectResearch(state, next)
   else delete state.assignment
 }
+export function yieldIdleReview(state:StationResearch) {
+  if(state.projectId==='atlas-a' && state.queue.length)nextResearch(state)
+  if(state.queue.includes('atlas-a'))state.queue=state.queue.filter(id=>id!=='atlas-a')
+}
 function validQueueIndex(index: number, queue: readonly string[]): boolean {
   return Number.isSafeInteger(index) && index >= 0 && index < queue.length
 }
-export function stationResearchBlock(state: StationResearch, host: StationResearchHost): StationResearchReason | undefined {
+export function stationResearchBlock(state: StationResearch, host: StationResearchHost, id=state.projectId): StationResearchReason | undefined {
   if (state.completed) return 'completed'
   const assignment = state.assignment
   if (!assignment) return 'unassigned'
+  if (researchNeeds(state,id,host).length) return 'project'
   if (assignment.paused) return 'paused'
   if (!host.researchers().includes(assignment.personIndex) || !host.personAvailable(assignment.personIndex)) return 'person'
-  if (!host.facilityAvailable(assignment.cellIndex)) return 'facility'
+  if (!host.facilityAvailable(assignment.cellIndex) || host.damageHeld?.(assignment.cellIndex, 0)) return 'facility'
   if (!host.powered(assignment.cellIndex)) return 'power'
   return undefined
 }
+export function researchSequence(state:StationResearch,id:string) {
+  const ordered:StationResearchProjectId[]=[]
+  const seen=new Set<string>()
+  const visit=(key:string)=>{
+    const def=researchProject(key)
+    if (!def || seen.has(key) || state.parallel?.projectId===key || researchCompleted(state,key)) return
+    seen.add(key)
+    if ('requirements' in def) def.requirements.forEach(visit)
+    ordered.push(def.id)
+  }
+  visit(id)
+  return ordered
+}
+
+function orderResearch(s:StationResearch, projects=[s.projectId,...s.queue]) {
+  if(projects.length===1&&projects[0]===s.projectId&&!s.queue.length)return
+  const pending=new Set(projects)
+  if(s.assignment && isReview(s.projectId) && s.parallel && isReview(s.parallel.projectId)
+    && projects.some(id=>!isReview(id)))pending.delete(s.projectId)
+  const ordered:StationResearchProjectId[]=[]
+  for(const id of projects)if(pending.has(id)){
+    for(const key of researchSequence(s,id))if(pending.delete(key))ordered.push(key)
+  }
+  selectResearch(s,ordered[0])
+  s.queue=ordered.slice(1)
+}
+
 export function stationResearchCommand(state: StationResearch, host: StationResearchHost, action: StationResearchAction): { ok: true } | { ok: false; reason: StationResearchReason } {
+  if(action.kind==='plan')return planResearch(state,host,action)
+  if(action.kind==='dose'){
+    if(!host.science || typeof action.user!=='string' || !validDose(action.user,action.left,action.keep)
+      || action.left>0 && action.user!=='pilot' && !host.researchers().includes(+action.user))return {ok:false,reason:'person'}
+    const p=state.program??=newProgram()
+    if(action.left)p.doses[action.user]={left:action.left,keep:action.keep}
+    else delete p.doses[action.user]
+    return {ok:true}
+  }
+  if((action.kind==='sequence'||action.kind==='enqueue')&&isReview(action.projectId)&&!host.science?.reviewReady(action.projectId))return {ok:false,reason:'project'}
+  if (action.kind==='sequence') {
+    const ordered=researchSequence(state,action.projectId)
+    if (!ordered.length) return {ok:false,reason:'project'}
+    const others=state.queue.filter(id=>!ordered.includes(id))
+    if (state.assignment && !ordered.includes(state.projectId)) {
+      state.queue=[...ordered,...others]
+    } else {
+      const [first,...queue]=ordered
+      if (!state.completed && (state.progressMs || state.remainder || state.program?.goals[state.projectId]) && !ordered.includes(state.projectId)) queue.push(state.projectId)
+      selectResearch(state,first)
+      state.queue=[...queue,...others]
+    }
+    orderResearch(state)
+    return {ok:true}
+  }
+  const parallel = state.parallel
+  if(action.kind==='parallel'){
+    const p=researchProject(action.projectId)
+    if(!p || p.id===state.projectId || researchCompleted(state,p.id) || state.queue.includes(p.id) || researchNeeds(state,p.id,host).length) return {ok:false,reason:'project'}
+    if(parallel) return {ok:false,reason:'busy'}
+    if((host.slots?.(action.cellIndex)??1)<2 || !host.facilityAvailable(action.cellIndex)) return {ok:false,reason:'facility'}
+    if(action.personIndex===state.assignment?.personIndex || !host.researchers().includes(action.personIndex) || !host.personAvailable(action.personIndex)) return {ok:false,reason:'person'}
+    state.archives[p.id] ??= {progressMs:0,completed:false}
+    state.parallel={cellIndex:action.cellIndex, personIndex:action.personIndex,paused:false,projectId:p.id}
+    return {ok:true}
+  }
+  if(action.kind==='parallel-pause'||action.kind==='parallel-resume'||action.kind==='parallel-release'){
+    if(!parallel) return {ok:false,reason:'unassigned'}
+    if(action.kind==='parallel-release') delete state.parallel
+    else parallel.paused=action.kind==='parallel-pause'
+    return {ok:true}
+  }
   if (action.kind === 'assign') {
     const project = researchProject(action.projectId === undefined ? state.projectId : action.projectId)
     if (!project) return { ok: false, reason: 'project' }
     if (researchCompleted(state, project.id)) return { ok: false, reason: 'completed' }
-    if (state.assignment) return { ok: false, reason: 'busy' }
-    if (!Number.isInteger(action.cellIndex) || action.cellIndex < 0 || action.cellIndex > 15 || !host.facilityAvailable(action.cellIndex)) return { ok: false, reason: 'facility' }
-    if (!Number.isInteger(action.personIndex) || action.personIndex < 0 || action.personIndex > 5
+    if (state.assignment || parallel && (parallel.projectId===project.id || parallel.personIndex===action.personIndex)) return { ok: false, reason: 'busy' }
+    if(researchNeeds(state,project.id,host).length) return {ok:false,reason:'project'}
+    if (!Number.isInteger(action.cellIndex) || action.cellIndex < 0 || action.cellIndex >= STATION_MAX_CELLS || !host.facilityAvailable(action.cellIndex)) return { ok: false, reason: 'facility' }
+    if (!Number.isInteger(action.personIndex) || action.personIndex < 0 || action.personIndex >= STATION_MAX_PEOPLE
       || !host.researchers().includes(action.personIndex) || !host.personAvailable(action.personIndex)) return { ok: false, reason: 'person' }
     selectResearch(state, project.id)
     state.queue = state.queue.filter(id => id !== project.id)
@@ -91,50 +226,74 @@ export function stationResearchCommand(state: StationResearch, host: StationRese
     const project = researchProject(action.projectId)
     if (!project) return { ok: false, reason: 'project' }
     if (researchCompleted(state, project.id)) return { ok: false, reason: 'completed' }
-    if (project.id === state.projectId) return { ok: false, reason: 'busy' }
+    if (parallel?.projectId===project.id || project.id === state.projectId) return { ok: false, reason: 'busy' }
     if (state.queue.includes(project.id)) return { ok: false, reason: 'queued' }
     state.queue.push(project.id)
     if (state.completed) nextResearch(state)
+    orderResearch(state)
   } else if (action.kind === 'remove') {
     if (!validQueueIndex(action.index, state.queue)) return { ok: false, reason: 'invalid-index' }
-    state.queue.splice(action.index, 1)
+    const [removed]=state.queue.splice(action.index, 1)
+    if(state.program)delete state.program.goals[removed]
   } else if (action.kind === 'move') {
     if (!validQueueIndex(action.fromIndex, state.queue) || !validQueueIndex(action.toIndex, state.queue)) return { ok: false, reason: 'invalid-index' }
     const [projectId] = state.queue.splice(action.fromIndex, 1)
     state.queue.splice(action.toIndex, 0, projectId)
+    orderResearch(state)
   } else {
     if (action.kind !== 'pause' && action.kind !== 'resume' && action.kind !== 'release') return { ok: false, reason: 'invalid-action' }
     if (!state.assignment) return { ok: false, reason: 'unassigned' }
-    if (action.kind === 'release') delete state.assignment
+    if (action.kind === 'release') {
+      host.science?.releaseRotation?.()
+      delete state.assignment
+    }
     else state.assignment.paused = action.kind === 'pause'
   }
   return { ok: true }
 }
-export function stationResearchNextEventMs(state: StationResearch, host: StationResearchHost): number {
-  return stationResearchBlock(state, host) ? Infinity : researchProject(state.projectId)!.durationMs - state.progressMs
+function factorFor(host:StationResearchHost, cell:number, project:string){
+  return host.factor?.(cell,stationResearchCategory(project)==='defense'?'defenseResearch':'research')??1
 }
-/** 与宿主的 deferBoundary 调用兼容；无论选项如何，每次最多结算一个项目，续项只吃下一时间段。 */
+function parallelReady(s:StationResearch,h:StationResearchHost){
+  const p=s.parallel
+  return p && !p.paused && !h.damageHeld?.(p.cellIndex, 1) && h.facilityAvailable(p.cellIndex) && h.powered(p.cellIndex) && h.personAvailable(p.personIndex)
+    && h.researchers().includes(p.personIndex) && (h.slots?.(p.cellIndex)??1)>1 && !researchNeeds(s,p.projectId,h).length ? p:undefined
+}
+export function stationResearchNextEventMs(state: StationResearch, host: StationResearchHost) {
+  if(host.science)return scienceTiming(state,host).next
+  const p=parallelReady(state,host)
+  return Math.min(stationResearchBlock(state,host) ? Infinity : workRemaining(state,researchProject(state.projectId)!.durationMs,factorFor(host,state.assignment!.cellIndex,state.projectId)),
+    p ? workRemaining(state.archives[p.projectId]!, researchProject(p.projectId)!.durationMs, factorFor(host,p.cellIndex,p.projectId)):Infinity)
+}
 export function advanceStationResearch(state: StationResearch, host: StationResearchHost, deltaMs: number, _deferBoundary = false): void {
   if (!Number.isSafeInteger(deltaMs) || deltaMs < 0) throw new Error('Invalid research elapsed time')
-  if (stationResearchBlock(state, host)) return
-  const durationMs = researchProject(state.projectId)!.durationMs
-  state.progressMs += Math.min(deltaMs, durationMs - state.progressMs)
-  if (state.progressMs === durationMs) {
-    state.completed = true
-    nextResearch(state)
+  if(host.science){if(deltaMs>0)advanceScience(state,host,deltaMs);return}
+  const p=parallelReady(state,host), first=!stationResearchBlock(state,host)
+  function tick(job: StationResearchProgress,id: StationResearchProjectId,cell:number){
+    const limit=researchProject(id)!.durationMs, f=factorFor(host,cell,id)
+    advanceWork(job, Math.min(deltaMs,workRemaining(job,limit,f)),f)
+    if(job.progressMs>=limit){job.progressMs=limit;delete job.remainder;job.completed=true}
+    return job.completed
   }
+  if (first && tick(state,state.projectId,state.assignment!.cellIndex)) nextResearch(state)
+  if(p && tick(state.archives[p.projectId]!,p.projectId,p.cellIndex)) delete state.parallel
 }
 export function stationResearchView(state: StationResearch, host: StationResearchHost) {
   const durationMs = researchProject(state.projectId)!.durationMs
+  const factor = state.assignment ? factorFor(host, state.assignment.cellIndex, state.projectId) : 1
+  const parallel = state.parallel
   return { projectId: state.projectId, progressMs: state.progressMs, completed: state.completed,
     assignment: state.assignment ? { ...state.assignment } : undefined,
-    durationMs, remainingMs: durationMs - state.progressMs, blocked: stationResearchBlock(state, host),
+    durationMs, remainingMs: workRemaining(state, durationMs, factor), blocked: stationResearchBlock(state, host),
+    advanced: [...STATION_ADVANCED_RESEARCH,...(host.science ? SCIENCE_CATALOG : [])].map(p=>({...p,needs:researchNeeds(state,p.id,host),progressMs:researchProgress(state,p.id).progressMs,completed:researchCompleted(state,p.id)})),
+    parallel: parallel && { ...parallel, remainingMs: workRemaining(researchProgress(state, parallel.projectId),
+      researchProject(parallel.projectId)!.durationMs, factorFor(host, parallel.cellIndex, parallel.projectId)) },
     catalog: STATION_RESEARCH_CATALOG.map(project => {
       const progress = researchProgress(state, project.id)
       return { ...project, progressMs: progress.progressMs, completed: progress.completed }
     }), queue: [...state.queue] }
 }
-export function cleanStationResearch(value: unknown): StationResearch {
+export function cleanStationResearch(value: unknown, deferOrder = false): StationResearch {
   const invalid = (): never => { throw new Error('Invalid station research snapshot') }
   const record = (entry: unknown): entry is Record<string, unknown> => !!entry && typeof entry === 'object'
     && (Object.getPrototypeOf(entry) === Object.prototype || Object.getPrototypeOf(entry) === null)
@@ -142,7 +301,8 @@ export function cleanStationResearch(value: unknown): StationResearch {
     if (!record(entry) || typeof entry.completed !== 'boolean'
       || typeof entry.progressMs !== 'number' || !Number.isSafeInteger(entry.progressMs) || entry.progressMs < 0 || entry.progressMs > durationMs
       || entry.completed !== (entry.progressMs === durationMs)) return invalid()
-    return { progressMs: entry.progressMs, completed: entry.completed }
+    if (!validRemainder(entry.remainder) || entry.completed && entry.remainder) return invalid()
+    return { progressMs: entry.progressMs, completed: entry.completed,...(entry.remainder ? {remainder:entry.remainder as number}:{}) }
   }
   if (!record(value)) return invalid()
   const raw = value, project = researchProject(raw.projectId)
@@ -150,7 +310,7 @@ export function cleanStationResearch(value: unknown): StationResearch {
   if (raw.version === 1 && (project.id !== STATION_FIRST_RESEARCH.id || raw.archives !== undefined || raw.queue !== undefined)) return invalid()
   const state: StationResearch = { version: 2, projectId: project.id, ...cleanProgress(raw, project.durationMs), archives: {}, queue: [] }
   if (raw.version === 2) {
-    if (!record(raw.archives) || !Array.isArray(raw.queue) || raw.queue.length >= STATION_RESEARCH_CATALOG.length) return invalid()
+    if (!record(raw.archives) || !Array.isArray(raw.queue) || raw.queue.length >= RESEARCH_OPTIONS.length) return invalid()
     for (const [id, progress] of Object.entries(raw.archives)) {
       const archivedProject = researchProject(id)
       if (!archivedProject || id === state.projectId) return invalid()
@@ -166,10 +326,241 @@ export function cleanStationResearch(value: unknown): StationResearch {
   if (raw.assignment !== undefined) {
     if (state.completed || !record(raw.assignment)) return invalid()
     const assignment = raw.assignment
-    if (typeof assignment.cellIndex !== 'number' || !Number.isInteger(assignment.cellIndex) || assignment.cellIndex < 0 || assignment.cellIndex > 15
-      || typeof assignment.personIndex !== 'number' || !Number.isInteger(assignment.personIndex) || assignment.personIndex < 0 || assignment.personIndex > 5
+    if (typeof assignment.cellIndex !== 'number' || !Number.isInteger(assignment.cellIndex) || assignment.cellIndex < 0 || assignment.cellIndex >= STATION_MAX_CELLS
+      || typeof assignment.personIndex !== 'number' || !Number.isInteger(assignment.personIndex) || assignment.personIndex < 0 || assignment.personIndex >= STATION_MAX_PEOPLE
       || typeof assignment.paused !== 'boolean') return invalid()
     state.assignment = { cellIndex: assignment.cellIndex, personIndex: assignment.personIndex, paused: assignment.paused }
   }
+  if(raw.parallel!==undefined){
+    const p=raw.parallel
+    if(!record(p)||typeof p.cellIndex!=='number'||!Number.isInteger(p.cellIndex)||p.cellIndex<0||p.cellIndex>=STATION_MAX_CELLS
+      ||typeof p.personIndex!=='number'||!Number.isInteger(p.personIndex)||p.personIndex<0||p.personIndex>=STATION_MAX_PEOPLE
+      ||p.personIndex===state.assignment?.personIndex||typeof p.paused!=='boolean')return invalid()
+    const def=researchProject(p.projectId)
+    if(!def||!state.archives[def.id]||state.queue.includes(def.id)||researchCompleted(state,def.id))return invalid()
+    state.parallel={cellIndex:p.cellIndex,personIndex:p.personIndex,projectId:def.id,paused:p.paused}
+  }
+  if(raw.program!==undefined)state.program=cleanProgram(raw.program)
+  for(const [key,goal] of Object.entries(state.program?.goals??{})){
+    if(!isMastery(key))continue
+    const progress=researchProgress(state,key as StationResearchProjectId)
+    if(masteryStage(progress.progressMs)>=goal.level)return invalid()
+  }
+  for(const item of [...STATION_ADVANCED_RESEARCH,...SCIENCE_CATALOG])if((researchCompleted(state,item.id)||researchProgress(state,item.id).progressMs>0||researchProgress(state,item.id).remainder)
+    && item.requirements.some(key=>!researchCompleted(state,key)))return invalid()
+  if(!deferOrder)orderResearch(state)
   return state
+}
+
+export function repairResearchOrder(state:StationResearch) {
+  orderResearch(state)
+}
+
+function planResearch(s:StationResearch,h:StationResearchHost,a:Extract<StationResearchAction,{kind:'plan'}>):ReturnType<typeof stationResearchCommand>{
+  const fail=(reason:StationResearchReason)=>({ok:false as const,reason})
+  if(!h.science || !Array.isArray(a.projects) || !a.projects.length || a.projects.length>6
+    || new Set(a.projects).size!==a.projects.length || !validSupply(a.supply)
+    || !Number.isInteger(a.level) || a.level<1 || a.level>5 || a.cover!==undefined&&typeof a.cover!=='boolean'
+    || a.second!==undefined&&typeof a.second!=='boolean'||a.insert!==undefined&&typeof a.insert!=='boolean')return fail('invalid-action')
+  const selected:StationResearchProjectId[]=[]
+  for(const id of a.projects){
+    const p=scienceProject(id)
+    if(!p || (!isMastery(id) && (a.projects.length!==1 || a.level!==1))
+      || !h.science.expanded() && (!isMastery(id) || a.level>1)
+      || isReview(id)&&!h.science.reviewReady(id))return fail('project')
+    if(researchCompleted(s,p.id)||isMastery(id)&&masteryStage(researchProgress(s,p.id).progressMs)>=a.level)return fail('completed')
+    if(s.parallel?.projectId===p.id)return fail('busy')
+    selected.push(p.id)
+  }
+  const ids=[...new Set(selected.flatMap(id=>researchSequence(s,id)))]
+  if(!ids.length)return fail('completed')
+  if(s.parallel&&ids.includes(s.parallel.projectId))return fail('busy')
+  const {cellIndex,personIndex}=a
+  const assigned=!!s.assignment
+  if(a.second){
+    if(s.parallel||ids.length!==1||ids[0]===s.projectId||s.queue.includes(ids[0]))return fail('busy')
+    if(cellIndex===undefined||personIndex===undefined)return fail('person')
+    const result=stationResearchCommand(s,h,{kind:'parallel',cellIndex,personIndex,projectId:ids[0]})
+    if(!result.ok)return result
+  } else {
+    if(!s.assignment && (personIndex!==undefined || cellIndex!==undefined)) {
+      if(cellIndex===undefined || !h.facilityAvailable(cellIndex))return fail('facility')
+      if(personIndex===undefined || personIndex===s.parallel?.personIndex || !h.researchers().includes(personIndex) || !h.personAvailable(personIndex))return fail('person')
+      s.assignment={cellIndex,personIndex,paused:false}
+    }
+    const order=[s.projectId,...s.queue].filter(id=>!researchCompleted(s,id)&&(!isReview(id)||h.science!.reviewReady(id)))
+    if(!assigned&&!s.queue.length&&!s.program?.goals[s.projectId]&&order[0]===s.projectId&&(!s.progressMs&&!s.remainder||isMastery(s.projectId)||isReview(s.projectId)))order.shift()
+
+    const first=a.insert||!assigned
+    const plan=first?[...ids,...order]:[...order,...ids]
+    orderResearch(s,plan)
+  }
+  const p=s.program??=newProgram()
+  for(const id of ids)if(scienceProject(id)){
+    if(p.goals[id]&&!selected.includes(id))continue
+    p.goals[id]={level:isMastery(id)?a.level:1,supply:structuredClone(a.supply),...(a.cover?{cover:true}:{})}
+  }
+  return {ok:true}
+}
+
+export function studyTarget(s:StationResearch,id:StationResearchProjectId) {
+  const project=researchProject(id)!
+  if(!isMastery(id))return project.durationMs
+  const level=s.program?.goals[id]?.level??Math.min(5,masteryStage(researchProgress(s,id).progressMs)+1)
+  return MASTERY_HOURS[level]*HOUR
+}
+type Assignment = NonNullable<StationResearch['assignment']>
+type Study = {
+  id:StationResearchProjectId; seat:Assignment; second:boolean; job:StationResearchProgress;
+  block?:StationResearchReason|'material'; missing?:string; bill?:ScienceBill; factor:number
+  alternate?:boolean; rotation?:boolean; until:number; target:number; boosted:boolean; assisted:number
+}
+function studySeats(s:StationResearch,h:StationResearchHost,rotate:boolean) {
+  const seats:Study[]=[]
+  const stock:ScienceBill={}
+  const reserve:ScienceBill={}
+  for(const id of [s.assignment&&s.projectId,s.parallel?.projectId])if(id){
+    for(const [k,n] of Object.entries(s.program?.goals[id]?.supply.reserve??{}))reserve[k]=Math.max(n,reserve[k]??0)
+  }
+  const add=(seat:Assignment,id:StationResearchProjectId,second:boolean,block?:StationResearchReason,alternate=false)=>{
+    if(alternate)for(const [k,n] of Object.entries(s.program?.goals[id]?.supply.reserve??{})) {
+      const next=Math.max(reserve[k]??0,n)
+      if(stock[k]!==undefined)stock[k]=Math.min(stock[k],h.science!.available(k,next))
+      reserve[k]=next
+    }
+    const job=researchProgress(s,id)
+    const target=studyTarget(s,id)
+    const group=experiment(id,job.progressMs)
+    const until=group?Math.min(target,group.until):target
+    const row:Study={seat,job,id,second,alternate,block,target,until,factor:factorFor(h,seat.cellIndex,id),boosted:false,assisted:0}
+    if(!block && group && job.progressMs%group.size===0&&!job.remainder){
+
+      const missing=Object.keys(group.bill).find(k=>{
+        const avail=stock[k]??=h.science!.available(k,reserve[k])
+        return avail<group.bill[k]
+      })
+      if(missing){row.block='material';row.missing=missing}
+      else{
+        row.bill=group.bill
+        for(const k in group.bill)stock[k]-=group.bill[k]
+      }
+    }
+    if(!alternate||!row.block)seats.push(row)
+    return !row.block
+  }
+  if(s.assignment){
+    const id=rotate?'atlas-a':s.projectId
+    add(s.assignment,id,false,stationResearchBlock(s,h,id))
+    if(rotate)seats[0].rotation=true
+  }
+  const p=s.parallel
+  if(p)add(p,p.projectId,true,parallelReady(s,h)?undefined:p.paused?'paused':researchNeeds(s,p.projectId,h).length?'project':
+    h.damageHeld?.(p.cellIndex,1)||!h.facilityAvailable(p.cellIndex)?'facility':!h.personAvailable(p.personIndex)?'person':'power')
+  const main=seats[0], seat=s.assignment
+  if(seat&&!seat.paused&&['project','material'].includes(main.block??'')&&!isReview(main.id)
+    &&h.researchers().includes(seat.personIndex)&&h.personAvailable(seat.personIndex)
+    &&h.facilityAvailable(seat.cellIndex)&&!h.damageHeld?.(seat.cellIndex,0)&&h.powered(seat.cellIndex)){
+    for(const id of s.queue){
+      if(isMastery(id)&&s.program?.goals[id]?.cover&&!researchNeeds(s,id,h).length
+        &&add(seat,id,false,undefined,true))break
+    }
+  }
+  return seats
+}
+
+export function scienceTiming(s:StationResearch,h:StationResearchHost) {
+  const host=h.science!, program=s.program
+  let next=Infinity
+  for(const ms of Object.values(program?.drugMs??{}))next=Math.min(next,ms)
+  const rotation=host.rotation?.()
+  const seats=studySeats(s,h,!!rotation&&!rotationRemaining(rotation)), active=seats.filter(row=>!row.block)
+  const doses:string[]=[]
+  let free=program&&Object.keys(program.doses).length ? host.pills() : 0
+  function dose(user:string,ms:number) {
+    if(ms>0){next=Math.min(next,ms);return true}
+    const plan=program?.doses[user]
+    if(!plan?.left||free<=plan.keep)return false
+    free--;doses.push(user);next=Math.min(next,24*HOUR);return true
+  }
+  const research=active.filter(row=>!isReview(row.id))
+  const counting=rotation&&research.some(row=>!row.second&&!row.alternate)?rotation:undefined
+  if(counting)next=Math.min(next,rotationRemaining(counting))
+  for(const row of research){
+    const user=String(row.seat.personIndex)
+    row.boosted=dose(user,program?.drugMs[user]??0)
+  }
+  const assist=research.length&&host.assist() ? (dose('pilot',host.pilotMs())?0.5:0.25)/research.length : 0
+  for(const row of active){
+    row.assisted=isReview(row.id)?0:assist
+    row.factor/= (row.boosted?2:1)+row.assisted
+    next=Math.min(next,workRemaining(row.job,row.until,row.factor))
+  }
+  return {next,seats,doses,counting}
+}
+
+function completeStudy(s:StationResearch,h:StationResearchHost,row:Study) {
+  const {id,job,second}=row
+  const goal=s.program?.goals[id]
+  if(isReview(id)){
+    if(!h.science!.reviewComplete(id))throw new Error('Station review receipt failed')
+
+    if(row.rotation||h.science!.reviewReady(id))return
+  }else if(isMastery(id)){
+    if(job.progressMs < 3000*HOUR){
+      const reached=job.progressMs>=row.target
+      const level=masteryStage(job.progressMs)
+      if(!reached && (!level || job.progressMs!==MASTERY_HOURS[level]*HOUR || second || row.alternate))return
+      if(!reached){
+        if(!s.queue.length)return
+        s.queue.push(id)
+        nextResearch(s)
+        return
+      }
+    }else job.completed=true
+  }else{
+    if(job.progressMs<row.target)return
+    job.completed=true
+  }
+  if(goal)delete s.program!.goals[id]
+  if(row.alternate)s.queue=s.queue.filter(key=>key!==id)
+  else if(second)delete s.parallel
+  else nextResearch(s)
+}
+function advanceScience(s:StationResearch,h:StationResearchHost,elapsed:number) {
+  const {next,seats,doses,counting}=scienceTiming(s,h)
+  const delta=Math.min(next,elapsed)
+  if(!delta)return
+  if(counting)counting.workedMs+=delta
+  for(const key of doses){
+    const p=s.program!
+    h.science!.dose(key==='pilot')
+    if(key!=='pilot')p.drugMs[key]=24*HOUR
+    p.used++
+    if(!--p.doses[key].left)delete p.doses[key]
+  }
+  for(const user of Object.keys(s.program?.drugMs??{})){
+    if((s.program!.drugMs[user]-=delta)<=0)delete s.program!.drugMs[user]
+  }
+  for(const row of seats){
+    const {job,id,bill,block,until}=row
+    if(block){
+      if(block==='material'){
+        const p=s.program??=newProgram()
+        p.waits[id]=(p.waits[id]??0)+delta
+      }
+      continue
+    }
+    if(bill){
+      if(!h.science!.take(bill))throw new Error('Station experimental stock changed')
+      const p=s.program??=newProgram()
+      for(const k in bill)p.spent[k]=(p.spent[k]??0)+bill[k]
+    }
+    if(row.alternate||row.rotation)s.archives[id]=job
+    advanceWork(job,delta,row.factor)
+    if(job.progressMs>=until){
+      job.progressMs=until
+      delete job.remainder
+      completeStudy(s,h,row)
+    }
+  }
 }

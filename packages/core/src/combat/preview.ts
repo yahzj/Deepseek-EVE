@@ -9,6 +9,7 @@ import { foeHpOfThreat } from './foePower'
 import { fleetRangeOf } from '../fleetRange'
 import { meFoeRangeDebuffOf } from './foeRange'
 import { beamPowerFactor } from './beam'
+import { shipVolley } from './fireControl'
 import { foeDamageComposition } from '../wormholeFoes'
 import { ceilFinalQuantity } from '../quantity'
 import { shieldChargeStreamsOf } from './combatRepair'
@@ -96,6 +97,8 @@ export function steadyPreview(
   const meHpTotal = me.hp.s + me.hp.a + me.hp.h
 
   let meDps = 0
+  // 这里只估常驻对舰伤害。AI 的命中修正也使用本函数，不能让科研改变命中。
+  const fire = state.aiAssignments[shipId] ? 1 : me.shipFireRate ?? 1
   for (const w of me.weapons) {
     if (w.disabled || !playerWeaponInRange(steady, w)) continue
     let shot = 0
@@ -120,6 +123,10 @@ export function steadyPreview(
       hit = hitChance(w, me, foes[0]!, steady, bal)
     }
     if (hit <= 0) continue
+    if (fire !== 1) {
+      shot = shipVolley(w.kind === 'beam' ? Math.max(1, ceilFinalQuantity(shot * power)) : shot, fire)
+      power = 1
+    }
     const mult = effectiveDmgMultAgainst(foes, ammoType ?? w.fixedType ?? 'kinetic')
     const allFoesMul = w.allFoes === true ? Math.max(1, foes.length) : 1
     power *= playerBlindDamageMul(steady, w)

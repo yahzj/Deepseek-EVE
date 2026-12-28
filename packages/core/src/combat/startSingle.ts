@@ -22,6 +22,10 @@ import { preloadRepairFor, REPAIR_PULSE_MS, preloadShieldChargeFor, preloadShiel
 import { equipmentCycleMsOf } from '../equipment'
 import { syncRangeEw } from './rangeEw'
 import { applyDroneCommandAura, droneCommandVolumeM3Of } from './droneCommand'
+import { playerBattleCrew } from '../playerStation/crewBattle'
+import { applyCrewSpec, crewJammerNet, noteCrewJamming } from './crewEffects'
+import { crewRepairIntervalMs } from './crewTalent'
+import { stationShipTaskBlock } from './command/locks'
 
 export function startBattleFor(
   state: GameState,
@@ -34,7 +38,7 @@ export function startBattleFor(
   preserveDesire = false,
   departureRange?: FleetRangeSettings,
 ): import('../state').BattleState | null {
-  if (!anomalyId) return null
+  if (!anomalyId || stationShipTaskBlock(state, shipId)) return null
   const anomaly = applyFoeOverride(battleAnomalyOf(ctx, anomalyId, state.expedition.lairTier, state.expedition.factionActive), foeOverride)
   if (anomaly) noteFoeShipsSeen(state, anomaly)
   if (!anomaly) return null
@@ -42,6 +46,8 @@ export function startBattleFor(
   const refs = { weaponRanges: [] as Array<{ baseM: number; bonusMul: number }> }
   let me = createPlayerSpec(state, ctx, shipId, undefined, refs)
   if (!me) return null
+  const crew = playerBattleCrew(state, [shipId], ctx)
+  applyCrewSpec(crew, me, shipId, true)
   const meFullHp = { ...me.hp }
   const fleetShip = state.fleet[shipId]
   if (fleetShip) {
@@ -59,7 +65,7 @@ export function startBattleFor(
   const rangeTemplate = createBattleState(me, foes, atGameMs, 0)
   rangeTemplate.rangeEwVersion = 1
   syncRangeEw(state, ctx, rangeTemplate, foes, shipId)
-  applyMeJammerDebuff(me, rangeTemplate.rangeEw!.meCut, refs.weaponRanges)
+  applyMeJammerDebuff(me, crewJammerNet(crew, me.tag, rangeTemplate.rangeEw!.meCut), refs.weaponRanges)
   const openM = battleOpenM(me, foeRangeEwSpecsOf(rangeTemplate, foes), bal)
   const fleetRange = departureRange ?? fleetRangeOf(state, [shipId])
   const rawDesire =
@@ -71,6 +77,8 @@ export function startBattleFor(
   const desire = Math.max(bal.minDistanceM, preserveDesire ? rawDesire : Math.min(openM, rawDesire))
   const rDesire = rFamilyDesireOf(me, foes, bal, rangeTemplate)
   const battle = createBattleState(me, foes, atGameMs, desire)
+  if (crew) battle.crew = crew
+  if (crew && (desireM === null || (!desireM && !fleetRange?.desireM && !confirmedBattleDesire(state, anomalyId)))) crew.autoRange = true
   battle.enemyFormationVersion = 1
   battle.rangeEwVersion = 1
   const load = { ...(state.fleet[shipId]?.droneLoad ?? {}) }
@@ -81,6 +89,7 @@ export function startBattleFor(
   battle.rangeEw = rangeTemplate.rangeEw
   if (rangeTemplate.meFoeRangeDebuff !== undefined) battle.meFoeRangeDebuff = rangeTemplate.meFoeRangeDebuff
   syncRangeEw(state, ctx, battle, foes, shipId)
+  noteCrewJamming(battle)
   if (foeOverride !== undefined) battle.foeOverride = foeOverride
   const meRt0 = battle.units['player']
   if (meRt0) meRt0.hpMax = meFullHp
@@ -129,9 +138,9 @@ export function startBattleFor(
     const ready = repair.units.filter((u) => !u.stopped)
     for (const u of repair.units) {
       if (u.stopped) continue
-      u.nextPulseAtMs = battle.startedAtGameMs + equipmentCycleMsOf(state, ctx, shipId, REPAIR_PULSE_MS)
+      u.nextPulseAtMs = battle.startedAtGameMs + crewRepairIntervalMs(battle, me.tag, equipmentCycleMsOf(state, ctx, shipId, REPAIR_PULSE_MS))
     }
-    if (ready.length > 0) repair.nextPulseAtMs = battle.startedAtGameMs + equipmentCycleMsOf(state, ctx, shipId, REPAIR_PULSE_MS)
+    if (ready.length > 0) repair.nextPulseAtMs = ready[0].nextPulseAtMs
     battle.repair = repair
   }
   const shieldCharge = preloadShieldChargeFor(state, ctx, shipId)

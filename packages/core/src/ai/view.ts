@@ -1,12 +1,14 @@
 import type { GameState } from '../state'
 import type { SimContext } from '../types'
-import { aiEfficiency, aiServicingUpgradeMult } from './cores'
+import { aiEfficiency } from './cores'
+import { aiMiningCycleMs } from './mining'
+import { workDurationMs } from '../workRate'
 import { nearestStationGalaxyId } from '../location'
 import { HOME_GALAXY_ID, shortestTravelMinutes } from '../expedition'
 import { oneOutboundLegMs, oneLegMs, getMiningParams } from '../mining'
 import { scaledReturnMs } from '../trips'
 import { travelLegMs } from '../travel'
-import { salvagerCyclesOf } from '../salvaging'
+import { aiSalvageClocks } from './salvage'
 
 export interface AiTaskView {
   kind: 'mining' | 'salvage' | 'standby' | string
@@ -49,8 +51,7 @@ export function aiTaskView(state: GameState, ctx: SimContext, shipId: string): A
     const params = getMiningParams(state, ctx, { shipId, beltId: task.beltId })
     if (!params)
       return { kind: 'mining', phase: task.phase, label: '采掘中', labelId: 'ui.aiProgress.004', percent: null, remainingMs: null }
-    const servLv = Math.min(5, state.skills.trained['ai-servicing'] ?? 0)
-    const cycleReal = Math.max(1, Math.ceil((params.cycleMs * (1 - 0.03 * servLv) * aiServicingUpgradeMult(state)) / eff))
+    const cycleReal = aiMiningCycleMs(state, params.cycleMs, eff)
     const acc = task.cycleAccMs ?? 0
     return {
       kind: 'mining',
@@ -58,7 +59,7 @@ export function aiTaskView(state: GameState, ctx: SimContext, shipId: string): A
       label: '采掘中',
       labelId: 'ui.aiProgress.004',
       percent: Math.min(100, Math.max(0, Math.round((acc / cycleReal) * 100))),
-      remainingMs: Math.max(0, cycleReal - acc),
+      remainingMs: workDurationMs(state, 'mining', cycleReal - acc),
     }
   }
   if (task.kind === 'salvage') {
@@ -79,16 +80,14 @@ export function aiTaskView(state: GameState, ctx: SimContext, shipId: string): A
         remainingMs: v.remain,
       }
     }
-    const reals = salvagerCyclesOf(state, ctx, shipId).map((c) => Math.max(1, Math.ceil(c / eff)))
-    const stepMs = reals.length > 0 ? Math.min(...reals) : 1
-    const acc = task.cycleAccMs ?? 0
+    const next = aiSalvageClocks(state, ctx, shipId, task, eff).sort((a, b) => a.need - b.need)[0]
     return {
       kind: 'salvage',
       phase: task.phase,
       label: '打捞中',
       labelId: 'ui.aiProgress.007',
-      percent: Math.min(100, Math.max(0, Math.round((acc / stepMs) * 100))),
-      remainingMs: Math.max(0, stepMs - acc),
+      percent: next ? Math.round(100 * (next.cycle - next.need) / next.cycle) : null,
+      remainingMs: next ? workDurationMs(state, 'salvage', next.need) : null,
     }
   }
   if (task.kind === 'standby') {

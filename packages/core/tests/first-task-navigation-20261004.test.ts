@@ -20,11 +20,12 @@ const statements = source.statements.filter((node) => ts.isFunctionDeclaration(n
 if (statements.length !== names.length) throw new Error('任务跳转生产入口缺失')
 const code = statements.map((node) => node.getText(source).replace(/^export\s+/, '')).join('\n') + '\nglobalThis.result = FirstTasks'
 
-function render(task: string, locale: 'zh' | 'en') {
+function render(task: string, locale: 'zh' | 'en', setup?: (state: ReturnType<typeof createInitialState>) => void) {
   const ctx = buildSimContext(locale)
   const state = createInitialState({ nowWallMs: 0, seed: 7, prologue: true })
   const index = FIRST_TASKS.findIndex((d) => d.id === task)
   for (const d of FIRST_TASKS.slice(0, index)) state.importantTasks[d.id] = { done: true }
+  setup?.(state)
   const jumps: Target[] = []
   const bindings = {
     React: { createElement: (type: string, props: Record<string, unknown> | null, ...children: unknown[]): Element => ({ type, props: props ?? {}, children }) },
@@ -55,6 +56,17 @@ function textOf(node: unknown): string {
 }
 
 describe('第一次任务跳转与目标行', () => {
+  it('演习按现有装配和库存提示空高槽方案，出战后不再提示换船', () => {
+    const hint = L10N['ui.firstTasks.015']!.zh
+    const card = (setup?: (state: ReturnType<typeof createInitialState>) => void) =>
+      textOf(render('first-bounty', 'zh', setup).nodes[0])
+    expect(card()).toContain('民用舰炮')
+    expect(card()).not.toContain(hint)
+    expect(card(s => { s.fleet.sandcat!.fitted.high = ['mod-miner-1', null] })).toContain(hint)
+    expect(card(s => { delete s.warehouse.items['ammo-kinetic-l'] })).toContain(hint)
+    expect(card(s => { s.warehouse.items['ammo-kinetic-l'] = 0; s.expedition.active = true })).not.toContain(hint)
+    expect(textOf(render('first-salvage', 'zh').nodes[0])).toContain('给刚修好的鲣鱼级装上打捞器')
+  })
   it('任务 id、顺序、判据、奖励、起手道具及链定义与改稿前逐项一致', () => {
     function policy(text: string): string[] {
       const ast = ts.createSourceFile('firstTasks.ts', text, ts.ScriptTarget.Latest, true)

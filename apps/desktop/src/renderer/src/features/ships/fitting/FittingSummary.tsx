@@ -1,4 +1,5 @@
 import type { UnitSpec } from '@whale/core'
+import { shipVolley } from '../../../../../../../../packages/core/src/combat/fireControl'
 import { tr } from '../../../i18n/locale'
 import './fittingOverview.css'
 
@@ -10,7 +11,7 @@ export function FittingSummary({ spec }: { spec: UnitSpec | null }) {
   if (spec) for (const weapon of spec.weapons) {
     if (weapon.label === '基础舰炮') continue
     const damage = weapon.kind === 'gun' ? Object.values(weapon.shotsByType ?? {})[0] ?? 0 : weapon.shotDmg ?? 0
-    const dps = damage * (weapon.count ?? 1) / Math.max(0.1, weapon.reloadMs / 1000)
+    const dps = shipVolley(damage, spec.shipFireRate ?? 1) * (weapon.count ?? 1) / Math.max(0.1, weapon.reloadMs / 1000)
     if (weapon.src === 'drone') droneDps += dps
     else weaponDps += dps
   }

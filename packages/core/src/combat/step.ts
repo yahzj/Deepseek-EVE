@@ -9,18 +9,23 @@ import { expireFoeAcidLayers } from './alienEquipment'
 import { BATTLE_VOLLEY_WINDOW_MS } from './constants'
 import { snapshotFoeStandby } from './damage'
 import { thrusterPhase, unitThrusterCycle, updateFoeCharge, unitSpeedMulOf, combatSpeed, steerStep, effectiveHitMul } from './movement'
+import { crewSpeedMulOf } from './crewTalent'
+import { crewManeuverRange } from './crewManeuver'
+import { autonomousStation, stationEngagementPlan } from './stationFirePlan'
 import { foeDesiredRange, battleMaxDistanceM } from './foes/tactics'
 import { expireFoeWebs, advanceMyCaptureWebs } from './captureWebs'
 import { isAlive, clamp, healArmorHp } from './combatMath'
 import { settleBlinkQueue, blinkHoldSides } from './blink'
 import { FOE_SUPPORT_TAG_RE } from './foeCard'
 import { isFoeEngageable, resolvePointDefense } from './combatDrones'
-import { firePlayerPhase } from './playerFire'
+import { firePlayerPhase, type SparHit } from './playerFire'
+import { combatRates } from './fireControl'
 import { fireEnemyPhase } from './enemyFire'
 import { pushBattleNotice } from './combatFx'
 import { isAliveAnyOf } from './targeting'
 import { passiveShieldRateOf } from './passiveRecovery'
 import { applyDroneCommandAura } from './droneCommand'
+import { checkCrisisCover } from './crewEffects'
 
 export function stepBattle(
   state: GameState,
@@ -36,8 +41,11 @@ export function stepBattle(
   foeTargeting: FoeTargetingMode = 'random',
   foeTargetingChance = 1,
   simulation?: BattleSimulationOptions,
+  rates = combatRates(state, b),
+  sparHit?: SparHit,
 ): void {
   syncPlayerCrisis(b, baseMyUnits)
+  if (b.crew && !b.crew.cover) for (const unit of baseMyUnits) checkCrisisCover(b, unit.tag)
   for (const spec of baseMyUnits) advancePlayerRebirth(b, spec, b.lastTickGameMs)
   const myUnits = applyDroneCommandAura(baseMyUnits, b).map(spec => playerGravekeeperSpecOf(b, spec))
   if (simulation) {
@@ -61,7 +69,6 @@ export function stepBattle(
   snapshotFoeStandby(b, foes)
   const me = myUnits[0]!
 
-  const phaseOf = (u: UnitSpec): boolean => thrusterPhase(b, bal, unitThrusterCycle(u, bal)).boosting
   const normalDesire = foes.some(f => f.acidBurst) ? foeDesiredRange(me, foes, bal, b.meFoeRangeDebuff ?? 0, b) : foeDesire
   const foeDesireClamped = Math.min(openM, normalDesire);
   updateFoeCharge(b, foes, bal, b.lastTickGameMs, foeDesireClamped)
@@ -73,7 +80,7 @@ export function stepBattle(
     let n = 0
     for (const u of myUnits) {
       if (!isAlive(b, u.tag)) continue
-      const mul = unitSpeedMulOf(u, b, bal, 'me')
+      const mul = crewSpeedMulOf(u, b, bal)
       meV += combatSpeed(u.speedMps, u.agility, bal) * mul
       mePanel += u.speedMps * mul
       n += 1
@@ -100,26 +107,32 @@ export function stepBattle(
   }
   b.meSpeedMps = Math.round(mePanel)
   b.foeSpeedMps = Math.round(foePanel)
+  const maxDistance = battleMaxDistanceM(b, me, foes, bal, myUnits)
+  if (!simulation && autonomousStation(b) && (b.lastTickGameMs - b.startedAtGameMs) % 1000 < dtMs) {
+    const plan = stationEngagementPlan(b, myUnits, bal)
+    if (plan) b.myDesireM = plan.desireM
+  }
+  const desired = simulation ? b.myDesireM : crewManeuverRange(b, me, foes, bal, meV, foeV, foeDesireClamped, dtSec, maxDistance)
   const rate =
-    steerStep(b.distanceM, b.myDesireM, meV, dtSec) +
+    steerStep(b.distanceM, desired, meV, dtSec) +
     steerStep(b.distanceM, foeDesireClamped, foeV, dtSec)
-  b.distanceM = clamp(bal.minDistanceM, battleMaxDistanceM(b, me, foes, bal, myUnits), b.distanceM + rate)
+  b.distanceM = clamp(bal.minDistanceM, maxDistance, b.distanceM + rate)
 
   settleBlinkQueue(b)
   if (simulation) b.distanceM = simulation.distanceM
 
   const blinkHold = blinkHoldSides(b)
   const foeBlinkHold = blinkHold.foe
-  const meAtkOf = (u: UnitSpec): UnitSpec =>
-    phaseOf(u) ? u : { ...u, hitMul: effectiveHitMul(u, false) }
   const awaitingWaveArrival = (b.waveIdx ?? 0) > 0 &&
     foes.some(f => !FOE_SUPPORT_TAG_RE.test(f.tag) && isAlive(b, f.tag) && b.units[f.tag]?.enteredAtMs !== undefined) &&
     !foes.some(f => isFoeEngageable(b, f.tag))
-  firePlayerPhase(state, b, myUnits, foes, me, bal, dtMs, favor, blinkHold, meAtkOf, awaitingWaveArrival, simulation)
-  fireEnemyPhase(state, b, myUnits, foes, me, bal, dtMs, favor, foeBlinkHold, foeTargeting, foeTargetingChance)
-
-
-  resolvePointDefense(state, b, foes, bal, dtMs)
+  firePlayerPhase(state, b, myUnits, foes, me, bal, dtMs, favor, blinkHold,
+    u => thrusterPhase(b, bal, unitThrusterCycle(u, bal)).boosting ? u : { ...u, hitMul: effectiveHitMul(u, false) },
+    awaitingWaveArrival, simulation, rates.fire, sparHit)
+  if (!sparHit) {
+    fireEnemyPhase(state, b, myUnits, foes, me, bal, dtMs, favor, foeBlinkHold, foeTargeting, foeTargetingChance, rates.guard)
+    resolvePointDefense(state, b, foes, bal, dtMs)
+  }
 
   syncPlayerCrisis(b, baseMyUnits)
   for (const spec of baseMyUnits) advancePlayerRebirth(b, spec, b.lastTickGameMs + dtMs)
@@ -153,6 +166,9 @@ export function stepBattle(
 
   for (const unit of myUnits) {
     const urt = b.units[unit.tag]
+    if (urt && b.crew?.source === 'station' && urt.downAtMs === undefined && !isAlive(b, unit.tag)) {
+      urt.downAtMs = b.lastTickGameMs
+    }
     const until = urt?.stealthUntilMs
     if (urt && until !== undefined && b.lastTickGameMs >= until) {
       urt.stealthUntilMs = undefined

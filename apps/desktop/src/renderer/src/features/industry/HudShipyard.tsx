@@ -132,7 +132,7 @@ export function HudShipyard({ engine, core, usableCores, setCoreSel, dockRuns, c
                         {/* 料值与工期合到一列（两行小字）：五列会把产物名挤成一字一行（1340×900 实测） */}
                         <td className="n">
                           <span className="hud-cell2">{(matsValueOf(engine, r.materials) / 1_000_000).toFixed(1)}M</span>
-                          <span className="hud-cell2 hud-tiny">{durText(calcBuildDurationMs(state, ctx, specOf(r.materials, r.buildSeconds)))}</span>
+                          <span className="hud-cell2 hud-tiny">{durText(calcBuildDurationMs(state, ctx, specOf(r.materials, r.buildSeconds), core ?? 'pilot'))}</span>
                         </td>
                         <td>
                           <span className={`hud-chip${can ? ' is-ok' : learned ? ' is-warn' : ' is-bad'}`}>

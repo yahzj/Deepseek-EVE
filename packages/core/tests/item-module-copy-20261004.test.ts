@@ -8,7 +8,7 @@ import * as core from '../src/index'
 import { weightedSum } from '../src/equipment'
 import { idLiteralsIn, stripComments } from '../../../tools/text-scan'
 import { applyApprovedFleetModuleDelta } from './helpers/approved-fleet-delta-20261101'
-import { APPROVED_NEW_FACTION_PLUG_IDS } from './helpers/approved-static-content-20261104'
+import { APPROVED_NEW_FACTION_PLUG_IDS, APPROVED_WORK_BOOST_IDS, WORK_BOOST_COPY } from './helpers/approved-static-content-20261104'
 
 function historical<T>(file: string, symbol: string, bindings: Record<string, unknown> = {}): T {
   const text = execFileSync('git', ['show', `d2ab64f1:${file}`], { encoding: 'utf8' })
@@ -56,6 +56,7 @@ describe('物品装备说明双语与数据守恒', () => {
     const strip = (entries: typeof ITEMS) => entries.map(({ description: _description, ...rest }) => rest)
     const added = new Set(['ammo-kinetic-3', 'ammo-explosive-3', 'ammo-plasma-3', 'blackbox-c', 'blackbox-d', 'deep-space-probe', 'drone-jawclaw', 'drone-repair-mil',
       'invasion-beacon-r', 'invasion-beacon-c', 'invasion-beacon-h', 'invasion-beacon-d',
+      ...APPROVED_WORK_BOOST_IDS,
       ...['a', 'c', 'd', 'e', 'g'].map(f => `box-encrypted-${f}`)])
     expect(ITEMS.filter(item => added.has(item.id)).map(item => item.id).sort()).toEqual([...added].sort())
     expect(strip(ITEMS.filter(item => !added.has(item.id)))).toEqual(strip(adjusted))
@@ -103,7 +104,8 @@ describe('物品装备说明双语与数据守恒', () => {
     }
   })
   it.each(ITEMS)('$id 物品说明中英唯一表接线一致，名称不变', (item) => {
-    const pair = Object.entries(L10N).find(([id, entry]) => (id.startsWith('item.') || id === 'ui.stellar.002') && entry.zh === item.description)
+    const pair = Object.entries(L10N).find(([id, entry]) => (id.startsWith('item.') || id === 'ui.stellar.002'
+      || id === WORK_BOOST_COPY[item.id]?.description) && entry.zh === item.description)
     expect(pair, item.id).toBeDefined()
     const [id, entry] = pair!
     const expected = l10nEntryText(entry, 'en')

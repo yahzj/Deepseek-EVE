@@ -216,7 +216,7 @@ describe('独立玩家站科研目录与计划', () => {
     expect(cleanStationResearch(JSON.parse(JSON.stringify(w.state)))).toEqual(w.state)
   })
 
-  it.each([-1, 16, 0.5, NaN, Infinity])('拒绝非法格 %s 且不信任宿主放宽范围', cellIndex => {
+  it.each([-1, 25, 0.5, NaN, Infinity])('拒绝非法格 %s 且不信任宿主放宽范围', cellIndex => {
     const w = world(); w.facilities.add(cellIndex)
     expect(w.assign(POWER, 1, cellIndex)).toEqual({ ok: false, reason: 'facility' })
     w.assign()
@@ -291,7 +291,7 @@ describe('独立玩家站科研目录与计划', () => {
       s => { s.queue.push(FIRST) }, s => { s.queue.push(TRAINING) }, s => { s.queue.push(WARNING) },
       s => { s.queue.push('unknown') }, s => { s.queue.push(1) }, s => { s.queue = Array(1) },
       s => { s.queue = [FIRST, POWER, LIFE, MANUFACTURING, WARNING, TRAINING] },
-      s => { s.assignment.cellIndex = 16 }, s => { s.assignment.personIndex = 6 },
+      s => { s.assignment.cellIndex = 25 }, s => { s.assignment.personIndex = 300 },
       s => { s.assignment.personIndex = -1 }, s => { s.assignment.personIndex = 1.5 },
       s => { s.assignment.paused = 0 }, s => { s.assignment = [] }, s => { s.assignment = null },
     ]

@@ -65,7 +65,7 @@ describe('独立玩家站B3：工程师施工与两类基础设施', () => {
     w.advance(60)
     expect(w.state.projects).toHaveLength(1)
     expect(w.state.projects[0]).toMatchObject({ kind: 'research', engineerIndex: 1, progressMs: 60 * MIN })
-    expect(w.view().power).toMatchObject({ runningDemand: 9, constructionDemand: 4, populationCapacity: 6 })
+    expect(w.view().power).toMatchObject({ runningDemand: 9, constructionDemand: 4, populationCapacity: 7 })
     const inventory = { ...w.inventory }; w.advance(30)
     expect(w.state.projects).toEqual([])
     expect(w.view().power).toMatchObject({ runningDemand: 10, constructionDemand: 0 })
@@ -111,7 +111,7 @@ describe('独立玩家站B3：工程师施工与两类基础设施', () => {
     w.command({ kind: 'pause', cellIndex: 3 })
     expect(loadPlayerStation(serializePlayerStation(w.state))).toEqual(w.state)
     for (const mutate of [(s: typeof w.state) => { delete s.projects[0].engineerIndex },
-      (s: typeof w.state) => { s.projects[1].engineerIndex = 0 }, (s: typeof w.state) => { s.projects[0].engineerIndex = 6 },
+      (s: typeof w.state) => { s.projects[1].engineerIndex = 0 }, (s: typeof w.state) => { s.projects[0].engineerIndex = 300 },
       (s: typeof w.state) => { s.projects[0].kind = 'service'; s.projects[0].durationMs = PLAYER_FACILITIES.service.durationMs; s.projects[0].spent = { ...PLAYER_FACILITIES.service.bill } }]) {
       const bad = structuredClone(w.state); mutate(bad); expect(() => cleanPlayerStation(bad)).toThrow()
     }

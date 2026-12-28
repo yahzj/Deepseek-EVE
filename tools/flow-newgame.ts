@@ -42,6 +42,8 @@ import { fitModule } from '../packages/core/src/equipment'
 import { startManufacturing } from '../packages/core/src/manufacturing'
 import { buyAtMarket, learnBlueprint, placeSellOrder } from '../packages/core/src/market'
 import { startExpedition } from '../packages/core/src/expedition'
+import { battleAmmoPreloadPlan } from '../packages/core/src/battleAmmoPreflight'
+import { combatRosterOf } from '../packages/core/src/combat/command/roster'
 import { enqueueSkill } from '../packages/core/src/engine'
 import { assignAiMining } from '../packages/core/src/ai'
 import { claimFirstTask } from '../packages/core/src/firstRewards'
@@ -178,8 +180,8 @@ function runBounty(state: GameState): boolean {
     console.log(`   接单失败：${e.error}`)
     return false
   }
-  until(state, () => firstStatOf(state, 'bountyWins') > winsBefore || !state.expedition.active, 20 * 60_000, '战斗')
-  return firstStatOf(state, 'bountyWins') > winsBefore
+  const returned = until(state, () => !state.expedition.active, 20 * 60_000, '战斗与返航')
+  return returned && firstStatOf(state, 'bountyWins') > winsBefore
 }
 
 step('① 新档（序章）：母港未知、页面按表锁定')
@@ -194,6 +196,8 @@ const vis0 = visibleFirstTasks(s).map((d) => d.title)
 ok('任务中心只显示当前那一条（顺序解锁）', vis0.length === 1 && vis0[0] === '第一次扫描', vis0.join(' / '))
 ok('开局零资金', s.wallet.isk === 0, `isk=${s.wallet.isk}`)
 ok('驾驶 = 鲣鱼（无矿枪、无炮台）', s.shipId === 'sh-falconet')
+ok('磷虾级预装民用舰炮，留一格高槽给采集器', s.fleet.sandcat!.fitted.high.includes('mod-turret-civ') && s.fleet.sandcat!.fitted.high.includes(null))
+ok('仓库备有 150 发动能弹药', s.warehouse.items['ammo-kinetic-l'] === 150)
 // 鲣鱼开局带 80% 装甲/结构损伤（教学闭环：第一笔奖金 → 港内维修）；磷虾在机库待命
 ok(
   '鲣鱼开局带伤（维修教学的标的）',
@@ -283,8 +287,15 @@ step('⑥ 第一次完成悬赏（先打一场：挣钱 + 在该星系留下残�
  * 打捞挪到维修之后（第 6 条）。顺序换了以后新手的先后也顺了：**先打一场拿钱**（教学场还有本舰主控加成）
  * ⇒ 回港把开局那身 80% 损伤修掉 ⇒ 再带上打捞器去收残骸（⑥ 那一场留下的）。
  */
+const highs = s.fleet.sandcat!.fitted.high
+ok('驾驶采矿后的磷虾级出战，保留采集器和民用舰炮', s.shipId === 'sandcat' && highs.includes('mod-miner-1') && highs.includes('mod-turret-civ'))
+const ammoBefore = s.warehouse.items['ammo-kinetic-l'] ?? 0
+const preload = battleAmmoPreloadPlan(s, ctx, combatRosterOf(s)).rows
+ok('首战弹药足量，不触发缺弹确认', preload.length === 1 && preload[0]!.missing === 0)
 const exp = runBounty(s)
 ok('战斗结束并取胜', exp, `悬赏胜场=${firstStatOf(s, 'bountyWins')}`)
+const ammoUsed = ammoBefore - (s.warehouse.items['ammo-kinetic-l'] ?? 0)
+ok('演习消耗动能弹药，返港后仍有余弹', ammoUsed > 0 && ammoUsed < ammoBefore, `消耗 ${ammoUsed} 发`)
 advanceGame(s, 1000, ctx); claimAll(s) // 判定在引擎每拍，完成靠玩家点一次
 ok('「第一次完成悬赏」判定完成', s.importantTasks['first-bounty']?.done === true)
 ok(
@@ -297,7 +308,7 @@ okAtQueue(s, 'first-repair', '悬赏判过')
 
 step('⑦ 第一次维修舰船（港内付费维修）')
 const dock = changeShip(s, 'sh-falconet', ctx)
-ok('换回鲣鱼驾驶（维修对象是它：开局带 80% 损伤）', dock.ok, dock.ok ? '' : dock.error)
+ok('演习返港后换回待修的鲣鱼级', dock.ok, dock.ok ? '' : dock.error)
 const fal = s.fleet['sh-falconet']!
 const cost = repairCostIsk(s, 'sh-falconet', ctx)
 console.log(`   维修费 ${cost.toLocaleString('zh-CN')} 信用点 · 钱包 ${s.wallet.isk.toLocaleString('zh-CN')} 信用点`)
@@ -315,7 +326,7 @@ mark('⑥⑦ 悬赏一场 + 港内维修', s.gameMs)
 
 step('⑧ 第一次打捞残骸（星图 · 母港残骸点）')
 okAtQueue(s, 'first-salvage', '维修判过')
-ok('换回磷虾驾驶（打捞要装在人开的那条船上）', changeShip(s, 'sandcat', ctx).ok)
+ok('驾驶刚修好的鲣鱼级打捞', s.shipId === 'sh-falconet')
 // **2026-09-22 船长 Excel**：打捞器 MK1 是**本条的起手道具**（轮到它就到手；原先挂在采矿的完成奖励上）
 const salvBefore = s.moduleBay['mod-salvager-1'] ?? 0
 ok('起手道具：打捞器 MK1 进装备库', salvBefore === 1, `装备库 ${salvBefore} 台`)
@@ -340,9 +351,7 @@ ok(
 )
 // 下一条（第一次学习技能）无起手道具，只给 10,000 信用点
 ok('收工回港', stopSalvageOp(s, ctx) && !s.salvaging.active)
-// 打捞收工 ⇒ 换回鲣鱼（副船那一步要靠磷虾闲置：主控船不能派 AI）
-const back = changeShip(s, 'sh-falconet', ctx)
-ok('换回鲣鱼驾驶（把磷虾空出来给 AI 副船）', back.ok, back.ok ? '' : back.error)
+ok('磷虾级保留采集器，可派给 AI 采矿', s.shipId !== 'sandcat' && s.fleet.sandcat!.fitted.high.includes('mod-miner-1'))
 mark('⑧ 打捞一批', s.gameMs)
 
 /**

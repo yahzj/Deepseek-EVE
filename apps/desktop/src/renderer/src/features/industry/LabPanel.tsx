@@ -8,6 +8,8 @@ import { HintIcon } from '../../ui/Hint'
 import type { PageProps } from '../../pages/common'
 import { tr } from '../../i18n/locale'
 import { LabCard } from './LabCard'
+import { workBoostItem } from '@whale/core'
+import { WorkBoostPanel } from './WorkBoostPanel'
 
 export function LabPanel({
   engine,
@@ -24,7 +26,8 @@ export function LabPanel({
 }): ReactNode {
   const state = engine.state
   const [filter, setFilter] = useState<LabFilter>('all')
-  const recipes = [...engine.ctx.labRecipes.values()].filter(r => filter === 'all' || r.category === filter)
+  const recipes = [...engine.ctx.labRecipes.values()].filter(r =>
+    (engine.ctx.stationPreview || !workBoostItem(r.outputItemId)) && (filter === 'all' || r.category === filter))
   const runs = engine.labRunViews()
   return (
     <Panel
@@ -40,6 +43,7 @@ export function LabPanel({
     >
       <div className="app-win-body">
         <LabRecipeFilters value={filter} onPick={setFilter} />
+        <WorkBoostPanel engine={engine} onToast={onToast} />
         {recipes.length === 0 ? <div className="app-dim app-inv-empty">{tr('ui.lab.018')}</div> : null}
         <div className="app-belt-grid">
           {recipes.map((r) => (

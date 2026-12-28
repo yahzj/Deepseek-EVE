@@ -1,6 +1,27 @@
 import { isLocalDebugOrigin } from '@whale/core'
 
 const DEBUG_KEY = 'whale-idle:debug'
+const STATION_KEY = 'whale:idle:station-preview'
+
+/** 仅本机回环地址接受独立试玩开关，不启用调试菜单、星球或虫洞实验。 */
+export function stationPreviewEnabled(): boolean {
+  if (!debugAllowed() || !['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname)) return false
+  try {
+    const opt = new URLSearchParams(location.search).get('station-preview')
+    if (opt === '1' || opt === '0') return opt === '1'
+    return debugEnabled() || localStorage.getItem(STATION_KEY) === '1'
+  } catch { return false }
+}
+
+export function initializeStationPreview(): boolean {
+  if (!debugAllowed() || !['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname)) return false
+  try {
+    const opt = new URLSearchParams(location.search).get('station-preview')
+    if (opt === '1') localStorage.setItem(STATION_KEY, '1')
+    if (opt === '0') localStorage.removeItem(STATION_KEY)
+  } catch { /* 禁用持久化时只对当前网址生效。 */ }
+  return stationPreviewEnabled()
+}
 
 export function debugAllowed(): boolean {
   try {

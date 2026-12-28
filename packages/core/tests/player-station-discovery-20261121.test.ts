@@ -3,6 +3,8 @@ import { buildSimContext } from '@whale/data'
 import { createInitialState } from '../src/state'
 import type { GameState } from '../src/state'
 import type { PlayerStationGame } from '../src/playerStation/gameTypes'
+import { newSiege } from '../src/playerStation/siegeSave'
+import { newFrontier } from '../src/playerStation/frontierSave'
 import {
   ANCIENT_STATION_GALAXY_ID,
   ANCIENT_STATION_ID,
@@ -24,7 +26,7 @@ function world() {
 
 function attachStation(state: GameState): PlayerStationGame {
   const station: PlayerStationGame = {
-    version: 1, discovered: false, active: false,
+    version: 1, discovered: false, active: false, frontier: newFrontier(), siege:newSiege(),
     station: createPlayerStation(), population: createStationPopulation(), training: createStationTraining(),
     refining: createStationRefining(), mining: createStationMining(), research: createStationResearch(),
     development: createStationDevelopment(), academy: createStationAcademy(), manufacturing: createStationManufacturing(),

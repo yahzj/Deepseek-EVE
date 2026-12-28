@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海盗袭击与攻城 · 实测对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08151e;color:#e6f2f1;font:15px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1240px;margin:auto;padding:34px 4vw 65px}
+h1{font-size:clamp(26px,4vw,42px);margin:8px 0;letter-spacing:.03em}h2{font-size:20px;margin:22px 0 8px}
+small,.note,footer{color:#a6bfc6}header{border-bottom:1px solid #315060;padding-bottom:18px;margin-bottom:15px}
+.kicker{letter-spacing:.18em;color:#60dbbd;font-size:13px}
+nav,.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+button,select,input{background:#112938;color:#e6f2f1;font:inherit;border:1px solid #416474;border-radius:6px;padding:7px 11px;cursor:pointer}
+button.on{background:#79e4cb;color:#06251e;border-color:#79e4cb;font-weight:bold}
+input{width:82px;cursor:text}
+label{display:flex;align-items:center;gap:7px;color:#c2d9de}
+.panel{border:1px solid #274553;border-radius:10px;background:#0d202c;overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+td,th{text-align:right;padding:9px 12px;border-bottom:1px solid #233d49}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#102635}
+th{color:#b4cfd6;background:#152e3e;font-weight:normal}tr:hover td{background-color:#153a48}
+.warm{color:#efbd6a}.ok{color:#71e3c4}.bad{color:#ff9d86}b{font-weight:600}
+meter{width:58px;margin-right:9px;accent-color:#70dfc7}
+.summary{font-size:15px;color:#c7dde1;margin:12px 0 16px}
+#detail{color:#a6bfc6;line-height:1.9}
+p{margin:10px 0}details{padding:10px 0}summary{cursor:pointer}footer{border-top:1px solid #274553;margin-top:22px;padding-top:15px}
+@media(max-width:640px){main{padding:18px 14px}td,th{padding:8px}label{font-size:14px}meter{display:none}}
+</style>
+<main>
+<header><div class="kicker">大鲸鱼　/　战斗推演　·　2026.12.24</div>
+<h1>海盗袭击与攻城</h1><div id="scope" class="note"></div></header>
+<nav><button id="b0" class="on">单场对照</button><button id="b1">连续战役</button></nav>
+<div id="selects" class="filters"><label>行动 <select id="enc"></select></label><label>团队 <select id="tier"><option value="">全部</option></select></label></div>
+<div class="filters"><label>每发动能弹折价 <input type="number" id="price" value="7" min="0" max="999" step=".1"></label>
+<label>缴获利用率 <select id="rate"><option value="1">100% 自用</option><option value=".7">70% 折价</option><option value=".55">55% 折价</option><option value="0">只看消耗</option></select></label><button id="reset">恢复基准</button></div>
+<div id="headline" class="summary"></div><div class="panel" id="grid"></div><div id="detail"></div>
+<footer>本机合成档 · 调用现版站防战斗引擎。敌阵、调度与战利品为候选设计。失能指舰体在战斗中归零。现版站防不扣除实船。数字随种子、装配及成长变化。<br>单价为目录估值，军用修理组件 23,100，侦察机 900，战斗机 2,200，爆破弹 8，能量弹 9。利用率是敏感性假设，未模拟成交、运费或产线机会成本。<br>炮指锤头鲨，勤指亡军后勤，电指哨戒电子，航指王鲭。六舰组的后勤与电子舰另加护盾、装甲。最低编制按船型配人，其他队均为三级。普通和卓越按主职责专精。<br>单场净值按全清支付、落败零缴获计算。正式设计按保住的目标分项入账。首次成果和未打捞残骸不入账。</footer>
+</main>
+<script>
+const report=/*INLINE_DATA*/null
+const {cards,stages,fleets,defs,data,routes}=report,$=id=>document.getElementById(id),fmt=x=>Math.round(x).toLocaleString('zh-CN'),sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>sum(a)/a.length
+const pct=(k,n)=>'<meter min="0" max="'+n+'" value="'+k+'"></meter><b class="'+(k===n?'ok':k<n*.75?'bad':'warm')+'">'+k+'/'+n+'</b>'
+const money=n=>'<b class="'+(n<0?'bad':'ok')+'">'+(n>0?'+':'')+fmt(n)+'</b>'
+function tab(head,rows){return '<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+for(const [k,v] of Object.entries(cards))$('enc').add(new Option(v[0],k))
+for(const k of [-1,0,24,48,72,99])$('tier').add(new Option(stages[k],String(k)))
+$('scope').textContent=fmt(sum(data.map(m=>m.r.length)))+' 场独立对照　/　'+routes.length+' 条连续路线　/　'+fmt(sum(routes.map(m=>m.n)))+' 场战役交火'
+let page=0
+function draw(){
+ const p=Math.max(0,Math.min(999,+$('price').value)),u=+$('rate').value
+ $('b0').className=page?'':'on';$('b1').className=page?'on':'';$('selects').style.display=page?'none':'flex'
+ if(page){
+  const detail=[]
+  const rows=[...new Set(routes.map(r=>r.name))].map(key=>{
+   const a=routes.filter(r=>r.name===key),avg=f=>mean(a.map(f)),cost=r=>r.cost+(p-7)*r.ammo
+   for(const r of a){
+    const stopped=r.logs.filter(l=>!l.win||l.dead).map(l=>['商','援','近'][l.lane]+(l.round===12?'决战':(l.round+1)+'轮')+(l.win?'失能':'战败'))
+    detail.push([key+' · '+(1+r.series),r.lanes.join(' / '),r.final<0?'未接战':r.final?'胜':'败',stopped.join('，')||'—',r.d,fmt(r.k),fmt(r.ammo),r.kit,fmt(cost(r)),fmt(r.earn*u),money((r.earn+r.seized)*u-cost(r))])
+   }
+   return [key,pct(a.filter(r=>r.final===1).length,a.length),pct(a.filter(r=>r.k===2040).length,a.length),fmt(avg(r=>r.k)),fmt(avg(r=>r.ammo)),avg(r=>r.kit).toFixed(2),fmt(avg(cost)),money(avg(r=>r.earn*u-cost(r))),money(avg(r=>(r.earn+r.seized)*u-cost(r)))]
+  })
+  $('headline').textContent='各跑 4 条路线。每线发生舰体归零后停止派出，近防停摆则终止战役。末战获胜和清掉全部 2,040 艘分别统计。'
+  $('grid').innerHTML=tab(['编队方案','末战胜','满编清完','均击破','均耗弹','均耗组件','均支出','均净值','另取余仓后'],rows)
+  $('detail').innerHTML='<p>截断增援先打 36 艘，原增援方向最多少战 612 艘。只有实际接管余仓才能再取 11 批。收缩近防放弃两条外线，不计未护航的收益。每条路线预留 96,000 发、6 个军用组件，战役中不补充。</p><div class="panel">'+tab(['路线 · 序号','商 / 援 / 近胜场','末战','首个失能或战败轮次','失能','击破','耗弹','组件','消耗','缴获','含余仓净值'],detail)+'</div>'
+  return
+ }
+ const l=$('enc').value,t=$('tier').value,active=data.filter(r=>r.l===l&&(!t||r.t===+t))
+ const [w,x]=defs[l]
+ $('headline').innerHTML='<b>'+cards[l][0]+'</b>　'+w.map(sum).join(' ＋ ')+' 艘　·　耐久与伤害倍率 '+x+'　·　完成目标物资折价 '+fmt(cards[l][1]*u)
+ const rows=active.map(({i,t,r})=>{
+  const n=r.length,win=r.filter(a=>a[1]).length,clean=r.filter(a=>a[1]&&!a[2]).length
+  const costs=r.map(a=>a[4]+(['missile','laser'].includes(i)?0:p-7)*a[5]).sort((x,y)=>x-y)
+  return [fleets[i][0],fleets[i][1],stages[t],pct(win,n),pct(clean,n),fmt(mean(r.map(a=>a[3]))),fmt(mean(r.map(a=>a[5]))),mean(r.map(a=>a[6])).toFixed(2),fmt(mean(costs)),fmt(costs[Math.ceil(.9*n)-1]),money(win/n*cards[l][1]*u-mean(costs))]
+ })
+ $('grid').innerHTML=rows.length?tab(['舰队','指挥','成长','胜场','无失能胜场','秒','耗弹','组件','均消耗','消耗 P90','均净值'],rows):'<p>　这个阶段未抽样。切换团队查看其他样本。</p>'
+ $('detail').innerHTML='<p>每行按全部胜负样本取均值。P90 取消耗从低到高排列的第 90 百分位。'+(l==='follow'?'首次只预警，此处测后续可击退的跟踪艇。':'')+'</p>每波构成依次为快艇、护卫、狙击、头目。任务舰使用现有舰体代测。<br>'+w.map((a,i)=>(i+1)+' 波　'+a.join(' / ')).join('　 · 　')
+}
+$('enc').value='gate';$('tier').value='48'
+$('b0').onclick=()=>{page=0;draw()};$('b1').onclick=()=>{page=1;draw()}
+$('reset').onclick=()=>{$('price').value=7;$('rate').value=1;draw()}
+for(const id of ['enc','tier','price','rate'])$(id).oninput=draw
+draw()
+</script></html>

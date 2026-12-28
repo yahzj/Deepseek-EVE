@@ -8,6 +8,7 @@ import {
 } from './combatRepair'
 import { droneReviveCyclesOf, droneReviveStockSnapshotOf } from '../droneRevive'
 import { equipmentCycleMsOf } from '../equipment'
+import { crewRepairIntervalMs } from './crewTalent'
 import { allFittedModules } from '../fitted'
 import { fleetDefOf } from '../instances'
 import { cargoOfShip, countWare } from '../inventory'
@@ -119,16 +120,16 @@ export function battleDeviceCyclesOf(
     const repair = repairs.get(spec.tag)
     const stats = validFitted ? repairStatsFor(state, ctx, shipId) : null
     const repairUnits = Array.isArray(repair?.units) ? repair.units : []
-    const repairCycle = positive(stats?.intervalMs)
+    const baseCycle = positive(stats?.intervalMs) || (validFitted ? equipmentCycleMsOf(state, ctx, shipId, REPAIR_PULSE_MS) : 0)
+    const repairCycle = crewRepairIntervalMs(battle, spec.tag, baseCycle)
     const hasPerUnit = repairUnits.some(u => u && u.nextPulseAtMs !== undefined)
     const legacyKits = repair?.kits && Object.keys(repair.kits).length > 0
     repairUnits.forEach((unit, index) => {
       if (!unit) return
       const at = unit.nextPulseAtMs ?? (!hasPerUnit ? repair?.nextPulseAtMs : undefined)
       const available = unit.free ? 1 : legacyKits ? positive(repair?.kits?.[unit.kitId]) : kitAvailable(unit.kitId)
-      const cycle = repairCycle || (validFitted ? equipmentCycleMsOf(state, ctx, shipId, REPAIR_PULSE_MS) : 0)
-      add('repair', String(index), unit.moduleId, 1, cycle, at,
-        unit.stopped ? 'stopped' : available < 1 ? 'no-stock' : pulseState(at, cycle))
+      add('repair', String(index), unit.moduleId, 1, repairCycle, at,
+        unit.stopped ? 'stopped' : available < 1 ? 'no-stock' : pulseState(at, repairCycle))
     })
     if (repairUnits.length === 0) {
       stats?.units.forEach((unit, index) => add('repair', String(index), unit.moduleId, 1, repairCycle, undefined, 'stopped'))

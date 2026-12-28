@@ -217,9 +217,9 @@ export function resolveFoeSummon(
 ): void {
   if (bal.foeReviveEnabled !== true || b.ended !== null) return
   for (const summoner of curFoes) {
-    if (enemyFleetRoom(b) <= 0) break
     const config = summoner.foeSummonEscort
     if (!config?.formationSlots || !isAlive(b, summoner.tag)) continue
+    if (enemyFleetRoom(b) <= 0) break
     const model = curFoes.find(foe => foe.foeShipId === config.shipId)
     if (!model) continue
     const rt = b.units[summoner.tag]!
@@ -256,11 +256,11 @@ export function resolveReinforcements(
   const arrived: UnitSpec[] = []
   let arriveIdx = 0
   for (const spec of curFoes) {
-    if (enemyFleetRoom(b) <= 0) break
     if (b.units[spec.tag]) continue
     if (spec.foeReinforceBranch !== undefined && spec.foeReinforceBranch !== supportBranch) continue
     const at = spec.foeReinforceAt
     if (!at) continue
+    if (enemyFleetRoom(b) <= 0) break
     if (!reinforceTriggered(at, b, curFoes)) continue
     seedUnit(b, spec, {
       enterReload: true,

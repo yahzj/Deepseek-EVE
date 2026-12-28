@@ -395,6 +395,11 @@ export const EN_MODULES: EnTable = {
 }
 
 export const EN_ITEMS: EnTable = {
+  'work-boost-fire': { name: l10nEntryText(L10N['ui.workBoost.001']!, 'en'), description: l10nEntryText(L10N['ui.workBoost.002']!, 'en') },
+  'work-boost-guard': { name: l10nEntryText(L10N['ui.workBoost.003']!, 'en'), description: l10nEntryText(L10N['ui.workBoost.004']!, 'en') },
+  'work-boost-mining': { name: l10nEntryText(L10N['ui.workBoost.005']!, 'en'), description: l10nEntryText(L10N['ui.workBoost.006']!, 'en') },
+  'work-boost-salvage': { name: l10nEntryText(L10N['ui.workBoost.007']!, 'en'), description: l10nEntryText(L10N['ui.workBoost.008']!, 'en') },
+  'work-boost-industry': { name: l10nEntryText(L10N['ui.workBoost.009']!, 'en'), description: l10nEntryText(L10N['ui.workBoost.010']!, 'en') },
   'box-encrypted-a': { name: l10nEntryText(L10N['item.encrypted.001']!, 'en'), description: l10nEntryText(L10N['item.encrypted.006']!, 'en') },
   'box-encrypted-c': { name: l10nEntryText(L10N['item.encrypted.002']!, 'en'), description: l10nEntryText(L10N['item.encrypted.006']!, 'en') },
   'box-encrypted-d': { name: l10nEntryText(L10N['item.encrypted.003']!, 'en'), description: l10nEntryText(L10N['item.encrypted.006']!, 'en') },

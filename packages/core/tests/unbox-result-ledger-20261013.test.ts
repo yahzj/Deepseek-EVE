@@ -12,7 +12,7 @@ import { loadSaveFile, serializeSaveFile } from '../src/save'
 import { simulateOffline } from '../src/simulation'
 import { UnboxSessionLedger } from '../../../apps/desktop/src/renderer/src/game/unboxLedger'
 import { gameSaveMethods } from './helpers/save-shell'
-import { industryAvailable, refineRate } from '../src/industry'
+import { industryAvailable, refineRate, refineBaseParamsOf, refineBatchOutputOf } from '../src/industry'
 import { stationActivityStartBlockReason } from '../src/location'
 import { manualSlotOf } from '../src/activityGate'
 
@@ -198,7 +198,7 @@ describe('精炼货柜卡真实组件', () => {
     const engine = { state, ctx, belts: [], refineRunViews: () => [], unboxLedgerOf: () => ({ boxes: 1, outputs: [] }), startUnboxRunAt: () => { starts++; return { ok: true } } }
     const card = component('FurnaceCard', {
       useState: (initial: unknown) => { const at = cursor++; if (!(at in values)) values[at] = typeof initial === 'function' ? (initial as () => unknown)() : initial; return [values[at], (next: any) => values[at] = typeof next === 'function' ? next(values[at]) : next] },
-      useId: () => ':ledger:', refineRate, industryAvailable, stationActivityStartBlockReason, manualSlotOf,
+      useId: () => ':ledger:', refineRate, refineBaseParamsOf, refineBatchOutputOf, industryAvailable, stationActivityStartBlockReason, manualSlotOf,
       bestAiCoreOf: () => null, usableAiCoresOf: () => [],
       countWare, UNBOX_CYCLE_MS, RowGlyph: 'RowGlyph', MarkStar: 'MarkStar', itemGlyphName: () => 'container',
       NetIncomeLine: 'NetIncomeLine', AiCoreSelect: 'AiCoreSelect', UnboxLedgerRows: 'UnboxLedgerRows',

@@ -1,6 +1,7 @@
 import type { AnomalyDef, BattleBalance, DamageResists, DamageType } from '../types'
 import type { BattleState, GameState } from '../state'
 import { ceilFinalQuantity } from '../quantity'
+import type { CrewMitigation } from './crewEffects'
 
 export interface Hp3 {
   coating?: { armor: number; maxArmor: number }
@@ -72,8 +73,9 @@ export function applyDamage(
   dmg: number,
   type: DamageType,
   shieldDamageMul = 1,
+  protection?: CrewMitigation,
 ): { hp: Hp3; dealt: number } {
-  return finalizeHitDamage(hp, applyDamageExact(hp, resists, dmg, type, shieldDamageMul).hp)
+  return finalizeHitDamage(hp, applyDamageExact(hp, resists, dmg, type, shieldDamageMul, protection).hp)
 }
 
 export function applyDamageExact(
@@ -82,6 +84,7 @@ export function applyDamageExact(
   dmg: number,
   type: DamageType,
   shieldDamageMul = 1,
+  protection?: CrewMitigation,
 ): { hp: Hp3; dealt: number } {
   const next: Hp3 = { ...hp, ...(hp.coating ? { coating: { ...hp.coating } } : {}) }
   const rest0 = Math.max(0, dmg)
@@ -107,7 +110,8 @@ export function applyDamageExact(
   let rest = rest0
   for (let i = 0; i < 3 && rest > 0; i++) {
     const res = resists[layerName[i]!]?.[type] ?? 0
-    const layerCoef = coef * (i === 0 ? shieldDamageMul : 1)
+    let layerCoef = coef * (i === 0 ? shieldDamageMul : 1)
+    if (protection) layerCoef *= (1 - protection.all) * (i === 1 ? 1 - protection.armor : 1)
     const layerDamage = next[layerKey[i]!] / Math.max(1e-9, layerCoef * (1 - clamp(RESIST_FLOOR, 0.9, res)))
     const absorbedRaw = Math.min(rest, layerDamage)
     next[layerKey[i]!] = absorbedRaw >= layerDamage ? 0

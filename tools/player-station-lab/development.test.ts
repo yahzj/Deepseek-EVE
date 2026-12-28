@@ -50,14 +50,14 @@ describe('空间站独立经营预设完整流程', () => {
     expect(model.command({ kind: 'build', facility: 'warning', cellIndex: 9 }).ok).toBe(true)
     model.advance(60); expect(importSnapshot(model.snapshot()).station.cells).toHaveLength(10)
   })
-  it('升级时旧24点与6人口保留，完工后才切36点/10人口与8点负荷', () => {
+  it('升级时旧26点与7人口保留，完工后才切40点/11人口与8点负荷', () => {
     const model = developmentFixture()
     expect(model.developmentCommand({ kind: 'power-upgrade', cellIndex: 0 }).ok).toBe(true)
-    model.advance(59); expect(model.view().power.supply).toBe(24)
-    model.advance(1); expect(model.view().power.supply).toBe(36)
+    model.advance(59); expect(model.view().power.supply).toBe(26)
+    model.advance(1); expect(model.view().power.supply).toBe(40)
     expect(model.developmentCommand({ kind: 'life-upgrade', cellIndex: 1 }).ok).toBe(true)
-    model.advance(89); expect(model.view().power.populationCapacity).toBe(6)
-    model.advance(1); expect(model.view().power.populationCapacity).toBe(10)
+    model.advance(89); expect(model.view().power.populationCapacity).toBe(7)
+    model.advance(1); expect(model.view().power.populationCapacity).toBe(11)
     expect(model.view().power.runningDemand).toBe(12)
     expect(model.developmentCommand({ kind: 'life-upgrade', cellIndex: 1 }).ok).toBe(false)
   })
@@ -68,7 +68,7 @@ describe('空间站独立经营预设完整流程', () => {
     expect(model.developmentCommand({ kind: 'repair', cellIndex: 0 })).toEqual({ ok: true })
     expect(model.development.projects[0].engineerIndices).toEqual([])
     model.advance(14); expect(model.view().power.supply).toBe(0)
-    model.advance(1); expect(model.view().power.supply).toBe(36)
+    model.advance(1); expect(model.view().power.supply).toBe(40)
     expect(model.researchView().catalog.every(project => project.completed)).toBe(true)
   })
   it('取消按原投入及剩余工时退款，不能重复领取，技能变化不改锁料', () => {

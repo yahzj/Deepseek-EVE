@@ -1,0 +1,34 @@
+.wh-station-body .wh-station-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wui-sp-6);
+  padding: var(--wui-sp-4) var(--wui-sp-8);
+  border-inline-start: 2px solid rgb(var(--wui-amber-strong));
+  background: rgb(var(--wui-bg-panel));
+  color: rgb(var(--wui-amber-strong));
+}
+.wh-station-return > strong {
+  flex: 1 1 15em;
+  overflow-wrap: anywhere;
+}
+.wh-station-body .wh-station-back,
+.wh-station-body [role="tabpanel"] > .wh-station-return {
+  margin-block-end: var(--wui-sp-6);
+}
+.wh-station-body .wh-station-return .app-btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wh-station-body .wh-crew-team .wh-crew-duty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wui-sp-6);
+  color: rgb(var(--wui-accent));
+}
+.wh-station-body .wh-route-spoils {
+  margin-block-end: var(--wui-sp-8);
+}
+.wh-station-body .wh-route-spoils dd {
+  overflow-wrap: anywhere;
+}

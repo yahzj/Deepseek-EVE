@@ -1,10 +1,12 @@
 import { app, BrowserWindow, dialog, ipcMain, screen } from 'electron'
 import { spawn } from 'node:child_process'
 import { constants, existsSync, promises as fs } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { L10N, l10nEntryText } from '@whale/data'
 import { createSaveQueue } from '../shared/saveQueue'
 import { atomicSaveWrite } from './atomicSaveWrite'
+import { stationBackupTime } from '../shared/stationBackup'
+import { preserveStationText, readProtectedSave } from './stationBackup'
 
 const saveOperations = createSaveQueue()
 
@@ -36,6 +38,14 @@ function backupStamp(): string {
 }
 
 const BACKUP_FILE_RE = /^save-\d{8}-\d{6}(-\d+)?\.json$/
+function backupName(name: unknown): name is string {
+  return typeof name === 'string' && (BACKUP_FILE_RE.test(name) || stationBackupTime(name) !== undefined)
+}
+
+async function writePrimarySave(text: string) {
+  await readProtectedSave(app.getPath('userData'), savePath())
+  await atomicSaveWrite(savePath(), text)
+}
 
 async function backupCurrentSave(snapshot?: string): Promise<string | null> {
   const src = savePath()
@@ -48,6 +58,10 @@ async function backupCurrentSave(snapshot?: string): Promise<string | null> {
     }
   }
   const dir = app.getPath('userData')
+  if (snapshot !== undefined) {
+    const original = await preserveStationText(dir, snapshot)
+    if (original) return original
+  }
   const stamp = backupStamp()
   for (let i = 0; ; i++) {
     const name = `${stamp}${i === 0 ? '' : `-${i}`}.json`
@@ -62,19 +76,12 @@ async function backupCurrentSave(snapshot?: string): Promise<string | null> {
 }
 
 function registerSaveHandlers(): void {
-  ipcMain.handle('save:load', () => saveOperations(async () => {
-    try {
-      return await fs.readFile(savePath(), 'utf8')
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
-      throw err
-    }
-  }))
+  ipcMain.handle('save:load', () => saveOperations(() => readProtectedSave(app.getPath('userData'), savePath())))
 
   ipcMain.handle('save:save', async (_event, data: unknown) => {
     if (typeof data !== 'string' || data.length > 10 * 1024 * 1024) return false
     return saveOperations(async () => {
-      await atomicSaveWrite(savePath(), data)
+      await writePrimarySave(data)
       const info = ironmanInfoOfSaveText(data)
       if (info && info.seq > 0) await ledger.bumpLedger(info.seq)
       return true
@@ -117,7 +124,7 @@ function registerSaveHandlers(): void {
       const names = await fs.readdir(dir)
       const backups: Array<{ name: string; size: number; wallMs: number; savedAtWallMs: number }> = []
       for (const f of names) {
-        if (!BACKUP_FILE_RE.test(f)) continue
+        if (!backupName(f)) continue
         try {
           const st = await fs.stat(join(dir, f))
           backups.push({ name: f, size: st.size, wallMs: st.mtimeMs, savedAtWallMs: await ledger.savedAtOfBackup(f) })
@@ -125,14 +132,15 @@ function registerSaveHandlers(): void {
         }
       }
       backups.sort((a, b) => b.wallMs - a.wallMs)
-      return { ok: true, backups: backups.slice(0, 30) }
+      const originals = backups.filter(b => stationBackupTime(b.name) !== undefined)
+      return { ok: true, backups: [...originals, ...backups.filter(b => BACKUP_FILE_RE.test(b.name)).slice(0, 30)] }
     } catch (err) {
       return { ok: false, error: String(err), backups: [] }
     }
   }))
 
   ipcMain.handle('save:read-backup', async (_event, name: unknown) => {
-    if (typeof name !== 'string' || !BACKUP_FILE_RE.test(name)) return { ok: false, error: t('ui.main.011') }
+    if (!backupName(name)) return { ok: false, error: t('ui.main.011') }
     return saveOperations(async () => {
       try {
         const text = await fs.readFile(join(app.getPath('userData'), name), 'utf8')
@@ -144,11 +152,12 @@ function registerSaveHandlers(): void {
   })
 
   ipcMain.handle('save:restore', async (_event, name: unknown) => {
-    if (typeof name !== 'string' || !BACKUP_FILE_RE.test(name)) return { ok: false, error: t('ui.main.011') }
+    if (!backupName(name)) return { ok: false, error: t('ui.main.011') }
     return saveOperations(async () => {
       try {
         const text = await fs.readFile(join(app.getPath('userData'), name), 'utf8')
-        await atomicSaveWrite(savePath(), text)
+        await preserveStationText(app.getPath('userData'), text)
+        await writePrimarySave(text)
         return { ok: true }
       } catch (err) {
         return { ok: false, error: String(err) }
@@ -157,7 +166,7 @@ function registerSaveHandlers(): void {
   })
 
   ipcMain.handle('save:delete-backup', async (_event, name: unknown) => {
-    if (typeof name !== 'string' || !BACKUP_FILE_RE.test(name)) return { ok: false, error: t('ui.main.011') }
+    if (!backupName(name)) return { ok: false, error: t('ui.main.011') }
     return saveOperations(async () => {
       try {
         await fs.unlink(join(app.getPath('userData'), name))
@@ -203,7 +212,11 @@ function registerSaveHandlers(): void {
     if (r.canceled || !r.filePath) return { ok: false, canceled: true }
     try {
       const file = r.filePath
-      await saveOperations(() => atomicSaveWrite(file, data))
+      const name = basename(file).toLowerCase()
+      await saveOperations(async () => {
+        if (name === SAVE_FILE_NAME || BACKUP_FILE_RE.test(name)) await readProtectedSave(app.getPath('userData'), file)
+        await atomicSaveWrite(file, data, stationBackupTime(name) !== undefined)
+      })
       return { ok: true, path: r.filePath }
     } catch (err) {
       return { ok: false, error: t('ui.main.010', { p1: String(err) }) }

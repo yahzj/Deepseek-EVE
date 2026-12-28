@@ -3,6 +3,7 @@ import type { BattleState } from '../../state'
 export type BattleFieldSpec = { kind: 'persist' } | { kind: 'runtime'; why: string }
 
 export const BATTLE_FIELDS = {
+  crew: { kind: 'persist' },
   rangeEwVersion: { kind: 'persist' },
   rangeEw: { kind: 'runtime', why: '当前在场存活来源与净优势逐拍重算，不读入旧缓存' },
   enemyFormationVersion: { kind: 'persist' },

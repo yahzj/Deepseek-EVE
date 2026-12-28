@@ -79,14 +79,16 @@ describe('独立玩家站C1：派工与人类精炼', () => {
     expect(small.state).toEqual(large.state); expect(small.inventory).toEqual(large.inventory)
     expect(large.inventory).toEqual({ ore: 5, metal: 36 })
   })
-  it('视图只读且快照拒绝重复人/格、非法进度/配方字段', () => {
+  it('视图只读且快照拒绝重复人、同格同工位、非法进度和配方字段', () => {
     const w = world(); w.assign(); w.advance(400)
     const before = structuredClone(w.state), view = w.view()
     view.runs[0].personIndex = 5; view.runs[0].output.metal = 999
     expect(w.state).toEqual(before)
     for (const mutate of [(s: any) => { s.runs.push({ ...s.runs[0] }) }, (s: any) => { s.runs.push({ ...s.runs[0], cellIndex: 4 }) },
       (s: any) => { s.runs[0].progressMs = 1001 }, (s: any) => { delete s.runs[0].personIndex },
-      (s: any) => { s.runs[0].batchUnits = 0 }, (s: any) => { s.runs[0].personIndex = 6 }, (s: any) => { s.runs[0].itemId = '' }]) {
+      (s: any) => { s.runs.push({ ...s.runs[0], personIndex: 1, slot: 0 }) },
+      (s: any) => { s.runs[0].cellIndex = 25 }, (s: any) => { s.runs[0].slot = 3 },
+      (s: any) => { s.runs[0].batchUnits = 0 }, (s: any) => { s.runs[0].personIndex = 300 }, (s: any) => { s.runs[0].itemId = '' }]) {
       const bad = structuredClone(w.state); mutate(bad); expect(() => cleanStationRefining(bad)).toThrow()
     }
   })
@@ -94,8 +96,12 @@ describe('独立玩家站C1：派工与人类精炼', () => {
     const w = world(); w.assign(); w.command({ kind: 'pause', cellIndex: 3 })
     const before = structuredClone(w.state)
     expect(w.command({ kind: 'unknown', cellIndex: 3 } as never)).toEqual({ ok: false, reason: 'invalid-action' })
-    w.residents.push(6)
-    expect(w.assign(4, 6)).toEqual({ ok: false, reason: 'person' })
+    w.residents.push(299, 300)
+    expect(w.assign(4, 300)).toEqual({ ok: false, reason: 'person' })
     expect(w.state).toEqual(before)
+    w.host.facilityAvailable = () => true
+    expect(w.assign(25, 299)).toEqual({ ok: false, reason: 'facility' })
+    expect(w.assign(24, 299)).toEqual({ ok: true })
+    expect(cleanStationRefining(w.state)).toEqual(w.state)
   })
 })

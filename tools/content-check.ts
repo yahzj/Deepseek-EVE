@@ -374,7 +374,12 @@ const DMG_TYPES = new Set(['kinetic', 'explosive', 'plasma'])
 //   +4（折跃等离子 / 低温跃迁浆 / 曲率凝析物 / 超空间折跃燃料）→ 物品总数 104→**108**、原材料 8→**11**
 // 2026-09-30（实验室后续内容批 · 船长令「信号发射器和技能加速剂」）：+2（信号发射器 / 突触加速剂，
 //   走奇货档 · 施工期 `unreleased`）→ 物品总数 108→**110**
-check(itemDefs.length === 128, `物品总数应为128（含五族加密货柜），实际 ${itemDefs.length}`)
+const previewDrugs = new Set(['work-boost-fire', 'work-boost-guard', 'work-boost-mining', 'work-boost-salvage', 'work-boost-industry'])
+check(itemDefs.length === 133, `物品总数应为133（含五种作业药），实际 ${itemDefs.length}`)
+for (const id of previewDrugs) {
+  check(items.get(id)?.kind === 'consumable' && items.get(id)?.unreleased === true &&
+    LAB_RECIPES.some(recipe => recipe.outputItemId === id), `本机作业药 ${id} 的物品、开放范围或实验室配方不符`)
+}
 check(ores.length === 8, `原矿应为 8 种（含虫洞线的虚空母矿），实际 ${ores.length}`)
 check(minerals.length === 11, `原材料应为 11 种（2026-09-29 跃迁燃料链 +3），实际 ${minerals.length}`)
 check(gases.length === 4, `气体应为 4 种，实际 ${gases.length}`)
@@ -503,6 +508,10 @@ for (const item of itemDefs) {
   const good = itemGoods.get(item.id)
   if (/^box-encrypted-[acdeg]$/.test(item.id)) continue // 研究所产出，玩家可交易但NPC不供货；估值另守独占产物契约。
   if (item.id === 'deep-space-probe' && item.unreleased && !good) continue
+  if (previewDrugs.has(item.id) && item.unreleased) {
+    check(!good, `本机作业药 ${item.id} 不应在市场上架`)
+    continue
+  }
   if (item.exclusive === true) {
     check(
       !good || good.playerBuyable === false,
@@ -8020,7 +8029,7 @@ const JUMP_PAGES = new Set(['map', 'ship', 'fit', 'items', 'market', 'industry',
   /** 任务中心内层标签（`hint.taskTab`；与 panels/Expedition.tsx 的 TaskTabKey 同口径） */
   const TASK_TABS = new Set(['important', 'resource', 'courier', 'bounty'])
   const TRIGGER_KINDS = new Set([
-    'industrialFleetRisk',
+    'industrialFleetRisk', 'stationMail',
     'start', 'day', 'explored', 'galaxy', 'skill', 'isk', 'siteBuilt',
     // 2026-09-12 星系机制通讯：低安空域（**低安 = sec ≤ 0，含 0**，与伏击掷骰同源）· 某族敌人所在的星系
     'lowSec', 'foeFamily',
@@ -8170,6 +8179,9 @@ const JUMP_PAGES = new Set(['map', 'ship', 'fit', 'items', 'market', 'industry',
     }
     check(TRIGGER_KINDS.has(m.trigger.kind), `通讯 ${m.id} 触发器 kind 未知：${m.trigger.kind}`)
     switch (m.trigger.kind) {
+      case 'stationMail':
+        check(['discovery', 'resident', 'production', 'independence'].includes(m.trigger.stage), `通讯 ${m.id} 的空间站阶段无效`)
+        break
       case 'day':
         check(Number.isInteger(m.trigger.days) && m.trigger.days >= 1, `通讯 ${m.id} day.days 应为 ≥1 整数`)
         break

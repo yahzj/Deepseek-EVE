@@ -3,6 +3,7 @@ import { isSiteBuilt } from './state'
 import { blackboxSeenOf } from './blackbox'
 import { addLog } from './state'
 import { noteIndustrialFleetRisk } from './preparationSquads'
+import { stationMapComplete } from './playerStation/discovery'
 import type { GameState } from './state'
 import type {
   CommsEntryView,
@@ -11,7 +12,7 @@ import type {
   CommsTrigger,
   SimContext,
 } from './types'
-import { deliver, resolveCommsSender } from './commsDelivery'
+import { deliver, resolveCommsSender, type CommsSenderView } from './commsDelivery'
 export { commsDialogueKey, resolveCommsSender } from './commsDelivery'
 
 export const COMMS_DAY_MS = 24 * 3_600_000
@@ -39,8 +40,21 @@ export function dismissCommsPopup(state: GameState, id: string): boolean {
   return true
 }
 
+function stationMailReady(state: GameState, trigger: Extract<CommsTrigger, { kind: 'stationMail' }>): boolean {
+  if (trigger.stage === 'discovery') return true
+  const station = state.playerStation
+  if (!station?.active) return false
+  switch (trigger.stage) {
+    case 'resident': return station.population.people.some(person => person.status === 'resident')
+    case 'production': return station.history.refiningPeak > 0 || station.history.manufacturingPeak > 0
+    case 'independence': return station.campaign.independent
+  }
+}
+
 export function commsTriggerMet(state: GameState, ctx: SimContext, trigger: CommsTrigger): boolean {
   switch (trigger.kind) {
+    case 'stationMail':
+      return ctx.stationPreview === true && stationMailReady(state, trigger) && stationMapComplete(state, ctx)
     case 'industrialFleetRisk': return state.industrialFleetRiskSeen === true
     case 'foeShipSeen':
       return state.foeShipSeen?.[trigger.shipId] === true
@@ -96,9 +110,23 @@ export function commsTriggerMet(state: GameState, ctx: SimContext, trigger: Comm
   }
 }
 
-function deliveryLogText(ctx: SimContext, msg: CommsMessageDef): string {
-  const sender = resolveCommsSender(ctx, msg.factionId, msg.deptId, msg.kind, msg.signer)
-  return `[通讯] 收到 ${sender.from} 的一条消息：《${msg.subject}》——导航「通讯」可查看。`
+const FALLBACK_SENDER = { factionName: '', alignment: '', kind: '', tone: '', glyph: '' } as const
+
+function messageSender(ctx: SimContext, msg: CommsMessageDef): CommsSenderView {
+  if (msg.trigger.kind === 'stationMail' && msg.signer) {
+    return { ...FALLBACK_SENDER, from: msg.signer, signer: msg.signer, kind: msg.kind }
+  }
+  return resolveCommsSender(ctx, msg.factionId, msg.deptId, msg.kind, msg.signer)
+}
+
+function logDelivery(state: GameState, ctx: SimContext, msg: CommsMessageDef): void {
+  const { from } = messageSender(ctx, msg)
+  const text = `[通讯] 收到 ${from} 的一条消息：《${msg.subject}》——导航「通讯」可查看。`
+  if (msg.trigger.kind === 'stationMail') {
+    addLog(state, 'info', text, 'core.comms.001', { p1: from, p2: msg.subject })
+  } else {
+    addLog(state, 'info', text)
+  }
 }
 
 function commsBusy(state: GameState): boolean {
@@ -109,13 +137,23 @@ function commsBusy(state: GameState): boolean {
 export function advanceComms(state: GameState, ctx: SimContext): void {
   noteIndustrialFleetRisk(state, ctx)
   if (ctx.commsMessages.size === 0) return
+  advanceMessages(state, ctx, false)
+  advanceStationMail(state, ctx)
+}
+
+export function advanceStationMail(state: GameState, ctx: SimContext): void {
+  if (ctx.stationPreview === true) advanceMessages(state, ctx, true)
+}
+
+function advanceMessages(state: GameState, ctx: SimContext, stationOnly: boolean): void {
   let popupUsed = false
   for (const msg of ctx.commsMessages.values()) {
-    if (msg.unreleased === true) continue
+    if ((msg.trigger.kind === 'stationMail') !== stationOnly) continue
+    if (msg.unreleased === true || state.commsDelivered?.[msg.id] !== undefined) continue
     if (!commsTriggerMet(state, ctx, msg.trigger)) continue
     if (msg.holdWhenBusy === true && commsBusy(state)) continue
     if (!deliver(state, msg.id)) continue
-    addLog(state, 'info', deliveryLogText(ctx, msg))
+    logDelivery(state, ctx, msg)
     const wantPopup = msg.popup ?? msg.kind !== '教程'
     if (wantPopup && !popupUsed) {
       const list = state.commsPopups ?? []
@@ -127,7 +165,6 @@ export function advanceComms(state: GameState, ctx: SimContext): void {
 
 export function commsInbox(state: GameState, ctx: SimContext): CommsEntryView[] {
   const out: CommsEntryView[] = []
-  const FALLBACK_SENDER = { factionName: '', alignment: '', kind: '', tone: '', glyph: '' } as const
   const delivered: Record<string, number> = state.commsDelivered ?? {}
   for (const [id, at] of Object.entries(delivered)) {
     const atMs = Number.isFinite(at) ? Math.max(0, Math.floor(at)) : 0
@@ -157,7 +194,7 @@ export function commsInbox(state: GameState, ctx: SimContext): CommsEntryView[] 
     }
     const msg = ctx.commsMessages.get(id)
     if (!msg) continue
-    const sender = resolveCommsSender(ctx, msg.factionId, msg.deptId, msg.kind, msg.signer)
+    const sender = messageSender(ctx, msg)
     out.push({
       id,
       source: 'message',
@@ -208,7 +245,11 @@ export function commsInbox(state: GameState, ctx: SimContext): CommsEntryView[] 
       ...(e.rewards !== undefined ? { rewards: e.rewards } : {}),
     })
   }
-  out.sort((a, b) => (b.deliveredAtGameMs - a.deliveredAtGameMs) || a.id.localeCompare(b.id))
+  out.sort((a, b) => {
+    if (a.deliveredAtGameMs !== b.deliveredAtGameMs) return b.deliveredAtGameMs - a.deliveredAtGameMs
+    if (a.id.startsWith('msg-station-') && b.id.startsWith('msg-station-')) return 0
+    return a.id.localeCompare(b.id)
+  })
   return out
 }
 

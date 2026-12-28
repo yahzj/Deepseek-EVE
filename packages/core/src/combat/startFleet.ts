@@ -27,6 +27,10 @@ import { stationShipTaskBlock } from './command/locks'
 import { isFirstBountyBattle, applyFirstBountyBuff } from '../firstTasks'
 import { syncRangeEw } from './rangeEw'
 import { applyDroneCommandAura, droneCommandVolumeM3Of } from './droneCommand'
+import { playerBattleCrew, type BattleCrew } from '../playerStation/crewBattle'
+import { applyCrewSpec, crewJammerNet, noteCrewJamming } from './crewEffects'
+import { crewRepairIntervalMs } from './crewTalent'
+import { stationEngagementPlan } from './stationFirePlan'
 
 export function startFleetBattleFor(
   state: GameState,
@@ -53,9 +57,23 @@ export function startFleetBattleFor(
   preserveDesire = false,
   formationVersion: 0 | 1 = 1,
   departureRange?: FleetRangeSettings,
+  stationCrew?: BattleCrew | null,
 ): import('../state').BattleState | null {
   if (!anomalyId || shipIds.length === 0 || shipIds.length > COMBAT_MAX_SHIPS || new Set(shipIds).size !== shipIds.length || shipIds.some(id => !state.fleet[id])) return null
   if (shipIds.some(id => stationShipTaskBlock(state, id))) return null
+  const ordered = [...shipIds]
+  const leaderIdx = ordered.indexOf(state.shipId)
+  if (leaderIdx > 0) {
+    ordered.splice(leaderIdx, 1)
+    ordered.unshift(state.shipId)
+  }
+  if (stationCrew && (stationCrew.source !== 'station' || Object.entries(stationCrew.byTag).some(([tag, row]) => {
+    const index = ordered.indexOf(row.shipId)
+    return index < 0 || tag !== (index === 0 ? 'player' : `ally-${index}`)
+  }))) return null
+  // 名单模板可能用于多次试算，战斗中的计时、掩护和战报只属于这一场。
+  const crew = stationCrew !== undefined ? stationCrew && structuredClone(stationCrew)
+    : wormhole && !state.wormhole.run ? undefined : playerBattleCrew(state, ordered, ctx)
   const baseCard = foeOverride?.generatedCard ?? battleAnomalyOf(ctx, anomalyId, wormhole ? undefined : state.expedition.lairTier, wormhole ? undefined : state.expedition.factionActive, formationVersion)
   if (baseCard) noteFoeShipsSeen(state, baseCard)
   if (!baseCard) return null
@@ -76,12 +94,6 @@ export function startFleetBattleFor(
     foeOverride,
   )
   const bal = ctx.balance.battle
-  const ordered = [...shipIds]
-  const leaderIdx = ordered.indexOf(state.shipId)
-  if (leaderIdx > 0) {
-    ordered.splice(leaderIdx, 1)
-    ordered.unshift(state.shipId)
-  }
   let specs: UnitSpec[] = []
   const fleet: NonNullable<import('../state').BattleState['myFleet']> = []
   const specOf = new Map<string, UnitSpec>()
@@ -101,6 +113,7 @@ export function startFleetBattleFor(
       spec = createPlayerSpec(state, ctx, sid, ids, refs)!
     }
     spec.tag = i === 0 ? 'player' : `ally-${i}`
+    applyCrewSpec(crew ?? undefined, spec, sid, true)
     fullHpOf.set(spec.tag, { ...spec.hp })
     const fleetShip = state.fleet[sid]
     if (fleetShip) {
@@ -132,7 +145,7 @@ export function startFleetBattleFor(
   ewTemplate.rangeEwVersion = 1
   ewTemplate.myFleet = fleet
   syncRangeEw(state, ctx, ewTemplate, foes, ordered[0]!)
-  for (const spec of specs) applyMeJammerDebuff(spec, ewTemplate.rangeEw!.meCut, rangeRefs.get(spec.tag)?.weaponRanges)
+  for (const spec of specs) applyMeJammerDebuff(spec, crewJammerNet(crew ?? undefined, spec.tag, ewTemplate.rangeEw!.meCut), rangeRefs.get(spec.tag)?.weaponRanges)
   const openM = battleOpenM(me, foeRangeEwSpecsOf(ewTemplate, foes), bal)
   const fleetRange = departureRange ?? fleetRangeOf(state, ordered)
   const rawDesire =
@@ -143,6 +156,10 @@ export function startFleetBattleFor(
         ?? fleetRange?.desireM ?? desiredRangeFor(me, 'mid', bal))
   const desire = Math.max(bal.minDistanceM, preserveDesire ? rawDesire : Math.min(openM, rawDesire))
   const battle = createBattleState(me, foes, atGameMs, desire, specs.slice(1))
+  if (crew) battle.crew = crew
+  const automatic = desireM === null || (!desireM && !fleetRange?.desireM && !confirmedBattleDesire(state, anomalyId))
+  if (crew?.source === 'station' && automatic) crew.autoRange = true
+  if (crew?.source === 'station' && !automatic) delete crew.autoRange
   if (formationVersion === 1) battle.enemyFormationVersion = 1
   battle.rangeEwVersion = 1
   battle.myFleet = fleet
@@ -153,6 +170,7 @@ export function startFleetBattleFor(
   battle.rangeEw = ewTemplate.rangeEw
   if (ewTemplate.meFoeRangeDebuff !== undefined) battle.meFoeRangeDebuff = ewTemplate.meFoeRangeDebuff
   syncRangeEw(state, ctx, battle, foes, ordered[0]!)
+  noteCrewJamming(battle)
   if (foeOverride !== undefined) battle.foeOverride = foeOverride
   for (const [tag, full] of fullHpOf) {
     const rt = battle.units[tag]
@@ -229,9 +247,9 @@ export function startFleetBattleFor(
       const ready = r.units.filter((u) => !u.stopped)
       for (const u of r.units) {
         if (u.stopped) continue
-        u.nextPulseAtMs = battle.startedAtGameMs + equipmentCycleMsOf(state, ctx, e.shipId, REPAIR_PULSE_MS)
+        u.nextPulseAtMs = battle.startedAtGameMs + crewRepairIntervalMs(battle, e.tag, equipmentCycleMsOf(state, ctx, e.shipId, REPAIR_PULSE_MS))
       }
-      if (ready.length > 0) r.nextPulseAtMs = battle.startedAtGameMs + equipmentCycleMsOf(state, ctx, e.shipId, REPAIR_PULSE_MS)
+      if (ready.length > 0) r.nextPulseAtMs = ready[0].nextPulseAtMs
       repairBy[e.tag] = r
     }
     const sc = preloadShieldChargeFor(state, ctx, e.shipId)
@@ -272,7 +290,12 @@ export function startFleetBattleFor(
         : {}),
     }
   }
-  if (desireM !== null) battle.rangeMemory = { ...battleRangeSnapshot(anomalyId, rangeSpecs, Math.max(bal.minDistanceM, rawDesire), battleMaxDistanceM(battle, me, foes, bal, specs) * (wormhole?.desireRangeMul ?? 1), bal.minDistanceM),
+  const stationAuto = stationCrew !== undefined && !wormhole && automatic
+  if (stationAuto) {
+    battle.crew ??= { source: 'station', byTag: {}, events: [], autoRange: true }
+    battle.myDesireM = stationEngagementPlan(battle, specs, bal)?.desireM ?? battle.myDesireM
+  }
+  if (desireM !== null) battle.rangeMemory = { ...battleRangeSnapshot(anomalyId, rangeSpecs, stationAuto ? battle.myDesireM : Math.max(bal.minDistanceM, rawDesire), battleMaxDistanceM(battle, me, foes, bal, specs) * (wormhole?.desireRangeMul ?? 1), bal.minDistanceM),
     sourceVersion: 1, ...(fleetRange?.presetId ? { fleetPresetId: fleetRange.presetId } : {}) }
   return battle
 }

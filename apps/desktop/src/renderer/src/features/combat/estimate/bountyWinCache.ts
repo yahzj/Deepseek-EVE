@@ -1,5 +1,6 @@
 import type { GameState, SimContext, BountyWinMC } from '@whale/core'
 import { buildEvalState } from '@whale/core'
+import { masteryRate } from '../../../../../../../../packages/core/src/playerStation/masteryRate'
 import type { BountyWinDiagnostic, BountyWinWorker } from './bountyWinProtocol'
 
 export interface BountyWinSource {
@@ -32,7 +33,8 @@ export class BountyWinCache {
 
   sync(): void {
     const source = this.options.source()
-    const board = JSON.stringify(source.ids)
+    // 与科研页显示精度一致。研究在每拍增长，按毫秒失效会让预估永远跑不完。
+    const board = JSON.stringify([source.ids, (100 * masteryRate(source.state, 'fire')).toFixed(3)])
     if (!this.source || this.source.state !== source.state || this.source.ctx !== source.ctx ||
       this.source.fingerprint !== source.fingerprint || this.board !== board || this.source.locale !== source.locale) {
       this.release()

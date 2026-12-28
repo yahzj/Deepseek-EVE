@@ -1,7 +1,8 @@
 import { useCallback, useId, useRef, useState } from 'react'
 import { Ban, Hammer, Pause, Play, Plus, RotateCcw, Truck } from 'lucide-react'
 import type { playerStationCommand, playerStationView } from '../../../../../../../packages/core/src/playerStation/index'
-import { FACILITY_ICONS, FacilityDetails, MaterialBill, ProjectDetails, projectStatus, STATION_NUMBER as NUMBER } from './PlayerStationDetails'
+import { stationOrder } from '../../../../../../../packages/core/src/playerStation/adjacency'
+import { FACILITY_ICONS, FacilityDetails, MaterialBill, ProjectDetails, projectStatus, stationGridLabel, STATION_NUMBER as NUMBER } from './PlayerStationDetails'
 import { PlayerStationWheel } from './PlayerStationWheel'
 import type { StationInputMode } from './PlayerStationWheel'
 import './playerStation.css'
@@ -11,6 +12,7 @@ export type PlayerStationAction = Parameters<typeof playerStationCommand>[2]
 export type PlayerStationText = (id: string, params?: Record<string, string | number>) => string
 
 export interface PlayerStationPanelProps {
+  deck?: React.ReactNode
   view: PlayerStationView
   onCommand(action: PlayerStationAction): void
   onDeliver(): void
@@ -18,8 +20,10 @@ export interface PlayerStationPanelProps {
   text: PlayerStationText
 }
 
-export function PlayerStationPanel({ view, onCommand, onDeliver, onRecover, text }: PlayerStationPanelProps) {
+export function PlayerStationPanel({ deck, view, onCommand, onDeliver, onRecover, text }: PlayerStationPanelProps) {
   const [selectedIndex, setSelectedIndex] = useState(0)
+  // 回收材料在主体建成后默认折叠，玩家可展开；null=跟随建成状态。
+  const [recoveryOpen, setRecoveryOpen] = useState<boolean | null>(null)
   const [wheel, setWheel] = useState<{ cellIndex: number; anchor: HTMLButtonElement; inputMode: StationInputMode } | null>(null)
   const inputMode = useRef<StationInputMode>('keyboard')
   const wheelAnchor = useRef<HTMLButtonElement | null>(null)
@@ -40,10 +44,10 @@ export function PlayerStationPanel({ view, onCommand, onDeliver, onRecover, text
   if (!view.visible) return null
 
   return <section className="app-player-station" aria-labelledby={`${id}-title`}>
-    <header className="app-player-station-head">
+    {(!view.built||!deck)&&<header className="app-player-station-head">
       <h3 id={`${id}-title`} className="app-player-station-title"><Hammer size={17} aria-hidden="true" />{text('ui.playerStation.title')}</h3>
       <span className="app-dim">{text(view.built ? 'ui.playerStation.built' : bodyStatus)}</span>
-    </header>
+    </header>}
 
     {!view.built ? <section aria-labelledby={`${id}-materials`}>
       <h4 id={`${id}-materials`} className="app-player-station-label">{text('ui.playerStation.bodyMaterials')}</h4>
@@ -68,7 +72,7 @@ export function PlayerStationPanel({ view, onCommand, onDeliver, onRecover, text
             </button>
           </div>
         </>}
-    </section> : <>
+    </section> : deck ?? <>
       <dl className="app-player-station-stats">
         <div><dt>{text('ui.playerStation.supply')}</dt><dd>{NUMBER.format(view.power.supply)}</dd></div>
         <div><dt>{text('ui.playerStation.demand')}</dt><dd>{NUMBER.format(view.power.demand)}</dd></div>
@@ -79,11 +83,9 @@ export function PlayerStationPanel({ view, onCommand, onDeliver, onRecover, text
         <div><dt>{text('ui.playerStation.capacity')}</dt><dd>{NUMBER.format(view.power.populationCapacity)}</dd></div>
       </dl>
       <div className="app-player-station-layout">
-        <div className="app-player-station-grid" style={view.cellCount === 16 ? { gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' } : undefined} role="group" aria-label={text('ui.playerStation.cells')}>
-          {Array.from({ length: view.cellCount }, (_, position) => {
-            // 原3x3身份0..8保持原坐标，新右列9..11和底行12..15接在外围。
-            const row = Math.floor(position / 4), col = position % 4
-            const cellIndex = view.cellCount === 9 ? position : row < 3 ? col < 3 ? row * 3 + col : 9 + row : 12 + col
+        <div className="app-player-station-grid" style={{ gridTemplateColumns: `repeat(${Math.sqrt(view.cellCount)}, minmax(0, 1fr))` }}
+          role="group" aria-label={stationGridLabel(text, view.cellCount)}>
+          {stationOrder(view.cellCount).map(cellIndex => {
             const cell = view.cells.find((entry) => entry.cellIndex === cellIndex)
             const cellProject = view.projects.find((entry) => entry.cellIndex === cellIndex)
             const kind = cell?.kind ?? cellProject?.kind
@@ -141,17 +143,18 @@ export function PlayerStationPanel({ view, onCommand, onDeliver, onRecover, text
       </div>
     </>}
 
-    <section className="app-player-station-recovery" aria-labelledby={`${id}-recovery`}>
-      <div className="app-player-station-project-head">
-        <h4 id={`${id}-recovery`} className="app-player-station-label">{text('ui.playerStation.recoveryMaterials')}</h4>
+    <details className="app-player-station-recovery app-player-station-disclosure" aria-label={text('ui.playerStation.recoveryMaterials')}
+      open={recoveryOpen ?? !view.built} onToggle={event => setRecoveryOpen(event.currentTarget.open)}>
+      <summary className="app-player-station-label">{text('ui.playerStation.recoveryMaterials')}</summary>
+      {recoveries.length ? <dl className="app-player-station-recovery-list">{recoveries.map(([itemId, amount]) => <div key={itemId}>
+        <dt>{itemNames.get(itemId) ?? itemId}</dt><dd>{NUMBER.format(amount)}</dd>
+      </div>)}</dl> : <span className="app-dim">{text('ui.playerStation.noRecovery')}</span>}
+      <div className="app-player-station-actions">
         <button type="button" className="app-btn is-small" disabled={recoveries.length === 0} onClick={onRecover}>
           <RotateCcw size={14} aria-hidden="true" />{text('ui.playerStation.recover')}
         </button>
       </div>
-      {recoveries.length ? <dl className="app-player-station-recovery-list">{recoveries.map(([itemId, amount]) => <div key={itemId}>
-        <dt>{itemNames.get(itemId) ?? itemId}</dt><dd>{NUMBER.format(amount)}</dd>
-      </div>)}</dl> : <span className="app-dim">{text('ui.playerStation.noRecovery')}</span>}
-    </section>
+    </details>
     {wheel && <PlayerStationWheel {...wheel} view={view} text={text} onCommand={onCommand} onClose={closeWheel} />}
   </section>
 }

@@ -1,4 +1,7 @@
+import { workRemaining, advanceWork, validRemainder } from './adjacency'
 import type { PlayerStationBill } from './types'
+import { POPULATION_SOURCE_COUNT, stationSourceSize } from './residentCapacity'
+import { STATION_MAX_PEOPLE } from './stationLimits'
 
 export interface StationMiningRun {
   shipId: string
@@ -6,8 +9,11 @@ export interface StationMiningRun {
   beltId: string
   phase: 'departure' | 'mining' | 'returning'
   progressMs: number
+  remainder?: number
   durationMs: number
   stopping: boolean
+  finishTrip?: true
+  replacement?: number
   paused: boolean
   cargo: Record<string, number>
   cyclesDone: number
@@ -17,6 +23,8 @@ export interface StationMiningRun {
 }
 export interface StationMining { version: 1; runs: StationMiningRun[]; sequence: number }
 export interface StationMiningHost {
+  rate?():number
+  held?(shipId: string): boolean
   residents(): readonly number[]
   personAvailable(index: number): boolean
   ready(): boolean
@@ -32,13 +40,17 @@ export interface StationMiningHost {
   unload(cargo: PlayerStationBill): void
 }
 export type StationMiningAction = { kind: 'assign'; shipId: string; personIndex: number; beltId: string }
+  | { kind: 'finish-trip'; shipId: string; replacement?: number }
+  | { kind: 'continue'; shipId: string }
   | { kind: 'stop' | 'pause' | 'resume'; shipId: string }
 export type StationMiningReason = 'person' | 'ship' | 'belt' | 'facilities' | 'busy' | 'no-run' | 'paused' | 'invalid-action'
 
 export function createStationMining(): StationMining { return { version: 1, runs: [], sequence: 0 } }
 function returnHome(run: StationMiningRun, host: StationMiningHost) {
+  if (run.stopping) { delete run.finishTrip; delete run.replacement }
   const duration = host.returnMs(run)
   if (!Number.isSafeInteger(duration) || duration < 1) throw new Error('Invalid mining return time')
+  delete run.remainder
   run.phase = 'returning'; run.progressMs = 0; run.durationMs = duration; run.paused = false
 }
 function release(state: StationMining, host: StationMiningHost, run: StationMiningRun) {
@@ -46,6 +58,7 @@ function release(state: StationMining, host: StationMiningHost, run: StationMini
   state.runs = state.runs.filter(entry => entry !== run)
 }
 export function stationMiningBlock(run: StationMiningRun, host: StationMiningHost): StationMiningReason | undefined {
+  if (host.held?.(run.shipId)) return 'paused'
   // 停止后的安全返航不被暂停、站点停电或中心失能卡在野外。
   if (run.phase === 'returning') return undefined
   if (run.paused) return 'paused'
@@ -56,9 +69,23 @@ export function stationMiningBlock(run: StationMiningRun, host: StationMiningHos
 export function stationMiningCommand(state: StationMining, host: StationMiningHost, action: StationMiningAction): { ok: true } | { ok: false; reason: StationMiningReason } {
   const run = state.runs.find(entry => entry.shipId === action.shipId)
   if (action.kind !== 'assign') {
-    if (!['stop', 'pause', 'resume'].includes(action.kind)) return { ok: false, reason: 'invalid-action' }
+    if (!['stop', 'pause', 'resume', 'finish-trip', 'continue'].includes(action.kind)) return { ok: false, reason: 'invalid-action' }
     if (!run) return { ok: false, reason: 'no-run' }
+    if (action.kind === 'finish-trip' || action.kind === 'continue') {
+      if (run.stopping) return { ok: false, reason: 'busy' }
+      const next = action.kind === 'finish-trip' ? action.replacement : undefined
+      if (next !== undefined && (!Number.isInteger(next) || next < 0 || next >= STATION_MAX_PEOPLE
+        || !host.residents().includes(next) || !host.personAvailable(next)
+        || state.runs.some(entry => entry.personIndex === next || entry !== run && entry.replacement === next))) return { ok: false, reason: 'person' }
+      if (action.kind === 'finish-trip') run.finishTrip = true
+      else delete run.finishTrip
+      if (next !== undefined) run.replacement = next
+      else delete run.replacement
+      return { ok: true }
+    }
     if (action.kind === 'stop') {
+      delete run.finishTrip
+      delete run.replacement
       run.stopping = true
       if (run.phase === 'departure') release(state, host, run)
       else if (run.phase !== 'returning') returnHome(run, host)
@@ -66,7 +93,7 @@ export function stationMiningCommand(state: StationMining, host: StationMiningHo
     return { ok: true }
   }
   if (run || state.runs.some(entry => entry.personIndex === action.personIndex)) return { ok: false, reason: 'busy' }
-  if (!Number.isInteger(action.personIndex) || action.personIndex < 0 || action.personIndex >= 6
+  if (!Number.isInteger(action.personIndex) || action.personIndex < 0 || action.personIndex >= STATION_MAX_PEOPLE
     || !host.residents().includes(action.personIndex) || !host.personAvailable(action.personIndex)) return { ok: false, reason: 'person' }
   if (!host.ready()) return { ok: false, reason: 'facilities' }
   const ship = host.ship(action.shipId)
@@ -85,8 +112,11 @@ export function stationMiningCommand(state: StationMining, host: StationMiningHo
     stopping: false, paused: false, cargo, cyclesDone: 0, tripsDone: 0, rvLeft: 0, rng: { seed: state.sequence, count: 0 } })
   return { ok: true }
 }
+function miningTime(run:StationMiningRun,host:StationMiningHost){
+  return run.phase==='mining'?workRemaining(run,run.durationMs,1/(host.rate?.()??1)):run.durationMs-run.progressMs
+}
 export function stationMiningNextEventMs(state: StationMining, host: StationMiningHost): number {
-  return Math.min(Infinity, ...state.runs.filter(run => !stationMiningBlock(run, host)).map(run => run.durationMs - run.progressMs))
+  return Math.min(Infinity, ...state.runs.filter(run => !stationMiningBlock(run, host)).map(run => miningTime(run,host)))
 }
 export function advanceStationMining(state: StationMining, host: StationMiningHost, deltaMs: number): void {
   if (!Number.isSafeInteger(deltaMs) || deltaMs < 0) throw new Error('Invalid mining elapsed time')
@@ -94,8 +124,11 @@ export function advanceStationMining(state: StationMining, host: StationMiningHo
   while (left > 0) {
     const active = state.runs.filter(run => !stationMiningBlock(run, host))
     if (active.length === 0) break
-    const step = Math.min(left, ...active.map(run => run.durationMs - run.progressMs))
-    for (const run of active) run.progressMs += step
+    const step = Math.min(left, ...active.map(run => miningTime(run,host)))
+    for (const run of active) {
+      if(run.phase==='mining')advanceWork(run,step,1/(host.rate?.()??1))
+      else run.progressMs+=step
+    }
     left -= step
     for (const run of active) {
       if (run.progressMs < run.durationMs) continue
@@ -104,6 +137,14 @@ export function advanceStationMining(state: StationMining, host: StationMiningHo
         host.unload(run.cargo)
         run.cargo = {}; run.tripsDone++
         if (run.stopping) { release(state, host, run); continue }
+        if (run.finishTrip) {
+          const next = run.replacement
+          if (next === undefined || !host.residents().includes(next) || !host.personAvailable(next)
+            || state.runs.some(entry => entry.personIndex === next)) { release(state, host, run); continue }
+          run.personIndex = next
+          delete run.finishTrip
+          delete run.replacement
+        }
         const params = host.params(run.shipId, run.beltId)
         if (!params) { release(state, host, run); continue }
         run.phase = params.departureMs > 0 ? 'departure' : 'mining'
@@ -113,6 +154,7 @@ export function advanceStationMining(state: StationMining, host: StationMiningHo
         if (!params) { run.stopping = true; returnHome(run, host); continue }
         run.phase = 'mining'; run.progressMs = 0; run.durationMs = params.cycleMs
       } else {
+        delete run.remainder
         const result = host.cycle(run)
         run.cargo = result.cargo; run.rvLeft = result.rvLeft; run.rng = result.rng
         run.progressMs = 0
@@ -130,16 +172,16 @@ export function advanceStationMining(state: StationMining, host: StationMiningHo
 }
 export function stationMiningView(state: StationMining, host: StationMiningHost) {
   return { runs: state.runs.map(run => ({ ...run, cargo: { ...run.cargo }, rng: { ...run.rng },
-    blocked: stationMiningBlock(run, host), remainingMs: run.durationMs - run.progressMs, params: host.params(run.shipId, run.beltId) })) }
+    blocked: stationMiningBlock(run, host), remainingMs: miningTime(run,host), params: host.params(run.shipId, run.beltId) })) }
 }
-export function cleanStationMining(value: unknown): StationMining {
+export function cleanStationMining(value: unknown, size = POPULATION_SOURCE_COUNT): StationMining {
   const invalid = (): never => { throw new Error('Invalid station mining snapshot') }
   const record = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : invalid()
   const integer = (n: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): number => typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max ? n : invalid()
   const raw = record(value)
-  if (raw.version !== 1 || !Array.isArray(raw.runs) || raw.runs.length > 6) return invalid()
+  if (raw.version !== 1 || !Array.isArray(raw.runs) || raw.runs.length > stationSourceSize(size)) return invalid()
   const sequence = integer(raw.sequence)
-  const runs = raw.runs.map(entry => {
+  const runs = Array.from(raw.runs, entry => {
     const v = record(entry), rng = record(v.rng)
     if (typeof v.shipId !== 'string' || !v.shipId || typeof v.beltId !== 'string' || !v.beltId
       || !['departure', 'mining', 'returning'].includes(String(v.phase)) || typeof v.stopping !== 'boolean' || typeof v.paused !== 'boolean') return invalid()
@@ -151,11 +193,19 @@ export function cleanStationMining(value: unknown): StationMining {
       if (id === '__proto__' || id === 'constructor' || id === 'prototype' || !id) return invalid()
       cargo[id] = integer(n, 1)
     }
-    return { shipId: v.shipId, beltId: v.beltId, personIndex: integer(v.personIndex, 0, 5), phase, progressMs, durationMs,
+    const personIndex = integer(v.personIndex, 0, size - 1)
+    if (v.finishTrip !== undefined && (v.finishTrip !== true || v.stopping)
+      || v.replacement !== undefined && (!v.finishTrip || v.replacement === personIndex)) return invalid()
+    if(!validRemainder(v.remainder)||phase!=='mining'&&v.remainder)return invalid()
+    return { shipId: v.shipId, beltId: v.beltId, personIndex, phase, progressMs, durationMs,
+      ...(v.remainder?{remainder:v.remainder as number}:{}),
+      ...(v.finishTrip ? { finishTrip: true as const } : {}),
+      ...(v.replacement !== undefined ? { replacement: integer(v.replacement, 0, size - 1) } : {}),
       stopping: v.stopping, paused: v.paused, cargo, cyclesDone: integer(v.cyclesDone), tripsDone: integer(v.tripsDone), rvLeft: integer(v.rvLeft, 0, 1),
       rng: { seed: integer(rng.seed, 1, sequence), count: integer(rng.count) } }
   })
-  if (new Set(runs.map(run => run.shipId)).size !== runs.length || new Set(runs.map(run => run.personIndex)).size !== runs.length
+  const replacements = runs.flatMap(run => run.replacement === undefined ? [] : [run.replacement])
+  if (new Set(replacements).size !== replacements.length || new Set(runs.map(run => run.shipId)).size !== runs.length || new Set(runs.map(run => run.personIndex)).size !== runs.length
     || new Set(runs.map(run => run.rng.seed)).size !== runs.length) return invalid()
   return { version: 1, sequence, runs }
 }

@@ -3,6 +3,7 @@ import type { DamageType } from '../../types'
 import type { BlinkSeg, LogParams } from '../../state'
 
 export interface BattleState {
+  crew?: import('../../playerStation/crewBattle').BattleCrew
   enemyFormationVersion?: 1
   droneCommandVolumeM3?: number
   rangeMemory?: import('../../battleRangeMemory').BattleRangeSnapshot

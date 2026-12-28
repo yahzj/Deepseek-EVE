@@ -13,6 +13,13 @@ import { cargoUnitM3, freeCargoM3Of } from '../inventory'
 import { beginJumpFuelLeg } from '../jumpFuel'
 import { nextRandom } from '../rng'
 import { bumpFirst } from '../firstTasks'
+import { workRate, workStep } from '../workRate'
+
+export function aiMiningCycleMs(state: GameState, cycleMs: number, efficiency: number): number {
+  const servLv = Math.min(5, state.skills.trained['ai-servicing'] ?? 0)
+  const servFactor = (1 - 0.03 * servLv) * aiServicingUpgradeMult(state)
+  return Math.max(1, Math.ceil((cycleMs * servFactor) / efficiency))
+}
 
 export function advanceAiMining(
   state: GameState,
@@ -24,7 +31,7 @@ export function advanceAiMining(
 ): void {
   const task = assignment.task as AiMiningTaskState
   const eff = aiEfficiency(state, ctx, assignment.coreType)
-  const realCycleDiv = eff
+  const rate = workRate(state, 'mining')
   const shipName = shipDisplayName(state, ctx, shipId)
 
   let remaining = deltaMs
@@ -93,17 +100,13 @@ export function advanceAiMining(
       })
       return
     }
-    const servLv = Math.min(5, state.skills.trained['ai-servicing'] ?? 0)
-    const servFactor = (1 - 0.03 * servLv) * aiServicingUpgradeMult(state)
-    const cycleReal = Math.max(1, Math.ceil((params.cycleMs * servFactor) / realCycleDiv))
-    if (task.cycleAccMs < cycleReal) {
-      const need = cycleReal - task.cycleAccMs
-      const take = Math.min(remaining, need)
-      task.cycleAccMs += take
-      remaining -= take
-      if (task.cycleAccMs < cycleReal) break
-    }
-    task.cycleAccMs = 0
+    const cycleReal = aiMiningCycleMs(state, params.cycleMs, eff)
+    const need = Math.max(0, cycleReal - task.cycleAccMs)
+    const { take, work } = workStep(state.gameMs, remaining, need, rate)
+    task.cycleAccMs += work
+    remaining -= take
+    if (task.cycleAccMs < cycleReal) break
+    task.cycleAccMs = work - need
 
     const beltDef = ctx.belts.get(task.beltId)
     const oreNow = rollBeltOutput(state, ctx, beltDef)
@@ -143,7 +146,7 @@ export function advanceAiMining(
     if (rvLeft > 0) {
       units *= 3
       task.rvLeft = rvLeft - 1
-    } else if (nextRandom(state.rng) < richVeinP(cycleReal, state, ctx)) {
+    } else if (nextRandom(state.rng) < richVeinP(cycleReal / rate, state, ctx)) {
       units *= 3
       task.rvLeft = 1
       addLog(state, 'fleet', `[AI·${shipName}] 富矿脉！连续 2 个循环产量 ×3。`, 'core.ai.022', { p1: shipName })

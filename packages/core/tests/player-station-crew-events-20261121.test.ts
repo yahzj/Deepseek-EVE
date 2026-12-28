@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { advanceStationCrew, awardCrewExperience, cleanStationCrew, createStationCrew, markCrewDuty, stationCrewCommand,
-  stationCrewView, CREW_CHOICE_INTERVAL_MS } from '../src/playerStation/crew'
+import { advanceStationCrew, awardCrewExperience, cleanStationCrew, createStationCrew, crewEventCandidates, crewTickMs, crewTrainingMs,
+  markCrewDuty, stationCrewCommand, stationCrewView, CREW_CHOICE_INTERVAL_MS } from '../src/playerStation/crew'
 import type { CrewTeam, StationCrewHost } from '../src/playerStation/crew'
 import { CREW_CHOICE_EVENTS, CREW_EVENTS } from '../src/playerStation/crewContent'
 import type { CrewReward } from '../src/playerStation/crewContent'
@@ -14,7 +14,8 @@ function fixture(count = 1, tier: 1 | 2 | 3 = 3) {
   advanceStationCrew(state, host, count * 30 * 60_000)
   for (const team of state.teams) markCrewDuty(state, team.id, 'mission')
   return { state, host, roundtrip: () => cleanStationCrew(JSON.parse(JSON.stringify(state)), host),
-    award: (team: CrewTeam, ticks = 1) => awardCrewExperience(state, team.id, ticks * 10, 'mission'),
+    award: (team: CrewTeam, ticks = 1) => awardCrewExperience(state, team.id,
+      crewTrainingMs(team.growth, team.growth + ticks) / 60_000, 'mission'),
     command: (team: CrewTeam, choice: 0 | 1) => stationCrewCommand(state, host, { kind: 'reply', teamId: team.id, choice }) }
 }
 function rewardKey(reward: CrewReward) { return `${reward.kind}:${reward.id}` }
@@ -74,7 +75,8 @@ describe('舰员事件：抽取门禁、永久结果与通讯生命周期', () =
   })
   it('潜力满仍能回复旧通讯，没有超时或默认选择', () => {
     const w = fixture(), team = w.state.teams[0]; prepare(team); w.state.eventsTotal = 4; w.award(team)
-    const pending = structuredClone(team.pending!); w.award(team, 100)
+    const pending = structuredClone(team.pending!)
+    awardCrewExperience(w.state, team.id, crewTrainingMs(0, 72) / 60_000, 'mission')
     expect(team.growth).toBe(72); advanceStationCrew(w.state, w.host, 1000 * 60_000)
     expect(team.pending).toEqual(pending); expect(w.command(team, 0).ok).toBe(true)
     expect(team.growth).toBe(72); expect(w.roundtrip()).toEqual(w.state)
@@ -130,21 +132,43 @@ describe('舰员事件：抽取门禁、永久结果与通讯生命周期', () =
     expect(team.eventCount).toBe(6); expect(team.choiceCount).toBe(1); expect(team.pending).toBeUndefined()
     expect(w.roundtrip()).toEqual(w.state)
   })
-  it('普通池耗尽不靠空复盘刷分母，待答分支保持不被普通事件占用', () => {
+  it.each([false, true])('普通池耗尽不靠空复盘刷分母，待答分支保持不被普通事件占用（待答 %s）', pending => {
     const w = fixture(), team = w.state.teams[0]
-    const results = new Map(CREW_EVENTS.map(event => [rewardKey(event.result), event.result]))
-    team.growth = results.size * 2; team.attributes.fireControl = team.growth; team.earnedPoints = Math.floor(team.growth / 4)
-    team.eventCount = results.size; w.state.eventsTotal = results.size
+    const available = CREW_EVENTS.filter(event => !event.tags.length || event.tags.some(tag => ['mission', 'handover'].includes(tag)))
+    const results = new Map(available.map(event => [rewardKey(event.result), event.result]))
+    expect(results.size).toBeGreaterThan(0)
+    if (pending) {
+      const event = CREW_CHOICE_EVENTS.find(entry => entry.id === 'crossing-orders')!
+      team.pending = { eventId: event.id, options: [{ ...event.options[0] }, { ...event.options[1] }] }
+      for (const option of team.pending.options) expect(results.delete(rewardKey(option))).toBe(true)
+      team.choiceCount = w.state.choicesTotal = 1; w.state.lastChoiceAtMs = w.state.clockMs
+    }
+    team.eventCount = w.state.eventsTotal = results.size + Number(pending)
+    team.growth = team.eventCount * 2 + 1; team.attributes.fireControl = team.growth; team.earnedPoints = Math.floor(team.growth / 4)
+    expect(team.growth + 1).toBeLessThanOrEqual(team.potential)
     for (const result of results.values()) (result.kind === 'skill' ? team.opportunities : team.traits).push(result.id)
-    const before = team.eventCount
-    team.eventThreshold = 2; team.eventProgress = 1; team.rng = 1000; w.award(team)
+    const before = team.eventCount, growth = team.growth, reserved = structuredClone(team.pending)
+    team.eventThreshold = 2; team.eventProgress = 1; team.rng = 1000
+    expect(crewEventCandidates(team, 'mission').ordinary).toHaveLength(0)
+    expect(w.roundtrip()).toEqual(w.state)
+    w.award(team)
+    expect(team.growth).toBe(growth + 1); expect(team.eventProgress).toBe(0)
     expect(team.eventCount).toBe(before); expect(w.state.eventsTotal).toBe(before); expect(w.roundtrip()).toEqual(w.state)
+    expect(team.pending).toEqual(reserved)
+    if (reserved) {
+      expect(reserved.options.every(option => !held(team, option))).toBe(true)
+      expect(w.command(team, 0).ok).toBe(true)
+      expect(crewEventCandidates(team, 'mission').ordinary.map(event => event.result)).toEqual([reserved.options[1]])
+      w.award(team, team.eventThreshold)
+      expect(held(team, reserved.options[1])).toBe(true)
+      expect(team.eventCount).toBe(before + 1); expect(w.roundtrip()).toEqual(w.state)
+    }
   })
   it('长期自然培养事件唯一、二择比例始终有界，跨读写无重复结果', () => {
     for (let seed = 0; seed < 20; seed++) {
       const w = fixture(), team = w.state.teams[0]; team.rng = seed
       for (let i = 0; i < 72; i++) {
-        advanceStationCrew(w.state, w.host, 10 * 60_000); w.award(team)
+        advanceStationCrew(w.state, w.host, crewTickMs(team.growth)); w.award(team)
         if (team.pending && i % 3 === 0) w.command(team, (i % 2) as 0 | 1)
         expect(team.choiceCount * 5).toBeLessThanOrEqual(team.eventCount)
         expect(w.state.choicesTotal * 5).toBeLessThanOrEqual(w.state.eventsTotal)
@@ -182,7 +206,7 @@ describe('舰员事件：抽取门禁、永久结果与通讯生命周期', () =
         }
         // 单席训练两队各24个tick；小步不断读档，保留未答通讯直至最后一档。
         for (let tick = 0; tick < 48; tick++) {
-          advanceStationCrew(w.state, w.host, 10 * 60_000)
+          advanceStationCrew(w.state, w.host, crewTickMs((tier - 1) * 24 + tick % 24))
           if (tier === 3 && tick % 9 === 0) {
             for (const team of w.state.teams) if (team.pending) {
               const eventCount = team.eventCount

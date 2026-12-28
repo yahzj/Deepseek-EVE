@@ -348,6 +348,30 @@ export const COMMS_MESSAGES: readonly CommsMessageDef[] = [
     popup: true,
     hint: { text: L10N['ui.commsFleetUnlock.004']!.zh, page: 'skills', tab: '舰船', skillBranch: 'b-command' },
   },
+  {
+    id: 'msg-station-discovery', factionId: 'archive', signer: L10N['ui.stationMail.009']!.zh, kind: '提示',
+    subject: L10N['ui.stationMail.001']!.zh,
+    body: [L10N['ui.stationMail.002']!.zh],
+    trigger: { kind: 'stationMail', stage: 'discovery' }, popup: false,
+  },
+  {
+    id: 'msg-station-resident', factionId: 'archive', signer: L10N['ui.stationMail.010']!.zh, kind: '提示',
+    subject: L10N['ui.stationMail.003']!.zh,
+    body: [L10N['ui.stationMail.004']!.zh],
+    trigger: { kind: 'stationMail', stage: 'resident' }, popup: false,
+  },
+  {
+    id: 'msg-station-production', factionId: 'archive', signer: L10N['ui.stationMail.010']!.zh, kind: '提示',
+    subject: L10N['ui.stationMail.005']!.zh,
+    body: [L10N['ui.stationMail.006']!.zh],
+    trigger: { kind: 'stationMail', stage: 'production' }, popup: false,
+  },
+  {
+    id: 'msg-station-independence', factionId: 'archive', signer: L10N['ui.stationMail.010']!.zh, kind: '提示',
+    subject: L10N['ui.stationMail.007']!.zh,
+    body: [L10N['ui.stationMail.008']!.zh],
+    trigger: { kind: 'stationMail', stage: 'independence' }, popup: false,
+  },
 ]
 
 export function buildCommsCatalog(): ReadonlyMap<string, CommsMessageDef> {

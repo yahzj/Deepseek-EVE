@@ -40,7 +40,8 @@ export function autoLoopReopenBlockReason(state: GameState): CoreBlockReason | n
     return short.floor <= 0
       ? { error: '机群已全灭：货仓与物品仓库都没有可补充的无人机——先在装配页装入（购买或制造）再开启重复清剿。', errorId: 'core.expedition.034' }
       : {
-          error: `机群尚未补充（现 ${short.now} 架 · 停环时 ${short.floor} 架）：需补到 ${short.need} 架以上才可再开——先在装配页装入无人机。`,
+          // ⟪文案调整 2026-12-23⟫ 区分当前数量和恢复清剿的门槛。
+          error: `机群尚未补充。当前有 ${short.now} 架无人机，重复清剿暂停时有 ${short.floor} 架。请到装配页将无人机补至至少 ${short.need} 架，再开启重复清剿。`,
           errorId: 'core.expedition.035',
           errorParams: { p1: short.now, p2: short.floor, p3: short.need },
         }

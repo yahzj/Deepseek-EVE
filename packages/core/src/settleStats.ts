@@ -12,7 +12,11 @@ export interface CoreSettleStats {
   income: number
 }
 
-export type SettleStats = Partial<Record<AiCoreType, CoreSettleStats>> & { combat?: import('./offlineCombatStats').OfflineCombatStats }
+export type SettleStats = Partial<Record<AiCoreType, CoreSettleStats>> & {
+  science?: import('./playerStation/scienceOffline').ScienceOfflineStats
+  combat?: import('./offlineCombatStats').OfflineCombatStats
+  workBoost?: Partial<Record<import('./workBoostModel').WorkBoostKey, number>>
+}
 
 export function newSettleStats(): SettleStats {
   return {}

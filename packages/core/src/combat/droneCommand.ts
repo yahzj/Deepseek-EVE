@@ -27,6 +27,8 @@ export function applyDroneCommandAura(
   battle?: BattleState,
   ctx?: SimContext,
 ): UnitSpec[] {
+  const hasCommand = specs.some(spec => spec.side === 'me' && spec.droneCommand)
+  if (!hasCommand && !specs.some((spec: CommandSpec) => spec[commandBase])) return specs.slice()
   let source: UnitSpec | undefined
   let shared = 0
   let sourceOrder = Infinity
@@ -42,7 +44,7 @@ export function applyDroneCommandAura(
     }
   }
   let volume = 0
-  if (specs.some(spec => spec.side === 'me' && spec.droneCommand)) {
+  if (hasCommand) {
     if (battle) volume = droneCommandVolumeM3Of(battle, ctx)
     else if (ctx) {
       const load: Record<string, number> = {}

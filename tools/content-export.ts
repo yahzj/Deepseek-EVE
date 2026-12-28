@@ -1,9 +1,6 @@
 /**
  * 内容工作台 · 导出（Phase A+B，2026-09-05 船长确认；列契约同源 tools/content-schema.ts）：
- * 把 data 包七张内容表导出为内容工作簿：
- *   - content-csv/content-workbench.xlsx —— 主格式（.xlsx 原生 Excel：一个文件 7 张 sheet，
- *     编辑/保存零编码坑，2026-09-05 船长拍板升级）
- *   - content-csv/*.csv —— 兼容格式（UTF-8 + BOM；旧习惯/程序处理仍可用）
+ * 内容工作簿用于查阅。每张表另存为 UTF-8 BOM CSV，供 content:import 回写。
  *
  * 用法：npm run content:export [输出目录]   （默认 content-csv/，已 gitignore）
  *
@@ -31,7 +28,7 @@ const CATALOGS: Record<string, readonly unknown[]> = {
   market: MARKET_GOODS,
   /**
    * **敌舰级表**（**2026-09-24 船长令**：「**同步数据我，我直接修改 excel 表来调整敌人**」）——
-   * 第 8 张表，进同一条"导出 → 船长改 → `content:import foeShips` 回写"的回路。
+   * 敌舰级表通过 foeShips.csv 回写。
    * 列定义见 `content-schema.ts`（只收舰级裸值，派生量与卡级覆写不在此表）。
    */
   foeShips: FOE_SHIPS,
@@ -129,7 +126,7 @@ mkdirSync(outDir, { recursive: true })
  *
  * 现口径：每次导出前，把**上一次的产物**整体复制到 `content-csv/_prev-<时间戳>/`（保留最近 3 份），
  * 并在控制台明说"上一次的产物已备份到哪"。这样"先导出后导入"这类误操作最多只丢一次编辑，
- * 从备份目录里就能捞回来（`content:import <表> content-csv/_prev-…/<表>.xlsx`）。
+ * 从备份目录里就能捞回来（`content:import <表> content-csv/_prev-…/<表>.csv`）。
  * ⚠ **正解仍然是"先导入、再导出"**：表里改过的值没回写进 data 之前，别跑导出。
  */
 function backupPrevious(): string | null {
@@ -149,7 +146,7 @@ function backupPrevious(): string | null {
 const backupDir = backupPrevious()
 if (backupDir !== null) {
   console.log(`⚠ 覆盖前已备份上一次的产物 → ${backupDir}/`)
-  console.log('  （若那份里还有没导入的改动：npm run content:import <表> ' + backupDir + '/<表>.xlsx）')
+  console.log(`  检查之前的 CSV 改动可用 npm run content:import <表> "${backupDir}/<表>.csv" --dry-run`)
 }
 let total = 0
 const rowSets: readonly unknown[][] = []
@@ -167,7 +164,7 @@ writeXlsx(
   rowSets,
 ).then(() => {
   console.log(`✅ 已导出到 ${outDir}/（${Object.keys(CATALOGS).length} 张表共 ${total} 条）`)
-  console.log(`  · content-workbench.xlsx —— 主格式：一个文件 ${Object.keys(CATALOGS).length} 张 sheet（底部标签切换），Excel 保存零编码坑`)
-  console.log('  · *.csv —— 兼容格式（UTF-8+BOM）')
-  console.log('回写：npm run content:import <表名> <xlsx或csv>（见 docs/content-workbench.md）')
+  console.log(`  · content-workbench.xlsx 用于查阅，共 ${Object.keys(CATALOGS).length} 张表`)
+  console.log('  · *.csv 用于回写（UTF-8+BOM）')
+  console.log('先预览改动，再移除 --dry-run 回写。示例见 docs/content-workbench.md')
 })

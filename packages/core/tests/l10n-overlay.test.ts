@@ -9,6 +9,7 @@
 import { buildSimContext } from '@whale/data'
 import { EN_ANOMALIES, EN_BELTS, EN_COMMS_FACTIONS, EN_FOE_SHIPS, EN_GALAXIES, EN_ITEMS, EN_MATTER_TECH, EN_MATTER_TECH_NOTES, EN_MODULES, EN_SHIPS, EN_SKILLS, EN_STATIONS, EN_STATION_TIERS, EN_TRAVEL_EVENTS, ITEMS, SHIPS, SKILLS, overlayList, L10N, l10nEntryText } from '@whale/data'
 import { describe, expect, it } from 'vitest'
+import { WORK_BOOST_COPY } from './helpers/approved-static-content-20261104'
 
 const zh = buildSimContext()
 const zhExplicit = buildSimContext('zh')
@@ -429,6 +430,12 @@ describe('英文覆盖层（P2）', () => {
     const noDesc: string[] = []
     for (const it of ITEMS) {
       const other = en.items.get(it.id)!
+      const drug = WORK_BOOST_COPY[it.id]
+      if (drug) {
+        expectDeferredText(other.name, drug.name)
+        expectDeferredText(other.description, drug.description)
+        continue
+      }
       if (it.id.startsWith('box-encrypted-')) {
         expectDeferredText(other.description, 'item.encrypted.006')
         expect(other.name).toBe(it.name)

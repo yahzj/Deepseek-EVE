@@ -1,6 +1,6 @@
 import type { BattleBalance } from '../../types'
 import type { UnitSpec, WeaponSpec } from '../model'
-import { foeGunMaxRangeOf, foeDroneRangeOf, foeRangeWithDebuff } from '../foeRange'
+import { foeGunMaxRangeOf, foeWeaponRangeOf, foeUnitDeadOf, foeRangeWithDebuff } from '../foeRange'
 import { isAlive, clamp } from '../combatMath'
 import { TACTIC_RANGE } from '../foePower'
 
@@ -31,10 +31,13 @@ export function foeDecideReachM(
   return top
 }
 
-export function battleOpenM(me: UnitSpec, foes: UnitSpec[], bal: BattleBalance): number {
+export function battleOpenM(me: UnitSpec, foes: readonly UnitSpec[], bal: BattleBalance, ewBattle?: import('../../state').BattleState): number {
   let top = 0
   for (const w of me.weapons) top = Math.max(top, w.maxRangeM)
-  for (const f of foes) for (const w of f.weapons) top = Math.max(top, w.maxRangeM)
+  for (const f of foes) {
+    if (ewBattle && (!ewBattle.units[f.tag] || foeUnitDeadOf(ewBattle, f.tag))) continue
+    for (const w of f.weapons) top = Math.max(top, ewBattle ? foeWeaponRangeOf(ewBattle, f, w) : w.maxRangeM)
+  }
   const pad = Math.max(bal.openRangePadM, Math.round(top * (bal.openRangePadShare ?? 0.1)))
   return Math.round(top * bal.openRangeFactor + pad)
 }
@@ -74,13 +77,13 @@ export function battleMaxDistanceM(
   bal: BattleBalance,
   ours?: readonly UnitSpec[],
 ): number {
-  const open = battleOpenM(me, foes as UnitSpec[], bal)
+  const open = battleOpenM(me, foes, bal)
   let top = 0
   for (const w of me.weapons) top = Math.max(top, w.maxRangeM)
   for (const u of ours ?? []) for (const w of u.weapons) top = Math.max(top, w.maxRangeM)
   for (const f of foes) {
     for (const w of f.weapons) {
-      top = Math.max(top, w.src === 'drone' ? foeDroneRangeOf(b, w, f) : foeGunMaxRangeOf(b, f, w))
+      top = Math.max(top, foeWeaponRangeOf(b, f, w))
     }
   }
   const pad = Math.max(bal.openRangePadM, Math.round(top * (bal.openRangePadShare ?? 0.1)))

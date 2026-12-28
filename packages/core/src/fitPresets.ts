@@ -346,6 +346,17 @@ export interface FitPresetApplyResult {
   summary: string
 }
 
+export function fitPresetJobs(preset: ShipFitPreset, ctx: SimContext) {
+  const jobs: Array<{ rack: RackSlot; index: number; moduleId: string }> = []
+  for (const rack of RACK_ORDER) {
+    preset.fitted[rack]?.forEach((moduleId, index) => {
+      if (moduleId) jobs.push({ rack, index, moduleId })
+    })
+  }
+  const boost = (id: string) => Number((ctx.modules.get(id)?.cpuBonus ?? 0) > 0)
+  return jobs.sort((a, b) => boost(b.moduleId) - boost(a.moduleId))
+}
+
 export function applyFitPreset(state: GameState, ctx: SimContext, shipId: string, index: number): FitPresetApplyResult {
   const operationBlock = shipOperationBlockReason(state, ctx, shipId, 'configure')
   if (operationBlock) return { ok: false, ...operationBlock, summary: '' }
@@ -362,22 +373,7 @@ export function applyFitPreset(state: GameState, ctx: SimContext, shipId: string
   const dronesOut = clearDroneLoad(state, ctx, shipId)
 
   const slots = shipSlotsWithPlugsOf(state, ctx, shipId)
-  const jobs: Array<{ rack: RackSlot; index: number; moduleId: string }> = []
-  for (const rack of RACK_ORDER) {
-    const src = preset.fitted[rack] ?? []
-    const want = Math.min(src.length, slots[rack])
-    for (let i = 0; i < want; i++) {
-      const id = src[i]
-      if (id !== null && id !== undefined && id !== '') jobs.push({ rack, index: i, moduleId: id })
-    }
-  }
-  const boost = (j: { moduleId: string }): number => ((ctx.modules.get(j.moduleId)?.cpuBonus ?? 0) > 0 ? 1 : 0)
-  jobs.sort(
-    (a, b) =>
-      boost(b) - boost(a) ||
-      RACK_ORDER.indexOf(a.rack) - RACK_ORDER.indexOf(b.rack) ||
-      a.index - b.index,
-  )
+  const jobs = fitPresetJobs(preset, ctx).filter(job => job.index < slots[job.rack])
 
   const missing: string[] = []
   const blocked: string[] = []

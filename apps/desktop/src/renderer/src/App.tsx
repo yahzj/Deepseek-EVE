@@ -17,6 +17,7 @@ import { perfHub, perfAutoEnabled } from './game/perf'
 import { saveStorageProbe, subscribeSaveAlert } from './game/saveGuard'
 import type { SaveStorageProbe } from './game/saveGuard'
 import { saveBridge } from './game/storage'
+import { boundFilePaused } from './game/saveFileHandle'
 import { useThemeBootstrap } from './ui/theme'
 import { Communicator } from './panels/Expedition'
 import { PrologueScreen } from './panels/PrologueScreen'
@@ -32,6 +33,7 @@ import { useSceneAudio } from './game/audio/useSceneAudio'
 import { FitPage } from './pages/FitPage'
 import { ShipPage, type ShipTab } from './pages/ShipPage'
 import { ItemsPage } from './pages/ItemsPage'
+import type { PurchaseFocus } from './features/stations/stationMaterials'
 import { MarketPage } from './pages/MarketPage'
 import { IndustryPage } from './pages/IndustryPage'
 import { useExchangeAvailable } from './features/exchange/availability'
@@ -58,9 +60,11 @@ import { BattleRangeConfirm } from './panels/BattleRangeConfirm'
 import { debugEnabled as readDebugEnabled } from './panels/DebugPanel'
 import { WormholePanel } from './panels/Wormhole'
 import { SignalSpacePanel } from './panels/SignalSpace'
-import { futureWormholeEnabled, planetaryEnabled } from './game/debugFlag'
+import { futureWormholeEnabled, planetaryEnabled, stationPreviewEnabled } from './game/debugFlag'
+import { ANCIENT_STATION_GALAXY_ID, stationMapComplete } from '../../../../../packages/core/src/playerStation/discovery'
 import { StellarExplorer } from './panels/StellarExplorer'
 import { PlayerStationGamePage } from './features/stations/PlayerStationGamePage'
+import { SelectionProgress, StationProgress, WorkshopProgress, ScienceProgress } from './features/stations/StationProgress'
 import { TooltipLayer, hideTip } from './ui/Tooltip'
 import { Glyph, NAV_TONES, ICO_TONES } from './ui/Glyphs'
 import { ActivityScreen, activityKindOf } from './ui/ActivityScreen'
@@ -361,6 +365,11 @@ export function App({ engine, embeddedMobileViewport = false }: { engine: GameEn
   }, [engine, page])
   const [mapTab, setMapTab] = useState<MapTab>('star')
   const [shipTab, setShipTab] = useState<ShipTab>(() => (sessionPick('ship.tab') as ShipTab | null) ?? 'fleet')
+  const [stationOrder, setStationOrder] = useState<(PurchaseFocus & { station: typeof state.playerStation }) | null>(null)
+  const stationMarket = page === 'market' && stationOrder !== null && stationOrder.station === state.playerStation
+  useEffect(() => {
+    if (!stationMarket && stationOrder) setStationOrder(null)
+  }, [stationMarket, stationOrder])
   const [mktFocus, setMktFocus] = useState<{ key: string; seq: number } | null>(null)
   const [fitShipId, setFitShipId] = useState<string | null>(null)
   const [indFocus, setIndFocus] = useState<'refine' | 'shelf' | 'craft' | 'shipyard' | 'lab' | null>(null)
@@ -473,7 +482,10 @@ async function applyLayoutAndReload(): Promise<void> {
     setSaveState(st)
     if (st === 'unavailable') showToast(tr('ui.saveGuard.008'), true)
     else if (st === 'paused') showToast(tr('ui.saveGuard.010'), true)
-    return subscribeSaveAlert((msg) => showToast(msg, true))
+    return subscribeSaveAlert((msg) => {
+      refreshSaveFile()
+      showToast(msg, true)
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine])
 
@@ -495,7 +507,7 @@ async function applyLayoutAndReload(): Promise<void> {
   const allowSaveNow = (): void => {
     void engine.allowSaveAfterLoadError().then((ok) => {
       setSaveState(engine.saveWriteState())
-      showToast(ok ? tr('ui.App.054') : tr('ui.App.055'), !ok)
+      showSaveResult(ok)
     })
   }
 
@@ -760,15 +772,23 @@ async function applyLayoutAndReload(): Promise<void> {
     setEventToast(null)
   }
 
-  async function handleSave(): Promise<void> {
-    const ok = await engine.persist()
-    showToast(ok ? tr("ui.App.054") : tr("ui.App.055"), !ok)
+  function showSaveResult(ok: boolean, reset = false): void {
+    if (!ok) showToast(tr('ui.App.055'), true)
+    else if (boundFilePaused()) showToast(tr(reset ? 'ui.saveGuard.030' : 'ui.saveGuard.029'), true)
+    else showToast(tr(reset ? 'ui.App.109' : 'ui.App.054'), false)
   }
 
-  function handleReset(): void {
+  async function handleSave(): Promise<void> {
+    showSaveResult(await engine.persist())
+  }
+
+  async function handleReset(): Promise<void> {
     if (!window.confirm(tr("ui.App.108"))) return
-    void engine.resetGame()
-    showToast(tr("ui.App.109"))
+    try {
+      showSaveResult(await engine.resetGame(), true)
+    } catch {
+      showToast(tr('ui.App.055'), true)
+    }
   }
 
   const openSettingsPage = (page: SettingsPageId = 'interface'): void => {
@@ -851,13 +871,25 @@ async function applyLayoutAndReload(): Promise<void> {
     return () => window.removeEventListener('whale-planetary-open', open)
   }, [])
   useEffect(() => {
-    const open = (): void => { if (readDebugEnabled()) { hideActivityWin(); setPage('playerStation') } }
+    const open = (event: Event): void => {
+      if (!stationPreviewEnabled() || !stationMapComplete(engine.state, engine.ctx)) return
+      hideActivityWin()
+      if ((event as CustomEvent).detail?.map) {
+        setMapTab('star')
+        setMapGoto(p => ({ tab: 'star', ids: [ANCIENT_STATION_GALAXY_ID], seq: (p?.seq ?? 0) + 1 }))
+        setPage('map')
+      } else setPage('playerStation')
+    }
     window.addEventListener('whale-open-player-station', open)
     return () => window.removeEventListener('whale-open-player-station', open)
-  }, [])
+  }, [engine])
   useEffect(() => {
-    if (page === 'playerStation' && !readDebugEnabled()) setPage('map')
-  }, [page, debugOn])
+    if (mapGoto?.tab === 'star' && page === 'map') setMapGoto(null)
+  }, [page, mapGoto])
+  useEffect(() => {
+    engine.ctx.stationPreview = stationPreviewEnabled()
+    if (page === 'playerStation' && !engine.ctx.stationPreview) setPage('map')
+  }, [page, debugOn, engine])
   useEffect(() => {
     const onPageChange = (e: Event): void => {
       const ce = e as CustomEvent<{ page: PageKey }>
@@ -957,7 +989,7 @@ async function applyLayoutAndReload(): Promise<void> {
             `key={page}` ⇒ 换页即重挂载并立即显示；点当前页不重挂载，走 `is-beat` 的脉冲（见 pulseNav）。 */}
             <div
             className={`app-page-content${PAGE_NO_SCROLL.has(page) ? ' no-scroll' : ''}${navBeat?.key === page ? ' is-beat' : ''}${winOnStage ? ' is-win-hidden' : ''}`}
-            key={page}
+            key={stationMarket ? 'playerStation' : page}
             /**
              * **当前页的机器可读标记**（**2026-09-27 · 三号核验批**）：
              * 内容区此前只有类名、没有"这是哪一页"的标记 ⇒ 无头工具（`tools/l10n-en-scan.ts`）
@@ -1003,6 +1035,8 @@ async function applyLayoutAndReload(): Promise<void> {
             {page === 'market' ? (
             <MarketPage
             {...pageProps}
+            stationPurchase={stationMarket ? stationOrder : undefined}
+            onReturnStation={() => changePage('playerStation')}
             focusKey={mktFocus?.key ?? null}
             focusSeq={mktFocus?.seq ?? 0}
             onFocusUsed={() => setMktFocus(null)} // 一次性聚焦：应用后即清，避免每次进市场都带出上次的物品
@@ -1019,7 +1053,15 @@ async function applyLayoutAndReload(): Promise<void> {
               />
             ) : null}
             {page === 'exchange' ? <ExchangePage {...pageProps} /> : null}
-            {page === 'playerStation' && readDebugEnabled() ? <PlayerStationGamePage engine={engine} onToast={showToast} /> : null}
+            {(page === 'playerStation' || stationMarket) && stationPreviewEnabled() ? <PlayerStationGamePage
+              engine={engine} onToast={showToast} marketAway={stationMarket}
+              onMarket={order => {
+                if (unlocked(state, 'market')) {
+                  setStationOrder({ ...order, station: state.playerStation })
+                  setMktFocus(prev => ({ key: order.key, seq: (prev?.seq ?? 0) + 1 }))
+                }
+                changePage('market')
+              }} /> : null}
             {page === 'industry' ? (
             <IndustryPage
             {...pageProps}
@@ -1274,7 +1316,7 @@ async function applyLayoutAndReload(): Promise<void> {
           <div className="app-report-body">
             <div className="app-dim">
               {tr("ui.App.087")} {fmtDuration(offlineReport.wallAwayMs)}{tr('ui.App.115', { d: fmtDuration(offlineReport.settledMs) })}
-              {offlineReport.overflowMs > 0 ? tr('ui.App.104', { d: fmtDuration(offlineReport.overflowMs) }) : ''}
+              {offlineReport.overflowMs > 0 && !offlineReport.science ? tr('ui.App.104', { d: fmtDuration(offlineReport.overflowMs) }) : ''}
             </div>
             <div className="app-report-line">
               {tr("ui.App.088")}
@@ -1287,6 +1329,11 @@ async function applyLayoutAndReload(): Promise<void> {
                * 与左侧栏那个"一眼扫过"的余额栏用途不同（船长 2026-09-13 只要求处理"钱位数过多"的显示）。
                */}
             </div>
+            {offlineReport.station && <StationProgress summary={offlineReport.station} />}
+            <SelectionProgress changes={offlineReport.selection} />
+            <WorkshopProgress changes={offlineReport.workshop} />
+            <ScienceProgress changes={offlineReport.science} overflowMs={offlineReport.overflowMs} itemName={id=>engine.ctx.items.get(id)?.name??id} />
+            {offlineReport.firstResident && <div className="app-report-line">{tr('ui.playerStation.614')}</div>}
             {offlineReport.items.length > 0 ? (
               <div className="app-report-line">
                 {tr("ui.App.089")}{offlineReport.items.map((i) => `${i.name}×${i.delta.toLocaleString('zh-CN')}`).join(tr("ui.MatterTechTab.017"))}

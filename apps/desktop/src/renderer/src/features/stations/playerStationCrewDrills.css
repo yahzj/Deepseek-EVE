@@ -1,0 +1,29 @@
+.app-player-station-drill-actions .app-btn {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app-player-station-drill-actions .app-btn[aria-pressed="true"] {
+  border-color: rgb(var(--wui-accent));
+  color: rgb(var(--wui-accent));
+  box-shadow: inset 0 -2px rgb(var(--wui-accent));
+}
+.app-player-station-drill-columns {
+  display: grid;
+  gap: var(--wui-sp-8);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.app-player-station-drill-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wui-sp-6);
+  min-width: 0;
+  padding: var(--wui-sp-8);
+  border: 1px solid rgb(var(--wui-border));
+  font-variant-numeric: tabular-nums;
+}
+.app-player-station-drill-column > .app-dim:last-child {
+  margin-top: auto;
+  padding-top: var(--wui-sp-6);
+  border-top: 1px solid rgb(var(--wui-border));
+}

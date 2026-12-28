@@ -1,4 +1,4 @@
-import { UNBOX_CYCLE_MS } from '@whale/core'
+import { refineBaseParamsOf, UNBOX_CYCLE_MS, type AiCoreType, type ItemDef } from '@whale/core'
 import { Glyph } from '../../ui/Glyphs'
 import { AiWorkFx, industryWorkKindOf } from '../../ui/aiWorkFx'
 import { RowGlyph } from '../../ui/itemView'
@@ -15,6 +15,12 @@ import type { IndustryHudModel } from './useIndustryHud'
 type HudRefiningProps = Pick<IndustryHudModel, 'production' | 'ringSegments' | 'rateBase' | 'rateMax' | 'rate' | 'runs' | 'stationCap' | 'ratePos' | 'foldStation' | 'setFoldStation' | 'engine' | 'core' | 'usableCores' | 'setCoreSel' | 'ctx' | 'stationTip' | 'onToast' | 'feedShown' | 'feedTab' | 'setFeedTab' | 'setFeedSub' | 'feedSub' | 'feedKwRaw' | 'setFeedKwRaw' | 'feedTip' | 'feedShortOf' | 'manualNote' | 'startFeed'>
 
 export function HudRefining({ production, ringSegments, rateBase, rateMax, rate, runs, stationCap, ratePos, foldStation, setFoldStation, engine, core, usableCores, setCoreSel, ctx, stationTip, onToast, feedShown, feedTab, setFeedTab, setFeedSub, feedSub, feedKwRaw, setFeedKwRaw, feedTip, feedShortOf, manualNote, startFeed }: HudRefiningProps) {
+  const startTitle = (def: ItemDef, worker: 'pilot' | AiCoreType | null) => {
+    const title = worker === 'pilot' ? tr('ui.hud.057', { p1: def.name }) : tr('ui.hud.058', { p1: def.name })
+    if (def.kind === 'container' || !worker) return title
+    const { cycleMs } = refineBaseParamsOf(def, { state: engine.state, ctx, worker })
+    return tr('ui.workRate.001', { p1: title, p2: Math.round(cycleMs / 100) / 10 })
+  }
   return (
 (
           <div className="hud-grid two">
@@ -246,7 +252,7 @@ export function HudRefining({ production, ringSegments, rateBase, rateMax, rate,
                           <td className="act">
                             <IconBtn
                               glyph="ico-play"
-                              title={manualNote ?? tr('ui.hud.057', { p1: def.name })}
+                              title={manualNote ?? startTitle(def, 'pilot')}
                               disabled={have <= 0 || manualNote !== null}
                               onClick={() => startFeed(def, 'pilot')}
                             />
@@ -254,7 +260,7 @@ export function HudRefining({ production, ringSegments, rateBase, rateMax, rate,
                           <td className="act">
                             <IconBtn
                               glyph="ai-core"
-                              title={tr('ui.hud.058', { p1: def.name })}
+                              title={startTitle(def, core)}
                               disabled={aiHave <= 0 || core === null}
                               onClick={() => core !== null && startFeed(def, core)}
                             />

@@ -5,6 +5,7 @@ import { cleanFx, cleanDronePools, cleanDroneLaunchBy, cleanFoeDronePools, clean
 import { cleanRepair, cleanShieldCharge, cleanFoeRepairLedger, cleanShieldField } from './repair'
 import { cleanBattleRangeSnapshot } from '../../battleRangeMemory'
 import { BATTLE_PERSIST_KEYS } from './fields'
+import { cleanBattleCrew } from './crew'
 import { cleanPirateCard } from '../../encounters/save'
 
 export function cleanBattle(raw: unknown): BattleState | null {
@@ -380,5 +381,7 @@ export function cleanBattle(raw: unknown): BattleState | null {
     const v = cleaned[key]
     if (v !== undefined) (out as Record<string, unknown>)[key as string] = v
   }
+  const crew = cleanBattleCrew(b.crew, out as BattleState)
+  if (crew) out.crew = crew
   return out as BattleState
 }

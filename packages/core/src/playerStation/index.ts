@@ -36,3 +36,8 @@ export type { StationSecurity, StationSecurityHost, StationSecurityAction } from
 export { createStationSecurity, stationSecurityCommand, stationSecurityView, stationSecurityNextEventMs,
   advanceStationSecurity, cleanStationSecurity } from './security'
 export { createStationCampaign, reconcileStationCampaign, declareStationIndependence, stationCampaignView, cleanStationCampaign } from './campaign'
+export * from './adjacency'
+export * from './stationLimits'
+export { STATION_ADVANCED_RESEARCH, ALL_STATION_RESEARCH, researchNeeds } from './research'
+export { stationSlots, maxLevel } from './development'
+export { stationAcademyView, academyJobs } from './academy'

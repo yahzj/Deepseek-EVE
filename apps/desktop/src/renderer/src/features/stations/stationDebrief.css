@@ -1,0 +1,20 @@
+.sf-debrief {
+  margin-block-start: var(--wui-sp-8);
+  border-top: 1px solid var(--sf-line);
+}
+.sf-debrief > summary {
+  cursor: pointer;
+  padding-block: var(--wui-sp-8);
+  color: var(--sf-beacon);
+}
+.sf-debrief-ammo, .sf-debrief > button, .sf-debrief [data-station-preview] {
+  margin-block-start: var(--wui-sp-8);
+}
+.sf-debrief-ammo, .sf-debrief [data-station-preview] {
+  border-inline-start: 1px solid var(--sf-line);
+  padding-inline-start: var(--wui-sp-8);
+}
+.sf-debrief > button { width: 100%; }
+@media (pointer: coarse) {
+  .sf-debrief > summary { min-height: 44px; box-sizing: border-box; }
+}

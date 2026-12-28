@@ -12,6 +12,7 @@ import { nextRandom, pickWeighted } from './rng'
 import { isMineableItem } from './labels'
 import { addItem, cargoUnitM3, freeCargoM3Of, unloadCargoOfShipToWarehouse, unloadWorkFleetToWarehouse } from './inventory'
 import { workFleetShipIds, workFleetReturnMs } from './workFleet'
+import { workDurationMs, workRate, workStep } from './workRate'
 import { DSI_FACTION_ID, standingOf } from './standing'
 import { shortestTravelMinutes, travelLegMs } from './travel'
 import { actionBlockReason, markExplored } from './explore'
@@ -26,6 +27,7 @@ export interface MiningParams {
   belt: BeltDef
   ore: ItemDef
   cycleMs: number
+  effectiveCycleMs: number
   unitsPerCycle: number
 }
 
@@ -84,7 +86,7 @@ export function getMiningParams(
         Math.max(0.01, ore.unitM3 ?? 1),
     ),
   )
-  return { ship, belt, ore, cycleMs, unitsPerCycle }
+  return { ship, belt, ore, cycleMs, effectiveCycleMs: cycleMs / workRate(state, 'mining'), unitsPerCycle }
 }
 
 export interface BeltYieldRow {
@@ -96,7 +98,7 @@ export function beltYieldRows(state: GameState, ctx: SimContext, belt: BeltDef):
   const workers = workFleetShipIds(state, !state.mining.active || state.mining.beltId !== belt.id)
     .flatMap(shipId => { const mp = getMiningParams(state, ctx, { shipId, beltId: belt.id }); return mp ? [mp] : [] })
   if (!workers.length) return null
-  const total = workers.reduce((sum, mp) => sum + (mp.unitsPerCycle * 3_600_000) / mp.cycleMs, 0)
+  const total = workers.reduce((sum, mp) => sum + (mp.unitsPerCycle * 3_600_000) / mp.effectiveCycleMs, 0)
   const outs = belt.outputs?.length ? belt.outputs : [{ itemId: belt.oreId, weight: 1 }]
   const wsum = outs.reduce((s, r) => s + r.weight, 0)
   if (!(wsum > 0)) return [{ itemId: belt.oreId, perHour: total }]
@@ -262,7 +264,7 @@ export function startMining(state: GameState, beltId: string, ctx: SimContext): 
 
   const params = getMiningParams(state, ctx)
   const shipName = shipDisplayName(state, ctx, state.shipId)
-  const cycleNote = params ? `（约 ${Math.round(params.cycleMs / 100) / 10} 秒/循环，每循环 ${params.unitsPerCycle} 单位）` : ''
+  const cycleNote = params ? `（约 ${Math.round(params.effectiveCycleMs / 100) / 10} 秒/循环，每循环 ${params.unitsPerCycle} 单位）` : ''
   const outSec = Math.max(1, Math.round(oneOutboundLegMs(state, ctx, beltId, undefined, fromField) / 1000))
   const retSec = Math.max(1, Math.round(oneLegMs(state, ctx, beltId) / 1000))
   const travelStatic = beltTravelMinutes(ctx, belt, fromField)
@@ -370,9 +372,10 @@ export function stopMining(state: GameState, ctx: SimContext): boolean {
   return true
 }
 
-export function advanceMining(state: GameState, deltaMs: number, ctx: SimContext): void {
+export function advanceMining(state: GameState, deltaMs: number, ctx: SimContext, options?: { singleCycle: true }): void {
   const m = state.mining
   if (!m.active || deltaMs <= 0) return
+  const rate = options?.singleCycle ? 1 : workRate(state, 'mining')
   if (!state.fleet[state.shipId]) {
     m.active = false
     m.beltId = null
@@ -413,7 +416,8 @@ export function advanceMining(state: GameState, deltaMs: number, ctx: SimContext
         addLog(
           state,
           'industry',
-          `自动返港：已把货仓全部卸入物品仓库（共 ${moved.toLocaleString('zh-CN')} 单位，本趟采得 ${oreName}×${trip}）。`,
+          // ⟪文案调整 2026-12-23⟫ 区分卸货总量与本趟采集量。
+          `已自动返港，货仓里的货物已全部卸入物品仓库，共 ${moved.toLocaleString('zh-CN')} 单位。本趟采得 ${oreName}×${trip}。`,
           'core.mining.024',
           { p1: moved.toLocaleString('zh-CN'), p2: oreName, p3: trip },
         )
@@ -464,13 +468,13 @@ export function advanceMining(state: GameState, deltaMs: number, ctx: SimContext
       return
     }
     const need = Math.min(...workers.map(({ params, progress }) => Math.max(0, params.cycleMs - progress.cycleAccMs)))
-    const take = Math.min(remaining, need)
-    for (const { progress } of workers) progress.cycleAccMs += take
+    const { take, work } = workStep(state.gameMs, remaining, need, rate)
+    for (const { progress, params } of workers) progress.cycleAccMs = Math.min(progress.cycleAccMs, params.cycleMs) + work
     remaining -= take
-    if (take < need) break
+    if (work < need) break
     for (const { shipId, params, progress } of workers) {
       if (progress.cycleAccMs < params.cycleMs) continue
-      progress.cycleAccMs = 0
+      progress.cycleAccMs -= params.cycleMs
 
       const beltDef = m.beltId ? ctx.belts.get(m.beltId) : undefined
       const oreNow = rollBeltOutput(state, ctx, beltDef)
@@ -534,7 +538,7 @@ export function advanceMining(state: GameState, deltaMs: number, ctx: SimContext
 
       let units = params.unitsPerCycle
       const rvLeft = progress.rvLeft ?? 0
-      const rich = rvLeft === 0 && nextRandom(state.rng) < richVeinP(params.cycleMs, state, ctx)
+      const rich = rvLeft === 0 && nextRandom(state.rng) < richVeinP(params.effectiveCycleMs, state, ctx)
       if (rvLeft > 0 || rich) {
         units *= 3
         progress.rvLeft = rich ? 1 : rvLeft - 1
@@ -606,8 +610,8 @@ export function miningStatus(state: GameState, ctx: SimContext): MiningView {
       shipName: shipName,
       phase: 'mining',
       phaseLabel: '',
-      cycleMs: params?.cycleMs ?? 1,
-      cycleAccMs: m.cycleAccMs,
+      cycleMs: params?.effectiveCycleMs ?? 1,
+      cycleAccMs: m.cycleAccMs / workRate(state, 'mining'),
       unitsPerCycle: params?.unitsPerCycle ?? 0,
       percent: 0,
       remainingMs: null,
@@ -624,7 +628,7 @@ export function miningStatus(state: GameState, ctx: SimContext): MiningView {
   let remainingMs: number | null = null
   if (m.phase === 'mining' && params) {
     percent = Math.min(100, (m.cycleAccMs / params.cycleMs) * 100)
-    remainingMs = Math.max(0, params.cycleMs - m.cycleAccMs)
+    remainingMs = workDurationMs(state, 'mining', params.cycleMs - m.cycleAccMs)
   } else if (m.phase !== 'mining') {
     percent = Math.min(100, (m.phaseAccMs / phaseLeg) * 100)
     remainingMs = Math.max(0, phaseLeg - m.phaseAccMs)
@@ -637,8 +641,8 @@ export function miningStatus(state: GameState, ctx: SimContext): MiningView {
     shipName: shipName,
     phase: m.phase,
     phaseLabel,
-    cycleMs: params?.cycleMs ?? 1,
-    cycleAccMs: m.cycleAccMs,
+    cycleMs: params?.effectiveCycleMs ?? 1,
+    cycleAccMs: m.cycleAccMs / workRate(state, 'mining'),
     unitsPerCycle: params?.unitsPerCycle ?? 0,
     percent,
     remainingMs,

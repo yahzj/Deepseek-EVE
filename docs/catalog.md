@@ -37,7 +37,35 @@
 | 独立在线聊天 | `docs/design/online-chat-20261103.md`；独立导航、只显示聊天记录与在线总人数，桌面/网页端本机验证已完成；后端增强在 `H:\大鲸鱼\deepseek-EVE-Background\docs\chat-deploy-handoff-20261103.md`，待玩家验收与服务器部署联调 |
 | 数值与经济 | 开发约定§一、§二，对应设计稿及校准工具 |
 | 玩家文案与公告 | 开发约定§十一、§十二、§十三；公告待审稿未经批准不落库 |
-| 第二阶段空间站 | `docs/design/player-station-game-integration-20261121.md`看零号正式游戏接线与验证状态；`docs/design/human-revival-station.md`及`docs/design/human-revival-station-research-20261018.md`保留设计框架与分题依据。已实现不等于验收合入，未决方案不能当已实现 |
+| 第二阶段协会与沿线防卫 | [章鱼人协会、贸易班船、繁荣和海盗行动](design/station-frontier-20261224.md) · [中文集中审阅](l10n-pending.md#空间站协会班船繁荣与海盗2026-12-24) |
+| 第二阶段区域攻城与恢复 | [攻城、掠夺营救、建筑损管与离线验证](design/station-siege-20261224.md) · [中文集中审阅](l10n-pending.md#空间站攻城营救与损管2026-12-24) |
+| 第二阶段交班与片尾 | [自主守城、军需经济、离线性能与分区界面](design/station-handover-20261226.md) · [中文集中审阅](l10n-pending.md#空间站交班军需补给与分区2026-12-26) |
+| 第二阶段空站全程试玩 | [从空站到提前清剿交班](design/station-empty-run-20261226.md) · 资源与战报、舰员轮训、发展节奏、卡点和改进优先级 |
+| 第二阶段人口分工讨论 | [空间站居民怎样接手经营](design/station-resident-work-20261226.md) · [建筑升级与并行工位](design/station-resident-work-20261226.md#六升级建筑让更多工人同时开工) · 试玩用工核对、自家备料、工业吞吐与用电试算，待定 |
+| 第二阶段后期工业讨论 | [清场后的工业生产与协会长期订单](design/station-industry-orders-20261226.md) · 来料翻修、配套件收益、班船容量和离线排程试算，待定 |
+| 第二阶段科研扩充讨论 | [空间站科研扩充与研究员的长期工作](design/station-research-work-20261226.md) · 现版 19 项、可选研究路线、应用岗位与早清档校准试算，待定 |
+| 第二阶段科研长期成长 | [技能毕业后的科研协助与精研](design/station-research-mastery-20261227.md) · 普通档毕业范围和首轮试算，后续修订见下一项 |
+| 第二阶段舰队精研与药剂 | [舰队精研、研究员用药与临时增益](design/station-fleet-research-boosts-20261227.md) · 五段收益与矿队对照，药剂已修订 |
+| 第二阶段高价药剂与乘区 | [整枚突触加速剂与非主控作业增益](design/station-premium-boosts-20261227.md) · 主控、AI、居民产线，毕业舰队和材料库存试算，待定 |
+| 第二阶段科研排程 | [科研的开放时机与长期排程](design/station-research-planning-20261227.md) · 小站精研、扩站取舍、计划接续与单项研究节奏，待定 |
+| 第二阶段科研耗材 | [空间站科研的实验材料与离线备料](design/station-research-materials-20261227.md) · 七种基础件、各方向消耗、库存保护、工业补制和长期离线试算，待定 |
+| 第二阶段空间站缺口 | [空间站经营与结局缺口核对](design/station-gaps-20261227.md) · 早清与换弹对照、居民续单、和平期需求、长期科研和验收次序 |
+| 第二阶段空间站经营 | [居民协作生产、协会长期订单与回站诊断](design/station-resident-operations-20261227.md) · 诊断与战报、按需派工、和平期收益和离线核对 |
+| 第二阶段空间站科研 | [科研、备料、毕业协助与作业药](design/station-science-20261227.md) · 研究室排程、真实消耗、自动化与本机验证 |
+| 第二阶段空站复玩 | [协作与科研版从空站到交班](design/station-replay-20261227.md) · 两局对照、六次关页离线、人口与产耗、交班阻塞和改进验收建议 |
+| 空站复玩后的本机修正 | [交班、排程与整备](design/station-recovery-20261227.md) · 复玩 P0、P1 逐项验收、操作路径、旧档备份与中文审阅 |
+| 空间站 P2 人口讨论 | [让居民接手商路](design/station-population-p2-20261227.md) · 两次空站留档、有限续签、沿线服务和长期用工试算，后续修订见下一项 |
+| 空间站 P2 自用岗位 | [居民优先服务玩家](design/station-domestic-work-20261227.md) · 工业备料、翻修实验件、研究协助与舰队后勤，讨论中 |
+| 空间站 P2 矿区接驳 | [第五艘矿船与货船](design/station-haul-20261228.md) · 17 处往返、五船编制、货舱、燃料与入库对照，讨论中 |
+| 空间站 P2 居民接驳 | [自有货舰与外派指挥点](design/station-resident-haul-20261228.md) · 五艘 AI 矿船之外另派居民驾驶货舰，含指挥占用、航程与回报试算 |
+| 空间站攻防续谈 | [清剿后的攻防与战力验证](design/station-defense-challenge-20261228.md) · 两次实机对照、分档演练与自选区域联防，讨论稿 |
+| 区域联防实测 | [分档战力、毕业舰队与收益](design/station-regional-benchmark-20261228.md) · 703 组对照、正式调度核验和长期委托试价 |
+| 空间站战场指挥 | [战场大地图与居民自治](design/station-theater-20261228.md) · 玩家舰队、人类军队、战区路线和简单指令，备选思路 |
+| 空间站战争准备 | [战前准备与自动作战](design/station-war-preparation-20261228.md) · 挂机优先、决策时机、商路与截援冲突、自治验收，暂缓 |
+| 空间站攻城开关 | [暂停正式攻城](design/station-siege-pause-20261228.md) · 日常行动、交班演练与内部测试档的处理 |
+| 第二阶段守备与经营 | [守备、演习、战损修复与经营实装](design/station-operations-20261224.md) · [中文集中审阅](l10n-pending.md#空间站守备演习整备与经营2026-12-24) |
+| 第二阶段讨论续接 | [舰员实战进阶与轮训](design/station-crew-career-implementation-20261224.md) · [纯培训和实战队的差别](design/station-crew-career-20261224.md#七同样满练实战队多会什么) · [舰员训练、服役与交接](design/station-crew-career-20261224.md) · [空间站月度发展与舰员培养](design/station-month-20261224.md) · [建站成本与发展周期](design/station-cost-20261224.md) · [建站时机与入侵参照](design/station-entry-20261224.md) · [科研与建筑对应表](design/station-research-links-20261224.md) · [自主防卫与战损修复设计](design/station-autonomous-defense-20261224.md) · [海盗与攻城实测及收益方案](design/station-raid-calibration-20261224.md) · [整队重组、定向选拔与 5×5 经营](design/station-crew-retraining-20261224.md) · [舰员实装、中文审阅与平衡复核](design/station-crew-traits-implementation-20261224.md) · [特性修正与叠加](design/station-crew-skills-traits-20261224.md#六特性里数值修正应占多少) · [舰员技能与永久特性](design/station-crew-skills-traits-20261224.md) · [满练后的主职责差距](design/station-crew-growth-20261223.md#满练后的主职责差距) · [潜力品质与自动重组](design/station-crew-growth-20261223.md#九潜力品质与自动重组) · [天赋、特性与成长潜力](design/station-crew-growth-20261223.md#八天赋特性与成长潜力) · [团队重组与作战资料硬盘](design/station-crew-growth-20261223.md#七团队重组与作战资料硬盘) · [人口单位与团队天赋](design/station-crew-growth-20261223.md#六人口单位与团队天赋) · [舰员基础养成、技能与特性](design/station-crew-growth-20261223.md) · [战斗回报与舰员养成](design/station-defense-rewards-20261223.md) · [海盗试探、小规模入侵与攻城](design/station-pirate-campaign-20261223.md) · [当前玩法方案](design/station-trade-independence-20261223.md) · [攻城、营救和离线保护](design/station-siege-recovery-20261223.md) · [人类复苏与结局讨论目录](design/station-discussions.md) · [章鱼人外交与首次接触](design/station-diplomacy-20261223.md) · [繁荣值、结局判定与防务](design/station-prosperity-20261223.md)。[海盗侦察与袭击升级](design/station-trade-independence-20261223.md#三海盗侦察与袭击升级)从早期活动开始，独立于协会交接 |
+| 第二阶段空间站 | 核查 6 单位人口通关和等待体验见[空站至片尾连续实机试玩](design/station-playthrough-20261223.md)。当前见[经营与结局实施、试玩和回退](design/station-implementation-20261223.md)，仅本机。[完善计划](design/station-management-plan-20261223.md)、[内容及分镜](design/station-content-and-finale-20261223.md)、[人口与面积测算](design/station-capacity-20261223.md)对照[设计手稿](design/human-revival-station.md)与[分题裁定](design/human-revival-station-research-20261018.md)。此前的[候选版和已批公告](design/station-release-20261223.md)、[供料和回访](design/station-supply-study-20261223.md)、[零号接线](design/player-station-game-integration-20261121.md) |
 | 第三方审查跟进 | `docs/review/guoqing-audit-followup.md`；旧报告需船长点名查阅 |
 | 复现门槛与合成档 | `docs/test-saves/README.md`（现行手册 + 32 份外迁说明索引表）；149 个 .json 夹具原位不动 |
 | 找当前文档 | `npm run docs:index`生成的`docs/INDEX.md`；索引不授予实施或历史阅读权限 |

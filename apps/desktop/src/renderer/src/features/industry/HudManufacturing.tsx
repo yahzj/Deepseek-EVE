@@ -191,7 +191,7 @@ export function HudManufacturing({ manuRuns, engine, core, usableCores, setCoreS
                               {r.keys.singleUse ? <span className="hud-chip is-warn">{tr('ui.hud.110')}</span> : null}
                             </span>
                           </td>
-                          <td className="n">{durText(calcBuildDurationMs(state, ctx, specOf(r.materials, r.buildSeconds)))}</td>
+                          <td className="n">{durText(calcBuildDurationMs(state, ctx, ctx.blueprints.get(r.id) ?? specOf(r.materials, r.buildSeconds), core ?? 'pilot'))}</td>
                           <td>
                             <span className={`hud-chip${can ? ' is-ok' : learned ? ' is-warn' : ' is-bad'}`}>
                               {can ? tr('ui.hud.092') : learned ? tr('ui.hud.093') : tr('ui.hud.094')}

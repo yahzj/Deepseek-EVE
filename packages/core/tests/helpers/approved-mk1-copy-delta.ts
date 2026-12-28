@@ -2,6 +2,7 @@ import type { L10nEntry } from '@whale/data'
 import { execFileSync } from 'node:child_process'
 import { runInNewContext } from 'node:vm'
 import ts from 'typescript'
+import { APPROVED_PLAYER_ZH } from '../fixtures/player-copy-20261223'
 
 const snapshots = new Map<string, Record<string, L10nEntry>>()
 function approvedTranslation(id: string, ref = 'af94a6af'): L10nEntry {
@@ -20,6 +21,11 @@ function approvedTranslation(id: string, ref = 'af94a6af'): L10nEntry {
 
 /** 船长确认MK1改名及扫描叠加规则后，历史词条守恒只放行这些精确变化。 */
 export function approvedMk1CopyDelta(id: string, entry: L10nEntry): L10nEntry {
+  const approvedZh = APPROVED_PLAYER_ZH[id]
+  if (approvedZh !== undefined) {
+    const previous = entry.enDeferred ? approvedTranslation(id) : entry
+    return { ...previous, zh: approvedZh }
+  }
   // 2026-11-02 船长批准精简配色选项与文案，及字体两档说明；精确保护当前中英文本。
   const approvedUiCopy: Readonly<Record<string, L10nEntry>> = {
     'ui.App.132': {

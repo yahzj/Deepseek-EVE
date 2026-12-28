@@ -1,6 +1,8 @@
+import { STATION_MAX_PEOPLE } from './stationLimits'
+import { stationHousing } from './residentCapacity'
 import type { PlayerFacilityKind, PlayerStationAction, PlayerStationBill, PlayerStationHost,
   PlayerStationProject, PlayerStationReason, PlayerStationResult, PlayerStationState } from './types'
-import { PLAYER_FACILITIES, PLAYER_STATION_BODY_BILL, PLAYER_STATION_BODY_MS } from './rules'
+import { facilityFitsStation, PLAYER_FACILITIES, PLAYER_STATION_BODY_BILL, PLAYER_STATION_BODY_MS, STATION_LIFE_DRAW, STATION_OUTPUT } from './rules'
 
 const failure = (reason: PlayerStationReason): PlayerStationResult => ({ ok: false, reason })
 const isFacility = (kind: string): kind is PlayerFacilityKind => Object.hasOwn(PLAYER_FACILITIES, kind)
@@ -16,7 +18,7 @@ export function createPlayerStation(): PlayerStationState {
     bodyMaterials: {}, recoveryMaterials: {}, cells: [], projects: [] }
 }
 
-export function playerStationBill(host: PlayerStationHost, base: PlayerStationBill = PLAYER_STATION_BODY_BILL): Record<string, number> {
+export function playerStationBill(host: Pick<PlayerStationHost, 'engineeringLevel'>, base: PlayerStationBill = PLAYER_STATION_BODY_BILL): Record<string, number> {
   const level = host.engineeringLevel()
   if (!Number.isInteger(level) || level < 0 || level > 5) throw new Error('Invalid station engineering level')
   // 整数百分数避免边界取整被浮点误差放大一件。
@@ -25,28 +27,68 @@ export function playerStationBill(host: PlayerStationHost, base: PlayerStationBi
 
 function operationalPower(state: PlayerStationState, host?: PlayerStationHost) {
   const supply = state.cells.filter(c => c.enabled && c.kind === 'power' && !host?.facilityState?.(c.cellIndex).damaged)
-    .reduce((sum, cell) => sum + (host?.facilityState?.(cell.cellIndex).level === 2 ? 36 : PLAYER_FACILITIES.power.capacity), 0)
-  let demand = 0, left = supply, populationCapacity = 0, serviceOnline = false
+    .reduce((sum, cell) => sum + (STATION_OUTPUT[host?.facilityState?.(cell.cellIndex).level ?? 1]), 0)
+  let demand = 0, left = supply, serviceOnline = false
+  const selection: number[] = []
   // 生命维持优先，其次服务中心；工程只使用剩余电力。
-  const onlineCells = new Set<number>()
-  for (const kind of ['life-support', 'service', 'refinery', 'research', 'manufacturing', 'training', 'warning'] as const) for (const cell of state.cells) {
-    if (!cell.enabled || cell.kind !== kind || host?.facilityState?.(cell.cellIndex).damaged) continue
+  const onlineCells = new Set(state.cells.filter(c=>c.kind==='power' && c.enabled && !host?.facilityState?.(c.cellIndex).damaged).map(c=>c.cellIndex))
+  const running = host?.workingCells?.() ?? []
+  const order = ['life-support','service','refinery','research','manufacturing','training','warning','shipyard','berth']
+  const priority = host?.priority?.() ?? []
+  function rank(c:PlayerStationState['cells'][number]) {
+    if (c.kind==='life-support') return -2
+    if (c.kind==='service') return -1
+    if (c.kind==='selection') return priority.length + order.length
+    const n=priority.indexOf(c.cellIndex)
+    return n<0 ? priority.length+order.indexOf(c.kind) : n
+  }
+  for (const cell of [...state.cells].sort((a,b)=>rank(a)-rank(b))) {
+    const kind=cell.kind
+    if (kind==='power' || !cell.enabled || host?.facilityState?.(cell.cellIndex).damaged) continue
+    if (kind === 'selection') { selection.push(cell.cellIndex); continue }
     const def = PLAYER_FACILITIES[kind]
-    const upgraded = kind === 'life-support' && host?.facilityState?.(cell.cellIndex).level === 2
-    const load = upgraded ? 8 : host?.workingCells?.().includes(cell.cellIndex) ? def.workPower ?? def.power : def.power
+    const level = host?.facilityState?.(cell.cellIndex).level ?? 1
+    const jobs = running.filter(id => id === cell.cellIndex).length
+    const load = kind === 'life-support' ? STATION_LIFE_DRAW[level] : jobs && def.workPower ? def.workPower * jobs : def.power
     demand += load
     if (left >= load) {
       left -= load
       onlineCells.add(cell.cellIndex)
-      if (kind === 'life-support') populationCapacity += upgraded ? 10 : def.capacity
       if (kind === 'service') serviceOnline = true
     }
   }
-  return { supply, demand, populationCapacity, serviceOnline, onlineCells, remaining: Math.max(0, supply - demand) }
+  const housing = stationHousing(state, onlineCells, host)
+  return { supply, demand, ...housing, selection, serviceOnline, onlineCells, remaining: Math.max(0, supply - demand) }
+}
+
+export function emergencySupply(state: PlayerStationState, host: PlayerStationHost, residents: number,
+  power = playerStationPower(state, state.projects, host)) {
+  const online = new Set(power.onlineCells)
+  let capacity = power.populationCapacity
+  let service = state.cells.some(c => c.kind === 'service' && online.has(c.cellIndex))
+  let draw = 0
+  for (const cell of state.cells) {
+    if (capacity >= residents || cell.kind !== 'life-support' || !cell.enabled || online.has(cell.cellIndex)) continue
+    const facility = host.facilityState?.(cell.cellIndex)
+    if (facility?.damaged) continue
+    online.add(cell.cellIndex)
+    draw += STATION_LIFE_DRAW[facility?.level ?? 1]
+    capacity = stationHousing(state, online, host).populationCapacity
+  }
+  if (residents && !service) {
+    const center = state.cells.find(c => c.kind === 'service' && c.enabled && !host.facilityState?.(c.cellIndex).damaged)
+    if (center) {
+      draw += PLAYER_FACILITIES.service.power
+      online.add(center.cellIndex)
+      service = true
+      capacity = stationHousing(state, online, host).populationCapacity
+    }
+  }
+  return { draw, service, capacity: Math.min(capacity, residents) }
 }
 
 function engineers(host?: PlayerStationHost) {
-  return [...new Set(host?.engineers?.() ?? [])].filter(index => Number.isInteger(index) && index >= 0 && index < 6).sort((a, b) => a - b)
+  return [...new Set(host?.engineers?.() ?? [])].filter(index => Number.isInteger(index) && index >= 0 && index < STATION_MAX_PEOPLE).sort((a, b) => a - b)
 }
 function freeEngineer(state: PlayerStationState, host: PlayerStationHost) {
   return engineers(host).find(index => !state.projects.some(project => project.engineerIndex === index))
@@ -56,7 +98,7 @@ function workerReady(project: PlayerStationProject, host?: PlayerStationHost) {
     || project.engineerIndex !== undefined && engineers(host).includes(project.engineerIndex)
 }
 
-function allocation(state: PlayerStationState, projects = state.projects, host?: PlayerStationHost) {
+export function playerStationPower(state: PlayerStationState, projects = state.projects, host?: PlayerStationHost) {
   const power = operationalPower(state, host)
   const external = host?.externalConstructionPower?.() ?? 0
   let remaining = Math.max(0, power.remaining - external), constructionDemand = external, constructionRequested = external
@@ -71,8 +113,23 @@ function allocation(state: PlayerStationState, projects = state.projects, host?:
     constructionDemand += 4
     powered.add(project)
   }
-  return { powered, supply: power.supply, runningDemand: power.demand, populationCapacity: power.populationCapacity,
-    constructionDemand, constructionRequested, demand: power.demand + constructionDemand }
+  const availableForDevelopment = remaining
+  const load = PLAYER_FACILITIES.selection.power
+  for (const id of power.selection) {
+    if (remaining < load) break
+    remaining -= load
+    power.onlineCells.add(id)
+  }
+  const runningDemand = power.demand + power.selection.length * load + (host?.fieldPower?.() ?? 0)
+  return { powered, supply: power.supply, runningDemand, availableForDevelopment,
+    populationCapacity: power.populationCapacity, capacityByCell: power.byCell,
+    receptionReady: state.built && power.serviceOnline && power.populationCapacity > 0, onlineCells: power.onlineCells,
+    constructionDemand, constructionRequested, demand: runningDemand + constructionDemand }
+}
+
+export function canPowerWork(state: PlayerStationState, host: PlayerStationHost, cellIndex: number) {
+  const running = [...host.workingCells?.() ?? [], cellIndex]
+  return playerStationPower(state, state.projects, { ...host, workingCells: () => running }).onlineCells.has(cellIndex)
 }
 
 function facilityProject(state: PlayerStationState, host: PlayerStationHost, kind: PlayerFacilityKind, cellIndex: number): PlayerStationProject {
@@ -145,12 +202,18 @@ export function advancePlayerStation(state: PlayerStationState, host: PlayerStat
   // 在每项完工边界重新分电，避免大步推进漏算释放负荷或提前借用新电源。
   let left = deltaMs
   while (left > 0) {
-    const { powered } = allocation(state, state.projects, host)
+    const { powered } = playerStationPower(state, state.projects, host)
     if (powered.size === 0) break
     const step = Math.min(left, ...[...powered].map(p => p.durationMs - p.progressMs))
     for (const p of powered) p.progressMs += step
     const done = state.projects.filter(p => p.progressMs >= p.durationMs)
-    for (const p of done) state.cells.push({ kind: p.kind as PlayerFacilityKind, cellIndex: p.cellIndex!, enabled: true })
+    for (const p of done) {
+      if (p.replace) {
+        state.cells = state.cells.filter(c => c.cellIndex !== p.cellIndex)
+        host.replacementFinished?.(p.cellIndex!)
+      }
+      state.cells.push({ kind: p.kind as PlayerFacilityKind, cellIndex: p.cellIndex!, enabled: true })
+    }
     state.projects = state.projects.filter(p => !done.includes(p))
     left -= step
   }
@@ -158,7 +221,7 @@ export function advancePlayerStation(state: PlayerStationState, host: PlayerStat
 
 export function playerStationNextEventMs(state: PlayerStationState, host?: PlayerStationHost): number {
   if (state.project && !state.project.paused) return state.project.durationMs - state.project.progressMs
-  return Math.min(Infinity, ...[...allocation(state, state.projects, host).powered].map(project => project.durationMs - project.progressMs))
+  return Math.min(Infinity, ...[...playerStationPower(state, state.projects, host).powered].map(project => project.durationMs - project.progressMs))
 }
 
 export function playerStationCommand(state: PlayerStationState, host: PlayerStationHost, action: PlayerStationAction): PlayerStationResult {
@@ -206,21 +269,24 @@ export function playerStationCommand(state: PlayerStationState, host: PlayerStat
   if (!state.built) return failure('body-required')
   if (action.kind === 'toggle') {
     const cell = state.cells.find(c => c.cellIndex === action.cellIndex)
-    if (!cell) return failure('invalid-cell')
+    if (!cell || state.projects.some(p=>p.cellIndex===action.cellIndex)) return failure('invalid-cell')
     cell.enabled = !cell.enabled
     return { ok: true }
   }
-  if (action.kind !== 'build' || !isFacility(action.facility)) return failure('invalid-action')
-  if (host.unlocked && !host.unlocked(action.facility)) return failure('research')
+  if (action.kind !== 'build' && action.kind !== 'replace' || !isFacility(action.facility)) return failure('invalid-action')
+  const old = state.cells.find(c=>c.cellIndex===action.cellIndex)
+  if (action.kind === 'replace' && (!old || old.enabled || old.kind === action.facility || !host.canReplace?.(action.cellIndex))) return failure('busy')
+  if (!facilityFitsStation(action.facility, host.cellCount?.() ?? 9) || host.unlocked && !host.unlocked(action.facility)) return failure('research')
   if (!Number.isInteger(action.cellIndex) || action.cellIndex < 0 || action.cellIndex >= (host.cellCount?.() ?? 9)
-    || state.cells.some(c => c.cellIndex === action.cellIndex) || state.projects.some(p => p.cellIndex === action.cellIndex)) return failure('invalid-cell')
+    || old && action.kind !== 'replace' || state.projects.some(p => p.cellIndex === action.cellIndex)) return failure('invalid-cell')
   const project = facilityProject(state, host, action.facility, action.cellIndex)
+  if (old) project.replace = old.kind
   if (PLAYER_FACILITIES[action.facility].engineers) {
     const engineerIndex = freeEngineer(state, host)
     if (engineerIndex === undefined || operationalPower(state, host).populationCapacity === 0) return failure('engineer')
     project.engineerIndex = engineerIndex
   }
-  if (!allocation(state, [...state.projects, project], host).powered.has(project)) return failure('power')
+  if (!playerStationPower(state, [...state.projects, project], host).powered.has(project)) return failure('power')
   if (!host.take(project.spent)) return failure('materials')
   state.projects.push(project)
   return { ok: true }
@@ -229,13 +295,14 @@ export function playerStationCommand(state: PlayerStationState, host: PlayerStat
 export function playerStationView(state: PlayerStationState, host: PlayerStationHost) {
   const project = state.project
   const bill = project?.kind === 'body' ? project.spent : playerStationBill(host)
-  const { powered, ...power } = allocation(state, state.projects, host)
+  const { powered, receptionReady, onlineCells, capacityByCell, ...power } = playerStationPower(state, state.projects, host)
   const cellCount = host.cellCount?.() ?? 9
   return { visible: true, built: state.built, bodyApproved: state.bodyApproved, cellCount,
-    receptionReady: state.built && operationalPower(state, host).serviceOnline && power.populationCapacity > 0,
+    receptionReady,
     bodyPaused: state.bodyPaused, project: project ? { ...project, spent: { ...project.spent } } : undefined,
     cells: state.cells.map(cell => ({ ...cell, level: host.facilityState?.(cell.cellIndex).level ?? 1, damaged: host.facilityState?.(cell.cellIndex).damaged ?? false,
-      operational: cell.kind === 'power' ? cell.enabled && !host.facilityState?.(cell.cellIndex).damaged : operationalPower(state, host).onlineCells.has(cell.cellIndex),
+      ...(cell.kind === 'life-support' ? { populationCapacity: capacityByCell[cell.cellIndex] ?? 0 } : {}),
+      operational: cell.kind === 'power' ? cell.enabled && !host.facilityState?.(cell.cellIndex).damaged : onlineCells.has(cell.cellIndex),
       working: !!host?.workingCells?.().includes(cell.cellIndex) })), power,
     projects: state.projects.map(p => ({ ...p, spent: { ...p.spent }, blocked: !p.paused && !powered.has(p),
       blockedReason: !p.paused && (!workerReady(p, host) || p.engineerIndex !== undefined && power.populationCapacity === 0) ? 'engineer' : !p.paused && !powered.has(p) ? 'power' : undefined })),
@@ -245,10 +312,10 @@ export function playerStationView(state: PlayerStationState, host: PlayerStation
       const needsEngineer = !!def.engineers
       if (needsEngineer && engineerIndex !== undefined) p.engineerIndex = engineerIndex
       const hasEngineer = !needsEngineer || engineerIndex !== undefined && power.populationCapacity > 0
-      const hasPower = allocation(state, [...state.projects, p], host).powered.has(p)
-      const remainingPower = Math.max(0, power.supply - power.runningDemand - power.constructionDemand)
+      const hasPower = playerStationPower(state, [...state.projects, p], host).powered.has(p)
+      const remainingPower = power.availableForDevelopment
       const materials = Object.entries(p.spent).every(([id, n]) => host.available(id) >= n)
-      const unlocked = host.unlocked?.(kind as PlayerFacilityKind) ?? true
+      const unlocked = facilityFitsStation(kind as PlayerFacilityKind, cellCount) && (host.unlocked?.(kind as PlayerFacilityKind) ?? true)
       return [kind, { nameId: def.nameId, descriptionId: def.descriptionId, durationMs: def.durationMs,
         constructionPower: p.startup ? 0 : 4, powerShortfall: p.startup ? 0 : Math.max(0, 4 - remainingPower),
         runPower: def.power, workPower: def.workPower ?? def.power, capacity: def.capacity, engineers: def.engineers ?? 0,

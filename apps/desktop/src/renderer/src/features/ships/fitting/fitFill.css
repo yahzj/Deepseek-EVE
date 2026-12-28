@@ -1,0 +1,79 @@
+.app-fit-preset-modal .app-fit-preset-row,
+.app-fit-preset-modal .app-fit-preset-foot {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+
+.app-fit-preset-modal .app-fit-preset-row > .app-dim {
+  flex-basis: 10em;
+}
+
+.app-fit-modal.app-fit-fill {
+  width: min(760px, 92%);
+  overflow-wrap: anywhere;
+}
+
+.app-fit-fill summary {
+  cursor: pointer;
+  padding-block: var(--wui-sp-6);
+  color: rgb(var(--wui-gold));
+}
+
+.app-fit-fill .app-fit-fill-stock {
+  margin-block: var(--wui-sp-6);
+  padding: var(--wui-sp-4) var(--wui-sp-8);
+  border-left: 2px solid rgb(var(--wui-border));
+}
+
+.app-fit-fill .app-fit-fill-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--wui-sp-8);
+}
+
+.app-fit-fill-choice:has(details[open]),
+.app-fit-fill-choice:has(.app-fit-preset-detail-note) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app-fit-fill .app-fit-preset-foot {
+  position: sticky;
+  bottom: 0;
+  background: rgb(var(--wui-x258));
+  padding-block: var(--wui-sp-8);
+  z-index: 1;
+}
+
+.app-fit-fill .app-fit-preset-foot [role=alert] {
+  flex-basis: 100%;
+}
+
+.app-fit-fill .app-fit-preset-detail {
+  margin-block: var(--wui-sp-6);
+}
+
+.app-fit-fill-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--wui-sp-4) var(--wui-sp-10);
+}
+
+.app-fit-fill-line .app-chip {
+  white-space: normal;
+}
+
+.app-fit-fill label.app-fit-preset-row {
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.app-fit-fill label:has(input:disabled) {
+  cursor: default;
+}
+
+.app-fit-fill input[type=checkbox] {
+  accent-color: rgb(var(--wui-gold));
+  margin: 0;
+}

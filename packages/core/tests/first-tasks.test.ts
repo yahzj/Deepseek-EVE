@@ -92,6 +92,57 @@ function reachQueue(state: GameState, taskId: string): void {
   for (const d of FIRST_TASKS.slice(0, idx)) state.importantTasks[d.id] = { done: true }
 }
 
+describe('序章磷虾级的民用舰炮与动能弹药', () => {
+  it('新档能同时安装舰炮与采集器，读档保留装配和剩余弹药', () => {
+    const s = createInitialState({ nowWallMs: 0, seed: 11, prologue: true })
+    expect(s.shipId).toBe('sh-falconet')
+    expect(s.fleet.sandcat!.fitted.high).toEqual(['mod-turret-civ', null])
+    expect(s.moduleBay['mod-turret-civ']).toBeUndefined()
+    expect(s.warehouse.items).toEqual({ 'ammo-kinetic-l': 150 })
+    expect(s.exploredGalaxies).toEqual([])
+    expect(s.logs.map(log => log.textId)).toContain('core.state.044')
+    expect(s.logs.some(log => log.textId === 'core.state.027' || log.textId === 'core.state.030')).toBe(false)
+    s.shipId = 'sandcat'
+    s.moduleBay['mod-miner-1'] = 1
+    expect(fitModule(s, 'mod-miner-1', ctx).ok).toBe(true)
+    s.warehouse.items['ammo-kinetic-l'] = 52
+    const back = loadSaveFile(serializeSaveFile(s, 1)).state
+    expect(back.fleet.sandcat!.fitted.high).toEqual(['mod-turret-civ', 'mod-miner-1'])
+    expect(back.warehouse.items['ammo-kinetic-l']).toBe(52)
+  })
+
+  it('旧档保留原采集器，不补发舰炮和弹药，非序章入口仍使用原装配', () => {
+    const old = createInitialState({ nowWallMs: 0, seed: 11, prologue: true })
+    old.fleet.sandcat!.fitted.high = ['mod-miner-1', null]
+    delete old.warehouse.items['ammo-kinetic-l']
+    const back = loadSaveFile(serializeSaveFile(old, 1)).state
+    expect(back.fleet.sandcat!.fitted.high).toEqual(['mod-miner-1', null])
+    expect(back.warehouse.items['ammo-kinetic-l']).toBeUndefined()
+    expect(back.moduleBay['mod-turret-civ']).toBeUndefined()
+    const plain = testState()
+    expect(plain.fleet.sandcat!.fitted.high).not.toContain('mod-turret-civ')
+    expect(plain.moduleBay['mod-turret-kin-1']).toBe(1)
+    expect(plain.logs.some(log => log.textId === 'core.state.030')).toBe(true)
+  })
+})
+
+it('首次生产一批动能弹药只记录一条完成日志，库存和任务按实际件数增加', () => {
+  const s = testState()
+  reachQueue(s, 'first-produce')
+  grantStartRewardsForCurrent(s, ctx)
+  s.blueprintStock['bp-ammo-kinetic'] = 1
+  expect(learnBlueprint(s, ctx, 'bp-ammo-kinetic').ok).toBe(true)
+  const before = s.warehouse.items['ammo-kinetic-l'] ?? 0
+  const units = ctx.blueprints.get('bp-ammo-kinetic')!.outputUnits!
+  expect(startManufacturing(s, 'bp-ammo-kinetic', 'pilot', ctx).ok).toBe(true)
+  engineTick(s, s.manufacturingRuns[0]!.finishAtGameMs - s.gameMs, ctx)
+  expect(s.warehouse.items['ammo-kinetic-l']).toBe(before + units)
+  expect(firstStatOf(s, 'produceUnits')).toBe(units)
+  const logs = s.logs.filter(l => l.textId === 'core.manufacturing.015' || l.text.startsWith('制造完成'))
+  expect(logs).toHaveLength(1)
+  expect(logs[0]).toMatchObject({ textId: 'core.manufacturing.015', textParams: { p2: String(units) } })
+})
+
 describe('「第一次」任务：卡片文案齐备（船长 2026-09-18：正文要"一定量的文本丰富"）', () => {
   it('13 条都写了 detail（一段话讲清怎么做/做什么/奖励）', () => {
     for (const def of FIRST_TASKS) {
@@ -638,6 +689,36 @@ describe('「寻找人类」发布闸门（2026-09-20 船长第三道令：「�
     // 发布与末段并列批同一拍：这一刻页面上是「寻找人类 ＋ 长途运输 ＋ 虫洞」
     expect(visibleFirstTasks(s).map((d) => d.id)).toEqual(['first-haul', 'first-wormhole'])
     expect(sequentialPrefixDone(s)).toBe(true)
+  })
+
+  it('最后一次扫描发现古站，保留进行中的任务，存读后不重复播报', () => {
+    const s = prologueDone()
+    s.importantTasks[TASK] = { done: false }
+    s.exploredGalaxies = [...ctx.galaxies.keys()].filter(id => id !== 'galaxy-vault')
+    s.scanProgress['galaxy-vault'] = scanWindowMsFor(s, ctx, 'galaxy-vault') - 2000
+    expect(startScan(s, 'galaxy-vault', ctx).ok).toBe(true)
+    advanceGame(s, 1000, ctx)
+    expect(s.importantTasks[TASK]?.allExplored).not.toBe(true)
+    expect(s.logs.some(l => l.textId === 'core.onboarding.006')).toBe(false)
+    advanceGame(s, 1000, ctx)
+    expect(s.playerStation).toMatchObject({ discovered: true, active: false })
+    expect(s.importantTasks[TASK]).toMatchObject({ done: false, allExplored: true })
+    expect(s.logs.filter(l => l.textId === 'core.onboarding.006')).toHaveLength(1)
+    const restored = loadSaveFile(serializeSaveFile(s, 2000)).state
+    advanceGame(restored, 1000, ctx)
+    expect(restored.logs.filter(l => l.textId === 'core.onboarding.006')).toHaveLength(1)
+  })
+
+  it('先全图再发布任务时，直接播报古站线索，不再发布未知线索提示', () => {
+    const s = prologueDone()
+    s.exploredGalaxies = [...ctx.galaxies.keys()]
+    advanceGame(s, 1000, ctx)
+    expect(s.importantTasks[TASK]).toBeUndefined()
+    for (const def of FIRST_TASKS.slice(0, 11)) s.importantTasks[def.id] = { done: true }
+    advanceGame(s, 1000, ctx)
+    expect(s.importantTasks[TASK]).toMatchObject({ done: false, allExplored: true })
+    expect(s.logs.filter(l => l.textId === 'core.onboarding.006')).toHaveLength(1)
+    expect(s.logs.some(l => l.textId === 'core.onboarding.001')).toBe(false)
   })
 
   it('发布只记一次：连推若干拍不重复发日志、不重置状态', () => {

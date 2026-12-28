@@ -111,7 +111,8 @@ export function advanceExpedition(state: GameState, ctx: SimContext, freezeBattl
     exp.lairTier = undefined
     exp.factionActive = undefined
     const siteName = state.dockedSite !== null ? ctx.stations.get(state.dockedSite)?.name ?? state.dockedSite : null
-    const unloadedNote = moved > 0 ? `货仓已自动卸入物品仓库（${moved.toLocaleString('zh-CN')} 单位）。` : ''
+    // ⟪文案调整 2026-12-23⟫ 明确自动卸货的对象。
+    const unloadedNote = moved > 0 ? `货仓中的 ${moved.toLocaleString('zh-CN')} 单位货物已自动卸入物品仓库。` : ''
     addLog(
       state,
       'combat',

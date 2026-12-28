@@ -408,7 +408,7 @@ const FIXTURES: Fixture[] = [
       p1Id: 'core.expedition.061',
       p1p1: '1,234',
     },
-    expectZh: '远征结束，舰队已停靠母港。货仓已自动卸入物品仓库（1,234 单位）。',
+    expectZh: '远征结束，舰队已停靠母港。货仓中的 1,234 单位货物已自动卸入物品仓库。',
     expectEn: 'Expedition over; the fleet has docked at the home port. The hold unloaded into the warehouse automatically (1,234 units).',
   },
   /**

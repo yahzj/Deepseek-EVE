@@ -2,7 +2,10 @@ import type { UnitSpec } from './model'
 import { type GameState, addLog } from '../state'
 import { pushBattleFx } from './combatFx'
 import { isAlive } from './combatMath'
+import { isFoeEngageable } from './combatDrones'
 import { WEB_BREAK_DIST_M } from './player/factors'
+import { noteCrewAction, noteCrewMastery } from '../playerStation/crewBattleEvents'
+import { autonomousStation } from './stationFirePlan'
 
 export function applyMeWebDebuff<T extends UnitSpec>(spec: T, d: import('../state').BattleWebDebuff): T {
   spec.speedMps = Math.max(20, spec.speedMps * d.slowMul)
@@ -94,6 +97,67 @@ export function restoreFoeWebSpecs(foes: readonly UnitSpec[]): void {
   }
 }
 
+function pickInterception(
+  b: import('../state').BattleState, carrier: UnitSpec, foes: readonly UnitSpec[], taken: ReadonlySet<string>,
+  carriers: readonly UnitSpec[],
+): UnitSpec | undefined {
+  const profile = b.crew?.byTag[carrier.tag]
+  if (!profile?.actions?.includes('intercept-posture')) return foes.find(f => !taken.has(f.tag))
+  const candidates = foes.filter(f => !taken.has(f.tag) && !f.interceptorImmuneToWeb && isFoeEngageable(b, f.tag))
+  const charging = candidates.filter(f => b.foeCharges?.[f.tag]?.on && !f.foeChargeWebImmune)
+  const tier = charging.length ? charging : candidates
+  let threat: UnitSpec | undefined
+  if (profile.habits?.includes('paired-post') && tier.length > 1) {
+    const ally = (tag: string | undefined) => tag && tag !== carrier.tag && b.units[tag]?.side === 'me' && isAlive(b, tag)
+    threat = tier.find(f => Object.entries(b.meWebDebuffs ?? {}).some(([tag, d]) => d.byTag === f.tag && ally(tag))
+      || b.fx.some(e => e.side === 'foe' && e.tag === f.tag && !e.droneDown && !e.pd && ally(e.to)
+        && e.atMs <= b.lastTickGameMs && b.lastTickGameMs - e.atMs <= 5_000))
+    if (threat && threat !== tier[0]) {
+      noteCrewAction(b, carrier.tag, 'paired-post')
+      return threat
+    }
+  }
+  if (!threat && tier.length > 1 && profile.teamId && profile.masteries?.includes('intercept-posture')
+    && autonomousStation(b)) {
+    const exposed = (tag: string) => b.units[tag]?.side === 'me' && tag !== carrier.tag && isAlive(b, tag)
+    const danger = (foe: UnitSpec) => {
+      const web = Object.entries(b.meWebDebuffs ?? {}).some(([tag, d]) => exposed(tag)
+        && d.byTag === foe.tag && d.atMs <= b.lastTickGameMs)
+      const hits = b.fx.filter(e => e.side === 'foe' && e.tag === foe.tag && e.to && exposed(e.to)
+        && e.atMs <= b.lastTickGameMs && e.atMs > b.lastTickGameMs - 2000 && e.hit && (e.dmg ?? 0) > 0 && !e.pd)
+      return web ? Infinity : hits.reduce((n, e) => n + (e.dmg ?? 0), 0)
+    }
+    let pick = tier[0], risk = danger(pick)
+    for (const foe of tier.slice(1)) {
+      if (foe.foeChargeWebImmune) continue
+      const next = danger(foe)
+      if (next > risk) { pick = foe; risk = next }
+    }
+    if (pick !== tier[0]) {
+      noteCrewAction(b, carrier.tag, 'intercept-posture')
+      noteCrewMastery(b, carrier.tag, 'intercept-posture')
+      return pick
+    }
+  }
+  if (!threat && !charging.length && tier.length > 1 && profile.teamId
+    && profile.masteries?.includes('intercept-posture') && carriers.some(ally => {
+      const tag = b.myWebs?.[ally.tag]?.targetTag
+      if (ally === carrier || !tag || !isAlive(b, ally.tag) || b.distanceM > ally.myCaptureWeb!.breakM) return false
+      const net = b.foeWebDebuffs?.[tag]
+      return net?.byTag === ally.tag && net.atMs <= b.lastTickGameMs
+        && foes.some(f => f.tag === tag && !f.interceptorImmuneToWeb && isFoeEngageable(b, tag))
+    })) {
+    const next = tier.find(f => f.foeCanCharge && !f.foeChargeWebImmune)
+    if (next && next !== tier[0]) {
+      noteCrewAction(b, carrier.tag, 'intercept-posture')
+      noteCrewMastery(b, carrier.tag, 'intercept-posture')
+      return next
+    }
+  }
+  if (tier[0] && tier[0] !== foes.find(f => !taken.has(f.tag))) noteCrewAction(b, carrier.tag, 'intercept-posture')
+  return tier[0]
+}
+
 export function advanceMyCaptureWebs(
   state: GameState,
   b: import('../state').BattleState,
@@ -154,7 +218,7 @@ export function advanceMyCaptureWebs(
     }
     if (st.targetTag === undefined && now >= st.cooldownUntilMs && b.distanceM <= webRangeM) {
       const taken = new Set(Object.keys(b.foeWebDebuffs ?? {}))
-      const pick = aliveFoes.find((f) => !taken.has(f.tag))
+      const pick = pickInterception(b, me, aliveFoes, taken, carriers)
       if (!pick) continue
       st.targetTag = pick.tag
       b.foeWebDebuffs = {

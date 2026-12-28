@@ -4,6 +4,7 @@ import type { AnomalyDef, SimContext } from '../types'
 import { addShipToFleet } from '../shipyard'
 import type { UnitSpec } from './model'
 import { advanceBattleFor } from './advance'
+import { copyFireControl } from './fireControl'
 import { createPlayerSpec } from './player/create'
 import { desiredRangeFor, mainWeaponOf } from './foes/tactics'
 import { startBattleFor } from './startSingle'
@@ -40,11 +41,12 @@ function seedOf(parts: readonly (string | number)[]): number {
   return h >>> 0
 }
 
-export function buildEvalState(state: GameState, shipId: string): { ev: GameState; uid: string } | null {
+export function buildEvalState(state: GameState, shipId: string): { ev: GameState; uid: string; fire?: number } | null {
   const real = state.fleet[shipId]
   const defId = real?.defId
   if (!real || !defId) return null
   const ev = createInitialState({ nowWallMs: 0, seed: 1 })
+  const fire = copyFireControl(state, ev)
   ev.fleet = {}
   ev.resupplyFromWarehouse = state.resupplyFromWarehouse !== false
   const uid = addShipToFleet(ev, defId)
@@ -79,7 +81,7 @@ export function buildEvalState(state: GameState, shipId: string): { ev: GameStat
   ev.expedition.lairTier = state.expedition.lairTier
   ev.expedition.factionActive = state.expedition.factionActive
   ev.shipId = uid
-  return { ev, uid }
+  return { ev, uid, ...(fire !== 1 && { fire }) }
 }
 
 function provisionEvalSupplies(ev: GameState, f: { cargo?: Record<string, number>; ammoPref?: Partial<Record<string, string>> } | undefined): void {

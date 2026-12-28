@@ -1,4 +1,5 @@
 import { ceilFinalQuantity } from './quantity'
+import { masteryRate } from './playerStation/masteryRate'
 import type { FleetShipState, GameState } from './state'
 import { shipDamageEffects } from './shipDamage'
 import type { ItemDef, SimContext } from './types'
@@ -9,6 +10,7 @@ import { deployedCombatEscorts } from './combat/command/locks'
 import { familyModules } from './fitted'
 import { plugEffectPartsOf } from './plugEffects'
 import { isBlackboxItem, noteBlackboxObtained } from './blackbox'
+import { workBoostItem } from './workBoostModel'
 
 export const MODULE_CARGO_UNIT_M3 = 1
 
@@ -23,7 +25,7 @@ export function itemReleased(def: { unreleased?: boolean } | undefined | null): 
 
 export function visibleItemDefs(ctx: SimContext): ItemDef[] {
   const out: ItemDef[] = []
-  for (const def of ctx.items.values()) if (itemReleased(def)) out.push(def)
+  for (const def of ctx.items.values()) if (itemReleased(def) || ctx.stationPreview && workBoostItem(def.id)) out.push(def)
   return out
 }
 
@@ -134,7 +136,7 @@ export function cargoCapacityM3Of(state: GameState, ctx: SimContext, shipId: str
     bonus += p.cargoCapacityBonusPct ?? 0
   }
   const damage = shipDamageEffects(state.fleet[shipId]?.damagePlugs, plugDefs.find(p => p.damageManagement)?.damageManagement)
-  return ceilFinalQuantity(ship.cargoM3 * (1 + bonus) * capMult * damage.cargo)
+  return ceilFinalQuantity(ship.cargoM3 * (1 + bonus) * capMult * damage.cargo * masteryRate(state, 'cargo'))
 }
 
 export function cargoUsedM3(state: GameState, ctx: SimContext): number {

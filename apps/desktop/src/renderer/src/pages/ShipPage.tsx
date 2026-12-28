@@ -11,6 +11,7 @@ import {
   aiCoreIndustryUsed,
   aiTaskView,
   aiEfficiency,
+  cargoCapacityM3Of,
   industryAiBonus,
   countAiCore,
   usableAiCoresOf,
@@ -877,7 +878,7 @@ export function ShipPage({
                 ) : null}
                 <div className="app-fleet-card-cost"><span>{tr('ui.command.003')}</span><strong>{shipCommandCostOf(def)}</strong><span>T{def.tier}</span></div>
                 <div className="app-ship-spec">
-                  {tr("ui.ShipPage.019")} {def.cargoM3.toLocaleString('zh-CN')} {tr("ui.ShipPage.020")} {def.cycleSeconds} {tr("ui.ShipPage.021")} {def.oreUnitsPerCycle} {tr("ui.Handbook.012")} {Math.round(def.agility * 100)}%
+                  {tr("ui.ShipPage.019")} {cargoCapacityM3Of(state, ctx, uid).toLocaleString('zh-CN')} {tr('ui.workRate.002')} {def.cycleSeconds} {tr("ui.ShipPage.021")} {def.oreUnitsPerCycle} {tr("ui.Handbook.012")} {Math.round(def.agility * 100)}%
                 </div>
                 <ShipDamageSummary engine={engine} uid={uid} />
                 <div className="app-dur-row">

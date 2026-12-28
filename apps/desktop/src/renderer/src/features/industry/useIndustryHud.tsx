@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { type LabFilter } from '../../ui/LabRecipeFilters'
+import { workBoostItem } from '@whale/core'
 import { aiCoreCap, canStartBlueprint, formatDurationShort, industryAiBonus, bestAiCoreOf, usableAiCoresOf, labRecipeUnlocked, labTechRequirementOf, manufacturingRunViews, missingMaterials, manualSlotOf, industryAvailable, stationActivityStartBlockReason, ownsBlueprint, recycleBatchM3Of, recycleMineralPoolOf, recycleProfileOf, refineBaseParamsOf, refineBatchOutputOf, refineRate, refineRateMax, sortManuRows, UNBOX_CYCLE_MS, visibleItemDefs, type AiCoreType, type MaterialNeed } from '@whale/core'
 import type { PageProps } from '../../pages/common'
 import { itemGlyphName } from '../../ui/Glyphs'
@@ -52,7 +53,7 @@ export function useIndustryHud({ engine, onToast, onGotoMarket }: PageProps & {
     manuRuns.map((v) => v.blueprintId).filter((id): id is string => id !== null),
   )
   const [labFilter, setLabFilter] = useState<LabFilter>('all')
-  const allRecipes = [...ctx.labRecipes.values()]
+  const allRecipes = [...ctx.labRecipes.values()].filter(r => ctx.stationPreview || !workBoostItem(r.outputItemId))
   const recipes = allRecipes.filter(r => labFilter === 'all' || r.category === labFilter)
   const recipe = allRecipes.find((r) => r.id === recipeId) ?? allRecipes[0] ?? null
   const lockTip = recipe !== null && !labRecipeUnlocked(state, ctx, recipe)
@@ -272,7 +273,7 @@ export function useIndustryHud({ engine, onToast, onGotoMarket }: PageProps & {
   const feedBatchOf = (def: (typeof feedDefs)[number]['def']): { per: number; unit: string } => {
     if (def.kind === 'wreck') return { per: recycleBatchM3Of(def.id), unit: ' m³' }
     if (def.kind === 'container') return { per: 1, unit: '' }
-    return { per: refineBaseParamsOf(def).batchUnits, unit: '' }
+    return { per: refineBaseParamsOf(def, { state, ctx, worker: 'pilot' }).batchUnits, unit: '' }
   }
   const feedShortOf = (def: (typeof feedDefs)[number]['def'], have: number): string | null => {
     const { per, unit } = feedBatchOf(def)
@@ -282,7 +283,7 @@ export function useIndustryHud({ engine, onToast, onGotoMarket }: PageProps & {
   const feedTip = (def: (typeof feedDefs)[number]['def'], have: number): ReactNode => {
     const isWreck = def.kind === 'wreck'
     const isBox = def.kind === 'container'
-    const base = refineBaseParamsOf(def)
+    const base = refineBaseParamsOf(def, { state, ctx, worker: 'pilot' })
     const batchM3 = isWreck ? recycleBatchM3Of(def.id) : 0
     const wreckPool = isWreck ? recycleProfileOf(ctx, def.id) : null
     const outs = !isWreck && !isBox ? refineBatchOutputOf(state, ctx, def, base.batchUnits) : []

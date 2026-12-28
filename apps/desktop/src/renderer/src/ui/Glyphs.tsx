@@ -1163,6 +1163,11 @@ export const ITEM_GLYPH_OVERRIDES: Readonly<Record<string, string>> = {
   'invasion-beacon-h': 'ico-beacon',
   'invasion-beacon-d': 'ico-beacon',
   'synaptic-accelerant': 'ico-boost',
+  'work-boost-fire': 'ico-boost',
+  'work-boost-guard': 'ico-boost',
+  'work-boost-mining': 'ico-boost',
+  'work-boost-salvage': 'ico-boost',
+  'work-boost-industry': 'ico-boost',
 }
 
 export function itemGlyphName(itemId: string | undefined, kind: string): string {

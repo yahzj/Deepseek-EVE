@@ -94,7 +94,7 @@ if (perFile.length > 6) console.log(`  … 另有 ${perFile.length - 6} 个`)
 console.log(`执行: ${commands.length ? commands.join('  →  ') : '（无需检查）'}`)
 console.log(`跳过: ${skipped.join(' / ') || '（无）'}`)
 if (tier === 'T0-data') console.log('提示: data:quick 报 ⚠ 或退出码非 0 → 自动升回 T1，改跑 npm run verify -- --tier=T1')
-if (tier === 'T2') console.log('提示: 完整 test -w @whale/core 仍按 AGENTS §3 留到船长明确开始集中验收')
+if (tier === 'T2') console.log('按 AGENTS §3 可按需运行 npm run test -w @whale/core，最终验收和发布前须完成整库回归')
 
 const run = process.argv.includes('--run')
 if (!run) process.exit(0)

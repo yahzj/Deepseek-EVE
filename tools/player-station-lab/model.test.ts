@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createPlayerStation, PLAYER_FACILITIES, serializePlayerStation } from '../../packages/core/src/playerStation/index'
+import { createPlayerStation, PLAYER_FACILITIES, serializePlayerStation, STATION_RESEARCH_CATALOG } from '../../packages/core/src/playerStation/index'
 import { LabModel, MATERIAL_IDS, SNAPSHOT_FORMAT, importSnapshot, initialInventory, materialInfo } from './model'
 import { refiningOutput, refiningRecipe } from './refining-baseline'
 import { MINER_ID, miningParams, miningReturnMs } from './mining-baseline'
@@ -321,6 +321,14 @@ function reception() {
   return model
 }
 
+function withUpgradedLifeSupport(model: LabModel) {
+  const project = STATION_RESEARCH_CATALOG.find(p => p.id === 'station-life-2')!
+  model.research.archives[project.id] = { completed: true, progressMs: project.durationMs }
+  model.development.levels[1] = 2
+  expect(model.view().power).toMatchObject({ supply: 26, populationCapacity: 11 })
+  return model
+}
+
 describe('玩家站预览宿主：人口、设施时间轴与副船快照', () => {
   it('来源未发现不会自动领人；发现和排计划不额外收费', () => {
     const model = powered()
@@ -411,7 +419,7 @@ describe('玩家站预览宿主：人口、设施时间轴与副船快照', () =
     }
   })
   it('同刻设施完工挤掉中心供电，不用旧条件多解冻下一人', () => {
-    const model = reception()
+    const model = withUpgradedLifeSupport(reception())
     model.populationCommand({ kind: 'start', shipId: 'lab-shuttle', count: 6 })
     model.advance(18)
     model.command({ kind: 'build', facility: 'life-support', cellIndex: 3 })
@@ -514,7 +522,7 @@ describe('玩家站预览宿主：课程与跨模块时间边界', () => {
     expect(large.trainingView()).toMatchObject({ engineers: 2, researchers: 1, residents: 6 })
   })
   it('课程完成同刻保障失效不再开下一门，已完成资格保留', () => {
-    const model = reception()
+    const model = withUpgradedLifeSupport(reception())
     model.populationCommand({ kind: 'start', shipId: 'lab-shuttle', count: 2 }); model.advance(36)
     model.trainingCommand({ kind: 'enqueue', course: 'engineer' })
     model.trainingCommand({ kind: 'enqueue', course: 'researcher' })
@@ -553,10 +561,12 @@ function qualifiedEngineers(count = 1) {
   return model
 }
 
-describe('玩家站预览宿主：工程师施工与五种设施', () => {
-  it('五设施可见，未培训或只有研究员时不能开人类工程，也不扣材料', () => {
+describe('玩家站预览宿主：工程师施工与设施', () => {
+  it('十一类设施可见，未培训或只有研究员时不能开人类工程，也不扣材料', () => {
     const model = reception()
-    expect(Object.keys(model.view().facilityOptions)).toEqual(['power', 'life-support', 'service', 'refinery', 'research', 'manufacturing', 'training', 'warning'])
+    expect(Object.keys(model.view().facilityOptions)).toEqual(['power', 'life-support', 'service', 'refinery', 'research',
+      'manufacturing', 'training', 'warning', 'shipyard', 'berth', 'selection'])
+    expect(model.view().facilityOptions.selection).toMatchObject({ canBuild: false, reason: 'research' })
     model.populationCommand({ kind: 'start', shipId: 'lab-shuttle', count: 1 }); model.advance(18)
     model.trainingCommand({ kind: 'enqueue', course: 'researcher' }); model.advance(30)
     const inventory = model.inventoryView()
@@ -716,14 +726,14 @@ describe('玩家站预览宿主：基础派工与精炼', () => {
     expect(model.refining.runs[0].personIndex).toBeUndefined()
   })
   it('最后一批结束同刻完工工程不能借已释放精炼负荷倒算工时', () => {
-    const model = refineryModel(), recipe = refiningRecipe('ore-veldspar', 0)!
+    const model = withUpgradedLifeSupport(refineryModel()), recipe = refiningRecipe('ore-veldspar', 0)!
     model.setInventory('ore-veldspar', recipe.batchUnits)
     for (const cellIndex of [4, 5, 6]) model.command({ kind: 'build', facility: 'service', cellIndex })
-    // 9点待机+5点精炼额外负荷时仅剩10点，三个工程只能推进前两个。
     assignRefining(model)
+    expect(model.view().power).toMatchObject({ runningDemand: 16, constructionRequested: 12, constructionDemand: 8 })
     model.advance(recipe.cycleMs / 60_000)
     expect(model.station.projects.map(project => project.progressMs)).toEqual([recipe.cycleMs, recipe.cycleMs, 0])
-    expect(model.view().power.runningDemand).toBe(9)
+    expect(model.view().power.runningDemand).toBe(11)
     model.advance(recipe.cycleMs / 60_000)
     expect(model.station.projects.map(project => project.progressMs)).toEqual([recipe.cycleMs * 2, recipe.cycleMs * 2, recipe.cycleMs])
   })

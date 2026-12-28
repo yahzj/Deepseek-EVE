@@ -12,8 +12,19 @@ import { salvagerCyclesOf, pullOneWreck, wreckUnitsOf, legMsFor } from '../salva
 import { freeCargoM3Of } from '../inventory'
 import { bumpFirst } from '../firstTasks'
 import { beginJumpFuelLeg } from '../jumpFuel'
+import { workRate, workStep } from '../workRate'
 
 export type AiSalvageTaskState = Extract<GameState['aiAssignments'][string]['task'], { kind: 'salvage' }>
+
+export function aiSalvageClocks(state: GameState, ctx: SimContext, shipId: string, task: AiSalvageTaskState, efficiency: number) {
+  const cycles = salvagerCyclesOf(state, ctx, shipId).map(ms => Math.max(1, Math.ceil(ms / efficiency)))
+  const fastest = Math.min(...cycles)
+  return cycles.map(cycle => {
+    const primary = cycle === fastest
+    const elapsed = primary ? task.cycleAccMs : task.deviceAccMs[String(cycle)] ?? 0
+    return { cycle, primary, need: Math.max(0, cycle - elapsed) }
+  })
+}
 
 export function advanceAiSalvage(
   state: GameState,
@@ -25,6 +36,7 @@ export function advanceAiSalvage(
 ): void {
   const task = assignment.task as AiSalvageTaskState
   const eff = aiEfficiency(state, ctx, assignment.coreType)
+  const rate = workRate(state, 'salvage')
   const shipName = shipDisplayName(state, ctx, shipId)
   const abort = (why: string): void => {
     delete state.aiAssignments[shipId]
@@ -96,28 +108,24 @@ export function advanceAiSalvage(
       task.cycleAccMs = 0
       continue
     }
-    const rawCycles = salvagerCyclesOf(state, ctx, shipId)
-    if (rawCycles.length === 0) {
+    const clocks = aiSalvageClocks(state, ctx, shipId, task, eff)
+    if (clocks.length === 0) {
       abort('打捞器记录缺失，打捞任务终止')
       return
     }
-    const reals = rawCycles.map((c) => Math.max(1, Math.ceil(c / eff)))
-    const stepMs = Math.min(...reals)
-    if (task.cycleAccMs < stepMs) {
-      const need = stepMs - task.cycleAccMs
-      const take = Math.min(remaining, need)
-      task.cycleAccMs += take
-      remaining -= take
-      if (task.cycleAccMs < stepMs) break
+    const need = Math.min(...clocks.map(clock => clock.need))
+    const { take, work } = workStep(state.gameMs, remaining, need, rate)
+    remaining -= take
+    for (const clock of clocks) {
+      const acc = (clock.cycle - clock.need + work) % clock.cycle
+      if (clock.primary) task.cycleAccMs = acc
+      else task.deviceAccMs[String(clock.cycle)] = acc
     }
-    task.cycleAccMs = 0
-    for (const real of reals) {
-      const key = String(real)
-      task.deviceAccMs[key] = (task.deviceAccMs[key] ?? 0) + stepMs
-      while ((task.deviceAccMs[key] ?? 0) >= real) {
-        task.deviceAccMs[key] = (task.deviceAccMs[key] ?? 0) - real
+    if (work < need) break
+    for (const { cycle, need } of clocks) {
+      if (work >= need) {
         const freeM3 = freeCargoM3Of(state, ctx, shipId)
-        const pulled = pullOneWreck(state, ctx, task.galaxyId, real, freeM3)
+        const pulled = pullOneWreck(state, ctx, task.galaxyId, cycle / rate, freeM3)
         if (!pulled) {
           abort('该星系敌群记录缺失，打捞任务终止')
           return
@@ -154,7 +162,6 @@ export function advanceAiSalvage(
         cargo[pulled.itemId] = (cargo[pulled.itemId] ?? 0) + wreckUnitsOf(pulled.volumeM3)
         task.tripM3 += pulled.volumeM3
       }
-      if (task.phase === 'returning') break
     }
   }
 }

@@ -4,6 +4,7 @@ import type { CommandResult } from './engine'
 import { addLog, DEFAULT_PILOT_NAME } from './state'
 import { sequentialPrefixDone, firstTasksMarkSeen } from './firstTasks'
 import { grantStartRewardsForCurrent } from './firstRewards'
+import { ancientStationDiscovered, stationMapComplete } from './playerStation/discovery'
 
 export const ONB_AWAKEN = 0
 export const ONB_DONE = 99
@@ -13,6 +14,7 @@ export const TASK_FIND_HUMANS = 'find-humans'
 export function publishFindHumans(state: GameState): void {
   if (state.importantTasks[TASK_FIND_HUMANS]) return
   state.importantTasks[TASK_FIND_HUMANS] = { done: false }
+  if (state.playerStation?.discovered) return
   addLog(state, 'info', '◆ 重要任务发布「寻找人类」：完成方法未知——立足已稳，该往更深处打听了。', 'core.onboarding.001')
 }
 
@@ -51,14 +53,13 @@ export function skipPrologue(state: GameState, ctx?: SimContext): CommandResult 
 
 export function advanceFindHumans(state: GameState, ctx: SimContext): void {
   const task = state.importantTasks[TASK_FIND_HUMANS]
-  if (!task || task.done || task.allExplored === true) return
-  for (const g of ctx.galaxies.keys()) {
-    if (!state.exploredGalaxies.includes(g)) return
+  if (!task || task.done || !ancientStationDiscovered(state, ctx)) return
+  if (!task.allExplored) {
+    task.allExplored = true
+    // ⟪文案调整 2026-12-23⟫ 发现古站后，日志与星图指向同一处线索。
+    addLog(state, 'info', '', 'core.onboarding.006')
   }
-  task.allExplored = true
-  addLog(
-    state,
-    'info',
-    '◆ 寻找人类：全部星系的深空扫描已完成——没有人类信号，只有更多残骸与沉默。也许线索不在这片星域，也许它藏得更深。',
-  )
+  // 全图可能比领取任务或安置早很多。只认本据点的正式居民。
+  if (ctx.stationPreview && state.playerStation?.active && stationMapComplete(state, ctx)
+    && state.playerStation.population.people.some(person => person.status === 'resident')) task.done = true
 }

@@ -7,6 +7,7 @@ import { hoverTipProps } from '../../../ui/Tooltip'
 import type { GameEngine } from '../../../game/engine'
 import { moduleInfoLines } from './moduleLines'
 import { kindTextOfItem } from '../../../ui/labelsText'
+import { WORK_BOOST_KEYS, WORK_BOOST_MS, WORK_BOOSTS } from '@whale/core'
 
 export function FoeDamageMix({ anomaly }: { anomaly: AnomalyDef }): ReactNode {
   const comp = foeDamageComposition(anomaly)
@@ -275,7 +276,13 @@ export function itemInfoLines(item: ItemDef, nameOf?: (id: string) => string | u
     const shape = wormholeShapeOf(item.id)
     lines.push({ k: tr('ui.itemSpecs.001'), v: tr('ui.itemSpecs.002', { p1: shape.w, p2: shape.h, p3: shape.w * shape.h }) })
   }
-  if (item.id === 'synaptic-accelerant') {
+  const boost = item.kind === 'consumable' && WORK_BOOST_KEYS.find(key => WORK_BOOSTS[key].itemId === item.id)
+  if (boost) {
+    const { rate, effectId } = WORK_BOOSTS[boost]
+    lines.push({ k: tr('ui.itemSpecs.003'), v: tr('ui.itemSpecs.004', { p1: WORK_BOOST_MS / 3_600_000 }) })
+    lines.push({ k: tr(effectId), v: `×${rate.toFixed(2)}` })
+    lines.push({ k: tr('ui.workBoost.022'), v: tr('ui.workBoost.043') })
+  } else if (item.id === 'synaptic-accelerant') {
     lines.push({ k: tr('ui.itemSpecs.003'), v: tr('ui.itemSpecs.004', { p1: SYNAPTIC_ACCELERANT_MS / 3_600_000 }) })
     lines.push({ k: tr('ui.itemSpecs.005'), v: `×${SYNAPTIC_ACCELERANT_MUL}` })
   } else if (item.id === 'jump-fuel') {

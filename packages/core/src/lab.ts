@@ -12,12 +12,14 @@ import { applyActivityGate, logAutoHalt } from './activityGate'
 import { jumpFuelCapOf, jumpFuelWareOf } from './jumpFuel'
 import { builtStationCount } from './sideTasks'
 import { matterTechEffectActive } from './matterTech'
+import { workBoostItem } from './workBoostModel'
 
 export function labUnlocked(state: GameState, ctx: SimContext): boolean {
   return builtStationCount(state, ctx) >= 1
 }
 
 export function labRecipeUnlocked(state: GameState, ctx: SimContext, recipe: LabRecipeDef): boolean {
+  if (workBoostItem(recipe.outputItemId) && !ctx.stationPreview) return false
   return recipe.requiresTech === undefined || matterTechEffectActive(state, ctx, recipe.requiresTech)
 }
 
@@ -182,7 +184,7 @@ export function labRunViews(state: GameState, ctx: SimContext): LabRunView[] {
   for (const r of state.labRuns ?? []) {
     if (!r.active) continue
     const recipe = ctx.labRecipes.get(r.recipeId)
-    if (!recipe) continue
+    if (!recipe || (!ctx.stationPreview && workBoostItem(recipe.outputItemId))) continue
     const remainingMs = Math.max(0, r.finishAtGameMs - state.gameMs)
     const loop = labLoopOf(state, r.recipeId)
     rows.push({
@@ -263,6 +265,7 @@ export function startLabRun(
     return { ok: false, error: `未知实验室配方：${recipeId}。`, errorId: 'core.lab.011', errorParams: { p1: recipeId } }
   }
   if (!labRecipeUnlocked(state, ctx, recipe)) {
+    if (workBoostItem(recipe.outputItemId)) return { ok: false, errorId: 'ui.workBoost.016' }
     return {
       ok: false,
       error: `「${recipe.name}」需要先在扫描虫洞的谜质科技里研究对应科技。`,
@@ -387,6 +390,12 @@ export function advanceLab(state: GameState, ctx: SimContext, stats?: SettleStat
       refundMaterialsToWarehouse(state, r.spentMaterials ?? [])
       runs.splice(i, 1)
       addLog(state, 'industry', '实验室运转异常：配方记录缺失，该线已停（本批材料已退回，AI 核心已归还）。', 'core.lab.016')
+      continue
+    }
+    if (workBoostItem(recipe.outputItemId) && !ctx.stationPreview) {
+      releaseAiCoreIfCore(state, r)
+      refundMaterialsToWarehouse(state, r.spentMaterials ?? [])
+      runs.splice(i, 1)
       continue
     }
     if (state.gameMs < r.finishAtGameMs) continue

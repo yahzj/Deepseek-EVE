@@ -32,7 +32,9 @@ export function ExpeditionPanel({
   engine,
   onToast,
   onOpenWormhole,
+  initialGalaxyId,
 }: {
+  initialGalaxyId?: string
   engine: GameEngine
   onToast: ToastFn
   onOpenWormhole?: () => void
@@ -132,7 +134,7 @@ export function ExpeditionPanel({
           {tr("ui.Expedition.013")}
         </div>
       )}
-      <StarMap engine={engine} onToast={onToast} onOpenWormhole={onOpenWormhole} />
+      <StarMap engine={engine} onToast={onToast} onOpenWormhole={onOpenWormhole} initialGalaxyId={initialGalaxyId} />
     </Panel>
   )
 }

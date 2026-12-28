@@ -1,10 +1,15 @@
-import { Ban, Building2, Factory, FlaskConical, HeartPulse, Pause, Play, Zap, Wrench, GraduationCap, Radar } from 'lucide-react'
+import { Ban, Building2, Factory, FlaskConical, HeartPulse, Pause, Play, Zap, Wrench, GraduationCap, Radar, Ship, Anchor, UserRoundSearch } from 'lucide-react'
 import type { PlayerStationAction, PlayerStationText, PlayerStationView } from './PlayerStationPanel'
 
 export type FacilityKind = keyof PlayerStationView['facilityBills']
 export const FACILITIES = ['power', 'life-support', 'service', 'refinery', 'research', 'manufacturing', 'training', 'warning'] as const satisfies readonly FacilityKind[]
-export const FACILITY_ICONS = { power: Zap, 'life-support': HeartPulse, service: Building2, refinery: Factory, research: FlaskConical, manufacturing: Wrench, training: GraduationCap, warning: Radar }
+export const FACILITY_ICONS = { power: Zap, 'life-support': HeartPulse, service: Building2, refinery: Factory, research: FlaskConical, manufacturing: Wrench, training: GraduationCap, warning: Radar,shipyard:Ship,berth:Anchor, selection: UserRoundSearch }
 export const STATION_NUMBER = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 })
+
+export function stationGridLabel(text: PlayerStationText, cellCount: PlayerStationView['cellCount']) {
+  const side = Math.sqrt(cellCount)
+  return text('ui.playerStation.cellCount', { p1: `${side}×${side}` })
+}
 
 const REASONS: Record<string, string> = {
   materials: 'ui.playerStation.materialsMissing',
@@ -59,8 +64,8 @@ export function FacilityDetails({ view, kind, text, bill = true }: {
     <h4 className="app-player-station-title"><Icon size={16} aria-hidden="true" />{text(option.nameId)}</h4>
     <p>{text(option.descriptionId)}</p>
     <dl className="app-player-station-specs">
-      <div><dt>{text('ui.playerStation.effect')}</dt><dd>{text(kind === 'power' ? 'ui.playerStation.powerEffect'
-        : kind === 'life-support' ? 'ui.playerStation.lifeEffect' : kind === 'refinery' ? 'ui.playerStation.refineryEffect'
+      <div><dt>{text('ui.playerStation.effect')}</dt><dd>{text(kind==='shipyard'?'ui.playerStation.shipyardEffect':kind==='berth'?'ui.playerStation.berthEffect':kind === 'power' ? 'ui.playerStation.powerEffect'
+        : kind === 'selection' ? 'ui.playerStation.selectionEffect' : kind === 'life-support' ? 'ui.playerStation.lifeEffect' : kind === 'refinery' ? 'ui.playerStation.refineryEffect'
           : kind === 'research' ? 'ui.playerStation.researchEffect' : kind === 'manufacturing' ? 'ui.playerStation.manufacturingEffect'
             : kind === 'training' ? 'ui.playerStation.trainingEffect' : kind === 'warning' ? 'ui.playerStation.warningEffect' : 'ui.playerStation.serviceEffect', { p1: STATION_NUMBER.format(option.capacity) })}</dd></div>
       <div><dt>{text('ui.playerStation.footprint')}</dt><dd>{text('ui.playerStation.cellCount', { p1: 1 })}</dd></div>

@@ -1,0 +1,33 @@
+.wh-shift-row {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px 12px;
+  min-width:0;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.wh-shift-row .app-player-station-field,
+.wh-shift-row select {
+  min-width:0;
+  max-width:100%;
+}
+.wh-shift-row select { min-height:32px }
+.wh-shift-row .app-dim { flex:1 1 16rem }
+.wh-shift-people {
+  border-block:1px solid rgba(121,184,221,.25);
+  padding-block:8px;
+  font-size:var(--wui-fs-s);
+}
+.wh-shift-forecast,.wh-shift-people strong { color:#8ee4f5 }
+.wh-shift-short {
+  border-inline-start:3px solid #eeb470;
+  color:#ffcf91;
+  background:rgba(223,142,61,.07);
+  padding:6px 10px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.wh-watch .app-btn.wh-shift-alert { color:#ffcf91;border-color:rgba(238,180,112,.45) }
+.wh-watch .app-btn.wh-shift-next { color:#8ee4f5 }
+.wh-watch .app-btn { min-width:0;max-width:100%;overflow-wrap:anywhere }

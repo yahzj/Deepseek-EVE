@@ -1,0 +1,3 @@
+export const STATION_SOURCE_SIZE = 300
+export const STATION_MAX_PEOPLE = STATION_SOURCE_SIZE
+export const STATION_MAX_CELLS = 25

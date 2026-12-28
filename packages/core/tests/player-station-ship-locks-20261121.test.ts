@@ -175,8 +175,13 @@ describe('玩家站实际船锁与原任务准入互斥', () => {
   })
 
   it('本站守备隔离模拟仍可使用归自己持有的security锁，不阻断已确认规则', () => {
-    const { state, locked } = world('security'), before = structuredClone(state)
-    expect(stationSecurityResolve(state, ctx, [locked], 'ano-harbor-escort').durationMs).toBeGreaterThan(0)
+    const { state, locked, runtime, team } = boundWorld()
+    expect(runtime.command('security', { kind: 'guard', teamIds: [team.id] }).ok).toBe(true)
+    expect(state.playerStation!.shipLocks[locked]).toBe('security')
+    const before = structuredClone(state)
+    const options = { owned: 'guard', reinforced: false, supplyCut: false } as const
+    expect(stationSecurityResolve(state, ctx, [locked], 'ano-harbor-escort', {}, options).durationMs).toBeGreaterThan(0)
+    expect(() => stationSecurityResolve(state, ctx, [locked], 'ano-harbor-escort', {}, { ...options, owned: 'mission2' })).toThrow()
     expect(state).toEqual(before)
   })
 
@@ -197,8 +202,10 @@ describe('玩家站实际船锁与原任务准入互斥', () => {
   it.each(['idle', 'qualifying'] as const)('%s绑定船可换为主控，保留绑定且不可用于站内派遣，切回后恢复', activity => {
     const { state, main, locked, runtime, game } = boundWorld(activity)
     expect(changeShip(state, locked, ctx).ok).toBe(true)
-    expect(runtime.shipsView().find(ship => ship.id === locked)).toMatchObject({ available: false, auxiliary: false, location: 'elsewhere' })
-    expect(runtime.crewView().teams[0]).toMatchObject({ shipAvailable: false, blocked: 'ship' })
+    expect(runtime.shipsView().find(ship => ship.id === locked)).toMatchObject({ available: false, auxiliary: false, location: 'home', crewAvailable: true, flagship: true })
+    expect(runtime.crewView().teams[0]).toMatchObject({ shipAvailable: true, shipId: locked })
+    expect(runtime.securityHost.team(game.crew.teams[0]!.id)?.available).toBe(false)
+    expect(runtime.command('security', { kind: 'guard', teamIds: [game.crew.teams[0]!.id] })).toEqual({ ok: false, reason: 'teams' })
     expect(() => runtime.advance(1)).not.toThrow()
     expect(loadSaveFile(serializeSaveFile(state, 0)).state.playerStation).toEqual(game)
     expect(changeShip(state, main, ctx).ok).toBe(true)

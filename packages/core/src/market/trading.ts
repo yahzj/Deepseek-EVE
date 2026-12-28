@@ -78,7 +78,8 @@ export function sellAtMarket(
     addLog(
       state,
       'trade',
-      `市价单成交 ${sold.toLocaleString('zh-CN')} 后簿已吃穿，剩余 ${remaining.toLocaleString('zh-CN')} 自动挂限价卖单（免费）。`,
+      // ⟪文案调整 2026-12-23⟫ 分开说明已成交与转挂单的数量。
+      `已按市价卖出 ${sold.toLocaleString('zh-CN')}，暂无更多收购单。剩余 ${remaining.toLocaleString('zh-CN')} 已自动挂为限价卖单，挂单免费。`,
       'core.market.022',
       { p1: sold.toLocaleString('zh-CN'), p2: remaining.toLocaleString('zh-CN') },
     )

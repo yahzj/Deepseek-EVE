@@ -2,7 +2,7 @@ import { ceilFinalQuantity } from '../quantity'
 import type { BattleState, GameState } from '../state'
 import type { BattleBalance, DamageType, SimContext } from '../types'
 import type { UnitSpec, WeaponSpec } from './model'
-import { AMMO_IDS } from './player/factors'
+import { AMMO_IDS, ammoIdFor } from './player/factors'
 import { addWare, cargoOfShip, removeCargoOfShip, removeWare } from '../inventory'
 import { restoreWormholeSupply, wormholeSupplyForBattle } from '../wormholeSupplies'
 import { observeOfflineBattle } from '../offlineCombatStats'
@@ -126,7 +126,16 @@ export function loadAmmoTier(
   shipId: string,
   type: DamageType,
   total: number,
+  allowedFallback?: string | null,
 ): { loaded: number; id: string; fellBack: boolean } {
+  if (allowedFallback !== undefined) {
+    const expected = ammoIdFor(state, ctx, shipId, type)
+    const stock = ammoStockForShip(state, shipId)
+    const other = allowedFallback && ctx.items.get(allowedFallback)
+    const id = (stock[expected] ?? 0) < total && other && other.kind === 'ammo'
+      && other.damageType === type && (stock[other.id] ?? 0) >= total ? other.id : expected
+    return { id, loaded: loadAmmoOf(state, ctx, id, total, shipId), fellBack: id !== expected }
+  }
   const r = resolveAmmoTier(state, ctx, shipId, type, total)
   const loaded = r.can > 0 ? loadAmmoOf(state, ctx, r.id, Math.max(0, Math.floor(total)), shipId) : 0
   return { loaded, id: r.id, fellBack: r.fellBack }

@@ -8,6 +8,7 @@ import type { GameState, WorkReturnProgress } from './state'
 import type { SimContext } from './types'
 import { addItem, addWare, freeCargoM3Of, unloadWorkFleetToWarehouse } from './inventory'
 import { workFleetShipIds, workFleetReturnMs } from './workFleet'
+import { workRate, workStep } from './workRate'
 import { shortestTravelMinutes, travelLegMs } from './travel'
 import { actionBlockReason, markExplored } from './explore'
 import { bumpFirst } from './firstTasks'
@@ -72,8 +73,11 @@ export function salvagerCyclesOf(state: GameState, ctx: SimContext, shipId: stri
   return cycles
 }
 
-export function salvageFleetCyclesOf(state: GameState, ctx: SimContext, preview = false): number[] {
-  return workFleetShipIds(state, preview).flatMap(id => salvagerCyclesOf(state, ctx, id))
+export function salvageFleetCyclesOf(state: GameState, ctx: SimContext, preview = false, clock: 'work' | 'elapsed' = 'work'): number[] {
+  const cycles = workFleetShipIds(state, preview).flatMap(id => salvagerCyclesOf(state, ctx, id))
+  if (clock === 'work') return cycles
+  const rate = workRate(state, 'salvage')
+  return cycles.map(cycleMs => cycleMs / rate)
 }
 
 function wreckPoolOf(
@@ -602,6 +606,7 @@ export function pullOneWreck(
 export function advanceSalvageOp(state: GameState, deltaMs: number, ctx: SimContext): void {
   const s = state.salvaging
   if (!s.active || deltaMs <= 0) return
+  const rate = workRate(state, 'salvage')
   if (!state.fleet[state.shipId]) {
     resetOp(state)
     addLog(state, 'warn', '找不到当前舰船，打捞作业已停止。', 'core.salvaging.020')
@@ -693,17 +698,17 @@ export function advanceSalvageOp(state: GameState, deltaMs: number, ctx: SimCont
     for (const key of Object.keys(s.deviceAccMs)) if (!deviceKeys.has(key)) delete s.deviceAccMs[key]
     for (const { key, cycleMs } of devices) s.deviceAccMs[key] = Math.min(cycleMs, Math.max(0, s.deviceAccMs[key] ?? 0))
     const need = Math.min(...devices.map(({ key, cycleMs }) => Math.max(0, cycleMs - (s.deviceAccMs[key] ?? 0))))
-    const take = Math.min(remaining, need)
-    for (const { key } of devices) s.deviceAccMs[key] = (s.deviceAccMs[key] ?? 0) + take
+    const { take, work } = workStep(state.gameMs, remaining, need, rate)
+    for (const { key } of devices) s.deviceAccMs[key] = (s.deviceAccMs[key] ?? 0) + work
     remaining -= take
     const stepMs = Math.min(...devices.map(row => row.cycleMs))
     s.cycleAccMs = Math.min(...devices.filter(row => row.cycleMs === stepMs).map(row => s.deviceAccMs[row.key] ?? 0))
-    if (take < need) break
+    if (work < need) break
     for (const { shipId, cycleMs, key } of devices) {
       while ((s.deviceAccMs[key] ?? 0) >= cycleMs) {
         s.deviceAccMs[key] = (s.deviceAccMs[key] ?? 0) - cycleMs
         const freeM3 = freeCargoM3Of(state, ctx, shipId)
-        const pulled = pullOneWreck(state, ctx, galaxyId, cycleMs, freeM3)
+        const pulled = pullOneWreck(state, ctx, galaxyId, cycleMs / rate, freeM3)
         if (pulled) bumpFirst(state, 'salvageRuns')
         if (!pulled) {
           resetOp(state)

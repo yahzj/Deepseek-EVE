@@ -11,10 +11,16 @@ export interface SaveStorageProbe {
 let probe: SaveStorageProbe | null = null
 let warnedUnavailable = false
 let warnedWriteFailed = false
+let warnedFileToken: number | undefined
+let pendingFileAlert: string | undefined
 const listeners = new Set<(msg: string) => void>()
 
 export function subscribeSaveAlert(cb: (msg: string) => void): () => void {
   listeners.add(cb)
+  if (pendingFileAlert) {
+    cb(pendingFileAlert)
+    pendingFileAlert = undefined
+  }
   return () => listeners.delete(cb)
 }
 
@@ -87,4 +93,12 @@ export function noteSaveWriteFailed(): void {
   if (warnedWriteFailed) return
   warnedWriteFailed = true
   emit(tr('ui.saveGuard.009'))
+}
+
+export function noteSaveFileWriteFailed(token = 0, reason: 'write' | 'timeout' | 'different' = 'write'): void {
+  if (warnedFileToken === token) return
+  warnedFileToken = token
+  const message = tr(reason === 'timeout' ? 'ui.saveGuard.031' : 'ui.saveGuard.029')
+  if (listeners.size === 0) pendingFileAlert = message
+  else emit(message)
 }

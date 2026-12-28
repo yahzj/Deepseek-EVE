@@ -1245,6 +1245,36 @@
         "kind": "consumable",
         "unitM3": 0.01,
         "baseSellPriceIsk": 480000000
+      },
+      {
+        "id": "work-boost-fire",
+        "kind": "consumable",
+        "unitM3": 0.01,
+        "baseSellPriceIsk": 15100000
+      },
+      {
+        "id": "work-boost-guard",
+        "kind": "consumable",
+        "unitM3": 0.01,
+        "baseSellPriceIsk": 15100000
+      },
+      {
+        "id": "work-boost-mining",
+        "kind": "consumable",
+        "unitM3": 0.01,
+        "baseSellPriceIsk": 8060000
+      },
+      {
+        "id": "work-boost-salvage",
+        "kind": "consumable",
+        "unitM3": 0.01,
+        "baseSellPriceIsk": 8220000
+      },
+      {
+        "id": "work-boost-industry",
+        "kind": "consumable",
+        "unitM3": 0.01,
+        "baseSellPriceIsk": 11940000
       }
     ]
   }

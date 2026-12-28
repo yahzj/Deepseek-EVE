@@ -1,4 +1,4 @@
-import { RECYCLE_BATCH_M3, RECYCLE_CYCLE_MS, RECYCLE_YIELD_PER_M3, UNBOX_CYCLE_MS, recycleRefiningMultiplier, countWare, industryAvailable, stationActivityStartBlockReason, RARE_WRECK_VOLUME_M3, recycleMineralPoolOf, recycleProfileOf, refineRate, usableAiCoresOf, manualSlotOf } from '@whale/core'
+import { RECYCLE_BATCH_M3, RECYCLE_YIELD_PER_M3, UNBOX_CYCLE_MS, recycleRefiningMultiplier, countWare, industryAvailable, stationActivityStartBlockReason, RARE_WRECK_VOLUME_M3, recycleMineralPoolOf, recycleProfileOf, refineBaseParamsOf, refineBatchOutputOf, usableAiCoresOf, manualSlotOf } from '@whale/core'
 import { bestAiCoreOf } from '@whale/core'
 import type { AiCoreType, ItemDef } from '@whale/core'
 import { wreckGroupText } from '@whale/data'
@@ -29,7 +29,8 @@ export function FurnaceCard({ def, engine, onToast, highlight = false, onGotoMap
   const unboxRecord = isBox ? engine.unboxLedgerOf(def.id) : undefined
   const wreckProfile = isWreck ? recycleProfileOf(engine.ctx, def.id) : null
   const isRareBox = wreckProfile?.rare === true
-  const rate = refineRate(state, engine.ctx)
+  const { batchUnits: batch, cycleMs } = refineBaseParamsOf(def, { state, ctx: engine.ctx, worker: 'pilot' })
+  const cycleS = Math.round(cycleMs / 100) / 10
   const availableNow = industryAvailable(state, engine.ctx, def.id)
   const manualTotal = industryAvailable(state, engine.ctx, def.id, 'pilot')
   const total = manualTotal
@@ -48,6 +49,7 @@ export function FurnaceCard({ def, engine, onToast, highlight = false, onGotoMap
   const [coreSel, setCoreSel] = useState<AiCoreType>(() => bestAiCoreOf(state) ?? 'basic')
   const usableCores = usableAiCoresOf(state)
   const core = usableCores.includes(coreSel) ? coreSel : (usableCores[0] ?? null)
+  const aiTitle = running ? tr("ui.IndustryPage.053") : tr("ui.IndustryPage.054")
   const noStockNote =
     claimHeld > 0
       ? tr("ui.IndustryPage.016")
@@ -108,11 +110,9 @@ export function FurnaceCard({ def, engine, onToast, highlight = false, onGotoMap
   } else if (isWreck) {
     const qty = Math.round(total * 10) / 10
     dataLine = isRareBox
-      ? tr("ui.IndustryPage.080", { qty: qty, p2: Math.floor(total / RARE_WRECK_VOLUME_M3), RARE_WRECK_VOLUME_M3: RARE_WRECK_VOLUME_M3, RECYCLE_BATCH_M3: RARE_WRECK_VOLUME_M3, p5: Math.round(RECYCLE_CYCLE_MS / 1000) })
-      : tr("ui.IndustryPage.081", { qty: qty, RECYCLE_BATCH_M3: RECYCLE_BATCH_M3, p3: Math.round(RECYCLE_CYCLE_MS / 1000), p4: Math.ceil(total / RECYCLE_BATCH_M3) })
+      ? tr("ui.IndustryPage.080", { qty: qty, p2: Math.floor(total / RARE_WRECK_VOLUME_M3), RARE_WRECK_VOLUME_M3: RARE_WRECK_VOLUME_M3, RECYCLE_BATCH_M3: batch, p5: cycleS })
+      : tr("ui.IndustryPage.081", { qty: qty, RECYCLE_BATCH_M3: batch, p3: cycleS, p4: Math.ceil(total / batch) })
   } else {
-    const batch = def.refineBatchUnits && def.refineBatchUnits > 0 ? Math.floor(def.refineBatchUnits) : 10
-    const cycleS = def.refineCycleMs && def.refineCycleMs > 0 ? Math.round(def.refineCycleMs / 100) / 10 : 6
     dataLine = tr("ui.IndustryPage.082", { p1: total.toLocaleString('zh-CN'), p2: m3(total * def.unitM3), batch: batch, cycleS: cycleS, p5: Math.ceil(total / batch) })
   }
 
@@ -120,12 +120,10 @@ export function FurnaceCard({ def, engine, onToast, highlight = false, onGotoMap
   if (isWreck) {
     const profile = wreckProfile
     if (profile) {
-      const recLv = Math.min(5, state.skills.trained['salvage-recycling'] ?? 0)
-      const cycleMs = Math.max(1, Math.round(RECYCLE_CYCLE_MS * Math.max(0.6, 1 - 0.04 * recLv)))
       const mineralRows = mineralRowsOf(
         recycleMineralPoolOf(profile),
         {
-          batchM3: RECYCLE_BATCH_M3,
+          batchM3: batch * def.unitM3,
           yieldPerM3: RECYCLE_YIELD_PER_M3[profile.tier],
           refiningMultiplier: recycleRefiningMultiplier(state),
           priceOf: (id) => engine.ctx.items.get(id)?.baseSellPriceIsk ?? 0,
@@ -177,14 +175,11 @@ export function FurnaceCard({ def, engine, onToast, highlight = false, onGotoMap
       )
     }
   } else {
-    const batch = def.refineBatchUnits && def.refineBatchUnits > 0 ? Math.floor(def.refineBatchUnits) : 10
-    const cycleMs = def.refineCycleMs && def.refineCycleMs > 0 ? def.refineCycleMs : 6_000
-    const outs = (def.refine ?? [])
+    const outs = refineBatchOutputOf(state, engine.ctx, def, batch)
       .map((row) => {
         const mineral = engine.ctx.items.get(row.mineralId)
         if (!mineral) return null
-        const units = Math.floor(batch * row.perOre * rate)
-        return units > 0 ? { def: mineral, units } : null
+        return { def: mineral, units: row.units }
       })
       .filter((x): x is { def: ItemDef; units: number } => x !== null)
     const perHourOf = (units: number): number => Math.round(units * (3_600_000 / cycleMs))
@@ -357,9 +352,9 @@ export function FurnaceCard({ def, engine, onToast, highlight = false, onGotoMap
               core
                 ? availableNow <= 0
                   ? noStockNote
-                  : running
-                    ? tr("ui.IndustryPage.053")
-                    : tr("ui.IndustryPage.054")
+                  : isBox ? aiTitle : tr('ui.workRate.001', {
+                    p1: aiTitle, p2: Math.round(refineBaseParamsOf(def, { state, ctx: engine.ctx, worker: core }).cycleMs / 100) / 10,
+                  })
                 : tr("ui.IndustryPage.055")
             }
             onClick={() => core && runWith(core)}

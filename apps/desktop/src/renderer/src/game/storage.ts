@@ -1,9 +1,11 @@
 import { tr } from '../i18n/locale'
-import { noteSaveWriteFailed } from './saveGuard'
+import { noteSaveFileWriteFailed } from './saveGuard'
 import { bindSaveFile, readFromBoundFile, reconnectSaveFile, saveFileStatus, unbindSaveFile, writeToBoundFile,
   saveFileWriteToken, checkReconnectFile, resumeEquivalentFile, pauseBoundFile } from './saveFileHandle'
 import { createSaveQueue } from '../../../shared/saveQueue'
 import { canWriteSave } from './saveWriter'
+import { stationBackupStamp } from '../../../shared/stationBackup'
+import { preserveWebStation, stationOriginalKey, webStationOriginals } from './stationBackup'
 
 const BP_NAME_RE = /^save-\d{8}-\d{6}(-\d+)?\.json$/
 
@@ -19,17 +21,6 @@ function wallMsOf(name: string): number {
   return new Date(Y, Mo - 1, D, H, Mi, S).getTime()
 }
 
-function savedAtOf(text: string | null): number {
-  if (text === null) return 0
-  try {
-    const raw = JSON.parse(text) as { savedAtWallMs?: unknown }
-    const v = raw.savedAtWallMs
-    return typeof v === 'number' && Number.isFinite(v) ? v : 0
-  } catch {
-    return 0
-  }
-}
-
 function touchLike(): boolean {
   try {
     if ((navigator.maxTouchPoints ?? 0) > 0) return true
@@ -37,12 +28,6 @@ function touchLike(): boolean {
   } catch {
     return false
   }
-}
-
-function newerSaveText(fileText: string | null, lsText: string | null): string | null {
-  if (fileText === null) return lsText
-  if (lsText === null) return fileText
-  return savedAtOf(fileText) >= savedAtOf(lsText) ? fileText : lsText
 }
 
 
@@ -73,28 +58,33 @@ function ls(): Storage {
 export function readStoredWebSave(): string | null { return ls().getItem(SAVE_KEY) }
 
 function backupKeyOf(name: string): string | null {
-  if (!BP_NAME_RE.test(name)) return null
+  if (!BP_NAME_RE.test(name)) return stationOriginalKey(name)
   return BP_PREFIX + name
 }
 
+function protectBrowserSave(): boolean {
+  try { return preserveWebStation(ls().getItem(SAVE_KEY)) !== false }
+  catch { return false }
+}
+
 function setWithBudget(key: string, data: string): boolean {
+  if (key === SAVE_KEY && !protectBrowserSave()) return false
   try {
     ls().setItem(key, data)
     return true
-  } catch {
-    let oldest: { key: string; wall: number } | null = null
-    for (let i = 0; i < ls().length; i += 1) {
-      const k = ls().key(i)
-      if (k !== null && k.startsWith(BP_PREFIX)) {
-        const wall = wallMsOf(k.slice(BP_PREFIX.length))
-        if (oldest === null || wall < oldest.wall) oldest = { key: k, wall }
-      }
-    }
-    if (oldest) ls().removeItem(oldest.key)
+  } catch (error) {
+    const backups = (error as { name?: string })?.name === 'QuotaExceededError' ? collectBackups() : []
+    const oldest = backups.length > 1 ? backups.sort((a, b) => a.wall - b.wall)[0] : undefined
+    const evict = oldest && data.length - (ls().getItem(key)?.length ?? 0) <= oldest.text.length ? oldest : undefined
+    if (evict) ls().removeItem(BP_PREFIX + evict.name)
     try {
       ls().setItem(key, data)
       return true
     } catch {
+      if (evict) {
+        try { ls().setItem(BP_PREFIX + evict.name, evict.text) }
+        catch (err) { console.warn('无法恢复腾出空间的备份。', err) }
+      }
       return false
     }
   }
@@ -144,7 +134,7 @@ function readWebLedger(): { ok: boolean; seq: number; rescues: number; error?: s
 const BOUND_FILE_READ_MS = 4000
 
 /** 绑定存档文件读取设上限：句柄失效或网络盘无响应时降级用浏览器主档，不把首屏拖死 */
-function withDeadline<T>(task: Promise<T>, ms: number): Promise<T | null> {
+function withDeadline<T>(task: Promise<T>, ms: number, onTimeout: () => void): Promise<T | null> {
   return new Promise((resolve) => {
     let settled = false
     const finish = (value: T | null): void => {
@@ -156,6 +146,7 @@ function withDeadline<T>(task: Promise<T>, ms: number): Promise<T | null> {
     const timer = window.setTimeout(() => {
       if (settled) return
       settled = true
+      onTimeout()
       console.warn('本地存档文件读取超时，本次改用浏览器主档。')
       resolve(null)
     }, ms)
@@ -166,19 +157,35 @@ function withDeadline<T>(task: Promise<T>, ms: number): Promise<T | null> {
 const localStorageBridge: WhaleApi = {
   async load(): Promise<string | null> {
     return webOperations(async () => {
-      const fileText = await withDeadline(readFromBoundFile().catch(() => null), BOUND_FILE_READ_MS)
+      const token = saveFileWriteToken()
+      const suspend = (reason: 'timeout' | 'different') => {
+        if (token !== saveFileWriteToken()) return
+        const writer = canWriteSave()
+        pauseBoundFile(writer)
+        if (writer) noteSaveFileWriteFailed(saveFileWriteToken(), reason)
+      }
+      const fileText = await withDeadline(readFromBoundFile(canWriteSave()), BOUND_FILE_READ_MS, () => suspend('timeout'))
       const lsText = ls().getItem(SAVE_KEY)
-      return newerSaveText(fileText, lsText)
+      if (fileText !== null && lsText !== null && fileText !== lsText) {
+        // 两份正常同步的快照完全相同。分叉时先保留两份，避免时间戳较新的一方自动覆盖另一方。
+        suspend('different')
+      }
+      const original = lsText ?? fileText
+      if (canWriteSave() && preserveWebStation(original) === false) {
+        if (fileText !== null && token === saveFileWriteToken()) pauseBoundFile()
+        throw new Error(tr('ui.storage.002'))
+      }
+      return original?.startsWith('\uFEFF') && stationBackupStamp(original) !== undefined ? original.slice(1) : original
     })
   },
   async save(data: string): Promise<boolean> {
     const token = saveFileWriteToken()
     return webOperations(async () => {
       if (!canWriteSave()) return false
-      const fileRes = await writeToBoundFile(data, token).catch(() => false)
-      if (fileRes === false) noteSaveWriteFailed()
       if (!setWithBudget(SAVE_KEY, data)) return false
       webBumpLedgerFromSave(data)
+      const fileRes = await writeToBoundFile(data, token).catch(() => false)
+      if (fileRes === false) noteSaveFileWriteFailed(saveFileWriteToken())
       return true
     })
   },
@@ -187,6 +194,9 @@ const localStorageBridge: WhaleApi = {
       if (!canWriteSave()) return { ok: false }
       const text = snapshot ?? ls().getItem(SAVE_KEY)
       if (text === null) return { ok: false, error: tr("ui.storage.001") }
+      const original = preserveWebStation(text)
+      if (original === false) return { ok: false, error: tr('ui.storage.002') }
+      if (original) return { ok: true, name: original }
       const now = new Date()
       let name = stampOf(now)
       for (let n = 1; ls().getItem(BP_PREFIX + name) !== null; n += 1) {
@@ -203,7 +213,7 @@ const localStorageBridge: WhaleApi = {
       const list = collectBackups()
         .sort((a, b) => b.wall - a.wall)
         .map((b) => ({ name: b.name, size: new TextEncoder().encode(b.text).length, wallMs: b.wall || Date.now() }))
-      return { ok: true, backups: list.slice(0, BP_CAP) }
+      return { ok: true, backups: [...webStationOriginals(), ...list.slice(0, BP_CAP)] }
     })
   },
   async readBackup(name: string): Promise<{ ok: boolean; text?: string; error?: string }> {
@@ -220,6 +230,7 @@ const localStorageBridge: WhaleApi = {
       const key = backupKeyOf(name)
       const text = key === null ? null : ls().getItem(key)
       if (text === null) return { ok: false, error: tr("ui.storage.003") }
+      if (preserveWebStation(text) === false) return { ok: false, error: tr('ui.storage.002') }
       if (!setWithBudget(SAVE_KEY, text)) return { ok: false, error: tr("ui.storage.004") }
       return { ok: true }
     })
@@ -286,10 +297,11 @@ const localStorageBridge: WhaleApi = {
         }
         const reader = new FileReader()
         reader.onload = (): void => {
-          finish({ ok: true, text: String(reader.result ?? '').replace(/^\uFEFF/, '') })
+          const raw = new TextDecoder('utf-8', { ignoreBOM: true }).decode(reader.result as ArrayBuffer)
+          finish({ ok: true, text: stationBackupStamp(raw) !== undefined ? raw : raw.replace(/^\uFEFF/, '') })
         }
         reader.onerror = (): void => finish({ ok: false, error: tr("ui.storage.007") })
-        reader.readAsText(file, 'utf-8')
+        reader.readAsArrayBuffer(file)
       }
       const graceMs = touchLike() ? 8000 : 2100
       const startPoll = (): void => {
@@ -387,6 +399,8 @@ const localStorageBridge: WhaleApi = {
       if (!canWriteSave()) return { ok: false }
       const checked = await checkReconnectFile(token, expected)
       if (!checked.ok) return checked
+      if (!canWriteSave() || !protectBrowserSave())
+        return { ok: false, browserSaved: false, fileSaved: false, error: tr('ui.storage.002') }
       if (choice === 'file') {
         if (!setWithBudget(SAVE_KEY, text)) return { ok: false, browserSaved: false, fileSaved: false, error: tr('ui.engine.027') }
         webBumpLedgerFromSave(text)
@@ -407,3 +421,8 @@ const localStorageBridge: WhaleApi = {
 
 export const saveBridge: WhaleApi =
   typeof window !== 'undefined' && window.whale !== undefined ? electronBridge : localStorageBridge
+
+export async function preserveImportedStation(text: string): Promise<boolean> {
+  if (stationBackupStamp(text) === undefined) return true
+  return canWriteSave() && (await saveBridge.backup(text)).ok
+}

@@ -10,7 +10,6 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { buildSimContext } from '@whale/data'
 import { FRAGMENT_RECIPES, fragmentItemIdOf, WRECK_GROUPS, wreckItemIdOf, rareWreckItemIdOf } from '../src/index'
 import ts from 'typescript'
-import ExcelJS from 'exceljs'
 import * as ships from '../../data/src/ships'
 import * as modules from '../../data/src/modules'
 import * as plugs from '../../data/src/plugs'
@@ -393,24 +392,25 @@ describe('旧内容CLI · 真入口与临时目录事务（不写权威数据）
     expect(unchanged.output).toContain('无差异')
   }, 60_000)
 
-  it('xlsx加载与旧表头别名仍可修改JSON价格字段', async () => {
+  it('在尝试读取前拒绝 Excel 工作簿并提示使用 CSV', () => {
+    const fixture = importFixture('items', ['baseSellPriceIsk'])
+    const result = invokeCli(fixture, 'unsupported.XLSX')
+    expect(result.status, result.output).toBe(2)
+    expect(result.output).toContain('不支持 Excel 工作簿导入')
+    expect(result.output).toContain('CSV')
+    expect(staticSource('items')).toBe(fixture.source)
+  }, 40_000)
+
+  it('CSV 旧表头别名仍可修改 JSON 价格字段', () => {
     const fixture = importFixture('items', ['baseSellPriceIsk'], {
       'ore-veldspar': { baseSellPriceIsk: String(items.ITEMS.find(item => item.id === 'ore-veldspar')!.baseSellPriceIsk! + 1) },
     })
-    const directory = mkdtempSync(join(tmpdir(), 'whale-static-xlsx-'))
-    try {
-      const path = join(directory, 'data.xlsx')
-      const workbook = new ExcelJS.Workbook()
-      const sheet = workbook.addWorksheet('items')
-      sheet.addRow([...fixture.headIdx.keys()].map(head => head === '空间站收购价信用点' ? '空间站收购价ISK' : head))
-      sheet.addRows(fixture.data)
-      await workbook.xlsx.writeFile(path)
-      const result = invokeCli(fixture, path)
-      expect(result.status, result.output).toBe(0)
-      expect(result.output).toContain('旧表头')
-      expect(result.output).toContain('计划改动 1 处')
-      expect(staticSource('items')).toBe(fixture.source)
-    } finally { rmSync(directory, { recursive: true, force: true }) }
+    const headers = [...fixture.headIdx.keys()].map(head => head === '空间站收购价信用点' ? '空间站收购价ISK' : head)
+    const result = runCli({ ...fixture, headIdx: new Map(headers.map((head, i) => [head, i])) })
+    expect(result.status, result.output).toBe(0)
+    expect(result.output).toContain('旧表头')
+    expect(result.output).toContain('计划改动 1 处')
+    expect(staticSource('items')).toBe(fixture.source)
   }, 40_000)
 
   it.each([false, true])('临时目录真回写：校验失败=%s，备份原文且不改TS，失败时恢复', failValidation => {

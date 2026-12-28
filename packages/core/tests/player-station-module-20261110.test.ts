@@ -46,15 +46,19 @@ function poweredWorld() {
   return w
 }
 
-function loadedWorld() {
+function loadedWorld(secondService = false) {
   const w = poweredWorld()
   for (const [facility, cellIndex] of [['power', 1], ['life-support', 2], ['life-support', 3], ['life-support', 4], ['service', 5]] as const) {
     w.stock(PLAYER_FACILITIES[facility].bill)
     expect(playerStationCommand(w.state, w.host, { kind: 'build', facility, cellIndex })).toEqual({ ok: true })
   }
+  if (secondService) {
+    w.stock(PLAYER_FACILITIES.service.bill)
+    expect(playerStationCommand(w.state, w.host, { kind: 'build', facility: 'service', cellIndex: 8 })).toEqual({ ok: true })
+  }
   advancePlayerStation(w.state, w.host, PLAYER_FACILITIES['life-support'].durationMs)
   expect(w.state.projects).toEqual([])
-  expect(playerStationView(w.state, w.host).power).toMatchObject({ supply: 48, runningDemand: 20 })
+  expect(playerStationView(w.state, w.host).power).toMatchObject({ supply: 52, runningDemand: secondService ? 22 : 20 })
   return w
 }
 
@@ -206,7 +210,7 @@ describe('独立玩家站A批：工程与物料', () => {
     expect(playerStationCommand(w.state, w.host, { kind: 'build', facility: 'power', cellIndex: 1 })).toEqual({ ok: false, reason: 'power' })
     expect(w.state).toEqual(before)
     expect(w.inventory).toEqual(inventory)
-    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 0, runningDemand: 0,
+    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 0, runningDemand: 0, availableForDevelopment: 0,
       constructionDemand: 0, constructionRequested: 0, demand: 0, populationCapacity: 0 })
     expect(playerStationView(w.state, w.host).facilityOptions.power).toMatchObject({ constructionPower: 4, canBuild: false, reason: 'power' })
     expect(playerStationCommand(w.state, w.host, { kind: 'pause', cellIndex: 0 })).toEqual({ ok: true })
@@ -239,8 +243,8 @@ describe('独立玩家站A批：工程与物料', () => {
     advancePlayerStation(w.state, w.host, PLAYER_FACILITIES['life-support'].durationMs - 1000)
     playerStationCommand(w.state, w.host, { kind: 'build', facility: 'service', cellIndex: 2 })
     advancePlayerStation(w.state, w.host, PLAYER_FACILITIES.service.durationMs)
-    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 24, runningDemand: 8,
-      constructionDemand: 0, constructionRequested: 0, demand: 8, populationCapacity: 6 })
+    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 26, runningDemand: 8, availableForDevelopment: 18,
+      constructionDemand: 0, constructionRequested: 0, demand: 8, populationCapacity: 7 })
   })
 
   it('并网后取消设施退回原投入未使用部分，不按新技能退款', () => {
@@ -309,7 +313,7 @@ describe('独立玩家站A批：工程与物料', () => {
     expect(w.state).toEqual(before)
     expect(() => takePlayerStationRecovery(w.state, { 'part-frame': 1, 'part-lens': -1 })).toThrow()
     expect(w.state).toEqual(before)
-    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 0, runningDemand: 0,
+    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 0, runningDemand: 0, availableForDevelopment: 0,
       constructionDemand: 0, constructionRequested: 0, demand: 0, populationCapacity: 0 })
   })
 
@@ -357,7 +361,7 @@ describe('多地块并行施工与分电边界', () => {
     expect(w.state).toEqual(before)
     expect(w.inventory).toEqual(afterTake)
     expect(w.counts()).toEqual({ takes: 3, gives: 0 })
-    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 24, runningDemand: 0,
+    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 26, runningDemand: 0, availableForDevelopment: 18,
       constructionDemand: 8, constructionRequested: 8, demand: 8, populationCapacity: 0 })
     advancePlayerStation(w.state, w.host, PLAYER_FACILITIES.service.durationMs - 1)
     expect(w.state.projects.map(p => p.progressMs)).toEqual([30 * 60_000 - 1, 30 * 60_000 - 1])
@@ -432,11 +436,11 @@ describe('多地块并行施工与分电边界', () => {
       w.stock(PLAYER_FACILITIES[facility].bill)
       expect(playerStationCommand(w.state, w.host, { kind: 'build', facility, cellIndex })).toEqual({ ok: true })
     }
-    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 48, runningDemand: 20,
-      constructionDemand: 8, constructionRequested: 8, demand: 28, populationCapacity: 18 })
+    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 52, runningDemand: 20, availableForDevelopment: 24,
+      constructionDemand: 8, constructionRequested: 8, demand: 28, populationCapacity: 21 })
     expect(playerStationCommand(w.state, w.host, { kind: 'toggle', cellIndex: 1 })).toEqual({ ok: true })
-    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 24, runningDemand: 20,
-      constructionDemand: 4, constructionRequested: 8, demand: 24, populationCapacity: 18 })
+    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 26, runningDemand: 20, availableForDevelopment: 2,
+      constructionDemand: 4, constructionRequested: 8, demand: 24, populationCapacity: 21 })
     expect(playerStationView(w.state, w.host).projects.map(p => [p.cellIndex, p.blocked])).toEqual([[7, false], [6, true]])
     w.stock(PLAYER_FACILITIES.service.bill)
     const before = structuredClone(w.state), inventory = { ...w.inventory }, counts = w.counts()
@@ -457,7 +461,7 @@ describe('多地块并行施工与分电边界', () => {
   })
 
   it('先完工的设施立即占运行负荷，较晚工程在同一大步剩余时间内阻塞', () => {
-    const w = loadedWorld()
+    const w = loadedWorld(true)
     for (const [facility, cellIndex] of [['service', 7], ['life-support', 6]] as const) {
       w.stock(PLAYER_FACILITIES[facility].bill)
       expect(playerStationCommand(w.state, w.host, { kind: 'build', facility, cellIndex })).toEqual({ ok: true })
@@ -468,15 +472,15 @@ describe('多地块并行施工与分电边界', () => {
     expect(w.state.projects).toHaveLength(1)
     expect(w.state.projects[0]).toMatchObject({ cellIndex: 6, progressMs: 0 })
     expect(playerStationView(w.state, w.host).projects[0].blocked).toBe(true)
-    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 24, runningDemand: 22,
-      constructionDemand: 0, constructionRequested: 4, demand: 22, populationCapacity: 18 })
+    expect(playerStationView(w.state, w.host).power).toEqual({ supply: 26, runningDemand: 24, availableForDevelopment: 2,
+      constructionDemand: 0, constructionRequested: 4, demand: 24, populationCapacity: 21 })
     expect(playerStationCommand(w.state, w.host, { kind: 'toggle', cellIndex: 1 })).toEqual({ ok: true })
     advancePlayerStation(w.state, w.host, 60 * 60_000)
     expect(w.state.projects).toEqual([])
   })
 
   it.each(['新增运行负荷', '新增供电'] as const)('跨完工边界%s的大步与分步推进一致', scenario => {
-    const a = loadedWorld(), b = loadedWorld()
+    const a = loadedWorld(true), b = loadedWorld(true)
     for (const w of [a, b]) {
       const facility = scenario === '新增供电' ? 'power' : 'service'
       w.stock(PLAYER_FACILITIES[facility].bill)

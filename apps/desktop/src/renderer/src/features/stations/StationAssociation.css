@@ -1,0 +1,33 @@
+.app-station-association {
+  min-width: 0;
+  padding: var(--wui-sp-8) var(--wui-sp-12);
+  border-inline-start: 2px solid rgb(var(--wui-accent));
+  background: rgb(var(--wui-accent) / 0.05);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-station-association > summary {
+  cursor: pointer;
+  padding-block: var(--wui-sp-6);
+}
+
+.app-station-association > summary:focus-visible {
+  outline: 1px solid rgb(var(--wui-accent));
+  outline-offset: 2px;
+}
+
+.app-station-association :is(.app-player-station-field, input, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-station-association .app-player-station-project {
+  margin-block: var(--wui-sp-6);
+}
+
+.app-station-association ol {
+  margin: 0;
+  padding-inline-start: 1.6em;
+  display: grid;
+  gap: var(--wui-sp-6);
+}

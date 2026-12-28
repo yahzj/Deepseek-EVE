@@ -1,15 +1,12 @@
-import { ceilFinalQuantity } from '../../quantity'
-import { matterTechVoidRefineCut } from '../../matterTech'
-import { WORMHOLE_ORE_ITEM_ID } from '../../wormhole'
 import { haltActivityForSwitch } from '../../state'
 import { applyActivityGate, logAutoHalt } from '../../activityGate'
 import type { CommandResult } from '../../engine'
 import type { GameState } from '../../state'
 import type { AiCoreType, SimContext } from '../../types'
-import { aiCoreCapBlock, aiCoreName, aiEfficiency, countAiCore, occupyAiCore } from '../../ai'
+import { aiCoreCapBlock, aiCoreName, countAiCore, occupyAiCore } from '../../ai'
 import { stationActivityStartBlockReason } from '../../location'
 import { queueStationActivity } from '../../stationActivityPending'
-import { industryAvailable, refineBaseParamsOf } from './params'
+import { industryAvailable, refineWorkOf } from './params'
 
 export function startRefineRun(
   state: GameState,
@@ -38,34 +35,7 @@ export function startRefineRun(
       return { ok: false, error: `${aiCoreName(worker)} 库存不足，无法接入精炼炉。`, errorId: 'core.industry.005', errorParams: { p1: aiCoreName(worker) } }
     }
   }
-  const { batchUnits, cycleMs } = refineBaseParamsOf(def)
-  const eff = worker === 'pilot' ? 1 : aiEfficiency(state, ctx, worker)
-  let cycleEff = Math.max(1, Math.round(cycleMs / eff))
-  let batchEff = batchUnits
-  const smeltLv = Math.min(5, state.skills.trained['core-smelting'] ?? 0)
-  if (smeltLv > 0) cycleEff = Math.max(1, Math.round(cycleEff * (1 - 0.04 * smeltLv)))
-  const pressLv = Math.min(5, state.skills.trained['furnace-pressure'] ?? 0)
-  if (pressLv > 0) cycleEff = Math.max(1, Math.round(cycleEff * (1 - 0.04 * pressLv)))
-  const fineLv = Math.min(5, state.skills.trained['furnace-precision'] ?? 0)
-  if (fineLv > 0) cycleEff = Math.max(1, Math.round(cycleEff * Math.max(0, 1 - 0.03 * fineLv)))
-  const fineUpLv = Math.min(5, state.skills.trained['furnace-thermal-control'] ?? 0)
-  if (fineUpLv > 0) cycleEff = Math.max(1, Math.round(cycleEff * Math.max(0, 1 - 0.015 * fineUpLv)))
-  const expLv = Math.min(5, state.skills.trained['furnace-expansion'] ?? 0)
-  const expMul = 1 + 0.06 * expLv
-  const expUpLv = Math.min(5, state.skills.trained['furnace-amplification'] ?? 0)
-  const expUpMul = 1 + 0.04 * expUpLv
-  const expReLv = Math.min(5, state.skills.trained['furnace-reconfiguration'] ?? 0)
-  const expReMul = 1 + 0.02 * expReLv
-  if (expLv > 0 || expUpLv > 0 || expReLv > 0) {
-    batchEff = Math.max(1, ceilFinalQuantity(batchUnits * expMul * expUpMul * expReMul))
-  }
-  const autoLv = Math.min(5, state.skills.trained['industrial-automation'] ?? 0)
-  if (autoLv > 0) cycleEff = Math.max(1, Math.round(cycleEff * Math.max(0, 1 - 0.05 * autoLv)))
-  if (def.id === WORMHOLE_ORE_ITEM_ID) {
-    const voidCut = matterTechVoidRefineCut(state, ctx)
-    if (voidCut > 0) cycleEff = Math.max(1, Math.round(cycleEff * Math.max(0, 1 - voidCut)))
-  }
-  if (state.debugQuick) cycleEff = 1000
+  const { batchUnits: batchEff, cycleMs: cycleEff } = refineWorkOf(state, ctx, def, worker)
   if (available < batchEff) {
     return {
       ok: false,

@@ -1,5 +1,6 @@
+import { STATION_MAX_PEOPLE } from './stationLimits'
 import type { PlayerFacilityKind, PlayerStationProject, PlayerStationState } from './types'
-import { PLAYER_FACILITIES, PLAYER_STATION_BODY_BILL, PLAYER_STATION_BODY_MS } from './rules'
+import { facilityFitsStation, PLAYER_FACILITIES, PLAYER_STATION_BODY_BILL, PLAYER_STATION_BODY_MS } from './rules'
 
 const FORMAT = 'whale-player-station-lab'
 const invalid = (): never => { throw new Error('Invalid player station snapshot') }
@@ -27,7 +28,7 @@ function bill(value: unknown, maxima = PLAYER_STATION_BODY_BILL, accumulated = f
 }
 
 /** 独立模块快照：结构不完整直接拒绝，不能静默丢弃已投入材料。 */
-export function cleanPlayerStation(value: unknown, cellCount: 9 | 16 = 9): PlayerStationState {
+export function cleanPlayerStation(value: unknown, cellCount: 9 | 16 | 25 = 9): PlayerStationState {
   const v = record(value)
   if (v.runtimeVersion !== 3 || !Array.isArray(v.cells) || v.cells.length > cellCount
     || !Array.isArray(v.projects) || v.projects.length > cellCount) return invalid()
@@ -35,7 +36,8 @@ export function cleanPlayerStation(value: unknown, cellCount: 9 | 16 = 9): Playe
   const cells: PlayerStationState['cells'] = []
   for (const entry of v.cells) {
     const cell = record(entry)
-    if (typeof cell.kind !== 'string' || !Object.hasOwn(PLAYER_FACILITIES, cell.kind)) return invalid()
+    if (typeof cell.kind !== 'string' || !Object.hasOwn(PLAYER_FACILITIES, cell.kind)
+      || !facilityFitsStation(cell.kind as PlayerFacilityKind, cellCount)) return invalid()
     const cellIndex = integer(cell.cellIndex)
     if (cellIndex >= cellCount || cells.some(c => c.cellIndex === cellIndex)) return invalid()
     cells.push({ kind: cell.kind as PlayerFacilityKind, cellIndex, enabled: boolean(cell.enabled) })
@@ -44,6 +46,7 @@ export function cleanPlayerStation(value: unknown, cellCount: 9 | 16 = 9): Playe
     const p = record(value)
     const kind = p.kind
     if (!(kind === 'body' || typeof kind === 'string' && Object.hasOwn(PLAYER_FACILITIES, kind))) return invalid()
+    if (kind !== 'body' && !facilityFitsStation(kind as PlayerFacilityKind, cellCount)) return invalid()
     const expected = kind === 'body' ? PLAYER_STATION_BODY_MS : PLAYER_FACILITIES[kind as PlayerFacilityKind].durationMs
     const durationMs = integer(p.durationMs), progressMs = integer(p.progressMs)
     if (durationMs !== expected || progressMs >= durationMs) return invalid()
@@ -55,12 +58,14 @@ export function cleanPlayerStation(value: unknown, cellCount: 9 | 16 = 9): Playe
         spent[id] === Math.max(1, Math.ceil(n * (100 - 8 * level) / 100))))
     if (!matches || (kind === 'body') === built) return invalid()
     const cellIndex = kind === 'body' ? undefined : integer(p.cellIndex)
-    if (kind === 'body' && p.cellIndex !== undefined || cellIndex !== undefined && (cellIndex >= cellCount || cells.some(c => c.cellIndex === cellIndex))) return invalid()
+    const existing = cells.find(c=>c.cellIndex===cellIndex)
+    if (kind === 'body' && p.cellIndex !== undefined || cellIndex !== undefined && cellIndex >= cellCount) return invalid()
+    if (existing ? existing.enabled || existing.kind !== p.replace || existing.kind === kind : p.replace !== undefined) return invalid()
     if (p.startup !== undefined && (p.startup !== true || kind !== 'power')) return invalid()
     const needsEngineer = kind !== 'body' && !!PLAYER_FACILITIES[kind as PlayerFacilityKind].engineers
     const engineerIndex = p.engineerIndex === undefined ? undefined : integer(p.engineerIndex)
-    if (needsEngineer ? engineerIndex === undefined || engineerIndex >= 6 : engineerIndex !== undefined) return invalid()
-    return { kind: kind as PlayerStationProject['kind'], ...(cellIndex !== undefined ? { cellIndex } : {}),
+    if (needsEngineer ? engineerIndex === undefined || engineerIndex >= STATION_MAX_PEOPLE : engineerIndex !== undefined) return invalid()
+    return { kind: kind as PlayerStationProject['kind'], ...(existing ? {replace: existing.kind} : {}), ...(cellIndex !== undefined ? { cellIndex } : {}),
       durationMs, progressMs, spent, paused: boolean(p.paused), ...(p.startup === true ? { startup: true } : {}),
       ...(engineerIndex !== undefined ? { engineerIndex } : {}) }
   }
@@ -83,11 +88,11 @@ export function cleanPlayerStation(value: unknown, cellCount: 9 | 16 = 9): Playe
     bodyMaterials, recoveryMaterials, cells, projects, ...(project ? { project } : {}) }
 }
 
-export function serializePlayerStation(state: PlayerStationState, cellCount: 9 | 16 = 9): string {
+export function serializePlayerStation(state: PlayerStationState, cellCount: 9 | 16 | 25 = 9): string {
   return JSON.stringify({ format: FORMAT, version: 3, state: cleanPlayerStation(state, cellCount) })
 }
 
-export function loadPlayerStation(text: string, cellCount: 9 | 16 = 9): PlayerStationState {
+export function loadPlayerStation(text: string, cellCount: 9 | 16 | 25 = 9): PlayerStationState {
   const file = record(JSON.parse(text))
   if (file.format !== FORMAT || file.version !== 1 && file.version !== 2 && file.version !== 3) return invalid()
   if (file.version === 3) return cleanPlayerStation(file.state, cellCount)

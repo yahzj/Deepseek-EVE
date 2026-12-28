@@ -46,7 +46,11 @@ import { advanceSideTasks } from './sideTasks'
 import { weekendTickBoss } from './weekendEvent'
 import { weekendFlagshipBattleActive } from './weekendLaunch'
 import { PlayerStationGameRuntime, advancePlayerStationGame } from './playerStation/gameRuntime'
-import { trainingLevelProgress } from './skills/training'
+import { normalizeTrainingProgress, trainingLevelProgress } from './skills/training'
+import { syncBoostRenew } from './consumables'
+import { freezeMastery, thawMastery } from './playerStation/masteryRate'
+import { prepareWorkBoostStep, finishWorkBoostStep } from './workBoostRuntime'
+import { advanceIndustryWork, manufacturingRemainingMs } from './workRate'
 
 function isPlayerInBattle(state: GameState): boolean {
   if (state.expedition.battle && !state.expedition.battle.ended) return true
@@ -103,14 +107,18 @@ export function advanceGame(
     ensureEventSchedule(state, ctx)
     resolveActivityReturn(state, ctx)
     advancePendingStationActivity(state, ctx, opts?.onStationActivityStarted)
-    let step = left
-    if (state.playerStation?.active) {
-      const station = new PlayerStationGameRuntime(state, ctx)
-      station.advance(0)
-      step = Math.min(step, Math.max(1, station.nextEventMs()))
+    let step = Math.min(left, prepareWorkBoostStep(state, ctx, opts?.freezeBattle))
+    if(state.playerStation?.active && state.skills.queue.length){
+      normalizeTrainingProgress(state)
+      if(state.boostAutoRenew)syncBoostRenew(state,ctx)
+    }
+    const station = state.playerStation?.active ? new PlayerStationGameRuntime(state, ctx).prepareGameStep() : undefined
+    if (station) {
+      step = Math.min(step, Math.max(1, station.until))
       const training = state.skills.queue[0], skill = training && ctx.skills.get(training.skillId)
+      if(training&&(state.skillBoostUntilMs??0)>state.gameMs)step=Math.min(step,Math.max(1,Math.ceil(state.skillBoostUntilMs!-state.gameMs)))
       if (training && skill) step = Math.min(step, Math.max(1, Math.ceil(trainingLevelProgress(state, skill, (state.skills.trained[skill.id] ?? 0) + 1, training.progressMs).remainingMs)))
-      for (const run of state.manufacturingRuns) if (run.active) step = Math.min(step, Math.max(1, Math.ceil(run.finishAtGameMs - state.gameMs)))
+      for (const run of state.manufacturingRuns) if (run.active) step = Math.min(step, Math.max(1, Math.ceil(manufacturingRemainingMs(state, run))))
       // 原采集/AI作业同样可能向共仓供料；有限分段保证新物资不补此前站内工时。
       if (state.mining.active || Object.keys(state.aiAssignments).length > 0 || state.refineRuns.some(run => run.active)) step = Math.min(step, 1000)
     }
@@ -139,12 +147,16 @@ export function advanceGame(
     if (ctx.planetary && state.planetary?.runtimeVersion === 1 && search && !search.paused) {
       step = Math.min(step, Math.max(1, Math.ceil(search.durationMs - search.progressMs)))
       for (const run of state.manufacturingRuns) if (run.active && run.blueprintId === 'bp-deep-space-probe' && Number.isFinite(run.finishAtGameMs)) {
-        step = Math.min(step, Math.max(1, Math.ceil(run.finishAtGameMs - state.gameMs)))
+        step = Math.min(step, Math.max(1, Math.ceil(manufacturingRemainingMs(state, run))))
       }
     }
     const segmented = step !== left || left !== Math.floor(deltaMs)
     const stepOpts = segmented && opts?.nowWallMs !== undefined ? { ...opts, nowWallMs: opts.nowWallMs - left + step } : opts
-    advanceGameStep(state, step, ctx, stepOpts)
+    freezeMastery(state)
+    try {
+      advanceGameStep(state, step, ctx, stepOpts, station)
+      finishWorkBoostStep(state, step)
+    } finally { thawMastery(state) }
     advancePendingStationActivity(state, ctx, opts?.onStationActivityStarted)
     left -= step
   }
@@ -184,11 +196,13 @@ function advancePendingStationActivity(state: GameState, ctx: SimContext, onStar
   if (result.ok && !result.queued) onStarted?.(action)
 }
 
-function advanceGameStep(state: GameState, deltaMs: number, ctx: SimContext, opts?: Parameters<typeof advanceGame>[3]): void {
+function advanceGameStep(state: GameState, deltaMs: number, ctx: SimContext, opts?: Parameters<typeof advanceGame>[3],
+  station?: ReturnType<PlayerStationGameRuntime['prepareGameStep']>): void {
   const d = Math.floor(deltaMs)
   if (!Number.isFinite(d) || d <= 0) return
   // 本段开始条件先结站内时间，不能用稍后技能/开矿/入库反算此前工时。
-  if (state.playerStation?.active) advancePlayerStationGame(state, ctx, d)
+  advanceIndustryWork(state, d)
+  station?.advance(d)
   advanceIndustrialProtection(state, ctx, d, collectExposures(state, ctx).some(row => row.shipId === state.shipId && row.kind !== '扫描'))
   const pausedEncounter = (!!state.encounter.pirate || state.encounter.automatic === true) && state.encounter.active
   state.gameMs += d

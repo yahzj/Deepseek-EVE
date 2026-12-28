@@ -5,13 +5,13 @@ import { addWare } from '../../inventory'
 import { bumpFirst } from '../../firstTasks'
 import { addModule } from '../../equipment'
 import { shipStoredCount } from '../../fleetBook'
-import { aiEfficiency, releaseAiCore } from '../../ai'
+import { releaseAiCore } from '../../ai'
 import { addAiIncome, addAiMakeDone, addAiShipDone, type SettleStats } from '../../settleStats'
 import { DEEP_SPACE_PROBE_BLUEPRINT_ID, probeManufacturingUnlocked } from '../../probeManufacturing'
 import { loopRefOf } from './loop'
 import { findBuildable, productNameOf } from './blueprints'
 import { missingMaterials, spendMaterialsFor } from './materials'
-import { calcBuildDurationMs } from './duration'
+import { buildWorkMs } from './duration'
 
 function marketBasePrice(ctx: SimContext, kind: 'module' | 'ship', refId: string): number {
   for (const g of ctx.marketGoods.values()) {
@@ -73,15 +73,13 @@ export function advanceManufacturing(state: GameState, ctx: SimContext, stats?: 
         if (!itemDef) return false
         const n = Math.max(1, buildable.outputUnits ?? 1)
         addWare(state, itemDef.id, n)
-      bumpFirst(state, 'produceUnits', n)
-        if (itemDef.kind !== 'part') {
-          addLog(state, 'industry', `制造完成：${itemDef.name} ×${n.toLocaleString('zh-CN')} 已放入物品仓库（弹药可出发预载装船）。`)
-        }
+        bumpFirst(state, 'produceUnits', n)
+        // ⟪文案调整 2026-12-23⟫ 每批只发一次带本地化参数的完成日志。
         if (itemDef.kind !== 'part') {
           addLog(
             state,
             'industry',
-            `制造完成：${itemDef.name} ×${n.toLocaleString('zh-CN')} 已放入物品仓库（弹药可出发预载装船）。`,
+            `制造完成，${itemDef.name} ×${n.toLocaleString('zh-CN')} 已放入物品仓库。弹药可在出发前预装上船。`,
             'core.manufacturing.015',
             { p1: itemDef.name, p2: n.toLocaleString('zh-CN') },
           )
@@ -127,13 +125,7 @@ export function advanceManufacturing(state: GameState, ctx: SimContext, stats?: 
         stopWhy = `材料不足（缺 ${missing.join('、')}）`
         break
       }
-      let durationMs = calcBuildDurationMs(state, ctx, buildable.spec)
-      if (worker !== undefined && worker !== 'pilot') {
-        const eff = aiEfficiency(state, ctx, worker)
-        durationMs = Math.max(1, Math.round(durationMs / eff))
-      }
-      const autoLv = Math.min(5, state.skills.trained['industrial-automation'] ?? 0)
-      if (autoLv > 0) durationMs = Math.max(1, Math.round(durationMs * Math.max(0, 1 - 0.05 * autoLv)))
+      const durationMs = buildWorkMs(state, ctx, buildable.spec, worker)
       const spent: { itemId: string; count: number }[] = []
       if (!spendMaterialsFor(state, buildable.spec.materials, spent, blueprintId!)) {
         stopWhy = `材料不足（缺 ${missing.join('、')}）`

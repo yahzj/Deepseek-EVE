@@ -1,45 +1,96 @@
-import { useId, useReducer, useState } from 'react'
+import { useId, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { Factory, FlaskConical, Hammer, Power, Shield, Truck, Undo2, Users, UsersRound } from 'lucide-react'
 import { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import type { GameEngine } from '../../game/engine'
 import type { ToastFn } from '../../pages/common'
 import { stationText as text, trReason } from './PlayerStationGameSupport'
-import { STATION_NUMBER as NUMBER } from './PlayerStationDetails'
+import { moveTab, StationPane, StationSectionTabs, useStationSections } from './StationSections'
+import { spoilsView } from '../../../../../../../packages/core/src/playerStation/siegeSpoils'
+import { STATION_NUMBER as NUMBER, projectStatus, stationGridLabel } from './PlayerStationDetails'
 import { PlayerStationPanel } from './PlayerStationPanel'
+import { StationProgress } from './StationProgress'
 import { PlayerStationPopulationPanel } from './PlayerStationPopulationPanel'
 import { PlayerStationTrainingPanel } from './PlayerStationTrainingPanel'
 import { PlayerStationRefiningPanel } from './PlayerStationRefiningPanel'
 import { PlayerStationMiningPanel } from './PlayerStationMiningPanel'
 import { PlayerStationResearchPanel } from './PlayerStationResearchPanel'
-import { PlayerStationGameAcademy, PlayerStationGameDevelopment, PlayerStationGameManufacturing, PlayerStationGameWarning } from './PlayerStationGameOperations'
+import { StationField } from './StationField'
+import { ResearchPlans, ResearchSupplies, ResearchSupport } from './StationScience'
+import { PlayerStationGameAcademy, PlayerStationGameDevelopment, PlayerStationGameManufacturing, PlayerStationGameWarning, playerStationArrivals } from './PlayerStationGameOperations'
 import { PlayerStationGameCrew } from './PlayerStationGameCrew'
-import { PlayerStationGameGoals, PlayerStationGameSecurity } from './PlayerStationGameSecurity'
+import { StationPlanner } from './StationPlanner'
+import type { PurchaseFocus } from './stationMaterials'
+import { StationDeck, StationQueue } from './StationDeck'
+import { StationSiege } from './StationSiege'
+import { siegeHeading } from './StationSiegeSummary'
+import { warView } from '../../../../../../../packages/core/src/playerStation/siegeWar'
+import { StationRescue } from './StationRescue'
+import { StationDamage } from './StationDamage'
+import { StationSpoils } from './StationSpoils'
+import { StationTrade } from './StationTrade'
+import { StationDock } from './StationDock'
+import { StationWatch } from './StationWatch'
+import { disruptionIssue, portIssue, returnTargets, StationReturnHint, type ReturnJump } from './StationReturn'
+import { outsideBlocked } from '../../../../../../../packages/core/src/playerStation/siegePort'
+import { StationFinale } from './StationFinale'
+import type { StationGoalLocation } from './stationFinaleFacts'
+import { academyJobs } from '../../../../../../../packages/core/src/playerStation/academy'
+import { PlayerStationGameSecurity } from './PlayerStationGameSecurity'
 
 const TABS = [
   { id: 'construction', Icon: Hammer }, { id: 'population', Icon: Users },
   { id: 'production', Icon: Factory }, { id: 'research', Icon: FlaskConical },
   { id: 'crew', Icon: UsersRound }, { id: 'security', Icon: Shield },
 ] as const
-type StationTab = typeof TABS[number]['id']
+export type StationTab = typeof TABS[number]['id']
+const CATALOG_GROUPS = ['basic', 'engineering', 'industry', 'defense']
 
 export interface PlayerStationGamePageProps {
   engine: GameEngine
   onToast?: ToastFn
+  marketAway?: boolean
+  onMarket?: (focus: PurchaseFocus) => void
 }
 
 /** 正式页只取运行视图，所有写命令交回引擎。 */
-export function PlayerStationGamePage({ engine, onToast }: PlayerStationGamePageProps) {
-  const [tab, setTab] = useState<StationTab>('construction')
+export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }: PlayerStationGamePageProps) {
+  const { tab, section, choices, target, panel, open, back } = useStationSections()
   const [deliveryShip, setDeliveryShip] = useState('')
   const [sourceShipId, setSourceShipId] = useState('')
   const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null)
   const [, refresh] = useReducer(value => value + 1, 0)
   const id = useId()
+  const [selection, setSelection] = useState(0)
+  const [catalog, setCatalog] = useState(0)
+  const [compactRoster, setCompactRoster] = useState(false)
+  const [visitedCrew, setVisitedCrew] = useState(false)
+  const returnTo = useRef<{ top: number; button: HTMLButtonElement } | null>(null)
+  useLayoutEffect(() => {
+    const body = panel.current
+    if (!body || (section !== 'roster' && section !== 'fleet' && section !== 'bulk')) return
+    const resize = () => setCompactRoster(body.clientHeight <= 350)
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(body)
+    return () => observer.disconnect()
+  }, [panel, section])
+  useLayoutEffect(() => {
+    if (marketAway || !returnTo.current || !panel.current) return
+    const { top, button } = returnTo.current
+    returnTo.current = null
+    // 缺口已补齐时购买按钮会消失，此时将焦点交还给地块所在面板。
+    const target = button.isConnected ? button : panel.current
+    target.focus({ preventScroll: true })
+    panel.current.scrollTop = top
+  }, [marketAway])
   const runtime = new PlayerStationGameRuntime(engine.state, engine.ctx)
   const game = runtime.g
   const command = (domain: string, action: unknown) => {
     const result = engine.playerStationGameCommand(domain, action)
-    const message = result.ok ? text('ui.playerStationGame.updated') : trReason(domain, result.reason)
+    const port = !result.ok && game.siege.closed && outsideBlocked(game, domain, action as Record<string, unknown>)
+      ? portIssue(runtime, text) : undefined
+    const message = result.ok ? text(domain === 'declare' ? 'ui.playerStationGame.goals.independent' : 'ui.playerStationGame.updated')
+      : port?.message ?? trReason(domain, result.reason)
     setFeedback({ text: message, error: !result.ok })
     onToast?.(message, !result.ok)
     refresh()
@@ -47,10 +98,10 @@ export function PlayerStationGamePage({ engine, onToast }: PlayerStationGamePage
   }
   const title = <h2 className="app-player-station-title"><Hammer size={18} aria-hidden="true" />{text('ui.playerStationGame.pageTitle')}</h2>
 
-  if (!game.discovered) return <section className="page-stack page-fill" aria-label={text('ui.playerStationGame.pageTitle')}>
+  if (!game.discovered) return <section className="page-stack page-fill wh-station" aria-label={text('ui.playerStationGame.pageTitle')}>
     {title}<p className="app-dim">{text('ui.playerStationGame.discoveryRequired')}</p>
   </section>
-  if (!game.active) return <section className="page-stack page-fill" aria-label={text('ui.playerStationGame.pageTitle')}>
+  if (!game.active) return <section className="page-stack page-fill wh-station" aria-label={text('ui.playerStationGame.pageTitle')}>
     {title}<p className="app-dim">{text('ui.playerStationGame.activationReady')}</p>
     <div><button type="button" className="app-btn is-primary" onClick={() => command('activate', {})}>
       <Power size={16} aria-hidden="true" />{text('ui.playerStationGame.activate')}
@@ -62,7 +113,7 @@ export function PlayerStationGamePage({ engine, onToast }: PlayerStationGamePage
   const refining = runtime.refiningView(), mining = runtime.miningView(), research = runtime.researchView()
   const ships = runtime.shipsView()
   const deliveryShips = ships.filter(ship => ship.auxiliary)
-  const selectedShip = deliveryShips.find(ship => ship.id === deliveryShip) ?? deliveryShips.find(ship => ship.available && ship.location === 'home') ?? deliveryShips[0]
+  const selectedShip = deliveryShip ? deliveryShips.find(ship => ship.id === deliveryShip) : deliveryShips.find(ship => ship.available && ship.location === 'home') ?? deliveryShips[0]
   const sourceShipIds = game.sourceShips ?? []
   const populationShips = ships.filter(ship => ship.auxiliary).map(ship => {
     const populationShip = runtime.populationHost.ship(ship.id)
@@ -71,6 +122,55 @@ export function PlayerStationGamePage({ engine, onToast }: PlayerStationGamePage
   const sourceShips = populationShips.filter(ship => sourceShipIds.includes(ship.id))
   const selectedSourceShip = sourceShips.find(ship => ship.id === sourceShipId) ?? sourceShips.find(ship => ship.available) ?? sourceShips[0]
   const residents = runtime.trainingHost.residents()
+  // 页头 HUD 与页签标记全部复用正式运行视图与既有文案，不新增计算规则或玩家字符串。
+  const power = view.power
+  const powerWarning = power.constructionRequested > power.constructionDemand ? 'ui.playerStationGame.constructionPowerShortage'
+    : power.runningDemand > power.supply ? 'ui.playerStationGame.powerShortage' : undefined
+  const development = runtime.developmentView()
+  const engineers = development.availableEngineers.length
+  const sites = Array.from(new Set([...development.projects, ...development.options]
+    .flatMap(entry => entry.cellIndex === undefined ? [] : [entry.cellIndex])))
+  const site = sites.includes(selection) ? selection : sites[0]
+  const warning = runtime.warningView()
+  const defenceStatus = game.siege.closed ? text('ui.stationSiege.079')
+    : game.siege.war.phase !== 'idle' ? siegeHeading(warView(runtime), text) : undefined
+  const warningStatus = !warning.online ? 'ui.playerStationGame.warning.offline'
+    : playerStationArrivals(runtime).length ? 'ui.playerStationGame.warning.detected' : 'ui.playerStationGame.warning.empty'
+  const bodyStatus = view.project ? projectStatus(view.project) : view.bodyPaused ? 'ui.playerStation.paused'
+    : view.bodyApproved ? 'ui.playerStation.waitingMaterials' : 'ui.playerStation.pending'
+  const pendingReplies = game.crew.teams.filter(team => team.pending).length
+  const recovery = !!game.siege.rescue.batch || game.siege.damage.light.length > 0 || view.cells.some(cell => cell.damaged)
+  const port = game.siege.closed ? portIssue(runtime, text) : undefined
+  const disruption = disruptionIssue(runtime, text, section)
+  const jump: ReturnJump = key => {
+    const [next] = returnTargets[key]
+    const association = key === 'routes' && game.trade?.status !== 'waiting'
+    open(next, key, association ? { tab: 'security', section: 'routes' } : undefined, true, true)
+  }
+  const crewStart = pendingReplies ? 'seats' : game.crew.teams.length ? 'training' : 'create'
+  const selectTab = (next: StationTab) => {
+    if (next === 'crew') setVisitedCrew(true)
+    open(next, next === 'crew' && !visitedCrew ? crewStart : undefined)
+  }
+  const openGoalTab = (next: StationTab, goal?: StationGoalLocation, anchor?: string) => {
+    const cell = goal?.cellIndex
+    if (cell !== undefined) setSelection(cell)
+    if (next === 'crew') setVisitedCrew(true)
+    const kind = view.cells.find(entry => entry.cellIndex === cell)?.kind
+    const line = kind === 'manufacturing' || kind === 'refinery' ? kind
+      : kind === 'berth' || kind === 'shipyard' ? 'dock' : mining.runs.some(run => run.paused) ? 'mining' : 'refinery'
+    const defaults = {
+      construction: 'deck', population: 'reception', production: line, research: 'lab',
+      crew: crewStart, security: goal?.sourceId ? 'fleet' : 'defense',
+    }
+    open(next, anchor ?? goal?.section ?? goal?.line ?? defaults[next], goal, true)
+  }
+  const badges: Partial<Record<StationTab, { value: string; alert: boolean; label: string }>> = {
+    construction: view.projects.length ? { value: String(view.projects.length), alert: view.projects.some(project => project.blocked),
+      label: text('ui.playerStation.projects', { p1: view.projects.length }) } : undefined,
+    crew: pendingReplies ? { value: String(pendingReplies), alert: true, label: String(pendingReplies) } : undefined,
+    security: defenceStatus || !warning.online ? { value: '!', alert: true, label: defenceStatus ?? text('ui.playerStationGame.warning.offline') } : undefined,
+  }
   const cells = (kind: string) => view.cells.filter(cell => cell.kind === kind).map(cell => cell.cellIndex)
   const transport = (domain: 'delivery' | 'recover', target?: 'body' | 'source') => {
     if (selectedShip?.available && selectedShip.location === 'home') command(domain, { shipId: selectedShip.id, ...(target ? { target } : {}) })
@@ -81,61 +181,139 @@ export function PlayerStationGamePage({ engine, onToast }: PlayerStationGamePage
     }
   }
   const deliver = (target: 'body' | 'source') => transport('delivery', target)
+  const summary = runtime.supplyView(view, population)
+  const construction = <PlayerStationPanel view={view} text={text} deck={<></>}
+    onCommand={action => command('station', action)} onDeliver={() => deliver('body')} onRecover={() => transport('recover')} />
+  const canDispatch = selectedShip?.available && selectedShip.location === 'home' && !game.delivery && !view.built && view.bodyApproved && !view.project
   const additionalOccupations = [
+    ...(game.field?.posts.map(p=>({personIndex:p.personIndex,label:text('ui.fieldService.002')}))??[]),
     ...game.development.projects.flatMap(project => project.engineerIndices.map(personIndex => ({ personIndex, label: text('ui.playerStationGame.occupation.development') }))),
-    ...(game.academy.active ? [{ personIndex: game.academy.active.personIndex, label: text('ui.playerStationGame.occupation.academy') }] : []),
+    ...academyJobs(game.academy).map(job=>({personIndex:job.personIndex,label:text('ui.playerStationGame.occupation.academy')})),
+    ...(game.research.parallel?[{personIndex:game.research.parallel.personIndex,label:text('ui.playerStation.research')}]:[]),
+    ...(game.dock?.runs.flatMap(run=>run.people.map(personIndex=>({personIndex,label:text(run.kind==='ship'?'ui.playerStation.shipyard':'ui.playerStation.berth')})))??[]),
     ...game.manufacturing.runs.flatMap(run => run.personIndex === undefined ? [] : [{ personIndex: run.personIndex, label: text('ui.playerStationGame.occupation.manufacturing') }]),
     ...game.crew.teams.flatMap(team => team.members.map(personIndex => ({ personIndex, label: text('ui.playerStationGame.occupation.crew', { p1: team.name }) }))),
   ]
 
-  return <section className="page-stack page-fill" style={{ minHeight: 0, overflow: 'hidden' }} aria-label={text('ui.playerStationGame.pageTitle')}>
+  return <section className="page-stack page-fill wh-station" style={{ display: marketAway ? 'none' : undefined, minHeight: 0, overflow: 'hidden' }} aria-label={text('ui.playerStationGame.pageTitle')}>
     <header className="app-player-station-head">{title}
+      {view.built && <StationFinale runtime={runtime} text={text} onCommand={command} onNavigate={openGoalTab} />}
       <span className="app-dim">{text('ui.playerStationGame.residentSummary', { p1: population.residents, p2: population.capacity })}</span>
+      {view.built ? <dl className="app-player-station-stats app-player-station-hud">
+        <div><dt>{text('ui.playerStation.supply')}</dt><dd>{NUMBER.format(power.supply)}</dd></div>
+        <div className={powerWarning ? 'is-missing' : undefined}>
+          <dt>{text('ui.playerStation.demand')}</dt><dd>{NUMBER.format(power.demand)}{powerWarning && <> · {text(powerWarning)}</>}</dd></div>
+        <div><dt>{text('ui.playerStation.engineersAvailable')}</dt><dd>{engineers}</dd></div>
+        <div className={defenceStatus || !warning.online ? 'is-missing' : undefined}>
+          <dt>{text(defenceStatus ? 'ui.stationSiege.001' : 'ui.playerStationGame.warning.title')}</dt><dd>{defenceStatus ?? text(warningStatus)}</dd></div>
+      </dl> : <span className="app-dim app-player-station-hud">{text(bodyStatus)}</span>}
     </header>
-    <div className="app-subtabs" role="tablist" aria-label={text('ui.playerStationGame.pageTitle')} style={{ flexShrink: 0, flexWrap: 'wrap' }}>
-      {TABS.map(({ id: key, Icon }) => <button key={key} type="button" role="tab" id={`${id}-${key}-tab`}
+    <div className="wh-station-nav">
+    <div className="app-subtabs wh-station-tabs" role="tablist" aria-label={text('ui.playerStationGame.pageTitle')}>
+      {TABS.map(({ id: key, Icon }) => <button key={key} type="button" role="tab" data-station-tab={key} id={`${id}-${key}-tab`}
         aria-controls={`${id}-${key}-panel`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
-        className={`app-subtab${tab === key ? ' is-active' : ''}`} onClick={() => setTab(key)}
-        onKeyDown={event => {
-          const position = TABS.findIndex(entry => entry.id === key)
-          const next = event.key === 'ArrowRight' ? (position + 1) % TABS.length : event.key === 'ArrowLeft' ? (position + TABS.length - 1) % TABS.length
-            : event.key === 'Home' ? 0 : event.key === 'End' ? TABS.length - 1 : undefined
-          if (next === undefined) return
-          event.preventDefault()
-          setTab(TABS[next].id)
-          document.getElementById(`${id}-${TABS[next].id}-tab`)?.focus()
-        }}><Icon size={15} aria-hidden="true" />{text(`ui.playerStationGame.tab.${key}`)}</button>)}
+        data-badge={badges[key]?.value} data-badge-alert={badges[key]?.alert || undefined}
+        aria-label={badges[key] ? `${text(`ui.playerStationGame.tab.${key}`)} · ${badges[key]!.label}` : undefined}
+        className={`app-subtab${tab === key ? ' is-active' : ''}`} onClick={() => selectTab(key)}
+        onKeyDown={moveTab}><Icon size={15} aria-hidden="true" />{text(`ui.playerStationGame.tab.${key}`)}</button>)}
     </div>
-    {feedback && <div role="status" aria-live="polite" className={feedback.error ? 'is-missing' : 'app-dim'} style={{ flexShrink: 0 }}>{feedback.text}</div>}
-    <div role="tabpanel" id={`${id}-${tab}-panel`} aria-labelledby={`${id}-${tab}-tab`} tabIndex={0}
-      style={{ flex: '1 1 0', minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain' }}>
-      {tab === 'construction' && <>
-        <section className="app-player-station" aria-label={text('ui.playerStationGame.deliveryTitle')}>
+    <StationSectionTabs id={id} tab={tab} active={section} built={view.built} select={key => open(tab, key)}
+      badges={{ seats: pendingReplies, defense: defenceStatus ? '!' : undefined, recovery: recovery ? '!' : undefined,
+        spoils: tab === 'security' ? spoilsView(runtime).pending : undefined, logistics: game.delivery ? '•' : undefined }} />
+    </div>
+    {feedback && <div role="status" aria-live="polite" className={feedback.error ? 'is-missing' : 'app-dim'}>{feedback.text}</div>}
+    <div ref={panel} role="tabpanel" id={id + '-' + tab + '-panel'} aria-labelledby={id + '-' + tab + '-tab'} tabIndex={0}
+      className="wh-station-body" data-station-panel={section}>
+      <div role="tabpanel" id={id + '-' + tab + '-' + section + '-panel'} aria-labelledby={id + '-' + tab + '-' + section}>
+      {back && <button type="button" className="app-btn is-small wh-station-back" onClick={back}>
+        <Undo2 size={14} aria-hidden />{text('ui.stationReturn.009')}</button>}
+      {port && (section === 'mining' || section === 'logistics' || section === 'fleet' || section === 'deck') &&
+        <StationReturnHint issue={port} text={text} here={section === 'mining' ? undefined : section} jump={jump} />}
+      {port?.extra && section === 'defense' &&
+        <StationReturnHint issue={port} text={text} here="defense" jump={jump} />}
+      {disruption && <StationReturnHint issue={disruption} text={text} here={section === 'intel' ? 'intel' : undefined} jump={jump} />}
+      {section === 'watch' && view.built && <StationWatch runtime={runtime} view={view}
+        onReturnJump={jump} jump={(goal, anchor) => openGoalTab(goal.tab, goal, anchor)} />}
+      {(section === 'logistics' || (section === 'deck' && !population.residents)) &&
+        <StationProgress summary={summary} onStop={() => command('delivery-stop', {})} onReceive={() => openGoalTab('population')} />}
+      <StationPane active={section === 'deck'}>
+        {view.built ? <section className="app-player-station" aria-label={text('ui.stationSections.001')}>
+          <StationDeck runtime={runtime} view={view} command={command} active={selection} onPick={setSelection}
+          onNavigate={(next, kind) => openGoalTab(next, { tab: next, cellIndex: selection },
+            next === 'construction' ? 'development' : kind === 'selection' ? 'selection' : kind === 'training' ? 'seats'
+              : kind === 'warning' ? 'intel' : undefined)} />
+        </section> : construction}
+      </StationPane>
+      <StationPane active={section === 'logistics'}>
+        <section className="app-player-station wh-logistics">
           <h3 className="app-player-station-title"><Truck size={17} aria-hidden="true" />{text('ui.playerStationGame.deliveryTitle')}</h3>
           <div className="app-player-station-actions"><label className="app-player-station-field">{text('ui.playerStationGame.deliveryShip')}
             <select value={selectedShip?.id ?? ''} onChange={event => setDeliveryShip(event.target.value)}>
-              {!deliveryShips.length && <option value="">{text('ui.playerStationGame.noShip')}</option>}
+              {!selectedShip && <option value="">{text('ui.playerStationGame.noShip')}</option>}
               {deliveryShips.map(ship => <option key={ship.id} value={ship.id}
                 disabled={sourceShipIds.includes(ship.id) ? !runtime.populationHost.ship(ship.id)?.available : !ship.available || ship.location !== 'home'}>
                 {ship.name} · {NUMBER.format(ship.freeM3)} m³ · {text(`ui.playerStation.shipLocation.${ship.location}`)} · {text(ship.available ? 'ui.playerStation.shipIdle' : 'ui.playerStation.shipOccupied')}
               </option>)}
             </select></label>
-            <button type="button" className="app-btn" disabled={!selectedShip?.available || selectedShip.location !== 'home' || !!game.delivery || view.built || !view.bodyApproved || !!view.project}
-              onClick={() => deliver('body')}><Truck size={14} aria-hidden="true" />{text('ui.playerStationGame.deliverBody')}</button>
-            <button type="button" className="app-btn" disabled={!selectedShip?.available || selectedShip.location !== 'home' || !!game.delivery || !view.built}
+            {!view.built && <>
+              <button type="button" className="app-btn" disabled={!canDispatch}
+                onClick={() => deliver('body')}><Truck size={14} aria-hidden="true" />{text('ui.playerStationGame.supply.single')}</button>
+              <button type="button" className="app-btn is-primary" data-station-bulk="start" disabled={!canDispatch || view.bodyPaused}
+                onClick={() => selectedShip && command('delivery', { shipId: selectedShip.id, target: 'body', repeat: true })}>
+                {text('ui.playerStationGame.supply.bulk')}</button>
+            </>}
+            <button type="button" className="app-btn" disabled={!!port || !selectedShip?.available || selectedShip.location !== 'home' || !!game.delivery || !view.built}
               onClick={() => deliver('source')}><Truck size={14} aria-hidden="true" />{text('ui.playerStationGame.deliverSource')}</button>
           </div>
+          {!view.built&&<details className="app-player-station-disclosure"><summary>{text('ui.playerStationGame.deck.materials')}</summary>
+            {view.bill.map(row=><div key={row.itemId}>{row.itemName} · {text('ui.playerStationGame.deck.available',{p1:NUMBER.format(runtime.host.available(row.itemId)),p2:NUMBER.format(game.delivery?.target==='body'?game.delivery.cargo[row.itemId]??0:0),p3:NUMBER.format(view.recoveryMaterials[row.itemId]??0)})}</div>)}</details>}
+          {!view.built && !view.project && <span className="app-dim">{text('ui.playerStationGame.supply.bulkHint')}</span>}
           {game.delivery && <div className="app-player-station-project">
             <span>{text('ui.playerStationGame.deliveryProgress', { p1: ships.find(ship => ship.id === game.delivery!.shipId)?.name ?? game.delivery.shipId,
               p2: text(['recovery', 'return'].includes(game.delivery.target) ? 'ui.playerStationGame.recoveryDestination' : game.delivery.target === 'body' ? 'ui.playerStationGame.bodyDestination' : 'ui.playerStationGame.sourceDestination') })}</span>
             <progress value={game.delivery.progressMs} max={game.delivery.durationMs} aria-label={text('ui.playerStationGame.deliveryTitle')} />
           </div>}
+          {view.built && construction}
         </section>
-        <PlayerStationPanel view={view} text={text} onCommand={action => command('station', action)} onDeliver={() => deliver('body')} onRecover={() => transport('recover')} />
-        <PlayerStationGameDevelopment runtime={runtime} text={text} onCommand={command} />
-        <PlayerStationGameGoals runtime={runtime} text={text} onCommand={command} />
-      </>}
-      {tab === 'population' && <>
+      </StationPane>
+      <StationPane active={section === 'plan'}>
+        <StationQueue runtime={runtime} view={view} command={command}/>
+        <StationPlanner runtime={runtime} view={view} active={selection} onMarket={onMarket && ((focus, button) => {
+          returnTo.current = { top: panel.current?.scrollTop ?? 0, button }
+          if (selectedShip) setDeliveryShip(selectedShip.id)
+          onMarket(focus)
+        })} />
+      </StationPane>
+      <StationPane active={section === 'development'}>
+        <div id={id + '-development'} tabIndex={-1} data-development-site={site}>
+          {site !== undefined && <label className="app-player-station-field wh-development-site">
+            {stationGridLabel(text, view.cellCount)}
+            <select value={site} onChange={event => setSelection(Number(event.target.value))}>
+              {sites.map(index => {
+                const cell = view.cells.find(entry => entry.cellIndex === index)
+                const project = development.projects.find(entry => entry.cellIndex === index)
+                return <option key={index} value={index}>{text('ui.playerStation.cell', { p1: index + 1 })}
+                  {cell && ' · ' + text(view.facilityOptions[cell.kind].nameId)}
+                  {project && ' · ' + text(project.paused ? 'ui.playerStation.paused' : 'ui.playerStation.building')}
+                  {cell?.damaged && ' · ' + text('ui.stationDamage.003')}
+                </option>
+              })}
+            </select>
+          </label>}
+          {site !== undefined && <style>{`.wh-station [data-development-site="${site}"] [data-development-cell]:not([data-development-cell="${site}"]) { display: none }`}</style>}
+          <PlayerStationGameDevelopment runtime={runtime} text={text} onCommand={command} />
+        </div>
+      </StationPane>
+      <StationPane active={section === 'reception' || section === 'staffing' || section === 'residents'}>
+        {section === 'reception' && population.residents === 1 && <p className="app-player-station-notice">{text('ui.playerStationGame.supply.resident')}</p>}
+        {section === 'residents' && !population.residents && !population.reserved &&
+          <p className="app-dim">{text('ui.playerStationGame.residents.emptyFilter')}</p>}
+        <div role="group" aria-label={text(section === 'reception' ? 'ui.stationSections.005' : 'ui.stationSections.006')}>
+          <PlayerStationPopulationPanel view={population} training={training} construction={view.projects} refining={refining.runs} mining={mining.runs}
+            research={research.assignment} additionalOccupations={additionalOccupations} ships={populationShips} text={text}
+            port={port} jump={jump} onCommand={action => command('population', action)} />
+        </div>
+        {section === 'reception' && <>
         <div className="app-player-station-actions">
           <label className="app-player-station-field">{text('ui.playerStationGame.sourceShip')}
             <select value={selectedSourceShip?.id ?? ''} onChange={event => setSourceShipId(event.target.value)}>
@@ -149,28 +327,81 @@ export function PlayerStationGamePage({ engine, onToast }: PlayerStationGamePage
           {game.delivery?.target === 'return' && <progress value={game.delivery.progressMs} max={game.delivery.durationMs}
             aria-label={text('ui.playerStationGame.returnSourceShip')} />}
         </div>
-        <PlayerStationPopulationPanel view={population} training={training} construction={view.projects} refining={refining.runs} mining={mining.runs}
-          research={research.assignment} additionalOccupations={additionalOccupations} ships={populationShips} text={text} onCommand={action => command('population', action)} />
+        </>}
+      </StationPane>
+      <StationPane active={tab === 'population' && section === 'training'}>
         <PlayerStationTrainingPanel view={training} text={text} onCommand={action => command('training', action)} />
+      </StationPane>
+      <StationPane active={section === 'academy'}>
         <PlayerStationGameAcademy runtime={runtime} text={text} onCommand={command} />
-      </>}
-      {tab === 'production' && <>
-        <PlayerStationRefiningPanel view={refining} facilities={cells('refinery')} recipes={runtime.refiningItems()}
+      </StationPane>
+      <StationPane active={section === 'refinery'} target={target}>
+        <div id={id+'-refinery'} tabIndex={-1}><PlayerStationRefiningPanel runtime={runtime} onOrder={command} host={runtime.refiningHost} view={refining} facilities={cells('refinery')} recipes={runtime.refiningItems()}
           people={residents.map(index => ({ index, available: runtime.refiningHost.personAvailable(index) }))}
-          text={text} itemName={itemId => runtime.host.itemName(itemId)} onCommand={action => command('refining', action)} />
+          text={text} itemName={itemId => runtime.host.itemName(itemId)} onCommand={action => command('refining', action)} /></div>
+      </StationPane>
+      <StationPane active={section === 'mining'}>
         <PlayerStationMiningPanel view={mining} ships={ships.filter(ship => ship.auxiliary).map(ship => ({ ...ship, available: ship.available && ship.location === 'home', capacityM3: ship.freeM3 }))}
           people={residents.map(index => ({ index, available: runtime.miningHost.personAvailable(index) }))} belts={runtime.belts()}
           text={text} itemName={itemId => runtime.host.itemName(itemId)} onCommand={action => command('mining', action)} />
-        <PlayerStationGameManufacturing runtime={runtime} text={text} onCommand={command} />
-      </>}
-      {tab === 'research' && <PlayerStationResearchPanel view={research} facilities={cells('research')}
-        people={runtime.researchHost.researchers().map(index => ({ index, available: runtime.researchHost.personAvailable(index) }))}
-        text={text} onCommand={action => command('research', action)} />}
-      {tab === 'crew' && <PlayerStationGameCrew runtime={runtime} text={text} onCommand={command} />}
-      {tab === 'security' && <>
-        <PlayerStationGameWarning runtime={runtime} text={text} />
-        <PlayerStationGameSecurity runtime={runtime} text={text} onCommand={command} />
-      </>}
+      </StationPane>
+      <StationPane active={section === 'manufacturing'} target={target}>
+        <div id={id + '-manufacturing'} tabIndex={-1}><PlayerStationGameManufacturing runtime={runtime} text={text} onCommand={command} /></div>
+      </StationPane>
+      <StationPane active={section === 'dock'}>
+        <div id={id + '-dock'} tabIndex={-1}><StationDock runtime={runtime} text={text} onCommand={command} /></div>
+      </StationPane>
+      <StationPane active={tab === 'research'} target={target}>
+        {section === 'field' ? <StationField runtime={runtime} text={text} onCommand={action=>command('field',action)} onResearch={action=>command('research',action)} />
+          : section === 'mastery' ? <ResearchPlans runtime={runtime} text={text} onCommand={action=>command('research',action)} />
+          : section === 'assistance' ? <ResearchSupport runtime={runtime} text={text} onCommand={action=>command('research',action)} />
+          : section === 'supplyLab' ? <ResearchSupplies runtime={runtime} text={text} onCommand={action=>command('science-supply',action)}
+            onProduction={key => open('production', key, undefined, true, true)}
+            onMarket={onMarket && ((focus, button) => {
+              returnTo.current = { top: panel.current?.scrollTop ?? 0, button }
+              onMarket(focus)
+            })} />
+          : <div data-research-group={CATALOG_GROUPS[catalog]} onClick={event => {
+          if (section === 'catalog' && event.target instanceof Element && event.target.closest('.app-player-station-research > details button')) openGoalTab('research')
+        }}>
+          {section === 'catalog' && <div className="app-player-station-actions wh-catalog-group">
+            <label className="app-player-station-field">{text('ui.playerStationGame.science.catalog')}
+              <select value={CATALOG_GROUPS[catalog]} onChange={event => setCatalog(event.target.selectedIndex)}>
+                {CATALOG_GROUPS.map(key => <option key={key} value={key}>{text('ui.playerStationGame.science.' + key)}</option>)}
+              </select>
+            </label>
+            <button className="app-btn" type="button" disabled={!catalog} onClick={() => setCatalog(catalog - 1)}>{text('ui.playerStationGame.residents.prev')}</button>
+            <span aria-live="polite">{text('ui.playerStationGame.residents.page', { p1: catalog + 1, p2: CATALOG_GROUPS.length })}</span>
+            <button className="app-btn" type="button" disabled={catalog === CATALOG_GROUPS.length - 1} onClick={() => setCatalog(catalog + 1)}>{text('ui.playerStationGame.residents.next')}</button>
+          </div>}
+          <PlayerStationResearchPanel runtime={runtime} onNavigate={openGoalTab} view={research} facilities={cells('research')}
+            people={runtime.researchHost.researchers().map(index => ({ index, available: runtime.researchHost.personAvailable(index)||runtime.personFree(index,'field') }))}
+            text={text} onCommand={action => command('research', action)} />
+        </div>}
+      </StationPane>
+      <StationPane active={tab === 'crew'}>
+        <PlayerStationGameCrew runtime={runtime} text={text} onCommand={command} section={choices.crew} rosterSize={compactRoster ? 2 : 4}
+          onSection={key => open('crew', key, undefined, true)} />
+      </StationPane>
+      <StationPane active={section === 'routes'}>
+        <StationTrade runtime={runtime} text={text} onCommand={command} jump={jump}/>
+      </StationPane>
+      <StationPane active={section === 'recovery'}>
+        <StationRescue runtime={runtime} text={text} onCommand={command}/>
+        <StationDamage runtime={runtime} text={text} onCommand={command}/>
+      </StationPane>
+      <StationPane active={section === 'spoils'}>
+        <StationSpoils runtime={runtime} text={text} onCommand={command}/>
+      </StationPane>
+      {section === 'intel' && <PlayerStationGameWarning runtime={runtime} text={text} />}
+      <StationPane active={tab === 'security' && section !== 'recovery' && section !== 'spoils'} target={target}>
+        <PlayerStationGameSecurity runtime={runtime} text={text} onCommand={command} section={choices.security} compactRoster={compactRoster}
+          onSection={key => open('security', key, undefined, true)} />
+      </StationPane>
+      <StationPane active={section === 'defense'}>
+        <StationSiege runtime={runtime} text={text} onCommand={command}/>
+      </StationPane>
+      </div>
     </div>
   </section>
 }

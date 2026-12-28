@@ -24,7 +24,7 @@
 | 实时战斗 | 三层承伤（护盾/装甲/结构）× 三系克制、距离动力学与四种战术、弹药与修理组件消耗、无人机四型（可损毁可回收）、推进器周期点火 |
 | 市场 | 订单簿、库存池、稀有与奇货、限额供给及独立黑市 |
 | AI 副船 | 采矿、打捞等自动工作，与站内工业共用AI核心启用上限，支持活动按当前代码确认 |
-| 玩家侧文档 | 游戏内手册与教程、更新公告；内容工作台（Excel/WPS 双向编辑内容数据） |
+| 玩家侧文档 | 游戏内手册与教程、更新公告 |
 | 开发侧工具 | 类型、内容、本地化、界面契约及专项测试，经济与战斗校准按任务运行 |
 
 ## 在线网页版（GitHub Pages）
@@ -78,7 +78,7 @@ npm run dev
 | `npm run price:audit` | 装备价 vs 同级武器价对照 |
 | `npm run liquidity:audit` | 市场物品池覆盖比（玩家产能 vs 池吸收） |
 | `npm run faction:audit` | 派系活跃候选池与窝点盘点 |
-| `npm run content:export` / `npm run content:import` | 内容工作台：导出工作簿 / 回写并校验 |
+| `npm run content:export` / `npm run content:import` | [内容工作台](docs/content-workbench.md)导出 Excel 和 CSV，仅从 CSV 回写并校验 |
 
 其他工具按当前`package.json`及工具头部用法查阅；测试阶段与提交检查按开发约定执行。
 

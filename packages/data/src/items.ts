@@ -530,6 +530,11 @@ const WEEKEND_TROPHIES_0_TEXT_BINDINGS: Record<string, Record<string, unknown>> 
 }
 
 const CONSUMABLES_0_TEXT_BINDINGS: Record<string, Record<string, unknown>> = {
+  'work-boost-fire': { name: L10N['ui.workBoost.001']!.zh, description: L10N['ui.workBoost.002']!.zh, unreleased: true },
+  'work-boost-guard': { name: L10N['ui.workBoost.003']!.zh, description: L10N['ui.workBoost.004']!.zh, unreleased: true },
+  'work-boost-mining': { name: L10N['ui.workBoost.005']!.zh, description: L10N['ui.workBoost.006']!.zh, unreleased: true },
+  'work-boost-salvage': { name: L10N['ui.workBoost.007']!.zh, description: L10N['ui.workBoost.008']!.zh, unreleased: true },
+  'work-boost-industry': { name: L10N['ui.workBoost.009']!.zh, description: L10N['ui.workBoost.010']!.zh, unreleased: true },
   "deep-space-probe": {
     name: L10N['ui.stellar.001']!.zh,
     description: L10N['ui.stellar.002']!.zh,

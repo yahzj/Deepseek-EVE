@@ -378,7 +378,9 @@ export function StarMap({
   engine,
   onToast,
   onOpenWormhole,
+  initialGalaxyId,
 }: {
+  initialGalaxyId?: string
   engine: GameEngine
   onToast: ToastFn
   onOpenWormhole?: () => void
@@ -400,7 +402,7 @@ export function StarMap({
     }
   })
   const [override, setOverride] = useState<LayoutMap>(readLayoutOverride)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(initialGalaxyId ?? null)
   const [mapZoom, setMapZoom] = useState(MAP_ZOOM_FIT)
   const [mapPan, setMapPan] = useState({ x: 0, y: 0 })
   const [mapPanning, setMapPanning] = useState(false)
@@ -421,7 +423,7 @@ export function StarMap({
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
   }, [editing])
-  const [modalId, setModalId] = useState<string | null>(null)
+  const [modalId, setModalId] = useState<string | null>(initialGalaxyId ?? null)
   const nodeClickGuardUntilRef = useRef(0)
   const closeTimerRef = useRef<number | null>(null)
   const closeModalSoon = (): void => {

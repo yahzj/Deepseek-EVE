@@ -18,7 +18,6 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import * as ts from 'typescript'
-import ExcelJS from 'exceljs'
 import { ANOMALIES, BELTS, BLUEPRINTS, FOE_SHIPS, GALAXIES, ITEMS, MARKET_GOODS, MODULES, SHIPS, SKILLS } from '@whale/data'
 import { normalizeHead, tableOf, type ColSpec } from './content-schema'
 import type { DataDocument, DataRow } from './data-editor-contract'
@@ -26,7 +25,7 @@ import { staticDocumentIssues } from '../packages/data/src/staticData'
 
 /* ═══════════ CSV 解析（标准：引号转义/BOM/编码与分隔符自动容错） ═══════════
  * Excel/WPS 保存 CSV 有各种变体：UTF-8 或 ANSI(GBK) 编码、逗号或 Tab 分隔——
- * 这里统一自动识别，船长在 Excel 里怎么存都能导入。 */
+ * 读取分隔文本时自动识别编码与分隔符。 */
 function decodeText(buf: Buffer): string {
   if (buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) return buf.subarray(3).toString('utf8')
   const u = buf.toString('utf8')
@@ -79,45 +78,9 @@ function parseDelimited(text: string, delim: string): string[][] {
   return rows
 }
 
-/* ═══════════ xlsx 读取（exceljs；单元格值 → 文本，布尔归一 是/否） ═══════════ */
-function cellText(v: unknown): string {
-  if (v === null || v === undefined) return ''
-  if (typeof v === 'boolean') return v ? '是' : '否'
-  if (typeof v === 'string') return v
-  if (typeof v === 'number') return String(v)
-  if (v instanceof Date) return v.toISOString()
-  const o = v as { result?: unknown; text?: unknown; richText?: Array<{ text: string }> }
-  if (o.richText) return o.richText.map((r) => r.text).join('')
-  if (typeof o.text === 'string') return o.text
-  if (typeof o.result === 'string' || typeof o.result === 'number' || typeof o.result === 'boolean') {
-    return cellText(o.result)
-  }
-  return String(v)
-}
-
-/** 读取编辑文件 → { 表头, 数据行 }（.xlsx 按 sheet 名；空单元格统一补到表头长度） */
-async function loadTableFile(
-  filePath: string,
-  tableName: string,
-): Promise<{ head: string[]; data: string[][] }> {
-  let rows: string[][]
-  if (/\.xlsx$/i.test(filePath)) {
-    const wb = new ExcelJS.Workbook()
-    await wb.xlsx.readFile(filePath)
-    const ws = wb.getWorksheet(tableName) ?? wb.worksheets[0]
-    if (!ws) throw new Error(`xlsx 里找不到名为「${tableName}」的 sheet`)
-    rows = []
-    ws.eachRow({ includeEmpty: false }, (row) => {
-      const vals: string[] = []
-      const max = row.cellCount
-      for (let i = 1; i <= max; i++) vals.push(cellText(row.getCell(i).value))
-      rows.push(vals)
-    })
-  } else {
-    const buf = readFileSync(filePath)
-    const text = decodeText(buf)
-    rows = parseDelimited(text, detectDelimiter(text))
-  }
+function loadTableFile(filePath: string): { head: string[]; data: string[][] } {
+  const text = decodeText(readFileSync(filePath))
+  const rows = parseDelimited(text, detectDelimiter(text))
   const head = rows[0]!.map((h) => h.trim())
   const len = head.length
   return {
@@ -820,10 +783,14 @@ async function main(): Promise<void> {
     process.exit(2)
   }
   if (!csvPath) {
-    console.error('用法：npm run content:import <表名> <xlsx或csv文件> [--dry-run]')
+    console.error('用法：npm run content:import <表名> <CSV 文件> [--dry-run]')
     process.exit(2)
   }
-  const loaded = await loadTableFile(csvPath, spec.name)
+  if (/\.xls[xmb]?$/i.test(csvPath)) {
+    console.error('不支持 Excel 工作簿导入。请使用 CSV 文件。')
+    process.exit(2)
+  }
+  const loaded = loadTableFile(csvPath)
   /**
    * **表头归一化**（2026-09-15 船长「按照新名词改名」）：表头里的中文说明词跟随现行术语后，
    * 改名之前导出的文件仍在用旧表头 ⇒ 先按 `HEAD_ALIASES` 映射回现行写法再匹配列，

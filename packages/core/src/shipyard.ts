@@ -1,4 +1,5 @@
 import { ceilFinalQuantity } from './quantity'
+import { stopPlan } from './playerStation/crewCareer'
 import { bumpFirst } from './firstTasks'
 import { addLog, DEFAULT_START_SHIP_ID, shipLockedReason } from './state'
 import { cannotInterruptReason } from './activityGate'
@@ -172,7 +173,8 @@ export function changeShip(state: GameState, shipId: string, ctx: SimContext): C
     addLog(
       state,
       'fleet',
-      `远征返航转旧船善后：${oldName} 约 ${Math.max(1, Math.round(remainMs / 1000))} 秒后到港并自动卸货入仓库（战果已在交火结算时入账）。`,
+      // ⟪文案调整 2026-12-23⟫ 换船后原舰仍会返航。
+      `切换驾驶后，${oldName} 将继续返航，约 ${Math.max(1, Math.round(remainMs / 1000))} 秒后到港，货物会自动卸入仓库。战果已在交火结束时入账。`,
       'core.shipyard.017',
       { p1: oldName, p2: Math.max(1, Math.round(remainMs / 1000)) },
     )
@@ -256,7 +258,7 @@ export function loseShip(
   if (station && !station.shipLocks[shipId]) {
     for (const team of station.crew.teams) if (team.shipId === shipId && (team.activity === 'idle' || team.activity === 'qualifying')) {
       delete team.shipId
-      team.planned = false
+      stopPlan(team)
     }
     if (station.population.plan?.shipId === shipId && station.population.trip?.shipId !== shipId) delete station.population.plan
   }

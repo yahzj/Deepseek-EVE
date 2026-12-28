@@ -91,6 +91,9 @@ export function unitSpeedMulOf(
     return 1 + battleSpeedBonusOf(u, b, boosting)
   }
   if (b.foeCharges?.[u.tag]?.on !== true) return 1
+  const web = b.foeWebDebuffs?.[u.tag]
+  if (web?.noThruster && !u.foeChargeWebImmune && b.myWebs?.[web.byTag]?.targetTag === u.tag
+    && b.crew?.byTag[web.byTag]?.actions?.includes('intercept-posture') && isAlive(b, web.byTag)) return 1
   return u.foeChargeMul ?? bal.foeChargeMul
 }
 

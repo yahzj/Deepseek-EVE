@@ -68,6 +68,7 @@ import { Crosshair } from '../ui/layoutIcons'
 import { FittingRange } from '../panels/FittingRange'
 import { FittingSummary } from '../features/ships/fitting/FittingSummary'
 import { FitTargetSelect } from '../features/ships/fitting/FitTargetSelect'
+import { FitFillDialog } from '../features/ships/fitting/FitFillDialog'
 
 
 const RACK_FAMILIES: Record<RackSlot, string> = {
@@ -363,7 +364,7 @@ export function FitPage({ engine, onToast, fitShipId = null }: PageProps & { fit
     else onToast(cmdText(r) || tr('ui.FitPage.165'), true)
   }
 
-  const [presetOpen, setPresetOpen] = useState(false)
+  const [presetOpen, setPresetOpen] = useState<boolean | { defId: string; index: number }>(false)
   const [presetRename, setPresetRename] = useState<{ index: number; name: string } | null>(null)
   const [presetReplaceAt, setPresetReplaceAt] = useState<number | null>(null)
   const [presetDetailAt, setPresetDetailAt] = useState<number | null>(null)
@@ -898,7 +899,10 @@ export function FitPage({ engine, onToast, fitShipId = null }: PageProps & { fit
       </Panel>
 
       {/* 装配方案浮层（2026-09-14 船长）：套用 / 重命名 / 删除 / 一键卸下 */}
-      {presetOpen ? (
+      {typeof presetOpen === 'object' ? (
+        <FitFillDialog engine={engine} onToast={onToast} {...presetOpen}
+          onBack={() => setPresetOpen(true)} onClose={() => setPresetOpen(false)} />
+      ) : presetOpen ? (
         <div className="app-fit-overlay" onClick={() => setPresetOpen(false)}>
           <div className="app-fit-modal app-fit-preset-modal" onClick={(e) => e.stopPropagation()}>
             <div className="app-fit-modal-head">
@@ -961,27 +965,21 @@ export function FitPage({ engine, onToast, fitShipId = null }: PageProps & { fit
                       <>
                         <b>{p.name}</b>
                         <span className="app-dim">{fitPresetBrief(p)}</span>
-                        <button
-                          className="app-btn is-small"
+                        <button className="app-btn is-small" title={tr("ui.FitPage.061")}
                           onClick={() => setPresetDetailAt(presetDetailAt === i ? null : i)}
-                          title={tr("ui.FitPage.061")}
                         >
                           {presetDetailAt === i ? tr("ui.FitPage.062") : tr("ui.FitPage.063")}
                         </button>
                         <button className="app-btn is-small is-primary" disabled={configurationBlock !== null} title={configurationBlock ? cmdText(configurationBlock) : undefined} onClick={() => handleApplyPreset(i)}>
                           {tr("ui.FitPage.064")}
                         </button>
-                        <button
-                          className="app-btn is-small"
-                          title={tr("ui.FitPage.065")}
-                          onClick={() => setPresetReplaceAt(i)}
-                        >
+                        <button className="app-btn is-small" onClick={() => setPresetOpen({ defId: presetDefId, index: i })}>
+                          {tr('ui.fitFill.001')}
+                        </button>
+                        <button className="app-btn is-small" title={tr("ui.FitPage.065")} onClick={() => setPresetReplaceAt(i)}>
                           {tr("ui.FitPage.066")}
                         </button>
-                        <button
-                          className="app-btn is-small"
-                          onClick={() => setPresetRename({ index: i, name: p.name })}
-                        >
+                        <button className="app-btn is-small" onClick={() => setPresetRename({ index: i, name: p.name })}>
                           {tr("ui.FitPage.067")}
                         </button>
                         <button className="app-btn is-small is-warn" onClick={() => handleDeletePreset(i)}>

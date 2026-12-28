@@ -74,6 +74,36 @@ export const LAB_RECIPES: readonly LabRecipeDef[] = [
       { itemId: 'part-grav-comp', units: 8_859 },
     ],
   })),
+  ...([
+    ['work-boost-fire', 'ui.workBoost.001', [
+      { itemId: 'gas-ionstorm', units: 80_000 },
+      { itemId: 'ice-darkstar', units: 40_000 },
+      { itemId: 'min-darkiron', units: 5_000 },
+    ]],
+    ['work-boost-guard', 'ui.workBoost.003', [
+      { itemId: 'gas-phosphor', units: 40_000 },
+      { itemId: 'ice-marrow', units: 80_000 },
+      { itemId: 'min-darkiron', units: 5_000 },
+    ]],
+    ['work-boost-mining', 'ui.workBoost.005', [
+      { itemId: 'gas-neon', units: 80_000 },
+      { itemId: 'ice-frost', units: 80_000 },
+      { itemId: 'min-starcore', units: 12_000 },
+    ]],
+    ['work-boost-salvage', 'ui.workBoost.007', [
+      { itemId: 'gas-neon', units: 80_000 },
+      { itemId: 'ice-marrow', units: 40_000 },
+      { itemId: 'min-starcore', units: 12_000 },
+    ]],
+    ['work-boost-industry', 'ui.workBoost.009', [
+      { itemId: 'gas-aurora', units: 30_000 },
+      { itemId: 'ice-darkstar', units: 30_000 },
+      { itemId: 'min-isotope', units: 60_000 },
+    ]],
+  ] as const).map(([id, nameId, materials]): LabRecipeDef => ({
+    id, category: 'accelerant', name: L10N[nameId]!.zh, outputItemId: id, outputUnits: 1,
+    cycleMs: 30 * 60 * 1000, materials,
+  })),
 ]
 
 export function buildLabRecipeCatalog(): ReadonlyMap<string, LabRecipeDef> {

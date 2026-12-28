@@ -1,5 +1,6 @@
 import type { GameState } from './state'
 import type { CommandResult } from './engine'
+import { graduated } from './playerStation/scienceSupport'
 import type { SimContext } from './types'
 import { countItem, countWare, removeItem, removeWare } from './inventory'
 import { HOME_GALAXY_ID, addLog } from './state'
@@ -70,6 +71,7 @@ export const SYNAPTIC_ACCELERANT_RENEW_TAIL_MS = 60_000
 
 export function syncBoostRenew(state: GameState, ctx: SimContext): void {
   if (state.boostAutoRenew !== true) return
+  if (!state.skills.queue.length && graduated(state,ctx)) return
   normalizeTrainingProgress(state)
   for (;;) {
     if (consumableStockOf(state, SYNAPTIC_ACCELERANT_ITEM_ID) <= 0) {

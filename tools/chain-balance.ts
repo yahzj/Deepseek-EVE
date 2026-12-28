@@ -16,12 +16,11 @@
  *
  * **版本自检**：游戏版本 v0.1.0 · 存档结构 **v27** · 最后核对 2026-09-18 · 最后跑过 2026-09-18
  */
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { buildSimContext } from '@whale/data'
 import { createInitialState, HOME_GALAXY_ID } from '../packages/core/src/state'
 import type { GameState } from '../packages/core/src/state'
-import { loadSaveFile } from '../packages/core/src/save'
+import { fitModule } from '../packages/core/src/equipment'
+import { changeShip, repairCostIsk, repairShip } from '../packages/core/src/shipyard'
 import { advanceGame } from '../packages/core/src/engine'
 import { startScan, scanWindowMsFor } from '../packages/core/src/explore'
 import { startMining, getMiningParams, oneLegMs } from '../packages/core/src/mining'
@@ -36,7 +35,7 @@ import { cargoCapacityM3Of } from '../packages/core/src/inventory'
 import type { SimContext } from '../packages/core/src/types'
 import { CHAIN_TIERS, FIRST_TASKS } from '../packages/core/src/firstTasks'
 import { wormholeNodesPerLayer } from '../packages/core/src/wormholeFoes'
-import { wreckDensityOf } from '../packages/core/src/salvage'
+import { startSalvageOp } from '../packages/core/src/salvaging'
 import { wormholeScanWindowMs } from '../packages/core/src/wormholeScan'
 import {
   COURIER_TASK_LEVEL_FREIGHT_ISK,
@@ -149,67 +148,66 @@ function runUntil(s: GameState, cond: () => boolean, budgetMs: number, stepMs = 
   // ⚠ ② 的前置是 ①：新档必须先扫母港才点得亮矿带（本探针照真实顺序走一遍）
   startScan(s, HOME, ctx)
   runUntil(s, () => s.exploredGalaxies.includes(HOME), 60_000, 1_000)
-  const started = startMining(s, 'belt-fortune', ctx)
-  if (!started.ok) say('② 派船失败', started.error ?? '', '')
+  s.moduleBay['mod-miner-1'] = 1
+  if (!fitModule(s, 'mod-miner-1', ctx).ok || !startMining(s, 'belt-fortune', ctx).ok) throw new Error('新档磷虾级未能装配采集器并开始采矿')
   const r = runUntil(s, () => (s.firstStats?.mineUnits ?? 0) > 0, 30 * 60_000)
   const p = getMiningParams(s, ctx, { shipId: 'sandcat', beltId: 'belt-fortune' })
   say('② 第一次采集原矿（采到 ≥1 单位）', min(r.ms), `磷虾级 ${p?.cycleMs ? p.cycleMs / 1000 : '?'} 秒/循环产 ${p?.unitsPerCycle ?? '?'} 单位（含出航）`)
 }
 
-// ── ③ 打捞残骸：需先在邻星系找到残骸点（扫描 10 分钟 + 航程 + 一个打捞循环）──
-{
-  const { state: s } = loadSaveFile(readFileSync(join(process.cwd(), 'docs', 'test-saves', 'test-save-lairgear-20260912-174550.json'), 'utf8'))
-  /**
-   * ⚠ **2026-09-20 修**：这里原先写 `ctx.wrecks?.has?.(g)` —— `SimContext` **没有 `wrecks` 这个字段**
-   * （残骸组现在是 `ctx.wreckGroups`，密度走 `wreckDensityOf`）⇒ 那句 `?.` 永远短路成 false、
-   * `wreckGal` 恒为 undefined ⇒ 读数里那句"（该档无已知残骸星系…）"永远挂着。改成按密度判。
-   */
-  const wreckGal = [...ctx.galaxies.keys()].find((g) => g !== HOME && wreckDensityOf(s, g, ctx) > 0)
-  const legMs = oneLegMs(s, ctx, undefined, undefined)
-  say('③ 第一次打捞残骸', `≈ ${min(10 * 60_000 + legMs)} 起`, `邻星系扫描 10 分钟 ＋ 往返航程（母港单程 ${min(legMs)}）＋ 一个打捞循环；${wreckGal ? '' : '（该档无已知残骸星系，按"先扫到有残骸的星系"估）'}`)
-}
-
-// ── ④ 维修：一次点击（港内付费维修，费用按伤情）──
-say('④ 第一次维修舰船', '≈ 0（一次点击）', '港内付费维修即时完成；新档鲣鱼 80% 伤，费用约 1.6k 信用点')
-
-// ── ⑤ 悬赏首胜：演习场驱逐令（母港本地）──
-{
-  const s = createInitialState({ nowWallMs: 0, seed: 1, prologue: true })
-  s.onboarding.step = 99
-  s.exploredGalaxies = [HOME]
-  s.wallet.isk = 50_000
-  startExpedition(s, 'ano-training', ctx)
-  const r = runUntil(s, () => (s.firstStats?.bountyWins ?? 0) > 0, 20 * 60_000)
-  say('⑤ 第一次完成悬赏', min(r.ms), '演习场驱逐令：交火 20 秒 ＋ 胜利后固定返港 2 分钟（本地悬赏）')
-}
-
-// ── ⑥ 精炼一批（100 单位）──
+// ③ 精炼一批
 {
   const s = createInitialState({ nowWallMs: 0, seed: 1, prologue: true })
   s.onboarding.step = 99
   s.warehouse.items['ore-veldspar'] = 200
-  startRefineRun(s, 'ore-veldspar', 'pilot', ctx)
+  if (!startRefineRun(s, 'ore-veldspar', 'pilot', ctx).ok) throw new Error('未能启动精炼')
   const r = runUntil(s, () => (s.firstStats?.refineBatches ?? 0) > 0, 30 * 60_000)
-  say('⑥ 第一次操作精炼炉（一批 100 单位）', min(r.ms), '起炉即按批烧，料尽自停')
+  say('③ 第一次操作精炼炉', r.ok ? min(r.ms) : '未完成', '从开炉到第一批出料')
 }
 
-// ── ⑦ 生产一件（动能弹药生产线：120 发）──
+// ④ 至 ⑥ 沿用同一份序章档，演习返港后维修鲣鱼级并在母港打捞。
+{
+  const s = createInitialState({ nowWallMs: 0, seed: 1, prologue: true })
+  s.onboarding.step = 99
+  s.exploredGalaxies = [HOME]
+  s.shipId = 'sandcat'
+  s.moduleBay['mod-miner-1'] = 1
+  if (!fitModule(s, 'mod-miner-1', ctx).ok || !startExpedition(s, 'ano-training', ctx).ok) throw new Error('磷虾级未能参加演习')
+  const battle = runUntil(s, () => !s.expedition.active, 20 * 60_000)
+  if (!battle.ok || !s.firstStats?.bountyWins) throw new Error('演习未取胜返港')
+  say('④ 第一次完成悬赏', min(battle.ms), `磷虾级带采集器和民用舰炮参加母港演习，含返港，余弹 ${s.warehouse.items['ammo-kinetic-l'] ?? 0} 发`)
+  const cost = repairCostIsk(s, 'sh-falconet', ctx)
+  if (!changeShip(s, 'sh-falconet', ctx).ok || !repairShip(s, 'sh-falconet', ctx).ok) throw new Error('鲣鱼级未完成维修')
+  say('⑤ 第一次维修舰船', '即时', `港内维修鲣鱼级，消耗 ${cost} 信用点`)
+  s.moduleBay['mod-salvager-1'] = 1
+  if (!fitModule(s, 'mod-salvager-1', ctx).ok || !startSalvageOp(s, HOME, ctx).ok) throw new Error('鲣鱼级未能开始打捞')
+  const salvage = runUntil(s, () => (s.firstStats?.salvageRuns ?? 0) > 0, 30 * 60_000)
+  say('⑥ 第一次打捞残骸', salvage.ok ? min(salvage.ms) : '未完成', '从母港出发到鲣鱼级收上第一批残骸')
+}
+
+{
+  const def = ctx.skills.get('ai-expert')
+  const t = def ? skillLevelTimeMs(def, 1) : 0
+  say('⑦ 第一次学习技能（AI 核心操作学 Lv1）', min(t), '按技能表计算训练时长，离线也可训练')
+}
+say('⑧ 第一次指派 AI 副船', '即时', '任务开始时获得基础 AI 核心，指派保留采集器的磷虾级采矿')
+
+
 {
   const s = createInitialState({ nowWallMs: 0, seed: 1, prologue: true })
   s.onboarding.step = 99
   s.blueprintStock['bp-ammo-kinetic'] = 1
-  s.warehouse.items['min-tritanium'] = 500
+  s.warehouse.items['min-tritanium'] = 150
+  s.warehouse.items['min-pyerite'] = 50
   learnBlueprint(s, ctx, 'bp-ammo-kinetic')
   const bp = ctx.blueprints.get('bp-ammo-kinetic')
   const ok = startManufacturing(s, 'bp-ammo-kinetic', 'pilot', ctx)
   const r = runUntil(s, () => (s.firstStats?.produceUnits ?? 0) > 0, 60 * 60_000)
-  say('⑦ 第一次生产', min(r.ms), `${bp?.name ?? '动能弹药生产线'}：一批 ${bp?.outputUnits ?? '?'} 件${ok.ok ? '' : `（起线失败：${ok.error}）`}`)
+  say('⑨ 第一次生产', r.ok ? min(r.ms) : '未完成', `${bp?.name ?? '动能弹药生产线'}：一批 ${bp?.outputUnits ?? '?'} 件${ok.ok ? '' : `（起线失败：${ok.error}）`}`)
 }
 
-// ── ⑧ 挂单：一次点击 ──
-say('⑧ 第一次挂单销售', '≈ 0（一次点击）', '市场挂一张卖单即成')
+say('⑩ 第一次挂单销售', '即时', '市价买卖或提交挂单均可')
 
-// ── ⑨ 第一条船：用 ⑦ 送的磷虾蓝图造磷虾（材料 200 钛钢 + 50 银纹 + 工期 15 分钟）──
 {
   const s = createInitialState({ nowWallMs: 0, seed: 1, prologue: true })
   s.onboarding.step = 99
@@ -220,21 +218,12 @@ say('⑧ 第一次挂单销售', '≈ 0（一次点击）', '市场挂一张卖�
   const started = startManufacturing(s, 'sbp-sandcat', 'pilot', ctx)
   const r = runUntil(s, () => (s.firstStats?.ships ?? 0) > 0, 90 * 60_000)
   say(
-    '⑨ 第一条船（磷虾级）',
+    '⑪ 第一条船（磷虾级）',
     r.ok ? min(r.ms) : `≥ ${min(r.ms)}（未完成）`,
     `学会蓝图 ${learned.ok ? 'OK' : learned.error} · 起线 ${started.ok ? 'OK' : started.error} · 工期 15 分钟；材料 200 钛钢合金 ＋ 50 银纹超金属（约两批精炼）`,
   )
 }
 
-// ── ⑩ 学技能：AI 核心操作学 Lv1 ──
-{
-  const def = ctx.skills.get('ai-expert')
-  const t = def ? skillLevelTimeMs(def, 1) : 0
-  say('⑩ 第一次学习技能（AI 核心操作学 Lv1）', min(t), `训练时长按技能表（rank ${def?.rank ?? '?'}）；免训练费、离线也走`)
-}
-
-// ── ⑪ 指派 AI 副船：核心由 ⑩ 送、船由 ⑤ 送 ⇒ 一次点击 ──
-say('⑪ 第一次指派 AI 副船', '≈ 0（一次点击）', '前置已由 ⑩ 送核心、⑤ 送一艘鲣鱼级满足')
 
 // ── ⑫ 长途运输：先建成一座副站 ＋ 一趟往返 ──
 {
@@ -279,9 +268,9 @@ console.log('「第一次」各条耗时读数（游戏内时间，与真实时�
 for (const [task, time, how] of rows) {
   console.log(`· ${task} ⇒ ${time}\n    ${how}`)
 }
-// ── 补：③⑫⑬ 细化（口径 = 新档；⑫ 要先建成一座副站才会解锁长途运输）──
+// ── 补：⑫⑬ 细化（口径 = 新档；⑫ 要先建成一座副站才会解锁长途运输）──
 {
-  const s = createInitialState()
+  const s = createInitialState({ nowWallMs: 0, seed: 1, prologue: true })
   beginAfterAwaken(s)
   const effMin = (gid: string): number => travelMinutesEff(s, ctx, shortestTravelMinutes(ctx, HOME, gid), s.shipId)
   const nameOf = (id: string): string => ctx.items.get(id)?.name ?? id
@@ -297,16 +286,6 @@ for (const [task, time, how] of rows) {
   }
   console.log(`舰队：${fleetRows.join(' · ') || '（空）'} · 当前船 = ${s.shipId}`)
 
-  // ③ 打捞：最近的邻星系（母港无残骸 ⇒ 先扫一处再往返）
-  const neighbour = ctx.galaxyEdges
-    .filter((e) => e.from === HOME || e.to === HOME)
-    .map((e) => ({ gid: e.from === HOME ? e.to : e.from, m: e.travelMinutes }))
-    .sort((a, b) => a.m - b.m)[0]
-  if (neighbour) {
-    const leg = effMin(neighbour.gid)
-    console.log(`③ 细化：最近邻星系 ${ctx.galaxies.get(neighbour.gid)?.name ?? neighbour.gid} 实际单程 ${leg} 分` +
-      ` ⇒ 一趟打捞 ≈ ${(10 + leg * 2 + 0.2).toFixed(0)} 分钟（扫描 10 分 ＋ 往返 ${leg * 2} 分 ＋ 一个打捞循环）`)
-  }
 
   // ⑫ 副站：逐站列出材料单、总单位、总体积、交付趟数
   for (const site of ctx.stations.values()) {

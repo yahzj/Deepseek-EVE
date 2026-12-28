@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { fleetDefOf, getMiningParams, matterTechScanCut, salvagerCyclesOf, wormholeScanWindowMs } from '@whale/core'
+import { fleetDefOf, getMiningParams, matterTechScanCut, salvageFleetCyclesOf, wormholeScanWindowMs } from '@whale/core'
 import type { GameState, ShipRole, SimContext } from '@whale/core'
 import { tr } from '../i18n/locale'
 import { toneOf } from './Glyphs'
@@ -95,13 +95,14 @@ function readoutOf(kind: ActivityKind, state: GameState, ctx: SimContext): Reado
       ],
       progress: cycle > 0 ? Math.min(1, m.cycleAccMs / cycle) : null,
       progressLabel: tr('ui.ActivityWin.020'),
-      cycleMs: cycle > 0 ? cycle : null,
+      cycleMs: p?.effectiveCycleMs ?? null,
     }
   }
   if (kind === 'salvage') {
     const s = state.salvaging
-    const cycles = salvagerCyclesOf(state, ctx, state.shipId)
-    const stepMs = cycles.length > 0 ? Math.min(...cycles) : 0
+    const cycles = salvageFleetCyclesOf(state, ctx)
+    const stepWork = cycles.length > 0 ? Math.min(...cycles) : 0
+    const stepMs = cycles.length > 0 ? Math.min(...salvageFleetCyclesOf(state, ctx, false, 'elapsed')) : 0
     const working = s.phase === 'salvaging'
     return {
       title: tr('ui.ActivityWin.002'),
@@ -110,7 +111,7 @@ function readoutOf(kind: ActivityKind, state: GameState, ctx: SimContext): Reado
         `${tr('ui.ActivityWin.018')}${cycles.length}`,
         `${tr('ui.ActivityWin.019')}${(stepMs / 1000).toFixed(1)} s`,
       ],
-      progress: working && stepMs > 0 ? Math.min(1, s.cycleAccMs / stepMs) : null,
+      progress: working && stepWork > 0 ? Math.min(1, s.cycleAccMs / stepWork) : null,
       progressLabel: tr('ui.ActivityWin.023'),
       cycleMs: working && stepMs > 0 ? stepMs : null,
     }

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { buildSimContext, firstChainText, localizeCtx, L10N, wreckGroupText } from '@whale/data'
 import { FIRST_TASKS, firstTaskText, FRAGMENT_RECIPES, WRECK_GROUPS } from '../src/index'
 import { ROOT } from './helpers/save-shell'
+import { WORK_BOOST_COPY } from './helpers/approved-static-content-20261104'
 
 const renderer = resolve(ROOT, 'apps/desktop/src/renderer/src')
 const cjk = /[\u3400-\u9fff]/
@@ -56,7 +57,11 @@ describe('设置英文实机遗漏回归', () => {
     expect(en.labRecipes.get('jump-fuel-dense')!.name).toBe('Condensed Jump Fuel')
     expect(en.labRecipes.get('jump-fuel-dense')!.name).not.toBe(en.labRecipes.get('jump-fuel')!.name)
     for (const [id, recipe] of en.labRecipes) {
-      expect(recipe.name).not.toMatch(cjk)
+      const drug = WORK_BOOST_COPY[id]
+      if (drug) {
+        expect(L10N[drug.name]).toMatchObject({ en: '', enDeferred: true, zh: recipe.name })
+        expect(recipe.name).toBe(en.items.get(id)!.name)
+      } else expect(recipe.name).not.toMatch(cjk)
       expect({ ...recipe, name: zh.labRecipes.get(id)!.name }).toEqual(zh.labRecipes.get(id))
     }
     for (const group of WRECK_GROUPS) {

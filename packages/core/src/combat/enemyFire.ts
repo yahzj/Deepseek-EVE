@@ -1,4 +1,4 @@
-import type { GameState } from '../state'
+import type { BattleState, GameState } from '../state'
 import type { UnitSpec } from './model'
 import type { BattleBalance, FoeTargetingMode } from '../types'
 import { isFoeEngageable } from './combatDrones'
@@ -7,6 +7,7 @@ import { pickMyUnitTarget, isAliveAnyOf } from './targeting'
 import { hitChance, clamp, applyDamage, isAlive } from './combatMath'
 import { nextRandom } from '../rng'
 import { applyPlayerUnitDamage, applyFoeShot } from './damage'
+import { combatRates } from './fireControl'
 import { pushBattleFx, pushBattleNotice } from './combatFx'
 import { aloftDroneSet } from './droneWindow'
 import { foeCapacitorMultiplierOf, noteFoeCapacitorAttack } from './gravekeeperCombat'
@@ -20,7 +21,14 @@ import { ceilFinalQuantity } from '../quantity'
 import { releaseFoeChargeOnHit } from './movement'
 import { battleMaxDistanceM } from './foes/tactics'
 
-export function fireEnemyPhase(state: GameState, b: import('../state').BattleState, myUnits: readonly UnitSpec[], foes: UnitSpec[], me: UnitSpec, bal: BattleBalance, dtMs: number, favor: { meMul: number; foeMul: number } | null, foeBlinkHold: boolean, foeTargeting: FoeTargetingMode, foeTargetingChance: number): void {
+function pickTarget(state: GameState, b: BattleState, myUnits: readonly UnitSpec[], mode: FoeTargetingMode, chance: number) {
+  const spec = pickMyUnitTarget(state, b, myUnits, mode, chance)
+  if (!spec) return null
+  const rt = b.units[spec.tag]
+  return rt ? { spec, rt } : null
+}
+
+export function fireEnemyPhase(state: GameState, b: import('../state').BattleState, myUnits: readonly UnitSpec[], foes: UnitSpec[], me: UnitSpec, bal: BattleBalance, dtMs: number, favor: { meMul: number; foeMul: number } | null, foeBlinkHold: boolean, foeTargeting: FoeTargetingMode, foeTargetingChance: number, guardRate = combatRates(state, b).guard): void {
 
 
   for (const f of foes) {
@@ -41,8 +49,8 @@ export function fireEnemyPhase(state: GameState, b: import('../state').BattleSta
       b.stats.foeShots += 1
       if (hit) {
         b.stats.foeHits += 1
-        const apply = (raw: number) => applyDamage(rt.hp, target.resists, raw, 'kinetic', acid.shieldDamageMul)
-        dealt = applyPlayerUnitDamage(state, b, target.tag, target, acid.damage ?? 0, 'kinetic', raw => apply(raw).hp)
+        dealt = applyPlayerUnitDamage(state, b, target.tag, target, (acid.damage ?? 0) * guardRate, 'kinetic',
+          (raw, protection) => applyDamage(rt.hp, target.resists, raw, 'kinetic', acid.shieldDamageMul, protection).hp)
       }
     }
     pushBattleFx(b, { atMs: event.atMs, side: 'foe', tag: f.tag, ...(target ? { to: target.tag } : {}),
@@ -55,12 +63,6 @@ export function fireEnemyPhase(state: GameState, b: import('../state').BattleSta
   for (const f of foes) {
     const rt = b.units[f.tag]
     if (!rt || !isAlive(b, f.tag)) continue;
-    const pickTarget = (): { spec: UnitSpec; rt: import('../state').BattleState['units'][string] } | null => {
-      const spec = pickMyUnitTarget(state, b, myUnits, foeTargeting, foeTargetingChance)
-      if (!spec) return null
-      const urt = b.units[spec.tag]
-      return urt ? { spec, rt: urt } : null
-    }
     const fPools = b.foeDronePools?.[f.tag]
     if (fPools && fPools.length > 0 && isAliveAnyOf(b, myUnits)) {
       for (const p of fPools) {
@@ -107,7 +109,7 @@ export function fireEnemyPhase(state: GameState, b: import('../state').BattleSta
         }
         rt.weapons[k] = Math.min(Number.MAX_SAFE_INTEGER, Math.round(aloftReload(dw.reloadMs) * foeCapacitorMultiplierOf(b, f, k, 'reloadMul')))
         if (b.distanceM > foeDroneRangeOf(b, dw, f)) continue
-        const dtgt = pickTarget()
+        const dtgt = pickTarget(state, b, myUnits, foeTargeting, foeTargetingChance)
         if (!dtgt) break
         b.stats.foeShots += 1;
         b.droneHitAt = { ...(b.droneHitAt ?? {}), me: b.lastTickGameMs }
@@ -121,8 +123,8 @@ export function fireEnemyPhase(state: GameState, b: import('../state').BattleSta
         if (dHit) {
           b.stats.foeHits += 1
           dDealt = applyPlayerUnitDamage(state, b, dtgt.spec.tag, dtgt.spec,
-            (dw.shotDmg ?? 0) * foeCapacitorMultiplierOf(b, f, k, 'damageMul'), dType,
-            r => applyFoeShot(dtgt.rt.hp, dtgt.spec.resists, dw, r, dType))
+            (dw.shotDmg ?? 0) * foeCapacitorMultiplierOf(b, f, k, 'damageMul') * guardRate, dType,
+            (r, protection) => applyFoeShot(dtgt.rt.hp, dtgt.spec.resists, dw, r, dType, protection))
           if (f.foeShieldCapacitor) {
             noteFoeCapacitorAttack(b, f, k)
             rt.weapons[k] = Math.min(Number.MAX_SAFE_INTEGER, Math.round(aloftReload(dw.reloadMs) * foeCapacitorMultiplierOf(b, f, k, 'reloadMul')))
@@ -180,7 +182,9 @@ export function fireEnemyPhase(state: GameState, b: import('../state').BattleSta
     let capacitorHit = false
     let volleyTarget: ReturnType<typeof pickTarget> = null
     for (let gun = 0; gun < gunCount; gun++) {
-      if (!volleyTarget || !isAlive(b, volleyTarget.spec.tag)) volleyTarget = pickTarget()
+      if (!volleyTarget || !isAlive(b, volleyTarget.spec.tag)) {
+        volleyTarget = pickTarget(state, b, myUnits, foeTargeting, foeTargetingChance)
+      }
       if (!volleyTarget) break
       const gtgt = volleyTarget
       if (f.foeCaptureWeb !== undefined && b.foeWebFired?.[f.tag] !== true) {
@@ -194,8 +198,8 @@ export function fireEnemyPhase(state: GameState, b: import('../state').BattleSta
         releaseFoeChargeOnHit(b, f.tag, bal, f.foeChargeCooldownMs)
         b.stats.foeHits += 1
         capacitorHit = true
-        const beamDealt = applyPlayerUnitDamage(state, b, gtgt.spec.tag, gtgt.spec, dmg, fType,
-          r => applyFoeShot(gtgt.rt.hp, gtgt.spec.resists, w, r, fType))
+        const beamDealt = applyPlayerUnitDamage(state, b, gtgt.spec.tag, gtgt.spec, dmg * guardRate, fType,
+          (r, protection) => applyFoeShot(gtgt.rt.hp, gtgt.spec.resists, w, r, fType, protection))
         pushBattleFx(b, { atMs: b.lastTickGameMs + dtMs, side: 'foe', tag: f.tag, to: gtgt.spec.tag, type: fType, hit: true, ...(beamDealt > 0 ? { dmg: beamDealt } : {}) })
         if (
           markMeBlink(gtgt.spec, gtgt.spec.tag, b, bal, battleMaxDistanceM(b, me, foes, bal, myUnits))
@@ -213,8 +217,8 @@ export function fireEnemyPhase(state: GameState, b: import('../state').BattleSta
       if (fHit) {
         b.stats.foeHits += 1
         capacitorHit = true
-        gunDealt = applyPlayerUnitDamage(state, b, gtgt.spec.tag, gtgt.spec, shotDmg, fType,
-          r => applyFoeShot(gtgt.rt.hp, gtgt.spec.resists, w, r, fType))
+        gunDealt = applyPlayerUnitDamage(state, b, gtgt.spec.tag, gtgt.spec, shotDmg * guardRate, fType,
+          (r, protection) => applyFoeShot(gtgt.rt.hp, gtgt.spec.resists, w, r, fType, protection))
         releaseFoeChargeOnHit(b, f.tag, bal, f.foeChargeCooldownMs)
       }
       pushBattleFx(b, { atMs: b.lastTickGameMs + dtMs, side: 'foe', tag: f.tag, to: gtgt.spec.tag, type: fType, hit: fHit, ...(gunDealt > 0 ? { dmg: gunDealt } : {}) })

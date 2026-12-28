@@ -13,7 +13,7 @@
 ## 二、连带检查
 
 - `description`为文本，`⟦…⟧`仅高亮、不绑定参数。旧说明随改随迁，需要的数字若缺参数行就补同源显示，不另手写。原因：高亮语法不能保证数值同步。
-- Excel/CSV是编辑副本；源改后重导前先核对未导入手改，先导入、另存或导出到新目录。原因：自动备份不能替代避免覆盖用户编辑。
+- Excel 仅供查阅，CSV 支持回写。重导前先另存手改草稿或导出到新目录，避免覆盖尚未导入的编辑。
 - 已标定关系被改动时复核数值与守护用例，明确批准后才同步调整标定，不能删断言换绿。原因：单字段合法不代表战斗和经济关系仍成立。
 - 插件等新效果要登记字段并接实际core消费点，不能只有类型、注释或累加无使用；预算、槽位和战斗读同一导出。原因：数据自洽不能证明效果生效。
 
@@ -27,7 +27,7 @@
 | 本地化 | `npm run l10n:check`；参数/渲染改动再跑对应专项 |
 | 界面静态契约 | `npm run ui:rot-check` |
 | 桌面构建 | `npm run build`；网页在`web/`单独构建 |
-| 编辑副本导入导出 | `npm run content:export`、`npm run content:import` |
+| Excel 和 CSV 导出、CSV 导入 | `npm run content:export`、`npm run content:import` |
 | 独立数值编辑器 | `docs/data-editor.md`及`data:editor*`命令 |
 | 采矿收益 | `npm run mining:curve`，参数以工具用法为准 |
 | 当前文档索引 | `npm run docs:index`，不读取旧记录 |

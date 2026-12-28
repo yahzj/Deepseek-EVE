@@ -112,7 +112,8 @@ export function resolveBattleOutcome(state: GameState, ctx: SimContext): void {
       const texts = [
         { text: '舰队返航时打捞到一枚漂流信标，协会收购了上面的航路情报', id: 'core.expedition.048' },
         { text: '编队顺手清理了一块导航浮标，空间站维修部发来感谢金', id: 'core.expedition.049' },
-        { text: '舰载传感器捕获一段加密信号，协会情报处兑换了报酬', id: 'core.expedition.050' },
+        // ⟪文案调整 2026-12-23⟫ 明确报酬由情报处支付。
+        { text: '舰载传感器捕获了一段加密信号，协会情报处为此支付了报酬', id: 'core.expedition.050' },
       ] as const
       const picked = pickOne(state.rng, texts)!
       const text = picked.text

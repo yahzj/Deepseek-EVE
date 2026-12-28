@@ -1,4 +1,4 @@
-export type PlayerFacilityKind = 'power' | 'life-support' | 'service' | 'refinery' | 'research' | 'manufacturing' | 'training' | 'warning'
+export type PlayerFacilityKind = 'power' | 'life-support' | 'service' | 'refinery' | 'research' | 'manufacturing' | 'training' | 'warning' | 'shipyard' | 'berth' | 'selection'
 export type PlayerStationBill = Readonly<Record<string, number>>
 
 /** 宿主负责真实库存/货舱与互斥；模块不拥有第二套生产或运输实现。 */
@@ -13,10 +13,15 @@ export interface PlayerStationHost {
   /** 已接收、具备工程资格且未被其他岗位占用的身份；本模块自行扣除已有工程占用。 */
   engineers?(): readonly number[]
   /** 已安排且具备人员/材料条件的设施作业请求；供电仍由站点单点分配。 */
+  priority?(): readonly number[]
+  canReplace?(cellIndex: number): boolean
+  replacementFinished?(cellIndex: number): void
   workingCells?(): readonly number[]
-  cellCount?(): 9 | 16
+  fieldPower?(): number
+  cellCount?(): 9 | 16 | 25
+  adjacency?(): { active: boolean; layout?: readonly number[] }
   unlocked?(kind: PlayerFacilityKind): boolean
-  facilityState?(cellIndex: number): { level: 1 | 2; damaged: boolean }
+  facilityState?(cellIndex: number): { level: number; damaged: boolean }
   externalConstructionPower?(): number
 }
 export interface PlayerStationProject {
@@ -28,6 +33,7 @@ export interface PlayerStationProject {
   paused: boolean
   /** 首座发电的限定启动施工能力；同一时刻不能给另一座发电使用。 */
   startup?: true
+  replace?: PlayerFacilityKind
   /** 实际开工绑定的工程师身份；暂停/缺电仍由该工程占用。 */
   engineerIndex?: number
 }
@@ -48,6 +54,7 @@ export interface PlayerStationState {
 export type PlayerStationAction = { kind: 'approve' }
   | { kind: 'pause' | 'resume' | 'cancel'; cellIndex?: number }
   | { kind: 'build'; facility: PlayerFacilityKind; cellIndex: number }
+  | { kind: 'replace'; facility: PlayerFacilityKind; cellIndex: number }
   | { kind: 'toggle'; cellIndex: number }
 
 export type PlayerStationReason = 'invalid-state' | 'invalid-action' | 'busy' | 'body-required'

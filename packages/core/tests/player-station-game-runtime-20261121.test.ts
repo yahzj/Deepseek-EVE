@@ -10,6 +10,7 @@ import { PLAYER_FACILITIES, PLAYER_STATION_BODY_BILL } from '../src/playerStatio
 import { loadSaveFile, serializeSaveFile } from '../src/save'
 import { shipOperationBlockReason } from '../src/shipActionPolicy'
 import { stationCrewShip } from '../src/playerStation/gameShips'
+import { STATION_RESEARCH_CATALOG } from '../src/playerStation/research'
 
 function world() {
   const ctx = buildSimContext(), state = createInitialState({ nowWallMs: 0, seed: 20261121 })
@@ -88,7 +89,7 @@ describe('第二阶段正式游戏宿主', () => {
     Object.assign(w.state.warehouse.items, PLAYER_FACILITIES.power.bill)
     expect(w.command('station', { kind: 'build', facility: 'power', cellIndex: 0 }).ok).toBe(true)
     w.advance(44); expect(w.runtime.view().power.supply).toBe(0)
-    w.advance(1); expect(w.runtime.view().power.supply).toBe(24)
+    w.advance(1); expect(w.runtime.view().power.supply).toBe(26)
   })
   it('撤销主体后的材料必须由真实副船分趟回收，到港只退一次', () => {
     const w = world(); w.command('activate', {}); w.command('station', { kind: 'approve' })
@@ -176,7 +177,7 @@ describe('第二阶段正式游戏宿主', () => {
     advanceGame(w.state, 46 * 60_000, w.ctx)
     for (let n = 0; n < 46 * 60; n++) advanceGame(other, 1000, w.ctx)
     expect(other.playerStation).toEqual(w.state.playerStation)
-    expect(w.runtime.view().power.supply).toBe(24)
+    expect(w.runtime.view().power.supply).toBe(26)
   })
   it('结算异常回滚正式库存/人口/船锁，未取走半单产物', () => {
     const w = ready(); w.runtime.g.population.people[0] = { status: 'resident', receiveMs: 120000 }
@@ -191,6 +192,36 @@ describe('第二阶段正式游戏宿主', () => {
   it('正式船只资格读取现有船型与装配，不回退到合成配置', () => {
     const w = world(), ship = stationCrewShip(w.state, w.ctx, w.shipId)!
     expect(ship.available).toBe(true); expect(ship.tier).toBe(1)
-    expect(stationCrewShip(w.state, w.ctx, w.state.shipId)).toMatchObject({ available: false, home: false })
+    expect(stationCrewShip(w.state, w.ctx, w.state.shipId)).toMatchObject({ available: false, home: true, flagship: true })
+  })
+  it('普通课程实际占用培训中心时，不允许组队、进修或安排团队训练而写出冲突存档', () => {
+    const w = ready(), game = w.runtime.g
+    game.station.cells.push({ cellIndex: 3, kind: 'training', enabled: true })
+    const training = STATION_RESEARCH_CATALOG.find(project => project.id === 'station-training')!
+    game.research.archives[training.id] = { progressMs: training.durationMs, completed: true }
+    for (let index = 0; index < 4; index++) game.population.people[index] = { status: 'resident', receiveMs: 120_000 }
+    const create = { kind: 'create', shipId: w.shipId, members: [0] }
+    const assign = { kind: 'assign', cellIndex: 3, personIndex: 3, course: 'engineer' }
+    expect(w.command('crew', create).ok).toBe(true)
+    expect(w.runtime.academyView().crewSeatBusy).toBe(true)
+    expect(w.command('academy', assign)).toEqual({ ok: false, reason: 'busy' })
+    w.advance(30)
+    const teamId = game.crew.teams[0].id
+    const promote = { kind: 'promote', teamId }
+    expect(w.runtime.academyView().crewSeatBusy).toBe(false)
+    expect(w.command('academy', assign).ok).toBe(true)
+    expect(w.runtime.crewView()).toMatchObject({ seatCount: 1, seatUsed: 1, academyActive: true })
+    expect(w.command('academy', { kind: 'pause' }).ok).toBe(true)
+    expect(w.runtime.crewView().seatUsed).toBe(1)
+    expect(w.command('academy', { kind: 'resume' }).ok).toBe(true)
+    const before = structuredClone(game)
+    for (const action of [{ ...create, shipId: w.miner, members: [1] }, promote, { kind: 'plan', teamId, course: 'fire-control' }]) {
+      expect(w.command('crew', action)).toEqual({ ok: false, reason: 'busy' }); expect(game).toEqual(before)
+    }
+    expect(loadSaveFile(serializeSaveFile(w.state, 0)).state.playerStation).toEqual(game)
+    w.advance(30)
+    expect(w.runtime.crewView()).toMatchObject({ seatUsed: 0, academyActive: false })
+    expect(w.command('crew', promote).ok).toBe(true)
+    expect(loadSaveFile(serializeSaveFile(w.state, 0)).state.playerStation).toEqual(game)
   })
 })

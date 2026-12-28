@@ -6,6 +6,9 @@
 
 ## 正在推进
 
+- [网页版收尾](design/web-finish-plan-20261223.md)已进入[本地候选版试玩](design/station-release-20261223.md)。主树整合了[零号存档与经营修复](design/save-station-fixes-20261223.md)。古站、主体续运、首位居民、自主结局和原档继续均由本机开关提供。船长决定暂不发布，已批准的公告等正式开放时入库。平衡参数维持原值，见[供料与回访对照](design/station-supply-study-20261223.md)。
+- 旧 Excel 工作簿导入退出，保留查阅导出与 CSV 回写。独立编辑器优先复核切换项目失败后的保存目标、数值范围与字段关系，详见[数据编辑器说明](data-editor.md)。
+
 - 编队采集与打捞公告草稿待审；功能已随0.1.6部署网页版，完整核心回归与线上核验通过。草稿见`docs/design/work-fleet-production-20261111.md`，发布记录见`docs/design/release-0.1.6-20261112.md`。
 - 信号空间自动探索报告详情UI仍待此前中文标签审定；逐层数据及守卫实战推演已部署网页版，见`docs/design/signal-auto-report-detail-20261109.md`。当前探索与收益系数不改，旧在途任务保持冻结快照。
 - 战斗性能测试已按当前场景与CI负载更新：`packages/core/tests/perf.test.ts` 保留12场1v3离线推进、完成性和40k步数守卫，墙钟门槛调整为5000ms；CI本次实测约2.8s，不再沿用旧1500ms门槛，也不再按版本临时豁免。
@@ -13,14 +16,14 @@
 - 国庆审查遗留已修复并自测，待船长验收；当前问题状态见`docs/review/guoqing-audit-followup.md`，验证与边界见`docs/design/guoqing-audit-closeout-20261029.md`。
 - 每日赏金分档声望与合法候选三档保底、入侵门槛/奖励及声望商店调价已实现，专项自测通过，待验收与公告审核；见`docs/design/bounty-standing-20261030.md`。
 - 功能分目录：战斗及已审直接相关模块第一阶段已完成并推送；全仓迁移未完成。其余域先列归属与拆分清单，超800行文件先交方案，不能直接迁移或截行。
-- 常态多舰编队：船长已要求全部战斗统一指挥成本、数量暂上限12、保留信号空间/旗舰旧4舰机制供回滚，并验证敌我各12舰界面和性能。二号完成改造前基线，必要大文件定向拆分待批准，实施清单见`docs/design/combat-command-implementation-20261030.md`。容量和舰级选靶既定结论见`docs/design/combat-command-budget-20261030.md`，不重复裁定。
-- 声音系统已实现、独立审查修复并复测通过，**追加批（BGM / 环境音 / 战斗细分 / 音高随机）已实现自测、待验收**：15→33 个语义事件、5 场景 BGM、3 环境底噪＋3 随机点缀、6 类音量、战斗音高随机 ±100 音分；素材为仓库目录约定（`assets/sfx|bgm|ambient`）、缺素材即静音。BGM 与外部素材目录已获批，护盾/装甲/结构细分需另批碰 core。**首批 BGM 素材（5 条场景循环）已接入、覆盖 5/33；SFX 与环境音仍待补（缺 = 静音）**。玩家公告待船长审核，随发布批次同步。音效正式入库通道（音效台「导出正式入库包」→ `npm run audio:install` 校验写入）已实现自测、待验收，见`docs/design/audio-ingest-20261104.md`；音效台调试批（居中大窗 + 素材/场景预演/实时触发/入库四页签 + 可收起悬浮条 + 顶栏「♪ 声音」、BGM 换曲 2.5s 自动交叉淡变、桌面一键入库并自动清已入库覆盖）已实现自测、待验收，见`docs/design/sfx-console-20261104.md`；原设计见`docs/design/sound-system-20261102.md`、`docs/design/sound-layers-20261102.md`。
+- 常态多舰编队已进入主树，`packages/core/src/combat/command/config.json` 启用指挥成本，上限 12 艘，旧 4 舰开关关闭。收尾复查敌我各 12 舰的界面和性能。既定容量与舰级选靶见 `docs/design/combat-command-budget-20261030.md`，原改造清单见 `docs/design/combat-command-implementation-20261030.md`。
+- 声音系统、音效台与入库流程待听感验收及公告审核。用 `npm run audio:check` 复核当前覆盖，仍缺入侵结束、开火、未命中、工业完成、技能完成、交易完成、建造完成 7 项。缺素材时静音，是否补齐按实际听感决定。参见 `docs/design/sound-system-20261102.md`、`docs/design/sound-layers-20261102.md`、`docs/design/audio-ingest-20261104.md` 和 `docs/design/sfx-console-20261104.md`。
 
 ## 已确认的讨论范围
 
 | 事项 | 当前状态与下一步 |
 |---|---|
-| 第二阶段人类复苏与玩家空间站 | 已接正式主循环、原仓库/真实副船、v32存档与六页签；调试空间站入口替换旧实验星图，全部星系探索后在穹顶墓园发现古代休眠站并显示标记/详情。船长已批准本地合入，自测通过，未推送/发布，见`docs/design/player-station-game-integration-20261121.md`；完整集中回归与观感验收仍待执行，原百条级内容和特殊战斗技能不在现有预设完成范围 |
+| 第二阶段人类复苏与玩家空间站 | [守备和经营两阶段](design/station-operations-20261224.md)已在本机实装，含 14 场演习、战损修复、扩建改价与预排。[协会贸易、班船、繁荣和海盗防卫](design/station-frontier-20261224.md)已在本机接入，八项改作纪事，改按当前 250 点和四项能力交班，保留旧交班。[本机版](design/station-implementation-20261223.md)古站先用 300 单位人口，6 单位为早期测试数。保留[人口、指挥点与布局要求](design/station-capacity-20261223.md)和[完善计划](design/station-management-plan-20261223.md)。[空站连续试玩](design/station-playthrough-20261223.md)曾证实旧版 6 单位人口可交班。按船长委托选定[班船、航线防卫与独立交班](design/station-trade-independence-20261223.md)，减少决策和必读剧情。[舰员天赋、七类技能与特性](design/station-crew-traits-implementation-20261224.md)已接入本机版。船长选定[满练主职责实际差距约 25%](design/station-crew-growth-20261223.md#满练后的主职责差距)，可用减益换优势。[整队重组、硬盘、指定教学、自动筛选和站区增效](design/station-crew-retraining-20261224.md)已在本机版实装，取消保底。[技能与特性如何改变行动](design/station-crew-skills-traits-20261224.md)，以同条件下的操作差异验收。按[天赋、特性与成长潜力](design/station-crew-growth-20261223.md#八天赋特性与成长潜力)核对专精和兼修两种成长路径，再校准[战斗强度和战利品](design/station-defense-rewards-20261223.md)，验证逐步侦察和早期截航。180 点仅用于协会移交航线。[攻城、营救与离线保护](design/station-siege-recovery-20261223.md)沿用单场损失上限。[海盗活动和区域战役](design/station-pirate-campaign-20261223.md)已有[编制、连续交战与耗材实测](design/station-raid-calibration-20261224.md)。已接通 16 种日常行动和有限军需，[正式攻城、人口营救、建筑损管与封港](design/station-siege-20261224.md)已接入并完成满编、七天离线和战中读档对账。图纸、66 件龙骨组件和课程暂缓。[实战和演练交班、五幕片尾、离线优化、补给和分区界面](design/station-handover-20261226.md)已在本机接入。[3 亿空站试玩](design/station-empty-run-20261226.md)已完成一条早清路线。[缺口与验收](design/station-gaps-20261227.md)记录换弹复核，[回站提示、按需续产、协会长期订单](design/station-resident-operations-20261227.md)已接入本机版。[科研、材料供给、毕业协助和作业药](design/station-science-20261227.md)已实装。[同开局复玩](design/station-replay-20261227.md)已走完五幕并验证重进，[交班、排程与整备修正](design/station-recovery-20261227.md)已处理复玩发现的 P0 与 P1，[P2 用工转向自家生产、科研和后勤](design/station-domestic-work-20261227.md)，[五船矿区接驳](design/station-haul-20261228.md)续谈至[居民驾驶与外派用点](design/station-resident-haul-20261228.md)，另议[清剿后的战力验证](design/station-defense-challenge-20261228.md)与[联防强度和收益实测](design/station-regional-benchmark-20261228.md)，[战前准备与自动作战](design/station-war-preparation-20261228.md)的方案暂缓，[战场地图](design/station-theater-20261228.md)保留作备选，[暂停海盗正式攻城](design/station-siege-pause-20261228.md)，保留日常行动与交班演练。接驳、联防与新战役均未实装，普通玩家月度节奏仍待跟踪，参见[讨论目录](design/station-discussions.md)。仅本机，外部试玩和主观验收待船长安排，暂不发布 |
 | 新虫洞与星系、地表原型 | 存在独立实验实现与测试，公开入口状态按对应现行设计及实现确认；不能把原型通过当成上线批准 |
 | 第三方审查跟进 | 从`docs/review/guoqing-audit-followup.md`读当前摘要；旧审查报告须船长明确要求才可查阅 |
 | 本地市场异步玩家订单 | 机制方向已确认，见`docs/design/player-market-relay-20261104.md`；保留本地 NPC 市场，抽样混入玩家订单；不改普通/铁人模式和导入导出。稀缺商品最终报价含溢价，倍率、价格边界、投放量及结算协议待定，尚未实施；不同于下方旧现货订单簿服务 |
@@ -30,7 +33,7 @@
 | 事项 | 保留的决策状态 |
 |---|---|
 | 桌面版发行 | 2026-11-09 船长明确暂停，直到明确要求恢复；日常推送、部署只发网页版，不打包、重试或发布 Windows 绿色版及安装程序。入口边界见 `.github/RELEASING.md` |
-| 新入侵设计 | 已恢复到鱿鱼亡军小怪的功能编队讨论；8舰角色样本含舰炮线列、有限蜂群、火力锚点及待裁定支援舰，尚未确认入卡或数值。设计稿见`docs/design/new-invasion-design-20261030.md`；代码、敌卡、掉落和排期仍未授权 |
+| 新入侵设计 | 二号工作树已有未合入的亡军隐匿挂载及上位补给舰原型，见二号 `docs/design/new-invasion-design-20261030.md`。主树讨论稿同名。正式敌卡、编队、倍率、旗舰、掉落及排期仍待确认，保持挂起 |
 | T12装备三级筛选 | 挂起，未授权实施；重新核对界面筛选链后集中提问，不凭旧交接补造需求 |
 | C7新敌舰与深层卡 | 船长要求挂起；舰型、层档与收益均需重新确认，旧建议不当作已选方案 |
 | 经济流派目标带 | 尚未确定新的平衡目标；旧仿真数字退出本页，重开时用现行工具重新取数 |

@@ -13,10 +13,14 @@ import { foeCapacitorRangeBonusOf } from './gravekeeperCombat'
 import { supportEffectPartsOf } from '../stacking'
 import { plugEffectPartsOf } from '../plugEffects'
 
+export function foeWeaponRangeOf(battle: BattleState, foe: UnitSpec, weapon: WeaponSpec): number {
+  return weapon.src === 'drone' ? foeDroneRangeOf(battle, weapon, foe) : foeGunMaxRangeOf(battle, foe, weapon)
+}
+
 export function foeRangeEwSpecsOf(battle: BattleState, foes: readonly UnitSpec[]): UnitSpec[] {
   const cut = battle.rangeEwVersion === 1 ? battle.rangeEw?.foeCut ?? 0 : battle.meFoeRangeDebuff ?? 0
   return foes.filter(foe => battle.units[foe.tag] && !foeUnitDeadOf(battle, foe.tag)).map(foe => ({ ...foe, weapons: foe.weapons.map(weapon => ({ ...weapon,
-    maxRangeM: weapon.src === 'drone' ? foeDroneRangeOf(battle, weapon, foe) : foeGunMaxRangeOf(battle, foe, weapon),
+    maxRangeM: foeWeaponRangeOf(battle, foe, weapon),
   })),
     foeRangeBand: foe.foeRangeBand ? { ...foe.foeRangeBand,
       max: foeRangeWithDebuff(foe.foeRangeBand.max, 1, cut) } : foe.foeRangeBand,

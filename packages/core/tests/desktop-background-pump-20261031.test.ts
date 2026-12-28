@@ -31,6 +31,8 @@ function boot(env: Record<string, string | undefined> = {}) {
     'node:path': { join },
     '@whale/data': { L10N: {}, l10nEntryText: vi.fn() },
     '../shared/saveQueue': { createSaveQueue: () => vi.fn() },
+    '../shared/stationBackup': { stationBackupTime: vi.fn() },
+    './stationBackup': { preserveStationText: vi.fn(), readProtectedSave: vi.fn() },
     './atomicSaveWrite': { atomicSaveWrite: vi.fn() },
     './ironmanLedger': { ironmanLedgerStore: () => ({}), ironmanInfoOfSaveText: vi.fn() },
   }

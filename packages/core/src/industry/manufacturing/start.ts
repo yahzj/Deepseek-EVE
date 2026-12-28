@@ -4,14 +4,15 @@ import type { CommandResult } from '../../engine'
 import type { GameState } from '../../state'
 import type { AiCoreType, SimContext } from '../../types'
 import { formatDurationMs } from '../../time'
-import { aiCoreCapBlock, aiCoreName, aiEfficiency, countAiCore, occupyAiCore } from '../../ai'
+import { aiCoreCapBlock, aiCoreName, countAiCore, occupyAiCore } from '../../ai'
 import { stationIndustryBlocked, stationActivityStartBlockReason } from '../../location'
 import { queueStationActivity } from '../../stationActivityPending'
 import { DEEP_SPACE_PROBE_BLUEPRINT_ID, probeManufacturingUnlocked } from '../../probeManufacturing'
 import { findBuildable, isSingleUseBlueprint, recipeCapability, ownsBlueprint, blueprintName, spendOneTimeBook, productNameOf } from './blueprints'
 import { missingMaterials, spendMaterialsFor } from './materials'
 import { manufacturingManualActive } from './view'
-import { calcBuildDurationMs } from './duration'
+import { buildWorkMs } from './duration'
+import { workDurationMs } from '../../workRate'
 
 export function startManufacturing(
   state: GameState,
@@ -94,13 +95,7 @@ export function startManufacturing(
       errorId: 'core.manufacturing.001',
     }
   }
-  let durationMs = calcBuildDurationMs(state, ctx, buildable.spec)
-  if (worker !== 'pilot') {
-    const eff = aiEfficiency(state, ctx, worker)
-    durationMs = Math.max(1, Math.round(durationMs / eff))
-  }
-  const autoLv = Math.min(5, state.skills.trained['industrial-automation'] ?? 0)
-  if (autoLv > 0) durationMs = Math.max(1, Math.round(durationMs * Math.max(0, 1 - 0.05 * autoLv)))
+  const durationMs = buildWorkMs(state, ctx, buildable.spec, worker)
   if (worker !== 'pilot' && !occupyAiCore(state, worker)) {
     return {
       ok: false,
@@ -135,7 +130,7 @@ export function startManufacturing(
   addLog(
     state,
     'trade',
-    `制造开始：${productName}（蓝图「${blueprintName(ctx, blueprintId)}」）${cap.consumeBook ? '［一次性图纸：已消耗，本配方只能制造一次］' : ''}，${worker === 'pilot' ? '主控亲自开线' : `${aiCoreName(worker)}驱动`}，预计 ${formatDurationMs(durationMs)} 完成。`,
+    `制造开始：${productName}（蓝图「${blueprintName(ctx, blueprintId)}」）${cap.consumeBook ? '［一次性图纸：已消耗，本配方只能制造一次］' : ''}，${worker === 'pilot' ? '主控亲自开线' : `${aiCoreName(worker)}驱动`}，预计 ${formatDurationMs(workDurationMs(state, 'make', durationMs))} 完成。`,
   )
   return { ok: true }
 }

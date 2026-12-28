@@ -587,6 +587,9 @@ export interface AnomalyDef {
 }
 
 export interface SimContext {
+  /** 由宿主显式开启，仅用于本机空间站预览，不进入存档。 */
+  stationPreview?: boolean
+  stationSiegeSimulation?: boolean
   planetary?: import('./planetTypes').PlanetCatalog
   skills: SkillCatalog
   ships: ReadonlyMap<string, ShipDef>
@@ -757,6 +760,7 @@ export interface CommsFactionDef {
 export type CommsJumpPage = 'map' | 'ship' | 'fit' | 'items' | 'market' | 'industry' | 'skills' | 'comms' | 'task'
 
 export type CommsTrigger =
+  | { kind: 'stationMail'; stage: 'discovery' | 'resident' | 'production' | 'independence' }
   | { kind: 'industrialFleetRisk' }
   | { kind: 'start' }
   | { kind: 'firstTask'; taskId: string }

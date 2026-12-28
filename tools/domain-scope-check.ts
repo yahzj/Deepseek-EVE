@@ -53,7 +53,7 @@ const DOMAINS: readonly Domain[] = [
   { name: '虫洞', globs: ["packages/core/src/wormhole/**","packages/core/src/signalAuto/**","packages/data/src/wormhole/**"] },
   { name: '舰船与装配', globs: ["packages/core/src/ships/**","apps/desktop/src/renderer/src/features/ships/**"] },
   { name: 'AI 核心', globs: ["packages/core/src/ai/**"] },
-  { name: '站点与位置', globs: ["apps/desktop/src/renderer/src/features/stations/**"] },
+  { name: '站点与位置', globs: ['apps/desktop/src/renderer/src/features/stations/**', 'apps/desktop/src/renderer/src/panels/AncientStationCard.tsx'] },
   { name: '运输与时效任务', globs: ["apps/desktop/src/renderer/src/features/transport/**"] },
   {
     name: '舰船与装配',
@@ -109,7 +109,7 @@ const DOMAINS: readonly Domain[] = [
   },
   {
     name: '站点与位置',
-    globs: ['packages/core/src/location.ts', 'packages/core/src/station.ts', 'packages/data/src/stations.ts'],
+    globs: ['packages/core/src/location.ts', 'packages/core/src/station.ts', 'packages/core/src/playerStation/**', 'packages/data/src/stations.ts', 'packages/data/src/playerStationText.ts'],
   },
   {
     name: '任务与教程',

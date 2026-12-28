@@ -74,37 +74,47 @@ export function setRangeEwSimulationTotals(ctx: SimContext, totals: { me?: numbe
   simulationTotals.set(ctx, { ...totals })
 }
 
+function inRangeEw(battle: BattleState, tag: string): boolean {
+  const unit = battle.units[tag]
+  return !!unit && isAlive(battle, tag)
+    && (unit.enteredAtMs === undefined || unit.enteredAtMs <= battle.lastTickGameMs)
+}
+
 export function battleRangeEwOf(state: GameState, ctx: SimContext, battle: BattleState,
   foes: readonly UnitSpec[], leader = state.shipId): RangeEwContest {
-  const alive = (tag: string) => {
-    const unit = battle.units[tag]
-    return !!unit && isAlive(battle, tag)
-      && (unit.enteredAtMs === undefined || unit.enteredAtMs <= battle.lastTickGameMs)
-  }
   const roster = battle.myFleet ?? [{ tag: 'player', shipId: leader }]
   return rangeEwContestOf(
-    playerRangeEwOf(state, ctx, roster.filter(row => alive(row.tag)).map(row => row.shipId)),
-    foes.filter(row => alive(row.tag)).map(foeRangeEwOf), simulationTotals.get(ctx),
+    playerRangeEwOf(state, ctx, roster.filter(row => inRangeEw(battle, row.tag)).map(row => row.shipId)),
+    foes.filter(row => inRangeEw(battle, row.tag)).map(foeRangeEwOf), simulationTotals.get(ctx),
   )
 }
 
-const rangeEwCache = new WeakMap<BattleState, { signature: string; view: RangeEwContest }>()
 export function syncRangeEw(state: GameState, ctx: SimContext, battle: BattleState,
   foes: readonly UnitSpec[], leader = state.shipId): RangeEwContest {
-  const roster = battle.myFleet ?? [{ tag: 'player', shipId: leader }]
-  const signature = JSON.stringify([battle.lastTickGameMs, roster.map(row => {
-    const ship = fleetDefOf(state, ctx, row.shipId)
-    return [row.tag, row.shipId, ship?.tier, ship?.rangeEwBonus, ship?.rangeEwEquipmentBonusPct,
-      shipDisplayName(state, ctx, row.shipId), state.fleet[row.shipId]?.fitted,
-      battle.units[row.tag]?.enteredAtMs, battle.units[row.tag] ? isAlive(battle, row.tag) : false]
-  }), foes.map(row => [row.tag, row.hullClassTier, row.rangeEwBonus, row.rangeEwEquipmentBonusPct, row.rangeEwStrength,
-    battle.units[row.tag]?.enteredAtMs, battle.units[row.tag] ? isAlive(battle, row.tag) : false]), simulationTotals.get(ctx)])
-  const cached = rangeEwCache.get(battle)
-  if (cached?.signature === signature) return cached.view
   const view = battleRangeEwOf(state, ctx, battle, foes, leader)
   battle.rangeEw = view
   if (view.foeCut > 0) battle.meFoeRangeDebuff = view.foeCut
   else delete battle.meFoeRangeDebuff
-  rangeEwCache.set(battle, { signature, view })
   return view
+}
+
+// 仅限一次同步推进：装配与舰体规格固定，逐拍核对入场、沉没和复活，换波或支援变更立即重算。
+export function rangeEwForAdvance(state: GameState, ctx: SimContext, battle: BattleState, leader: string) {
+  const roster = battle.myFleet ?? [{ tag: 'player', shipId: leader }]
+  let previous: readonly UnitSpec[] | undefined
+  let participants: { tag: string }[] = []
+  const active: boolean[] = []
+  return (foes: readonly UnitSpec[]) => {
+    let changed = previous !== foes
+    if (changed) {
+      previous = foes
+      participants = [...roster, ...foes]
+    }
+    for (let i = 0; i < participants.length; i++) {
+      const present = inRangeEw(battle, participants[i]!.tag)
+      if (active[i] !== present) changed = true
+      active[i] = present
+    }
+    if (changed) syncRangeEw(state, ctx, battle, foes, leader)
+  }
 }

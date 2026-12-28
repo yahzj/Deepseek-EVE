@@ -3,7 +3,7 @@ import { buildSimContext } from '@whale/data'
 import { createInitialState } from '../src/state'
 import { addShipToFleet } from '../src/fleetBook'
 import { fitModule } from '../src/equipment'
-import { rangeEwBaseOf, rangeEwCutOf, playerRangeEwOf, rangeEwContestOf, foeRangeEwOf, syncRangeEw } from '../src/combat/rangeEw'
+import { rangeEwBaseOf, rangeEwCutOf, playerRangeEwOf, rangeEwContestOf, foeRangeEwOf, syncRangeEw, battleRangeEwOf, rangeEwForAdvance } from '../src/combat/rangeEw'
 import { rangeEwPreviewOf, rangeEwBattleView } from '../src/combat/rangeEwPreview'
 import { createFoeSpecs, activeFoeSpecsOf } from '../src/combat/foes/catalog'
 import { startFleetBattleFor } from '../src/combat/startFleet'
@@ -145,6 +145,45 @@ describe('射程电子战强度', () => {
     expect(syncRangeEw(state, ctx, battle, foes).foeStrength).toBe(total)
     battle.units[jammer.tag]!.hp = { s: 0, a: 0, h: 0 }
     expect(syncRangeEw(state, ctx, battle, foes).foeStrength).toBe(total - foeRangeEwOf(jammer).total)
+  })
+
+  it('逐拍核对入场与存活，换波同标签以及下次推进改装时都重新计算', () => {
+    const { state, id } = setup()
+    const bal = ctx.balance.battle
+    const me = createPlayerSpec(state, ctx, id)!
+    const foes = activeFoeSpecsOf(ctx.anomalies.get('ink-flagship')!, bal, 3)
+    const battle = createBattleState(me, foes, 0, 0)
+    battle.rangeEwVersion = 1
+    const sync = rangeEwForAdvance(state, ctx, battle, id)
+    const check = (wave = foes) => {
+      sync(wave)
+      const expected = battleRangeEwOf(state, ctx, battle, wave, id)
+      expect(battle.rangeEw).toStrictEqual(expected)
+      expect(battle.meFoeRangeDebuff).toBe(expected.foeCut || undefined)
+      expect(battleOpenM(me, wave, bal, battle)).toBe(battleOpenM(me, foeRangeEwSpecsOf(battle, wave), bal))
+    }
+    const enemy = battle.units[foes[0]!.tag]!
+    enemy.enteredAtMs = 20
+    check()
+    battle.lastTickGameMs = 10
+    check()
+    battle.lastTickGameMs = 20
+    check()
+    const hp = enemy.hp
+    enemy.hp = { s: 0, a: 0, h: 0 }
+    check()
+    enemy.hp = hp
+    check()
+    battle.units.player!.hp = { s: 0, a: 0, h: 0 }
+    check()
+    battle.units.player!.hp.h = 1
+    check()
+    const next = foes.map(foe => ({ ...foe, rangeEwStrength: 0, rangeEwBonus: 0, hullClassTier: 1 as const }))
+    check(next)
+    state.fleet[id]!.fitted = { high: [], mid: [], low: [] }
+    rangeEwForAdvance(state, ctx, battle, id)(next)
+    expect(battle.rangeEw!.meStrength).toBe(45)
+    expect(battle.rangeEw).toStrictEqual(battleRangeEwOf(state, ctx, battle, next, id))
   })
 
   it('互斥支援逐分支预览且各有武器详情，不把未来两支合并', () => {

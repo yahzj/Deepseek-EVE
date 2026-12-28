@@ -1,4 +1,4 @@
-/** 只读核验仓库测试档：v31 应可读，所有低版本应明确拒绝。 */
+/** 只读核验仓库测试档：支持范围内的版本须能迁到当前版，更早版本须明确拒绝。 */
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadSaveFile, MIN_SUPPORTED_SAVE_VERSION, SaveError } from '../packages/core/src/save'
@@ -40,7 +40,7 @@ for (const f of files) {
     }
     continue
   }
-  if (raw.version !== CURRENT_STATE_VERSION) {
+  if (typeof raw.version !== 'number' || !Number.isSafeInteger(raw.version) || raw.version > CURRENT_STATE_VERSION) {
     rows.push(`❌ ${f}（版本缺失或异常：${String(raw.version)}）`)
     bad += 1
     continue
@@ -72,7 +72,7 @@ for (const f of files) {
       okN += 1
       readableN += 1
       rows.push(
-        `✅ ${f}（v${state.version}）step=${state.onboarding.step} · 当前版本可读`,
+        `✅ ${f}（v${raw.version} → v${state.version}）step=${state.onboarding.step} · 当前版本可读`,
       )
     }
   } catch (e) {

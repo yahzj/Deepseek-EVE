@@ -1,7 +1,7 @@
 import type { GameState, BountyWinMC } from '@whale/core'
 
 export type BountyWinRequest =
-  | { kind: 'init'; generation: number; locale: 'zh' | 'en'; snapshot: { ev: GameState; uid: string } }
+  | { kind: 'init'; generation: number; locale: 'zh' | 'en'; snapshot: { ev: GameState; uid: string; fire?: number } }
   | { kind: 'run'; generation: number; id: string }
 
 export type BountyWinResponse =

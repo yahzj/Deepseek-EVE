@@ -106,6 +106,11 @@ export function FirstTasks({
          * 末段并列批时那一批各自判断、都能点。
          */
         const claimable = claimableFirstTasks(state, engine.ctx).some((d) => d.id === def.id)
+        // ⟪文案调整 2026-12-23⟫ 旧档和拆炮、缺弹的舰队仍可用空高槽鲣鱼级参加演习。
+        const showBasicGunHint = def.id === 'first-bounty' && !claimable && !state.expedition.active
+          && ((state.warehouse.items['ammo-kinetic-l'] ?? 0) <= 0
+            || !Object.values(state.fleet).some(ship => ship.defId === 'sandcat' && ship.fitted.high.includes('mod-turret-civ')))
+          && Object.values(state.fleet).some(ship => ship.defId === 'sh-falconet')
         /** 奖励口袋 → 一行文案（完成奖励与起手道具共用这段拼法） */
         const pocketText = (r: typeof def.reward): string => {
           const parts: string[] = []
@@ -165,7 +170,10 @@ export function FirstTasks({
               </span>
             </div>
             {/* 正文：一段话讲清怎么做 / 做成什么样 / 有什么奖励 */}
-            <div className="app-station-mats">{firstTaskText(def, loc, 'detail')}</div>
+            <div className="app-station-mats">
+              {firstTaskText(def, loc, 'detail')}
+              {showBasicGunHint && <div>{tr('ui.firstTasks.015')}</div>}
+            </div>
             <div className="app-station-deliver">
               <span className="app-dim">{tr('ui.firstTasks.001')} </span>
               {tr(FIRST_GOAL_IDS[def.id]!)}

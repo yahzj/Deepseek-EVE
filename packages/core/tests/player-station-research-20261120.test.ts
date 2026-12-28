@@ -68,7 +68,7 @@ describe('独立玩家站C3：首项科研', () => {
     const w = world(); w.assign(); w.advance(100)
     for (const mutate of [(s: any) => { s.projectId = 'unknown' }, (s: any) => { s.progressMs = -1 },
       (s: any) => { s.completed = true }, (s: any) => { s.progressMs = STATION_FIRST_RESEARCH.durationMs },
-      (s: any) => { s.assignment.personIndex = 6 }, (s: any) => { s.assignment.paused = 'false' },
+      (s: any) => { s.assignment.personIndex = 300 }, (s: any) => { s.assignment.paused = 'false' },
       (s: any) => { s.progressMs = STATION_FIRST_RESEARCH.durationMs; s.completed = true }]) {
       const invalid = structuredClone(w.state); mutate(invalid); expect(() => cleanStationResearch(invalid)).toThrow()
     }

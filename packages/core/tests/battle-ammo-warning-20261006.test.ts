@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { buildSimContext } from '@whale/data'
 import { createInitialState, type GameState } from '../src/state'
 import { addShipToFleet } from '../src/shipyard'
+import { fitModule } from '../src/equipment'
 import { ammoLoadTotals, createPlayerSpec, startFleetBattleFor } from '../src/combat'
 import { loadAmmoTier } from '../src/combatAmmo'
 import { battleAmmoPreloadPlan } from '../src/battleAmmoPreflight'
@@ -22,6 +23,7 @@ const BASE = 'ammo-kinetic-l'
 const MK2 = 'ammo-kinetic-2'
 function setup(count = 2) {
   const state = createInitialState({ nowWallMs: 0, seed: 7, prologue: true })
+  state.warehouse.items = {}
   state.standingsEarned = { dsi: 20 }
   state.skills.trained['fleet-command-basic'] = 5
   state.skills.trained['fleet-command-coordination'] = 5
@@ -143,6 +145,24 @@ function warningProbe() {
 }
 
 describe('真实开战外壳软确认', () => {
+  it('序章磷虾装上采集器后首战可以直接出击，少一发仍触发正常预警', () => {
+    const p = warningProbe()
+    const fresh = createInitialState({ nowWallMs: 0, seed: 7, prologue: true })
+    fresh.shipId = 'sandcat'
+    fresh.moduleBay['mod-miner-1'] = 1
+    expect(fitModule(fresh, 'mod-miner-1', ctx).ok).toBe(true)
+    p.methods.state = fresh
+    const ships = combatRosterOf(fresh)
+    const run = vi.fn(() => ({ ok: true }))
+    expect(battleAmmoPreloadPlan(fresh, ctx, ships).rows).toMatchObject([
+      { shipId: 'sandcat', itemId: BASE, need: 150, can: 150, missing: 0 },
+    ])
+    expect(p.warn('expedition:ano-training', ships, run).ok).toBe(true)
+    fresh.warehouse.items[BASE] = 149
+    expect(p.warn('expedition:ano-training', ships, run).errorId).toBe('ui.battleAmmo.001')
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
   it('首击列清可装/需量/缺额，不扣弹不停止活动；30秒内同按钮二击才执行', () => {
     const p = warningProbe()
     p.state.mining.active = true

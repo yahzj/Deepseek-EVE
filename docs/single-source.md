@@ -62,6 +62,20 @@
 
 古代休眠站发现归`playerStation/discovery.ts:ancientStationDiscovered`：逐个当前星系ID核对探索，星图、详情和正式宿主共用。正式玩家站资源宿主归`playerStation/gameRuntime.ts:PlayerStationGameRuntime`：站内模块只通过宿主存取原仓库和真实舰队，正式界面不导入tools预览状态。复合随档清洗归`playerStation/gameSave.ts:cleanPlayerStationGame`，保留资源、人口、任务锁与成果交叉检查；护栏为正式宿主、存档、适配器及连续流程专项。
 
+当前星图是否齐全由 `playerStation/discovery.ts` 的 `stationMapComplete` 核对。旧发现标记只作展示依据。任务备料由 `playerStation/gameRuntime.ts` 的 `stationPreparation` 读取同一份工程减免料单。`playerStation/supply.ts` 中的 `cleanStationSupply` 和 `afterSupplyArrival` 负责续运授权的读档核对与到货决策。正式资源宿主仍独占扣料、退货和船锁操作。回归见 `station-supply-20261223.test.ts`。
+
+[复玩修正](design/station-recovery-20261227.md)的派生值由下表各模块统一计算。界面读取同一结果，确认执行时再核对一次。护栏为 F2、F3 和各行专项。
+
+| 用途 | 计算入口 | Vitest 专项 |
+| --- | --- | --- |
+| 交班防务配置 | `playerStation/handover.ts` 的 `defensePlan` | `station-handover-20261226.test.ts` |
+| 科研缺料与可用时长 | `playerStation/researchSupplyView.ts` 的 `researchSupplyView` | `station-science-return-20261227.test.ts` |
+| 星图开工条件 | `playerStation/fieldAtlas.ts` 的 `atlasStart` | `player-station-research-rotation-20261227.test.ts` |
+| 常住目标与繁荣差额 | `playerStation/populationGoal.ts` 的 `prosperityGoal` | `player-station-population-goals-20261227.test.ts` |
+| 岗位与工业用电容量 | `playerStation/populationWork.ts` 的 `populationWork` | `player-station-population-goals-20261227.test.ts` |
+| 轮训转守备候选 | `playerStation/crewDuty.ts` 的 `trainingDutySelection` | `crew-shift-20261227.test.ts` |
+| 同型舰补空槽预演 | `ships/fitting/presetFill.ts` 的 `previewFitFill` | `fit-fill-20261227.test.ts` |
+
 换驾驶：`changeShipBlockReason`（`shipyard.ts`）只读当前舰与目标舰状态，保留采矿、打捞、远征返航和AI召回例外；舰船页、自动探索主控交接与`changeShip`共用，拒绝时不先停运或清仓。
 
 停工位置预检：`stationActivityStartState`（`location.ts`）浅投影现有运输、巡逻、交付的即时停工落点及采矿/打捞真实返航后的基地；站内活动门禁和航路前置共用，不退款、不改原档、不缩短返航。

@@ -1,343 +1,386 @@
-export const STATION_SECURITY_TRAVEL_MS = 5 * 60_000
-export const STATION_SECURITY_JOB_MS = 30 * 60_000
-export const STATION_SECURITY_RAID_MS = 6 * 60 * 60_000
-export const STATION_SECURITY_REPORT_LIMIT = 100
-/** nameId 复用既有异常卡身份，由宿主从本地化异常表取名。 */
-export const STATION_SECURITY_SOURCES = Object.freeze([
-  Object.freeze({ id: 'ano-harbor-escort', nameId: 'ano-harbor-escort' }),
-  Object.freeze({ id: 'ano-pirate-post', nameId: 'ano-pirate-post' }),
-  Object.freeze({ id: 'ano-abandoned-platform', nameId: 'ano-abandoned-platform' }),
-] as const)
-export const STATION_SECURITY_ESCORT_BILL = Object.freeze({ 'repairkit-civ': 4, 'ammo-kinetic-l': 60 })
-export const STATION_SECURITY_ESCORT_REWARD = Object.freeze({ 'part-circuit': 20 })
-export type StationSecuritySourceId = typeof STATION_SECURITY_SOURCES[number]['id']
-export type StationSecurityKind = 'patrol' | 'clear' | 'escort'
-export interface StationSecurityResult {
-  /** ammoUsed 是实际消耗材料账，可含原引擎维修组件；宿主只原子扣一次。 */
-  outcome: 'victory' | 'defeat'; durationMs: number; ammoUsed?: Record<string, number>; reward: Record<string, number>
-}
-interface Deployment { teamIds: string[]; shipIds: string[]; paused: boolean }
-export interface StationSecurityMission extends Deployment {
-  id: number; sourceId?: StationSecuritySourceId; kind: StationSecurityKind
-  phase: 'outbound' | 'operation' | 'returning'; progressMs: number; durationMs: number
-  stopped: boolean; reason?: StationSecurityReason; result?: StationSecurityResult; completed: boolean
-}
-export interface StationSecurityReport {
-  id: number; clockMs: number; kind: StationSecurityKind | 'raid' | 'harassment' | 'returned'
-  missionId?: number; sourceId?: StationSecuritySourceId; teamIds: string[]
-  outcome?: 'victory' | 'defeat'; durationMs: number; ammoUsed: Record<string, number>; reward: Record<string, number>
-  /** 由宿主按报告 id 一次性发放；core 不写船员账。 */
-  experience: number; materialRisk: boolean; reason?: StationSecurityReason
-}
-export interface StationSecurity {
-  version: 1; clockMs: number; sequence: number
-  sources: { id: StationSecuritySourceId; nameId: string; cleared: boolean; nextRaidMs: number; raids: number }[]
-  guard?: Deployment
-  mission?: StationSecurityMission
-  raid?: { sourceId: StationSecuritySourceId; progressMs: number; result: StationSecurityResult }
-  reports: StationSecurityReport[]
-  /** 累计在外执行时间（毫秒），不读取财富或建筑等级。 */
-  exposure: number
-}
-export interface StationSecurityHost {
-  ready(): boolean
-  warningOnline(): boolean
-  team(id: string): { available: boolean; shipId: string } | undefined
-  /** 原子核对人员、队伍及实际船实例的跨岗位互斥，成功后同时锁定。 */
-  claimTeams(ids: readonly string[]): boolean
-  releaseTeams(ids: readonly string[]): void
-  available(itemId: string): number
-  take(bill: Readonly<Record<string, number>>): boolean
-  settle(result: { reward: Record<string, number> }): void
-  /** 必须由宿主调用既有战斗引擎；本模块只推进结果的真实耗时。 */
-  resolve(teamIds: readonly string[], sourceId: StationSecuritySourceId): StationSecurityResult
-}
-export type StationSecurityReason = 'invalid-action' | 'busy' | 'teams' | 'source' | 'cleared' | 'facilities'
-  | 'supplies' | 'unassigned' | 'paused' | 'stopped' | 'defeat' | 'harassment'
-export type StationSecurityAction = { kind: 'start'; teamIds: string[]; sourceId?: string; missionKind: StationSecurityKind }
-  | { kind: 'guard'; teamIds: string[] } | { kind: 'stop' | 'unguard' }
-  | { kind: 'pause' | 'resume'; target?: 'mission' | 'guard' }
+import { COMBAT_MAX_SHIPS } from '../combat/command/rules'
+import { advanceWork, workRemaining } from './adjacency'
+import { STATION_MAX_PEOPLE } from './stationLimits'
+import { resultOf } from './securitySave'
+import {
+  SECURITY_SLOTS, SECURITY_TEMPLATES, SECURITY_WORK_MS, STATION_SECURITY_ESCORT_BILL, STATION_SECURITY_ESCORT_REWARD,
+  STATION_SECURITY_RAID_MS, STATION_SECURITY_REPORT_LIMIT, STATION_SECURITY_TRAVEL_MS,
+  identity, integer, missionKind, sourceId,
+  type Deployment, type SecuritySlot, type StationSecurity, type StationSecurityAction, type StationSecurityHost,
+  type StationSecurityMission, type StationSecurityReason, type StationSecurityReport, type StationSecuritySourceId,
+} from './securityModel'
 
-const integer = (n: unknown, max = Number.MAX_SAFE_INTEGER): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= max
-const identity = (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length <= 128 && /^[a-zA-Z0-9][a-zA-Z0-9_.:#-]*$/.test(id)
-const sourceId = (id: unknown): id is StationSecuritySourceId => STATION_SECURITY_SOURCES.some(source => source.id === id)
-const missionKind = (kind: unknown): kind is StationSecurityKind => kind === 'patrol' || kind === 'clear' || kind === 'escort'
-const reasons: readonly string[] = ['invalid-action', 'busy', 'teams', 'source', 'cleared', 'facilities', 'supplies', 'unassigned', 'paused', 'stopped', 'defeat', 'harassment']
-const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
-  && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
-function fields(value: unknown, keys: string): asserts value is Record<string, unknown> {
-  if (!record(value) || Object.keys(value).some(key => !keys.split(' ').includes(key))) throw new Error('Invalid station security snapshot')
-}
-function bill(value: unknown): Record<string, number> {
-  if (!record(value) || Object.keys(value).length > 64) throw new Error('Invalid security bill')
-  const copy: Record<string, number> = {}
-  for (const [id, n] of Object.entries(value)) {
-    if (!identity(id) || ['__proto__', 'constructor', 'prototype'].includes(id) || !integer(n, 1_000_000_000)) throw new Error('Invalid security bill')
-    if (n > 0) copy[id] = n
-  }
-  return copy
-}
-function resultOf(value: unknown): StationSecurityResult {
-  fields(value, 'outcome durationMs ammoUsed reward')
-  if ((value.outcome !== 'victory' && value.outcome !== 'defeat') || !integer(value.durationMs, STATION_SECURITY_JOB_MS - 2 * STATION_SECURITY_TRAVEL_MS) || value.durationMs < 1) throw new Error('Invalid security battle result')
-  return { outcome: value.outcome, durationMs: value.durationMs, ammoUsed: bill(value.ammoUsed ?? {}), reward: bill(value.reward) }
-}
-export function createStationSecurity(): StationSecurity {
-  return { version: 1, clockMs: 0, sequence: 0, sources: STATION_SECURITY_SOURCES.map(source =>
-    ({ ...source, cleared: false, nextRaidMs: STATION_SECURITY_RAID_MS, raids: 0 })), reports: [], exposure: 0 }
-}
-function report(state: StationSecurity, entry: Omit<StationSecurityReport, 'id' | 'clockMs'>): void {
+export * from './securityModel'
+export { cleanStationSecurity } from './securitySave'
+
+const fail = (reason: StationSecurityReason) => ({ ok: false as const, reason })
+const success = { ok: true } as const
+const active = (state: StationSecurity, id: StationSecuritySourceId) => state.sources.some(s => s.id === id && !s.cleared)
+const reserved = (state: StationSecurity, id: string) => SECURITY_SLOTS.some(slot => {
+  const m = state[slot]
+  return m && m.kind !== 'escort' && m.sourceId === id && m.phase !== 'returning'
+})
+export function report(state: StationSecurity, entry: Omit<StationSecurityReport, 'id' | 'clockMs'>): void {
   state.reports.push({ ...entry, id: ++state.sequence, clockMs: state.clockMs })
   if (state.reports.length > STATION_SECURITY_REPORT_LIMIT) state.reports.shift()
 }
-function deployment(state: StationSecurity, host: StationSecurityHost, ids: readonly string[]): Deployment | undefined {
-  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 4 || !ids.every(identity) || new Set(ids).size !== ids.length) return
-  const occupied = [state.guard, state.mission].filter((entry): entry is Deployment => !!entry)
-  const ships = ids.map(id => host.team(id))
-  if (ships.some(entry => !entry?.available || !identity(entry.shipId))) return
-  const shipIds = ships.map(entry => entry!.shipId)
-  if (new Set(shipIds).size !== shipIds.length || occupied.some(entry => entry.teamIds.some(id => ids.includes(id)) || entry.shipIds.some(id => shipIds.includes(id)))) return
-  return { teamIds: [...ids], shipIds, paused: false }
+function distinct(host: StationSecurityHost, entries: (Deployment | undefined)[]) {
+  const teams = new Set<string>(), ships = new Set<string>(), members = new Set<number>()
+  for (const entry of entries) if (entry) {
+    for (const [i, id] of entry.teamIds.entries()) {
+      const team = host.team(id), ship = entry.shipIds[i]!
+      if (!team || team.shipId !== ship || teams.has(id) || ships.has(ship)) return false
+      teams.add(id); ships.add(ship)
+      for (const index of team.memberIds ?? []) {
+        if (!integer(index, STATION_MAX_PEOPLE - 1) || members.has(index)) return false
+        members.add(index)
+      }
+    }
+  }
+  return true
 }
-function matches(host: StationSecurityHost, entry: Deployment): boolean {
-  return entry.teamIds.every((id, i) => host.team(id)?.shipId === entry.shipIds[i])
+function budgetReason(budget: ReturnType<NonNullable<StationSecurityHost['budget']>> | undefined): StationSecurityReason | undefined {
+  if (!budget || budget.ok) return
+  if (budget.errorId === 'core.command.003') return 'command-limit'
+  if (budget.errorId === 'core.command.004') return 'command-standing'
+  if (budget.errorId === 'core.command.005') return 'command-points'
+  return 'teams'
+}
+
+export function stationSecurityPreview(state: StationSecurity, host: StationSecurityHost, ids: readonly string[]) {
+  if (!Array.isArray(ids) || !ids.length || !Array.from(ids).every(identity)) return fail('teams')
+  if (ids.length > COMBAT_MAX_SHIPS) return fail('command-limit')
+  const teams = ids.map(id => host.team(id))
+  if (teams.some(team => !team?.available || !identity(team.shipId))) return fail('teams')
+  const entry = { teamIds: [...ids], shipIds: teams.map(team => team!.shipId), paused: false }
+  if (!distinct(host, [state.guard, state.mission, state.mission2, entry])) return fail('teams')
+  const budget = host.budget?.(entry.shipIds)
+  const reason = budgetReason(budget)
+  return reason ? fail(reason) : { ok: true as const, entry, budget }
+}
+function checkDuty(state: StationSecurity, host: StationSecurityHost, slot: SecuritySlot | 'guard') {
+  const entry = state[slot]
+  if (!entry || !distinct(host, [entry])) return 'teams'
+  if (entry.legacyHold && !host.budget) return 'command-points'
+  return budgetReason(host.budget?.(entry.shipIds, slot))
 }
 function returnHome(mission: StationSecurityMission, reason?: StationSecurityReason): void {
-  if (mission.phase !== 'returning') {
-    const travel = mission.phase === 'outbound' ? Math.max(1, mission.progressMs) : STATION_SECURITY_TRAVEL_MS
-    mission.phase = 'returning'; mission.progressMs = 0; mission.durationMs = travel
-    delete mission.result
+  if (mission.phase === 'returning') return
+  const travel = mission.phase === 'outbound' ? Math.max(1, mission.progressMs) : STATION_SECURITY_TRAVEL_MS
+  mission.phase = 'returning'; mission.progressMs = 0; mission.durationMs = travel
+  delete mission.result; delete mission.onWatch; delete mission.oldOrder; delete mission.remainder; delete mission.elapsedMs
+  if (mission.legacyHold) {
+    mission.legacyHold.phase = 'returning'
+    delete mission.legacyHold.resume
   }
   mission.paused = false
   if (reason) { mission.stopped = true; mission.reason = reason }
 }
-export function stationSecurityCommand(state: StationSecurity, host: StationSecurityHost, action: StationSecurityAction): { ok: true } | { ok: false; reason: StationSecurityReason } {
+function launch(state: StationSecurity, entry: Deployment, kind: StationSecurityMission['kind'],
+  source?: StationSecuritySourceId): StationSecurityMission {
+  return { ...entry, id: ++state.sequence, kind, ...(source ? { sourceId: source } : {}),
+    phase: 'outbound', progressMs: 0, durationMs: STATION_SECURITY_TRAVEL_MS, stopped: false, completed: false }
+}
+function missionInfo(m: StationSecurityMission) {
+  return { missionId: m.id, ...(m.interdict && { interdict:true as const }), teamIds: [...m.teamIds], shipIds: [...m.shipIds],
+    ...(m.sourceId ? { sourceId: m.sourceId } : {}), ...(m.route ? { route: m.route } : {}),
+    ...(m.stage ? { stage: m.stage, jointId: m.jointId } : {}), ...(m.drill ? { drill: true } : {}),
+    ...(m.supplyCut !== undefined ? { supplyCut: m.supplyCut } : {}), ...(m.reinforced ? { reinforced: true } : {}) }
+}
+function spent(m: StationSecurityMission, host: StationSecurityHost) {
+  const cost: Record<string, number> = { ...m.result?.ammoUsed }
+  if ((!host.frontier || m.oldOrder) && m.kind === 'escort') for (const [id, n] of Object.entries(STATION_SECURITY_ESCORT_BILL)) cost[id] = (cost[id] ?? 0) + n
+  return cost
+}
+function abort(state: StationSecurity, host: StationSecurityHost, m: StationSecurityMission, reason: StationSecurityReason, missing?: Record<string, number>) {
+  if (m.phase === 'returning') return
+  report(state, { ...missionInfo(m), kind: m.kind, durationMs: m.elapsedMs ?? m.progressMs,
+    ammoUsed: spent(m, host), reward: {}, experience: 0, materialRisk: false, reason, ...(missing ? { missing } : {}) })
+  returnHome(m, reason)
+  const second = state.mission2
+  if (m.stage === 'cutoff' && second?.jointId === m.id && second.supplyCut === undefined) abort(state, host, second, reason)
+}
+export function stationSecurityCommand(state: StationSecurity, host: StationSecurityHost,
+  action: StationSecurityAction): { ok: true } | { ok: false; reason: StationSecurityReason } {
+  if (!action || typeof action !== 'object') return fail('invalid-action')
+  if (action.kind === 'delete-template' || action.kind === 'save-template') {
+    if (!SECURITY_TEMPLATES.some(slot => slot === action.slot)) return fail('invalid-action')
+    const templates = (state.templates ?? []).filter(t => t.slot !== action.slot)
+    if (action.kind === 'save-template') {
+      const preview = stationSecurityPreview(state, host, action.teamIds)
+      if (!preview.ok) return preview
+      templates.push({ slot: action.slot, teamIds: preview.entry.teamIds, shipIds: preview.entry.shipIds })
+    }
+    if (templates.length) state.templates = templates.sort((a, b) => a.slot - b.slot)
+    else delete state.templates
+    return success
+  }
+  if (action.kind === 'joint') {
+    if (state.mission || state.mission2) return fail('busy')
+    if (!host.ready()) return fail('facilities')
+    if (host.jointReady?.() === false) return fail('joint-locked')
+    if (!sourceId(action.sourceId)) return fail('source')
+    const drill = state.sources.every(s => s.cleared)
+    if (!drill && !active(state, action.sourceId)) return fail('cleared')
+    const first = stationSecurityPreview(state, host, action.teamIds)
+    if (!first.ok) return first
+    const second = stationSecurityPreview(state, host, action.secondTeamIds)
+    if (!second.ok) return second
+    if (!distinct(host, [first.entry, second.entry]) || !host.claimTeams([...first.entry.teamIds, ...second.entry.teamIds])) return fail('teams')
+    const lead = launch(state, first.entry, 'clear', action.sourceId)
+    const common = { jointId: lead.id, ...(drill ? { drill: true } : {}) }
+    state.mission = { ...lead, stage: 'cutoff', ...common }
+    state.mission2 = { ...launch(state, second.entry, 'clear', action.sourceId), stage: 'assault', ...common }
+    return success
+  }
   if (action.kind === 'start' || action.kind === 'guard') {
-    if (action.kind === 'start' ? state.mission : state.guard) return { ok: false, reason: 'busy' }
-    if (!host.ready()) return { ok: false, reason: 'facilities' }
+    const slot = action.kind === 'start' ? action.target ?? 'mission' : 'guard'
+    if (action.kind === 'start' && !SECURITY_SLOTS.some(id => id === slot)) return fail('invalid-action')
+    if (state[slot]) return fail('busy')
+    if (!host.ready()) return fail('facilities')
+    if (slot === 'mission2' && host.jointReady?.() === false) return fail('joint-locked')
     let selected: StationSecuritySourceId | undefined
     if (action.kind === 'start') {
-      if (!missionKind(action.missionKind)) return { ok: false, reason: 'invalid-action' }
-      selected = action.sourceId === undefined && action.missionKind === 'patrol' ? state.sources.find(source => !source.cleared)?.id
-        : sourceId(action.sourceId) ? action.sourceId : undefined
-      if (action.missionKind === 'escort' ? action.sourceId !== undefined : !selected) return { ok: false, reason: 'source' }
-      if (selected && state.sources.find(source => source.id === selected)!.cleared) return { ok: false, reason: 'cleared' }
+      if (!missionKind(action.missionKind)) return fail('invalid-action')
+      if (action.interdict !== undefined && (action.interdict !== true || !host.frontier || action.missionKind !== 'patrol'
+        || action.sourceId !== 'ano-pirate-post' || !state.sources[1].surveyed)) return fail('source')
+      if (action.missionKind === 'escort') {
+        if (action.sourceId !== undefined || (action.route !== undefined && !['local', 'harbor'].includes(action.route))) return fail('source')
+      } else {
+        if (action.route !== undefined) return fail('invalid-action')
+        selected = action.sourceId === undefined && action.missionKind === 'patrol' ? state.sources.find(s => !s.cleared && !reserved(state, s.id))?.id
+          : sourceId(action.sourceId) ? action.sourceId : undefined
+        if (!selected) return fail('source')
+        if (!active(state, selected)) return fail('cleared')
+        if (reserved(state, selected)) return fail('busy')
+      }
     }
-    const assigned = deployment(state, host, action.teamIds)
-    if (!assigned) return { ok: false, reason: 'teams' }
-    const cost: Readonly<Record<string, number>> = action.kind === 'start' && action.missionKind === 'escort' ? STATION_SECURITY_ESCORT_BILL : {}
-    if (Object.entries(cost).some(([id, n]) => !(host.available(id) >= n))) return { ok: false, reason: 'supplies' }
-    if (!host.claimTeams(assigned.teamIds)) return { ok: false, reason: 'teams' }
-    if (!host.take(cost)) { host.releaseTeams(assigned.teamIds); return { ok: false, reason: 'supplies' } }
+    const preview = stationSecurityPreview(state, host, action.teamIds)
+    if (!preview.ok) return preview
+    const assigned = preview.entry
+    const cost = !host.frontier && action.kind === 'start' && action.missionKind === 'escort' ? STATION_SECURITY_ESCORT_BILL : undefined
+    if (cost && Object.entries(cost).some(([id, n]) => !(host.available(id) >= n))) return fail('supplies')
+    const cellIndex = action.kind === 'start' && action.missionKind !== 'clear' ? host.warningCell?.() : undefined
+    if (!host.claimTeams(assigned.teamIds)) return fail('teams')
+    if (cost && !host.take(cost)) { host.releaseTeams(assigned.teamIds); return fail('supplies') }
     if (action.kind === 'guard') state.guard = assigned
-    else state.mission = { ...assigned, id: ++state.sequence, kind: action.missionKind, ...(selected ? { sourceId: selected } : {}),
-      phase: 'outbound', progressMs: 0, durationMs: STATION_SECURITY_TRAVEL_MS, stopped: false, completed: false }
-  } else if (action.kind === 'stop') {
-    if (!state.mission) return { ok: false, reason: 'unassigned' }
-    const mission = state.mission
-    if (mission.phase === 'operation') report(state, { kind: mission.kind, missionId: mission.id, teamIds: [...mission.teamIds],
-      ...(mission.sourceId ? { sourceId: mission.sourceId } : {}), durationMs: mission.progressMs,
-      ammoUsed: { ...mission.result?.ammoUsed }, reward: {}, experience: 0, materialRisk: false, reason: 'stopped' })
-    returnHome(state.mission, 'stopped')
-  } else if (action.kind === 'unguard') {
-    if (!state.guard) return { ok: false, reason: 'unassigned' }
-    if (state.raid) return { ok: false, reason: 'busy' }
+    else {
+      const mission = launch(state, assigned, action.missionKind, selected)
+      if (action.interdict) mission.interdict = true
+      if (action.missionKind === 'escort') mission.route = action.route ?? 'local'
+      if (cellIndex !== undefined) mission.cellIndex = cellIndex
+      state[action.target ?? 'mission'] = mission
+    }
+    return success
+  }
+  if (action.kind === 'unguard') {
+    if (!state.guard) return fail('unassigned')
+    if (state.raid) return fail('busy')
     host.releaseTeams(state.guard.teamIds); delete state.guard
-  } else if (action.kind === 'pause' || action.kind === 'resume') {
-    if (action.target !== undefined && action.target !== 'guard' && action.target !== 'mission') return { ok: false, reason: 'invalid-action' }
-    const entry = action.target === 'guard' ? state.guard : state.mission
-    if (!entry) return { ok: false, reason: 'unassigned' }
-    if (action.target === 'guard' ? !!state.raid : state.mission!.phase === 'returning') return { ok: false, reason: 'busy' }
-    entry.paused = action.kind === 'pause'
-    if (action.kind === 'resume' && action.target !== 'guard') delete state.mission!.reason
-  } else return { ok: false, reason: 'invalid-action' }
-  return { ok: true }
+    return success
+  }
+  if (action.kind !== 'pause' && action.kind !== 'resume' && action.kind !== 'stop') return fail('invalid-action')
+  const slot = action.target ?? 'mission'
+  if (slot !== 'guard' && !SECURITY_SLOTS.includes(slot)) return fail('invalid-action')
+  const entry = state[slot]
+  if (!entry) return fail('unassigned')
+  if (slot === 'guard' ? !!state.raid : state[slot]!.phase === 'returning') return fail('busy')
+  if (action.kind === 'stop') {
+    if (slot === 'guard') return fail('invalid-action')
+    const mission = state[slot]!
+    // 旧战果已经付过弹药，必须沿原作业结清，不能用中止覆盖。
+    if (mission.legacyHold && mission.result) return fail('busy')
+    if (waiting(mission) && state.mission?.id === mission.jointId && state.mission) abort(state, host, state.mission, 'stopped')
+    else abort(state, host, mission, 'stopped')
+    return success
+  }
+  if (action.kind === 'resume') {
+    const reason = checkDuty(state, host, slot)
+    const settling = entry.legacyHold && slot !== 'guard' && state[slot]?.phase === 'operation'
+    if (reason && !(settling && (reason === 'command-points' || reason === 'command-standing'))) return fail(reason)
+    if (slot === 'guard' && Object.keys(host.guardSupplies?.(entry.shipIds).missing ?? {}).length) return fail('supplies')
+    if (!reason && !(settling && state[slot]?.result)) delete entry.legacyHold
+    if (slot !== 'guard') delete state[slot]!.reason
+  }
+  if (entry.legacyHold) delete entry.legacyHold.resume
+  entry.paused = action.kind === 'pause'
+  return success
 }
-function harassment(state: StationSecurity, id: StationSecuritySourceId, reason: StationSecurityReason): void {
-  if (state.mission && state.mission.phase !== 'returning') { state.mission.paused = true; state.mission.reason = 'harassment' }
-  report(state, { kind: 'harassment', sourceId: id, teamIds: [], durationMs: 0, ammoUsed: {}, reward: {}, experience: 0, materialRisk: true, reason })
+function harassment(state: StationSecurity, id: StationSecuritySourceId, reason: StationSecurityReason, missing?: Record<string, number>) {
+  for (const slot of SECURITY_SLOTS) {
+    const mission = state[slot]
+    if (!mission || mission.phase === 'returning' || waiting(mission)) continue
+    if (id === 'ano-pirate-post' || (id === 'ano-harbor-escort' && mission.route === 'harbor')) {
+      mission.paused = true; mission.reason = 'harassment'
+    }
+  }
+  report(state, { kind: 'harassment', sourceId: id, teamIds: [], durationMs: 0, ammoUsed: {}, reward: {}, experience: 0,
+    materialRisk: true, reason, ...(missing ? { missing } : {}) })
 }
-function missionRunning(state: StationSecurity, host: StationSecurityHost): boolean {
-  return !!state.mission && (state.mission.phase === 'returning' || (!state.mission.paused && host.ready()))
+function waiting(m: StationSecurityMission) {
+  return m.phase === 'outbound' && m.stage === 'assault' && m.supplyCut === undefined
+}
+function running(m: StationSecurityMission, host: StationSecurityHost) {
+  return !host.held?.(m) && (m.phase === 'returning' || (!m.paused && !waiting(m) && host.ready()))
+}
+function battleRemaining(m: StationSecurityMission) {
+  return Math.max(0, (m.result?.durationMs ?? 0) - m.progressMs)
+}
+function workSpeed(m: StationSecurityMission, host: StationSecurityHost) {
+  if (m.phase !== 'operation' || m.kind === 'clear' || m.cellIndex === undefined || !host.warningOnline(m.cellIndex)) return 1
+  return host.factor?.(m.cellIndex, m.kind) ?? 1
+}
+function remaining(m: StationSecurityMission, host: StationSecurityHost) {
+  const battle = battleRemaining(m)
+  return battle + workRemaining(m, m.durationMs - battle, workSpeed(m, host))
 }
 export function stationSecurityNextEventMs(state: StationSecurity, host: StationSecurityHost): number {
-  return Math.min(missionRunning(state, host) ? state.mission!.durationMs - state.mission!.progressMs : Infinity,
-    state.raid ? state.raid.result.durationMs - state.raid.progressMs : Infinity,
-    state.raid ? Infinity : Math.min(...state.sources.filter(source => !source.cleared).map(source => Math.max(0, source.nextRaidMs - state.clockMs))))
+  let next = state.raid ? state.raid.result.durationMs - state.raid.progressMs
+    : host.frontier ? Infinity : Math.min(...state.sources.filter(source => !source.cleared).map(source => Math.max(0, source.nextRaidMs - state.clockMs)))
+  for (const slot of SECURITY_SLOTS) {
+    const m = state[slot]
+    if (m && running(m, host)) next = Math.min(next, battleRemaining(m) || remaining(m, host))
+  }
+  return next
 }
-function missionBoundary(state: StationSecurity, host: StationSecurityHost): void {
-  const mission = state.mission!
-  if (mission.phase === 'returning') {
-    report(state, { kind: 'returned', missionId: mission.id, teamIds: [...mission.teamIds], ...(mission.sourceId ? { sourceId: mission.sourceId } : {}),
-      durationMs: mission.durationMs, ammoUsed: {}, reward: {}, experience: 0, materialRisk: false, ...(mission.reason ? { reason: mission.reason } : {}) })
-    host.releaseTeams(mission.teamIds); delete state.mission
-  } else if (mission.phase === 'outbound') {
-    if (!matches(host, mission)) { returnHome(mission, 'teams'); return }
-    if (mission.kind !== 'escort') {
-      const result = resultOf(host.resolve([...mission.teamIds], mission.sourceId!))
-      if (!host.take(result.ammoUsed!)) { returnHome(mission, 'supplies'); return }
-      mission.result = result
-    }
-    mission.phase = 'operation'; mission.progressMs = 0
-    mission.durationMs = mission.kind === 'clear' || mission.result?.outcome === 'defeat'
-      ? mission.result!.durationMs : STATION_SECURITY_JOB_MS - 2 * STATION_SECURITY_TRAVEL_MS
-  } else {
-    const result = mission.result
-    const victory = !result || result.outcome === 'victory'
-    const reward = victory ? mission.kind === 'escort' ? { ...STATION_SECURITY_ESCORT_REWARD }
-      : mission.kind === 'clear' ? { ...result!.reward } : { 'part-circuit': 4 } : {}
-    host.settle({ reward: { ...reward } })
-    if (mission.kind === 'clear' && victory) state.sources.find(source => source.id === mission.sourceId)!.cleared = true
-    report(state, { kind: mission.kind, missionId: mission.id, teamIds: [...mission.teamIds], ...(mission.sourceId ? { sourceId: mission.sourceId } : {}),
-      outcome: victory ? 'victory' : 'defeat', durationMs: mission.durationMs, ammoUsed: { ...result?.ammoUsed }, reward,
-      experience: victory ? 20 : 5, materialRisk: false, ...(!victory ? { reason: 'defeat' as const } : {}) })
-    mission.completed = true
-    returnHome(mission, victory ? undefined : 'defeat')
+function reinforced(state: StationSecurity, id: StationSecuritySourceId) {
+  return id !== 'ano-abandoned-platform' && active(state, 'ano-abandoned-platform')
+}
+function missingStock(host: StationSecurityHost, cost: Record<string, number>) {
+  return Object.fromEntries(Object.entries(cost).filter(([id, n]) => host.available(id) < n).map(([id, n]) => [id, n - host.available(id)]))
+}
+function arrive(state: StationSecurity, host: StationSecurityHost, slot: SecuritySlot, m: StationSecurityMission) {
+  const reason = checkDuty(state, host, slot)
+  if (reason) return abort(state, host, m, reason)
+  if (host.frontier && !m.oldOrder && m.kind !== 'clear') m.onWatch = true
+  else if (m.route === 'harbor' && active(state, 'ano-harbor-escort')) m.sourceId = 'ano-harbor-escort'
+  if (m.sourceId && !m.onWatch) {
+    if (!m.drill && !active(state, m.sourceId)) return abort(state, host, m, 'cleared')
+    if (!m.supplyCut && reinforced(state, m.sourceId)) m.reinforced = true
+    const result = resultOf(host.resolve([...m.teamIds], m.sourceId,
+      { owned: slot, reinforced: !!m.reinforced, supplyCut: !!m.supplyCut,
+        ...(host.frontier && m.kind === 'clear' && !m.drill ? { stronghold: true } : {}) }))
+    if (result.missing || !host.take(result.ammoUsed!)) return abort(state, host, m, 'supplies', result.missing ?? missingStock(host, result.ammoUsed!))
+    if(m.kind==='clear'&&!m.drill&&result.destroyed)host.garrisonLoss?.(m.sourceId,result.destroyed)
+    m.result = result
+  }
+  m.phase = 'operation'; m.progressMs = 0
+  m.durationMs = m.kind === 'clear' || m.result?.outcome === 'defeat' ? m.result!.durationMs : SECURITY_WORK_MS
+}
+function missionBattle(m: StationSecurityMission) {
+  const result = m.result
+  if (!result) return
+  // 空据点保留一次结算边界，不能把这 1 毫秒记入交战与舰员实绩。
+  if (m.kind === 'clear' && !m.drill && result.outcome === 'victory' && result.destroyed === 0
+    && result.durationMs === 1 && !result.crewEvents?.length && !Object.keys(result.ammoUsed ?? {}).length) return
+  return result
+}
+function complete(state: StationSecurity, host: StationSecurityHost, m: StationSecurityMission) {
+  const result = m.result
+  const battle = missionBattle(m)
+  const victory = !result || result.outcome === 'victory'
+  const cutoff = m.stage === 'cutoff'
+  const target = state.sources.find(s => s.id === m.sourceId)
+  const reward = (!host.frontier || m.oldOrder) && victory && !m.drill && !cutoff ? m.kind === 'escort' ? { ...STATION_SECURITY_ESCORT_REWARD }
+    : m.kind === 'clear' ? { ...result!.reward } : { 'part-circuit': 4 } : {}
+  if (Object.keys(reward).length) host.settle({ reward: { ...reward } })
+  if (victory && target && !m.drill) {
+    if (m.kind === 'patrol') target.surveyed = true
+    if (m.kind === 'clear' && !cutoff) target.cleared = true
+  }
+  if (cutoff && state.mission2?.jointId === m.id && waiting(state.mission2)) state.mission2.supplyCut = victory
+  report(state, { ...missionInfo(m), kind: m.kind, outcome: victory ? 'victory' : 'defeat',
+    durationMs: m.elapsedMs ?? m.durationMs, ammoUsed: spent(m, host), reward, experience: m.drill ? 0 : victory ? 20 : 5,
+    materialRisk: false, ...(!victory ? { reason: 'defeat' as const } : {}),
+    ...(battle ? { battleMs: battle.durationMs } : {}), ...(battle?.crewEvents ? { crewEvents: battle.crewEvents } : {}) })
+  m.completed = victory
+  returnHome(m, victory ? undefined : 'defeat')
+}
+function missionBoundary(state: StationSecurity, host: StationSecurityHost, slot: SecuritySlot) {
+  const m = state[slot]!
+  if (m.phase === 'outbound') arrive(state, host, slot, m)
+  else if (m.phase === 'operation') complete(state, host, m)
+  else {
+    report(state, { ...missionInfo(m), kind: 'returned', durationMs: m.durationMs, ammoUsed: {}, reward: {},
+      experience: 0, materialRisk: false, ...(m.reason ? { reason: m.reason } : {}) })
+    host.releaseTeams(m.teamIds); delete state[slot]
   }
 }
-function raidBoundary(state: StationSecurity, host: StationSecurityHost): void {
+function raidBoundary(state: StationSecurity) {
   const raid = state.raid!, guard = state.guard!
-  report(state, { kind: 'raid', sourceId: raid.sourceId, teamIds: [...guard.teamIds], outcome: raid.result.outcome,
-    durationMs: raid.result.durationMs, ammoUsed: { ...raid.result.ammoUsed }, reward: {}, experience: raid.result.outcome === 'victory' ? 10 : 3, materialRisk: false })
+  report(state, { kind: 'raid', sourceId: raid.sourceId, teamIds: [...guard.teamIds], shipIds: [...guard.shipIds], outcome: raid.result.outcome,
+    durationMs: raid.result.durationMs, battleMs: raid.result.durationMs, ammoUsed: { ...raid.result.ammoUsed },
+    ...(raid.reinforced ? { reinforced: true } : {}), ...(raid.result.crewEvents ? { crewEvents: raid.result.crewEvents } : {}),
+    reward: {}, experience: raid.result.outcome === 'victory' ? 10 : 3, materialRisk: false })
   if (raid.result.outcome === 'defeat') { guard.paused = true; harassment(state, raid.sourceId, 'defeat') }
+  if (guard.legacyHold) {
+    guard.paused = true
+    guard.legacyHold.phase = 'guard'
+    delete guard.legacyHold.sourceId
+  }
   delete state.raid
 }
+function attack(state: StationSecurity, host: StationSecurityHost, id: StationSecuritySourceId) {
+  const guard = state.guard
+  if (!guard || guard.paused || !host.ready()) return harassment(state, id, guard?.paused ? 'paused' : !guard ? 'unassigned' : 'facilities')
+  const reason = checkDuty(state, host, 'guard')
+  if (reason) { guard.paused = true; return harassment(state, id, reason) }
+  const support = reinforced(state, id)
+  const result = resultOf(host.resolve([...guard.teamIds], id, { owned: 'guard', reinforced: support, supplyCut: false }))
+  if (result.missing || !host.take(result.ammoUsed!)) {
+    guard.paused = true
+    return harassment(state, id, 'supplies', result.missing ?? missingStock(host, result.ammoUsed!))
+  }
+  state.raid = { sourceId: id, progressMs: 0, result, ...(support ? { reinforced: true } : {}) }
+}
+
 /** 同时刻先结任务，再结防守，最后处理来袭；大步和小步共用事件边界。 */
 export function advanceStationSecurity(state: StationSecurity, host: StationSecurityHost, deltaMs: number): void {
   if (!integer(deltaMs) || !integer(state.clockMs + deltaMs + STATION_SECURITY_RAID_MS)) throw new Error('Invalid security elapsed time')
   const endMs = state.clockMs + deltaMs
   for (;;) {
-    const remaining = stationSecurityNextEventMs(state, host)
-    const step = Math.min(endMs - state.clockMs, remaining)
-    if (missionRunning(state, host)) {
-      state.mission!.progressMs += step
+    const step = Math.min(endMs - state.clockMs, stationSecurityNextEventMs(state, host))
+    for (const slot of SECURITY_SLOTS) {
+      const m = state[slot]
+      if (!m || !running(m, host)) continue
+      const factor = battleRemaining(m) ? 1 : workSpeed(m, host)
+      if (m.elapsedMs !== undefined || factor !== 1) m.elapsedMs = (m.elapsedMs ?? m.progressMs) + step
+      advanceWork(m, step, factor)
       state.exposure = Math.min(Number.MAX_SAFE_INTEGER, state.exposure + step)
     }
     if (state.raid) state.raid.progressMs += step
     state.clockMs += step
-    if (missionRunning(state, host) && state.mission!.progressMs === state.mission!.durationMs) missionBoundary(state, host)
-    if (state.raid && state.raid.progressMs === state.raid.result.durationMs) raidBoundary(state, host)
+    for (const slot of SECURITY_SLOTS) {
+      const m = state[slot]
+      if (m && m.progressMs >= m.durationMs) missionBoundary(state, host, slot)
+    }
+    if (state.raid && state.raid.progressMs === state.raid.result.durationMs) raidBoundary(state)
     for (const source of state.sources) {
       if (state.raid || source.cleared || source.nextRaidMs > state.clockMs) continue
-      // 零暴露不制造袭扰；离线空档按已有计划跨过，不重新随机倒计时。
+      const exposure = state.exposure - (source.checkedExposure ?? 0)
+      source.checkedExposure = state.exposure
       source.nextRaidMs += (Math.floor((state.clockMs - source.nextRaidMs) / STATION_SECURITY_RAID_MS) + 1) * STATION_SECURITY_RAID_MS
-      if (state.exposure === 0) continue
+      if (host.frontier || exposure < STATION_SECURITY_TRAVEL_MS) continue
       source.raids++
-      const guard = state.guard
-      if (!guard || guard.paused || !host.ready() || !matches(host, guard)) { harassment(state, source.id, 'unassigned'); continue }
-      const result = resultOf(host.resolve([...guard.teamIds], source.id))
-      if (!host.take(result.ammoUsed!)) { guard.paused = true; harassment(state, source.id, 'supplies'); continue }
-      state.raid = { sourceId: source.id, progressMs: 0, result }
+      attack(state, host, source.id)
     }
     if (state.clockMs === endMs && stationSecurityNextEventMs(state, host) > 0) break
   }
 }
 export function stationSecurityView(state: StationSecurity, host: StationSecurityHost) {
-  return { ...structuredClone(state), sources: state.sources.map(source => ({ ...source,
-    remainingMs: host.warningOnline() && !source.cleared ? Math.max(0, source.nextRaidMs - state.clockMs) : undefined })),
-    blocked: state.mission && state.mission.phase !== 'returning' ? state.mission.paused ? 'paused' : !host.ready() ? 'facilities' : undefined : undefined,
-    nextEventMs: stationSecurityNextEventMs(state, host) }
-}
-
-/** 只清洗本域；人员唯一性与其他岗位的船锁仍须宿主在整档装载事务中核对。 */
-export function cleanStationSecurity(value: unknown, host?: Pick<StationSecurityHost, 'team'>): StationSecurity {
-  const invalid = (): never => { throw new Error('Invalid station security snapshot') }
-  fields(value, 'version clockMs sequence sources guard mission raid reports exposure')
-  if (value.version !== 1 || !integer(value.clockMs, Number.MAX_SAFE_INTEGER - STATION_SECURITY_RAID_MS) || !integer(value.sequence)
-    || !integer(value.exposure) || value.exposure > value.clockMs || !Array.isArray(value.sources) || value.sources.length !== 3
-    || !Array.isArray(value.reports) || value.reports.length > STATION_SECURITY_REPORT_LIMIT) return invalid()
-  const state = createStationSecurity()
-  state.clockMs = value.clockMs; state.sequence = value.sequence; state.exposure = value.exposure
-  state.sources = value.sources.map((raw, index) => {
-    fields(raw, 'id nameId cleared nextRaidMs raids')
-    const source = STATION_SECURITY_SOURCES[index]!
-    if (raw.id !== source.id || raw.nameId !== source.nameId || typeof raw.cleared !== 'boolean' || !integer(raw.nextRaidMs)
-      || raw.nextRaidMs < STATION_SECURITY_RAID_MS || raw.nextRaidMs % STATION_SECURITY_RAID_MS !== 0 || !integer(raw.raids)
-      || raw.raids > Math.floor(state.clockMs / STATION_SECURITY_RAID_MS) || raw.nextRaidMs > state.clockMs + STATION_SECURITY_RAID_MS) return invalid()
-    return { ...source, cleared: raw.cleared, nextRaidMs: raw.nextRaidMs, raids: raw.raids }
+  const snapshot = structuredClone(state)
+  const missions = SECURITY_SLOTS.flatMap(slot => {
+    const m = snapshot[slot]
+    if (!m) return []
+    const held = m.legacyHold && m.phase === 'outbound' ? checkDuty(state, host, slot) : undefined
+    const blocked = m.phase === 'returning' ? undefined : held ?? (m.paused ? m.reason ?? 'paused' : !host.ready() ? 'facilities' : undefined)
+    return [{ ...m, slot, blocked, waiting: waiting(m), remainingMs: remaining(m, host), fighting: !!missionBattle(m) && battleRemaining(m) > 0 }]
   })
-  const teams = new Set<string>(), ships = new Set<string>()
-  const cleanDeployment = (raw: Record<string, unknown>): Deployment => {
-    if (!Array.isArray(raw.teamIds) || raw.teamIds.length < 1 || raw.teamIds.length > 4 || !Array.isArray(raw.shipIds)
-      || raw.shipIds.length !== raw.teamIds.length || typeof raw.paused !== 'boolean') return invalid()
-    for (let i = 0; i < raw.teamIds.length; i++) {
-      const id = raw.teamIds[i], ship = raw.shipIds[i]
-      if (!identity(id) || !identity(ship) || teams.has(id) || ships.has(ship) || (host && host.team(id)?.shipId !== ship)) return invalid()
-      teams.add(id); ships.add(ship)
-    }
-    return { teamIds: [...raw.teamIds] as string[], shipIds: [...raw.shipIds] as string[], paused: raw.paused }
-  }
-  if (value.guard !== undefined) {
-    fields(value.guard, 'teamIds shipIds paused'); state.guard = cleanDeployment(value.guard)
-  }
-  if (value.mission !== undefined) {
-    const raw = value.mission
-    fields(raw, 'teamIds shipIds paused id sourceId kind phase progressMs durationMs stopped reason result completed')
-    if (!integer(raw.id, state.sequence) || raw.id < 1 || !missionKind(raw.kind) || !['outbound', 'operation', 'returning'].includes(String(raw.phase))
-      || !integer(raw.durationMs, STATION_SECURITY_JOB_MS) || raw.durationMs < 1 || !integer(raw.progressMs, raw.durationMs - 1)
-      || typeof raw.stopped !== 'boolean' || typeof raw.completed !== 'boolean' || (raw.reason !== undefined && !reasons.includes(String(raw.reason)))
-      || (raw.kind === 'escort' ? raw.sourceId !== undefined : !sourceId(raw.sourceId))) return invalid()
-    const phase = raw.phase as StationSecurityMission['phase']
-    if ((raw.stopped || raw.completed) && phase !== 'returning') return invalid()
-    if (phase === 'returning' && (raw.paused || raw.durationMs > STATION_SECURITY_TRAVEL_MS || raw.result !== undefined)) return invalid()
-    if (phase === 'outbound' && (raw.durationMs !== STATION_SECURITY_TRAVEL_MS || raw.result !== undefined)) return invalid()
-    const result = raw.result === undefined ? undefined : resultOf(raw.result)
-    if (phase === 'operation' && (raw.kind === 'escort' ? !!result : !result)) return invalid()
-    if (phase === 'operation' && raw.durationMs !== (raw.kind === 'clear' || result?.outcome === 'defeat'
-      ? result!.durationMs : STATION_SECURITY_JOB_MS - 2 * STATION_SECURITY_TRAVEL_MS)) return invalid()
-    if (raw.kind !== 'escort' && phase !== 'returning' && state.sources.find(source => source.id === raw.sourceId)!.cleared) return invalid()
-    state.mission = { ...cleanDeployment(raw), id: raw.id, kind: raw.kind, phase, durationMs: raw.durationMs, progressMs: raw.progressMs,
-      stopped: raw.stopped, completed: raw.completed, ...(sourceId(raw.sourceId) ? { sourceId: raw.sourceId } : {}),
-      ...(raw.reason ? { reason: raw.reason as StationSecurityReason } : {}), ...(result ? { result } : {}) }
-  }
-  if (value.raid !== undefined) {
-    const raw = value.raid
-    fields(raw, 'sourceId progressMs result')
-    const result = resultOf(raw.result)
-    const source = state.sources.find(source => source.id === raw.sourceId)
-    if (!state.guard || state.guard.paused || !sourceId(raw.sourceId) || !integer(raw.progressMs, result.durationMs - 1)
-      || !source || source.raids < 1 || source.nextRaidMs <= state.clockMs) return invalid()
-    state.raid = { sourceId: raw.sourceId, progressMs: raw.progressMs, result }
-  }
-  if (!state.raid && state.sources.some(source => !source.cleared && source.nextRaidMs <= state.clockMs)) return invalid()
-  let previous = 0, previousClock = 0
-  const clearedReports = new Set<string>()
-  state.reports = value.reports.map(raw => {
-    fields(raw, 'id clockMs kind missionId sourceId teamIds outcome durationMs ammoUsed reward experience materialRisk reason')
-    if (!integer(raw.id, state.sequence) || raw.id <= previous || raw.id === state.mission?.id || !integer(raw.clockMs, state.clockMs) || raw.clockMs < previousClock
-      || !['patrol', 'clear', 'escort', 'raid', 'harassment', 'returned'].includes(String(raw.kind)) || !Array.isArray(raw.teamIds)
-      || raw.teamIds.length > 4 || !raw.teamIds.every(identity) || new Set(raw.teamIds).size !== raw.teamIds.length
-      || (raw.sourceId !== undefined && !sourceId(raw.sourceId)) || (raw.missionId !== undefined && (!integer(raw.missionId, raw.id - 1) || raw.missionId < 1))
-      || (raw.outcome !== undefined && raw.outcome !== 'victory' && raw.outcome !== 'defeat') || !integer(raw.durationMs, STATION_SECURITY_JOB_MS)
-      || !integer(raw.experience, 20) || typeof raw.materialRisk !== 'boolean' || (raw.reason !== undefined && !reasons.includes(String(raw.reason)))) return invalid()
-    const reward = bill(raw.reward), ammoUsed = bill(raw.ammoUsed)
-    if (raw.kind === 'harassment') {
-      if (!sourceId(raw.sourceId) || raw.teamIds.length !== 0 || raw.missionId !== undefined || raw.outcome !== undefined
-        || raw.durationMs !== 0 || raw.experience !== 0 || !raw.materialRisk || Object.keys(reward).length || Object.keys(ammoUsed).length) return invalid()
-    } else {
-      if (raw.teamIds.length === 0 || raw.materialRisk) return invalid()
-      if (raw.kind === 'raid') {
-        if (!sourceId(raw.sourceId) || raw.missionId !== undefined || !raw.outcome || Object.keys(reward).length
-          || raw.experience !== (raw.outcome === 'victory' ? 10 : 3)) return invalid()
-      } else {
-        if (raw.missionId === undefined || (raw.kind === 'escort' ? raw.sourceId !== undefined : raw.kind !== 'returned' && !sourceId(raw.sourceId))) return invalid()
-        if (raw.kind === 'returned') {
-          if (raw.outcome !== undefined || raw.experience !== 0 || Object.keys(reward).length || Object.keys(ammoUsed).length) return invalid()
-        } else if (raw.reason === 'stopped') {
-          if (raw.outcome !== undefined || raw.experience !== 0 || Object.keys(reward).length) return invalid()
-        } else if (!raw.outcome || raw.experience !== (raw.outcome === 'victory' ? 20 : 5)
-          || (raw.outcome === 'defeat' && Object.keys(reward).length)) return invalid()
-      }
-    }
-    if (raw.kind === 'clear' && raw.outcome === 'victory') {
-      if (clearedReports.has(String(raw.sourceId)) || !state.sources.find(source => source.id === raw.sourceId)!.cleared) return invalid()
-      clearedReports.add(String(raw.sourceId))
-    }
-    previous = raw.id; previousClock = raw.clockMs
-    return { id: raw.id, clockMs: raw.clockMs, kind: raw.kind as StationSecurityReport['kind'], teamIds: [...raw.teamIds], durationMs: raw.durationMs,
-      ammoUsed, reward, experience: raw.experience, materialRisk: raw.materialRisk,
-      ...(raw.sourceId ? { sourceId: raw.sourceId as StationSecuritySourceId } : {}), ...(raw.missionId ? { missionId: raw.missionId as number } : {}),
-      ...(raw.outcome ? { outcome: raw.outcome as 'victory' | 'defeat' } : {}), ...(raw.reason ? { reason: raw.reason as StationSecurityReason } : {}) }
-  })
-  return state
+  const online = host.warningOnline()
+  return { ...snapshot, sources: snapshot.sources.map(source => ({ ...source, reserved: reserved(state, source.id),
+    remainingMs: !host.frontier && (online || source.surveyed) && !source.cleared ? Math.max(0, source.nextRaidMs - state.clockMs) : undefined })),
+    guardBlocked: state.guard?.legacyHold ? checkDuty(state, host, 'guard') : undefined,
+    guardSupplies: state.guard && !state.raid ? host.guardSupplies?.(state.guard.shipIds) : undefined,
+    blocked: missions.find(m => m.slot === 'mission')?.blocked, missions, jointReady: host.jointReady?.() ?? true,
+    missing: host.frontier ? {} : missingStock(host, STATION_SECURITY_ESCORT_BILL), ready: host.ready(), nextEventMs: stationSecurityNextEventMs(state, host) }
 }

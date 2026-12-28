@@ -16,6 +16,7 @@ import { droneLaunchGapMsOf } from '../droneLaunch'
 import { playerRangeEwOf } from '../rangeEw'
 import { quickRepairFactor, repairCapacityMulOf } from '../../repair'
 import { shipWeaponRangeBonusesOf } from '../../ships/range'
+import { permanentFire } from '../fireControl'
 
 export function createPlayerSpec(
   state: GameState,
@@ -436,8 +437,10 @@ export function createPlayerSpec(
       shotDmg: 0, minRangeM: 0, maxRangeM: 0, hitRate: 0, falloff: 1, reloadMs: 1 })
     refs.weaponRanges?.unshift({ baseM: 0, bonusMul: 1 })
   }
+  const shipFireRate = permanentFire(state)
   return {
     tag: 'player',
+    ...(shipFireRate !== 1 && { shipFireRate }),
     rangeEwStrength: playerRangeEwOf(state, ctx, [shipId])[0]?.total ?? 0,
     name: ship.name,
     side: 'me',

@@ -34,6 +34,10 @@ export function commsSenderText(from: string): string {
 
 const COMMS_SUBJECT_ID: Record<string, string> = {
   'msg-industrial-fleet-risk': 'ui.commsIndustrialRisk.001',
+  'msg-station-discovery': 'ui.stationMail.001',
+  'msg-station-resident': 'ui.stationMail.003',
+  'msg-station-production': 'ui.stationMail.005',
+  'msg-station-independence': 'ui.stationMail.007',
   'first-scan': 'ui.comms.014',
   'first-mine': 'ui.comms.015',
   'first-refine': 'ui.comms.016',
@@ -177,6 +181,10 @@ export function commsHintText(text: string): string {
 }
 
 const COMMS_BODY_EN: Record<string, readonly string[]> = {
+  'msg-station-discovery': [l10nEntryText(L10N['ui.stationMail.002']!, 'en')],
+  'msg-station-resident': [l10nEntryText(L10N['ui.stationMail.004']!, 'en')],
+  'msg-station-production': [l10nEntryText(L10N['ui.stationMail.006']!, 'en')],
+  'msg-station-independence': [l10nEntryText(L10N['ui.stationMail.008']!, 'en')],
   'msg-industrial-fleet-risk': [
     l10nEntryText(L10N['ui.commsIndustrialRisk.002']!, 'en'),
     l10nEntryText(L10N['ui.commsIndustrialRisk.003']!, 'en'),

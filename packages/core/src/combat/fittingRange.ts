@@ -2,6 +2,7 @@ import type { GameState, BattleState } from '../state'
 import type { AnomalyDef, FoeShipDef, SimContext } from '../types'
 import { createInitialState } from '../state'
 import { advanceBattleFor } from './advance'
+import { copyFireControl } from './fireControl'
 import { startBattleFor } from './startSingle'
 import { fleetDefOf } from '../instances'
 import { COMBAT_MAX_SHIPS } from './command/rules'
@@ -42,6 +43,7 @@ export function createFittingRange(source: GameState, ctx: SimContext, uid: stri
     || [meStrength, foeStrength].some(value => value !== undefined && (!Number.isFinite(value) || value < 0 || value > maxStrength))) return null
   const durationMs = durationSeconds * 1000
   const state = createInitialState({ nowWallMs: 0, seed: 20261009 })
+  copyFireControl(source, state)
   state.fleet = { [uid]: structuredClone(ship) }
   state.fleet[uid]!.defId = def.id
   state.shipId = uid

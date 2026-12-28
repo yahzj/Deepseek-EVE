@@ -88,7 +88,8 @@ export const STATION_SITES: readonly StationSiteDef[] = [
     introDialogueId: 'dlg-cinder-intro',
     doneDialogueId: 'dlg-cinder-done',
     description:
-      '烬火星区深处的高危采集区需要一座落脚站。基建部委托以精炼原材料分三档施工：地基尤其吃重钛钢合金，越往后用料越珍稀，建成后并入协会基地网络。',
+      // ⟪文案调整 2026-12-23⟫ 明确烬火前哨站的施工用料。
+      '烬火星区深处的高危采集区需要一座供舰船停靠的前哨站。基建部委托你分三档施工，备好精炼原材料和零件。打地基需要大量钛钢合金，后续用料也越来越珍稀。建成后，前哨站将并入协会基地网络。',
   },
 ]
 

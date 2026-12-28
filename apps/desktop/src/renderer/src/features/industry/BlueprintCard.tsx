@@ -75,9 +75,9 @@ export const BlueprintCard = memo(function BlueprintCard({
   const running = runs.length > 0
   const owned = learnless === true || ownsBlueprint(state, blueprintId)
   const spec = { materials, buildSeconds, buildCostIsk: 0 }
-  const buildMs = calcBuildDurationMs(state, engine.ctx, spec)
   const bookCount = state.blueprintStock[blueprintId] ?? 0
   const bpDef = engine.ctx.blueprints.get(blueprintId) ?? engine.ctx.shipBlueprints.get(blueprintId)
+  const buildMs = calcBuildDurationMs(state, engine.ctx, bpDef ?? spec, 'pilot')
   const singleUse = bpDef?.singleUse === true
   const cap = recipeCapability(state, blueprintId, singleUse)
   const canBuild = canStartBlueprint(state, engine.ctx, blueprintId)
@@ -463,7 +463,9 @@ export const BlueprintCard = memo(function BlueprintCard({
               <button
                 className="app-btn is-small"
                 disabled={!core || short.length > 0}
-                title={oneTimeNote ?? (core ? aiTitle : tr("ui.IndustryPage.055"))}
+                title={oneTimeNote ?? (core ? tr('ui.workRate.003', {
+                  p1: aiTitle, p2: fmtDuration(calcBuildDurationMs(state, engine.ctx, bpDef ?? spec, core)),
+                }) : tr("ui.IndustryPage.055"))}
                 onClick={() => core && runWith(core)}
               >
                 {tr("ui.Industry.073")}

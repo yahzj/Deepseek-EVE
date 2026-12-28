@@ -1,0 +1,45 @@
+.wh-planner, .wh-edges[data-load] {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.wh-planner small, .wh-edges[data-load] > span {
+  display: block;
+  font-size: inherit;
+  margin-block: 4px;
+}
+.wh-planner small:not(.is-missing) { color: #a6bacb }
+.wh-plan-grid, .wh-plan-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 8px;
+  margin-block: 8px;
+}
+.wh-plan-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)) }
+.wh-plan-choices label {
+  min-width: 0;
+  white-space: normal;
+  cursor: pointer;
+  min-height: 36px;
+}
+.wh-plan-grid article {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--deck-line);
+  border-radius: 5px;
+}
+.wh-plan-grid article > strong, .wh-plan-totals strong {
+  display: block;
+  margin-block-end: 4px;
+  color: var(--deck-cyan);
+}
+.wh-planner .wh-plan-totals {
+  padding-block: 10px;
+  border-block: 1px solid var(--deck-line);
+  column-gap: 20px;
+}
+.wh-plan-grid .wh-actions { margin-bottom: 0 }
+.wh-plan-grid .wh-actions button { margin-inline-start: auto }
+.wh-planner :focus-visible { outline: 2px solid var(--deck-cyan); outline-offset: 2px }
+.wh-market-return { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: none; overflow-wrap: anywhere }
+.app-modal-head .wh-market-return { flex: 1 1 auto; min-width: 0; margin-inline-end: 8px }
+.app-modal-head .wh-market-return > span { flex: 1 1 120px; min-width: 0; white-space: normal }

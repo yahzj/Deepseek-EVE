@@ -1,4 +1,5 @@
 import { combatRosterOf, encounterCombatRosterOf } from '@whale/core'
+import { settleStationInBackground } from './stationSettlement'
 import type { BootStageId } from './bootProgress'
 import { saveFleetPreset, renameFleetPreset, deleteFleetPreset, applyFleetPreset, fleetRangeOf, setFleetRange, saveBattleFleetRange } from '@whale/core'
 import { blackMarketBuy, ensureBlackMarket } from '@whale/core'
@@ -174,6 +175,7 @@ import {
   cpuOverloadText,
   swapModuleAt,
   applyFitPreset,
+  applyFitFill,
   deleteFitPreset,
   renameFitPreset,
   saveFitPreset,
@@ -330,14 +332,19 @@ import type {
   TrainingItem,
 } from '@whale/core'
 import { BELTS, BLUEPRINTS, GALAXIES, GALAXY_EDGES, ANOMALIES_FLAVORED, ITEMS, MODULES, SHIP_BLUEPRINTS, SHIPS, SKILL_GROUPS, SKILLS, DIALOGUES, EN_SHIPS, buildSimContext, overlayList, EN_MODULES, EN_ITEMS_ALL, EN_SKILLS, EN_ANOMALIES, EN_BLUEPRINTS, EN_SHIP_BLUEPRINTS, EN_FOE_SHIPS, EN_GALAXIES, EN_BELTS, overlayCardFoesList, type L10nLocale } from '@whale/data'
-import { saveBridge } from './storage'
+import { preserveImportedStation, saveBridge } from './storage'
 import { canWriteSave } from './saveWriter'
 import { reconnectProgress, sameReconnectProgress } from './saveReconnect'
 import type { ReconnectChoice } from './saveReconnect'
 import { noteSaveWriteFailed, requestPersistentStorage, saveStorageProbe } from './saveGuard'
-import { debugEnabled, futureWormholeEnabled, planetaryEnabled } from './debugFlag'
+import { debugEnabled, futureWormholeEnabled, planetaryEnabled, initializeStationPreview, stationPreviewEnabled } from './debugFlag'
 import { runPlanetaryCommand } from './planetaryCommands'
 import { PlayerStationGameRuntime } from '../../../../../../packages/core/src/playerStation/gameRuntime'
+import { selectionChanges, selectionSnapshot } from '../../../../../../packages/core/src/playerStation/crewRetraining'
+import { workBoostCommand, WORK_BOOST_KEYS, WORK_BOOSTS, type WorkBoostAction } from '@whale/core'
+import { workshopSnapshot, workshopChanges } from '../../../../../../packages/core/src/playerStation/workshopReport'
+import { scienceSnapshot, scienceChanges } from '../../../../../../packages/core/src/playerStation/scienceReport'
+import { advanceStationMail } from '../../../../../../packages/core/src/comms'
 import { DEEP_SPACE_SKILL_IDS, probeManufacturingUnlocked } from '@whale/core'
 import { perfHub } from './perf'
 import type { PerfBucket } from './perf'
@@ -356,6 +363,11 @@ type Listener = () => void
 
 
 interface OfflineSnapshot {
+  selecting: ReturnType<typeof selectionSnapshot>
+  workshop: ReturnType<typeof workshopSnapshot>
+  science: ReturnType<typeof scienceSnapshot>
+  stationInProgress: boolean
+  awaitingResident: boolean
   haulingActive: boolean
   gameMs: number
   isk: number
@@ -370,6 +382,11 @@ interface OfflineSnapshot {
 }
 
 export interface OfflineReport {
+  selection?: ReturnType<typeof selectionChanges>
+  station?: ReturnType<PlayerStationGameRuntime['supplyView']>
+  firstResident?: boolean
+  workshop?: ReturnType<typeof workshopChanges>
+  science?: ReturnType<typeof scienceChanges>
   combatLines?: string[]
   wallAwayMs: number
   settledMs: number
@@ -389,6 +406,11 @@ export interface OfflineReport {
 function snapshotBasics(state: GameState): OfflineSnapshot {
   const cur = state.fleet[state.shipId]
   return {
+    selecting: selectionSnapshot(state.playerStation?.crew),
+    workshop: workshopSnapshot(state.playerStation),
+    science: scienceSnapshot(state.playerStation),
+    stationInProgress: !!state.playerStation?.active && !state.playerStation.station.built && !!state.stationSupply,
+    awaitingResident: !state.playerStation?.population.people.some(person => person.status === 'resident'),
     haulingActive: state.hauling.active,
     gameMs: state.gameMs,
     isk: state.wallet.isk,
@@ -424,6 +446,10 @@ function buildOfflineReport(
   const settledMs = state.gameMs - before.gameMs
   if (settledMs < 60_000) return null
   const combatLines: string[] = []
+  if (ctx.stationPreview && stats?.workBoost) for (const key of WORK_BOOST_KEYS) {
+    const n = stats.workBoost[key]
+    if (n) combatLines.push(tr('ui.workBoost.020', { p1: ctx.items.get(WORK_BOOSTS[key].itemId)!.name, p2: n }))
+  }
   const combat = stats?.combat
   if (combat) {
     const fighting = state.encounter.active && !!state.encounter.battle ? 1 : 0
@@ -514,6 +540,12 @@ function buildOfflineReport(
 
   return {
     wallAwayMs,
+    ...(ctx.stationPreview && state.playerStation?.active
+      ? { selection: selectionChanges(before.selecting, state.playerStation.crew), workshop: workshopChanges(before.workshop, state.playerStation),
+          science: scienceChanges(before.science, state.playerStation, stats?.science, new PlayerStationGameRuntime(state, ctx)) } : {}),
+    ...(ctx.stationPreview && before.stationInProgress && state.playerStation?.active
+      ? { station: new PlayerStationGameRuntime(state, ctx).supplyView() } : {}),
+    firstResident: !!ctx.stationPreview && before.awaitingResident && state.playerStation?.population.people.some(person => person.status === 'resident'),
     combatLines,
     settledMs,
     overflowMs,
@@ -547,6 +579,7 @@ function offlineReportLogText(r: OfflineReport): string {
 }
 
 const SAVE_INTERVAL_MS = 60_000
+const createStationWorker = () => new Worker(new URL('./stationSettlement.worker.ts', import.meta.url), { type: 'module' })
 
 const SWITCH_ASK_MS = 6000
 
@@ -570,8 +603,10 @@ function saveWormholeSpeedPick(x: number): void {
 
 export class GameEngine {
   playerStationGameCommand(domain: string, action: unknown): { ok: boolean; reason?: string } {
-    if (!debugEnabled()) return { ok: false, reason: 'debug-only' }
+    if (!stationPreviewEnabled()) return { ok: false, reason: 'debug-only' }
+    this.ctx.stationPreview = true
     const result = new PlayerStationGameRuntime(this.state, this.ctx).command(domain, action)
+    if (result.ok && domain === 'declare') advanceStationMail(this.state, this.ctx)
     if (result.ok) { this.notify(); void this.persist() }
     return result
   }
@@ -595,7 +630,7 @@ export class GameEngine {
       persist: () => this.persist(),
     }
   }
-  ctx: SimContext = buildSimContext()
+  ctx: SimContext = { ...buildSimContext(), stationPreview: initializeStationPreview() }
   private locale: L10nLocale = 'zh'
   private skillEntries: readonly import('@whale/core').SkillDef[] = SKILLS
   get skills() { return this.skillEntries.filter(s => probeManufacturingUnlocked(this.state) || !DEEP_SPACE_SKILL_IDS.includes(s.id)) }
@@ -798,7 +833,7 @@ export class GameEngine {
   setLocale(locale: L10nLocale): void {
     if (locale === this.locale) return
     this.locale = locale
-    this.ctx = buildSimContext(locale)
+    this.ctx = { ...buildSimContext(locale), stationPreview: stationPreviewEnabled() }
     this.ships = overlayList(SHIPS, EN_SHIPS, locale).filter((d) => itemReleased(d))
     this.allShips = [...overlayList(SHIPS, EN_SHIPS, locale)]
     this.modules = overlayList(MODULES, EN_MODULES, locale).filter((d) => itemReleased(d))
@@ -965,7 +1000,19 @@ export class GameEngine {
       const before = snapshotBasics(this.state)
       const stats = newSettleStats()
       const { overflowMs } = offlineSplit(now - lastSavedWall, offlineCapMsOf(this.state))
-      simulateOffline(this.state, lastSavedWall, now, this.ctx, undefined, { stats, onUnboxResult: this.onUnboxResult, onStationActivityStarted: this.onStationActivityStarted })
+      const result = this.state.playerStation?.active
+        ? await settleStationInBackground({ state: this.state, from: lastSavedWall, until: now, locale: this.locale }, this.ctx, createStationWorker)
+        : null
+      if (result) {
+        this.state = result.state
+        Object.assign(stats, result.stats)
+        for (const event of result.events) {
+          if ('action' in event) this.onStationActivityStarted(event.action)
+          else this.onUnboxResult(event.result)
+        }
+      } else {
+        simulateOffline(this.state, lastSavedWall, now, this.ctx, undefined, { stats, onUnboxResult: this.onUnboxResult, onStationActivityStarted: this.onStationActivityStarted })
+      }
       this.drainSystemNotice()
       this.offlineReport = buildOfflineReport(before, this.state, this.ctx, now - lastSavedWall, overflowMs, stats)
       if (this.offlineReport !== null) {
@@ -1465,14 +1512,16 @@ export class GameEngine {
     try {
       const read = await saveBridge.readBackup(name)
       if (!read.ok || read.text === undefined) return { ok: false, error: read.error ?? tr('ui.engine.049') }
+      const text = read.text.replace(/^\uFEFF/, '')
       let parsed: ReturnType<typeof loadSaveFile>
       try {
-        parsed = loadSaveFile(read.text)
+        parsed = loadSaveFile(text)
       } catch (err) {
         return { ok: false, error: tr("ui.engine.026", { p1: err instanceof Error ? err.message : String(err) }) }
       }
-      const gate = await this.ironmanLoadCheck(read.text, parsed.savedAtWallMs, false)
+      const gate = await this.ironmanLoadCheck(text, parsed.savedAtWallMs, false)
       if (!gate.ok) return { ok: false, error: gate.error }
+      if (parsed.state.playerStation && !(await preserveImportedStation(read.text))) return { ok: false, error: tr('ui.engine.027') }
       await this.syncIronmanHead(parsed.state)
       const report = this.prepareImportedState(parsed.state, parsed.savedAtWallMs)
       return await this.commitLoadedSave(parsed.state, report, gate.rescue)
@@ -1655,7 +1704,8 @@ export class GameEngine {
     } finally { this.loadResolving = false }
   }
 
-  private async importSaveText(text: string): Promise<{ ok: boolean; error?: string }> {
+  private async importSaveText(original: string): Promise<{ ok: boolean; error?: string }> {
+    const text = original.replace(/^\uFEFF/, '')
     let parsed: ReturnType<typeof loadSaveFile>
     try {
       parsed = loadSaveFile(text)
@@ -1664,6 +1714,7 @@ export class GameEngine {
     }
     const gate = await this.ironmanLoadCheck(text, parsed.savedAtWallMs, false)
     if (!gate.ok) return { ok: false, error: gate.error }
+    if (parsed.state.playerStation && !(await preserveImportedStation(original))) return { ok: false, error: tr('ui.engine.027') }
     const imported = parsed.state
     await this.syncIronmanHead(imported)
     const report = this.prepareImportedState(imported, parsed.savedAtWallMs)
@@ -2184,12 +2235,7 @@ export class GameEngine {
 
 
   saveFitPresetFor(shipId: string, name?: string): CommandResult {
-    const result = saveFitPreset(this.state, this.ctx, shipId, name)
-    if (result.ok) {
-      void this.persist()
-      this.notify()
-    }
-    return result
+    return this.finishFitPreset(saveFitPreset(this.state, this.ctx, shipId, name))
   }
 
   saveWreckFitPresetAt(seq: number, name?: string, expectedOverwrite?: import('@whale/core').ShipFitPreset): ReturnType<typeof saveWreckFitPreset> {
@@ -2208,11 +2254,15 @@ export class GameEngine {
   }
 
   applyFitPresetAt(shipId: string, index: number): FitPresetApplyResult {
-    const result = applyFitPreset(this.state, this.ctx, shipId, index)
-    if (result.ok) {
-      void this.persist()
-      this.notify()
-    }
+    return this.finishFitPreset(applyFitPreset(this.state, this.ctx, shipId, index))
+  }
+
+  applyFitFillAt(preview: import('@whale/core').FitFillPreview): CommandResult {
+    return this.finishFitPreset(applyFitFill(this.state, this.ctx, preview))
+  }
+
+  private finishFitPreset<T extends CommandResult>(result: T): T {
+    if (result.ok) { void this.persist(); this.notify() }
     return result
   }
 
@@ -3587,6 +3637,11 @@ export class GameEngine {
     return result
   }
 
+  workBoostNow(action: WorkBoostAction): CommandResult {
+    const result = workBoostCommand(this.state, this.ctx, action)
+    if (result.ok) { this.notify(); void this.persist() }
+    return result
+  }
   useSynapticAccelerantNow(): CommandResult {
     const result = useSynapticAccelerant(this.state)
     if (result.ok) {
@@ -3686,21 +3741,23 @@ export class GameEngine {
     return ok
   }
 
-  async resetGame(ironman = false): Promise<void> {
-    this.state = createInitialState({ prologue: true })
-    if (ironman) {
-      let ledgerSeq = 0
-      try {
-        const ledger = await saveBridge.ironmanLedger()
-        if (ledger.ok) ledgerSeq = ledger.seq
-      } catch {
-        ledgerSeq = 0
+  async resetGame(ironman = false): Promise<boolean> {
+    if (this.saveWriteState() !== 'ok') return false
+    this.loadResolving = true
+    try {
+      const candidate = createInitialState({ prologue: true })
+      if (ironman) {
+        let ledgerSeq = 0
+        try {
+          const ledger = await saveBridge.ironmanLedger()
+          if (ledger.ok) ledgerSeq = ledger.seq
+        } catch {
+          ledgerSeq = 0
+        }
+        enterIronman(candidate, Date.now(), ledgerSeq)
       }
-      enterIronman(this.state, Date.now(), ledgerSeq)
-    }
-    this.offlineReport = null
-    void this.persist()
-    this.notify()
+      return await this.commitLoadedSave(candidate, null, false)
+    } finally { this.loadResolving = false }
   }
 
   prologueAwaken(name: string): CommandResult {

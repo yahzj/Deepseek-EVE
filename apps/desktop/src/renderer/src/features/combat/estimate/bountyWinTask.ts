@@ -1,4 +1,5 @@
 import { BOUNTY_MC_RUNS, estimateBountyWinOn } from '@whale/core'
+import { restoreEvalFire } from '../../../../../../../../packages/core/src/combat/fireControl'
 import type { SimContext } from '@whale/core'
 import type { BountyWinRequest, BountyWinResponse } from './bountyWinProtocol'
 
@@ -8,6 +9,7 @@ export function createBountyWinTask(context: (locale: 'zh' | 'en') => SimContext
   return (request: BountyWinRequest): BountyWinResponse | null => {
     if (request.kind === 'init') {
       session = request
+      restoreEvalFire(request.snapshot.ev, request.snapshot.fire ?? 1)
       ctx = context(request.locale)
       return null
     }

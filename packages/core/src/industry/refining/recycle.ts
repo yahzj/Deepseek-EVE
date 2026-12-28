@@ -4,11 +4,11 @@ import type { CommandResult } from '../../engine'
 import type { GameState } from '../../state'
 import type { AiCoreType, SimContext } from '../../types'
 import { addWare } from '../../inventory'
-import { aiCoreCapBlock, aiCoreName, aiEfficiency, countAiCore, occupyAiCore } from '../../ai'
+import { aiCoreCapBlock, aiCoreName, countAiCore, occupyAiCore } from '../../ai'
 import { stationIndustryBlocked, stationActivityStartBlockReason } from '../../location'
 import { queueStationActivity } from '../../stationActivityPending'
-import { RECYCLE_CYCLE_MS, recycleProfileOf } from '../../salvage'
-import { industryAvailable, recycleBatchM3Of } from './params'
+import { recycleProfileOf } from '../../salvage'
+import { industryAvailable, recycleBatchM3Of, recycleWorkMs } from './params'
 
 export function startRecycleRun(
   state: GameState,
@@ -63,13 +63,7 @@ export function startRecycleRun(
         errorId: 'core.industry.086',
       }
   }
-  const eff = worker === 'pilot' ? 1 : aiEfficiency(state, ctx, worker)
-  let cycleEff = Math.max(1, Math.round(RECYCLE_CYCLE_MS / eff))
-  const recLv = Math.min(5, state.skills.trained['salvage-recycling'] ?? 0)
-  if (recLv > 0) cycleEff = Math.max(1, Math.round(cycleEff * Math.max(0, 1 - 0.04 * recLv)))
-  const recUpLv = Math.min(5, state.skills.trained['salvage-recycling-integration'] ?? 0)
-  if (recUpLv > 0) cycleEff = Math.max(1, Math.round(cycleEff * Math.max(0, 1 - 0.015 * recUpLv)))
-  if (state.debugQuick) cycleEff = 1000
+  const cycleEff = recycleWorkMs(state, ctx, worker)
   if (worker !== 'pilot' && !occupyAiCore(state, worker)) {
     return { ok: false, error: `${aiCoreName(worker)} 占用失败（库存异常）。`, errorId: 'core.industry.013', errorParams: { p1: aiCoreName(worker) } }
   }

@@ -13,6 +13,7 @@ import { advanceMining, getMiningParams, oneLegMs, oneOutboundLegMs } from '../s
 import { scaledReturnMs } from '../src/trips'
 import { departureDurationMs } from '../src/departure'
 import { startFleetBattleFor } from '../src/combat/startFleet'
+import { COMMAND_SKILLS } from '../src/combat/command/rules'
 import { advanceBattleFor } from '../src/combat/advance'
 import { refundBattleAmmo } from '../src/combat/combatAmmo'
 import { refundRepairKitsAll } from '../src/combat/combatRepair'
@@ -230,7 +231,7 @@ describe('玩家站正式资源适配', () => {
     fit(state, uid, ['mod-turret-kin-1', 'mod-hullrep-1'])
     state.warehouse.items['drone-scout'] = 1
     expect(adjustDroneLoad(state, ctx, 'drone-scout', 1, uid).ok).toBe(true)
-    expect(stationCrewShip(freezeTree(state), ctx, uid)!.trainingTags).toEqual(['fire-control', 'damage-control', 'drones'])
+    expect(stationCrewShip(freezeTree(state), ctx, uid)!.trainingTags).toEqual(['fire-control', 'damage-control', 'drones', 'formation'])
   })
 
   it('空矿船与纯采矿装配无火控资格，不因船体基础炮或舰船火力加成开放课程', () => {
@@ -240,13 +241,15 @@ describe('玩家站正式资源适配', () => {
     expect(stationCrewShip(state, ctx, uid)!.trainingTags).toEqual([])
   })
 
-  it.each([0, 5])('守备技能%s、实际耐久及两艘同型不同装配与原舰队战斗完全同账，零真实战损', level => {
+  it.each([0, 5])('守备技能%s、同型不同装配与原舰队战斗同耗弹，入场旧伤不扣军修', level => {
     const state = stateOf()
     skillProfile(state, level)
     const a = addShipToFleet(state, 'sh-hammerhead'), b = addShipToFleet(state, 'sh-hammerhead')
+    state.standingsEarned = { dsi: 20 }
+    for (const skill of COMMAND_SKILLS) state.skills.trained[skill.id] = Math.max(level, 1)
     fit(state, a, ['mod-turret-kin-1', 'mod-hullrep-1'])
     fit(state, b, ['mod-turret-kin-2', 'mod-turret-kin-2'])
-    state.warehouse.items = { 'ammo-kinetic-l': 70, 'ammo-kinetic-2': 90, 'repairkit-mil': 8 }
+    state.warehouse.items = { 'ammo-kinetic-l': 2000, 'ammo-kinetic-2': 2000, 'repairkit-mil': 8 }
     state.fleet[a]!.armorPct = 0.2
     state.fleet[a]!.durability = 0.6
     state.fleet[a]!.cargo = { 'min-tritanium': 19, 'ammo-kinetic-l': 999 }
@@ -256,8 +259,9 @@ describe('玩家站正式资源适配', () => {
     const result = stationSecurityResolve(freezeTree(state), ctx, ids, source)
     expect(result.outcome).toBe(direct.battle.ended === 'me' ? 'victory' : 'defeat')
     expect(result.durationMs).toBe(direct.battle.lastTickGameMs - direct.battle.startedAtGameMs)
-    expect(result.ammoUsed).toEqual(direct.ammoUsed)
-    expect(result.ammoUsed!['repairkit-mil']).toBeGreaterThan(0)
+    const { 'repairkit-mil': oldRepairs, ...used } = direct.ammoUsed
+    expect(oldRepairs).toBeGreaterThan(0)
+    expect(result.ammoUsed).toEqual(used)
     for (const [id, count] of Object.entries(result.ammoUsed!)) expect(count).toBeLessThanOrEqual(state.warehouse.items[id]!)
     for (const id of Object.keys(result.reward)) expect(ctx.items.has(id)).toBe(true)
     expect(stationSecurityResolve(state, ctx, ids, source)).toEqual(result)
@@ -269,10 +273,17 @@ describe('玩家站正式资源适配', () => {
     fit(state, uid, ['mod-turret-kin-1'])
     state.fleet[uid]!.cargo = { 'ammo-kinetic-l': 10000 }
     state.warehouse.items = {}
-    expect(stationSecurityResolve(state, ctx, [uid], source).ammoUsed).toEqual({})
-    expect(stationSecurityResolve(state, ctx, [uid], source).outcome).toBe('defeat')
+    const empty = stationSecurityResolve(state, ctx, [uid], source)
+    expect(empty).toMatchObject({ outcome: 'defeat', ammoUsed: {}, reward: {} })
+    const need = empty.missing!['ammo-kinetic-l']!
+    expect(need).toBeGreaterThan(1)
     state.warehouse.items['ammo-kinetic-l'] = 1
-    expect(stationSecurityResolve(state, ctx, [uid], source).ammoUsed).toEqual({ 'ammo-kinetic-l': 1 })
+    expect(stationSecurityResolve(state, ctx, [uid], source)).toEqual({ ...empty, missing: { 'ammo-kinetic-l': need - 1 } })
+    state.warehouse.items['ammo-kinetic-l'] = need
+    const fight = stationSecurityResolve(state, ctx, [uid], source)
+    expect(fight.missing).toBeUndefined()
+    expect(fight.ammoUsed!['ammo-kinetic-l']).toBeGreaterThan(0)
+    expect(fight.ammoUsed!['ammo-kinetic-l']).toBeLessThan(need)
     for (const ids of [[], [uid, uid], ['missing'], [state.shipId]]) expect(() => stationSecurityResolve(state, ctx, ids, source)).toThrow()
     expect(() => stationSecurityResolve(state, ctx, [uid], 'missing')).toThrow()
     expect(() => stationSecurityResolve(state, ctx, [uid], source, { [uid]: { damagePct: 1, defensePct: 0 } })).toThrow()
@@ -283,19 +294,23 @@ describe('玩家站正式资源适配', () => {
     fit(state, uid, ['mod-turret-kin-1', 'mod-hullrep-1', 'mod-drone-deck-1'])
     state.warehouse.items = { 'drone-scout': 1 }
     expect(adjustDroneLoad(state, ctx, 'drone-scout', 1, uid).ok).toBe(true)
-    state.warehouse.items = { 'ammo-kinetic-l': 3, 'repairkit-mil': 1 }
+    state.warehouse.items = { 'ammo-kinetic-l': 300, 'repairkit-mil': 1 }
     state.fleet[uid]!.durability = 0.2
     state.fleet[uid]!.armorPct = 0.1
     const expected = stationSecurityResolve(state, ctx, [uid], source)
     state.fleet[uid]!.cargo = { 'ammo-kinetic-l': 10000, 'repairkit-mil': 10000, 'drone-scout': 10000, 'min-tritanium': 9 }
     state.playerStation = createPlayerStationGame()
     state.playerStation.shipLocks[state.shipId] = 'population'
-    state.playerStation.shipLocks[uid] = 'security'
     state.planetary = { planets: {}, deliveries: [{ shipUid: state.shipId } as NonNullable<NonNullable<GameState['planetary']>['deliveries']>[number]] }
     const before = structuredClone(state)
     expect(stationSecurityResolve(freezeTree(state), ctx, [uid], source)).toEqual(expected)
     expect(state).toEqual(before)
-    expect(expected.ammoUsed!['ammo-kinetic-l'] ?? 0).toBeLessThanOrEqual(3)
+    const orphan = structuredClone(state)
+    orphan.playerStation!.shipLocks[uid] = 'security'
+    expect(() => stationSecurityResolve(orphan, ctx, [uid], source, {}, { owned: 'guard', reinforced: false, supplyCut: false })).toThrow()
+    expect(expected.missing).toBeUndefined()
+    expect(expected.ammoUsed!['ammo-kinetic-l']).toBeGreaterThan(0)
+    expect(expected.ammoUsed!['ammo-kinetic-l']).toBeLessThanOrEqual(300)
     expect(expected.ammoUsed!['repairkit-mil'] ?? 0).toBeLessThanOrEqual(1)
     expect(expected.ammoUsed!['drone-scout'] ?? 0).toBe(0)
   })
@@ -325,9 +340,10 @@ describe('玩家站正式资源适配', () => {
 
   it('同型不同船员增量只作用对应实例，不修改正式表，伤害/防御参与逐拍计算', () => {
     const state = stateOf(), a = addShipToFleet(state, 'sh-falconet'), b = addShipToFleet(state, 'sh-falconet')
+    state.standingsEarned = { dsi: 20 }
     fit(state, a, ['mod-turret-kin-1'])
     fit(state, b, ['mod-turret-kin-1'])
-    state.warehouse.items = { 'ammo-kinetic-l': 200 }
+    state.warehouse.items = { 'ammo-kinetic-l': 2000 }
     const source = STATION_SECURITY_SOURCES[2]!.id, before = structuredClone(state), def = structuredClone(ctx.ships.get('sh-falconet'))
     const base = stationSecurityResolve(state, ctx, [a, b], source)
     const boosted = stationSecurityResolve(state, ctx, [a, b], source, { [a]: { damagePct: 0.15, defensePct: 0.15 } })

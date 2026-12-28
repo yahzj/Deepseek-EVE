@@ -17,6 +17,7 @@ import type { KindFilter } from './filters'
 import { MarketColumn } from './MarketColumn'
 import { MyOrders } from './MyOrders'
 import { fmtClock, nextSupplyIn, taxTipText } from './readouts'
+import type { PurchaseFocus } from '../stations/stationMaterials'
 import { MarketDetail } from './MarketDetail'
 
 export function MarketPage({
@@ -25,7 +26,9 @@ export function MarketPage({
   focusKey,
   focusSeq,
   onFocusUsed,
-}: PageProps & { focusKey?: string | null; focusSeq?: number; onFocusUsed?: () => void }) {
+  stationPurchase,
+  onReturnStation,
+}: PageProps & { stationPurchase?: PurchaseFocus; onReturnStation?: () => void; focusKey?: string | null; focusSeq?: number; onFocusUsed?: () => void }) {
   const state = engine.state
   const goods = useMemo(() => marketTradingGoods(engine.ctx), [engine])
   const [blackMarketOpen, setBlackMarketOpen] = useState(false)
@@ -33,12 +36,12 @@ export function MarketPage({
   const rareCol = goods.filter((g) => g.rarity === 'rare')
   const exoticCol = goods.filter((g) => g.rarity === 'exotic')
   const [mktTab, setMktTab] = useState<'mine' | 'common' | 'rare' | 'exotic'>('common')
-  const [kw, setKw] = useState('')
-  const [selKey, setSelKey] = useState<string | null>(null)
+  const [kw, setKw] = useState(stationPurchase?.key ?? '')
+  const [selKey, setSelKey] = useState<string | null>(stationPurchase?.key ?? null)
   const [narrow, setNarrow] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1180px)').matches,
   )
-  const [detailOpen, setDetailOpen] = useState(false)
+  const [detailOpen, setDetailOpen] = useState(!!stationPurchase && narrow)
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1180px)')
     const sync = (): void => setNarrow(mq.matches)
@@ -141,10 +144,21 @@ export function MarketPage({
     [goods, engine, kind, sub, detail, rack, query, engine.state.gameMs],
   )
 
+  const showModal = narrow && detailOpen && !!activeGood
+  // 窄屏只保留弹窗内的返回入口，避免键盘或点击命中遮罩后的重复按钮。
+  const returnBar = stationPurchase && onReturnStation && <div className="wh-market-return">
+    <button type="button" className="app-btn" onClick={onReturnStation}>{tr('ui.stationPlanner.023')}</button>
+    {showModal && activeGood.key !== stationPurchase.key
+      ? <span className="app-report-title">{goodName(engine.ctx, activeGood.key)}</span>
+      : <span>{tr('ui.stationPlanner.024', { p1: goodName(engine.ctx, stationPurchase.key), p2: isk(stationPurchase.quantity) })}</span>}
+  </div>
+  const initialQuantity = stationPurchase && activeGood?.key === stationPurchase.key ? stationPurchase.quantity : undefined
+
   if (blackMarketOpen) return <BlackMarketPage engine={engine} onToast={onToast} onBack={() => setBlackMarketOpen(false)} />
 
   return (
     <div className="page-stack page-fill app-mkt-page">
+      {!showModal && returnBar}
       {/* 常驻双栏：左 = 搜索 + 标签 + 商品列表；右 = 市场详情大盘（常驻，无选中时显示引导） */}
       <div className="app-mkt-split">
         <div className="app-mkt-left">
@@ -303,7 +317,7 @@ export function MarketPage({
            */}
           {!narrow ? (
             activeGood ? (
-              <MarketDetail engine={engine} onToast={onToast} good={activeGood} />
+              <MarketDetail engine={engine} onToast={onToast} good={activeGood} initialQuantity={initialQuantity} />
             ) : (
               <Panel
                 title={tr("ui.MarketPage.110")}
@@ -328,17 +342,17 @@ export function MarketPage({
        * 免得"两个地方各改一半"（挂单/买入按钮的可用态都在那个组件里）。
        * 只在 `narrow && detailOpen && activeGood` 时渲染 ⇒ 宽屏整条路径不存在。
        */}
-      {narrow && detailOpen && activeGood ? (
+      {showModal ? (
         <div className="app-modal-mask" onClick={closeDetail}>
           <div className="app-modal app-modal-wide app-mkt-detail-modal" onClick={(e) => e.stopPropagation()}>
             <div className="app-modal-head">
-              <span className="app-report-title">{goodName(engine.ctx, activeGood.key)}</span>
+              {returnBar || <span className="app-report-title">{goodName(engine.ctx, activeGood.key)}</span>}
               <button className="app-btn is-small" onClick={closeDetail}>
                 {tr('ui.App.086')}
               </button>
             </div>
             <div className="app-modal-body">
-              <MarketDetail engine={engine} onToast={onToast} good={activeGood} />
+              <MarketDetail engine={engine} onToast={onToast} good={activeGood} initialQuantity={initialQuantity} />
             </div>
           </div>
         </div>

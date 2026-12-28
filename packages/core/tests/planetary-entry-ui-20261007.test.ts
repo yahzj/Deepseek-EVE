@@ -16,6 +16,31 @@ function gate(protocol: string, hostname: string, debug: string, test: string) {
   return scope.exports.planetaryEnabled!()
 }
 describe('星球本机门禁与界面双语', () => {
+  it('空间站独立开关只在回环地址生效，无法打开星球、调试菜单或未来虫洞', () => {
+    const source = readFileSync(resolve(ROOT, 'apps/desktop/src/renderer/src/game/debugFlag.ts'), 'utf8').replace(/^import.*$/gm, '')
+    const storage = new Map<string, string>()
+    const location = { protocol: 'https:', hostname: 'localhost', search: '?station-preview=1' }
+    const scope = { exports: {} as Record<string, () => boolean>, location, isLocalDebugOrigin, URLSearchParams,
+      localStorage: { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage), removeItem: storage.delete.bind(storage) } }
+    runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, scope)
+    const api = scope.exports
+    expect(api.initializeStationPreview()).toBe(true)
+    location.search = ''
+    expect(api.stationPreviewEnabled()).toBe(true)
+    expect([api.planetaryEnabled(), api.debugEnabled(), api.futureWormholeEnabled()]).toEqual([false, false, false])
+    location.search = '?station-preview=1'
+    for (const hostname of ['game.bajibaji.party', 'yahzj.github.io', '123.207.188.192', '192.168.0.1', 'localhost.example']) {
+      location.hostname = hostname
+      expect(api.initializeStationPreview()).toBe(false)
+      expect(api.stationPreviewEnabled()).toBe(false)
+    }
+    location.hostname = '127.0.0.1'
+    location.search = '?station-preview=0'
+    expect(api.initializeStationPreview()).toBe(false)
+    expect(storage.size).toBe(0)
+    location.search = ''
+    expect(api.stationPreviewEnabled()).toBe(false)
+  })
   it.each([
     ['http:', '127.0.0.1', '1', '1', true], ['http:', 'localhost', '1', '', true],
     ['http:', 'localhost', 'true', '', true],

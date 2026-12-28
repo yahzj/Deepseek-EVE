@@ -4,6 +4,7 @@ import { BATTLE_VOLLEY_WINDOW_MS } from './constants'
 import { gravekeeperResistsOf, advanceFoeRebirthRepair, activateFoeCapacitor } from './gravekeeperCombat'
 import { acidResistsOf } from './alienEquipment'
 import { type Hp3, applyDamage, applyDamageExact, finalizeHitDamage } from './combatMath'
+import { checkCrisisCover, crewMitigation, noteCrewDefense, type CrewMitigation } from './crewEffects'
 import { triggerAcidBurst } from './alienCombat'
 import { type GameState, addLog } from '../state'
 import { wormholeSupplyForBattle, takeWormholeSupply } from '../wormholeSupplies'
@@ -269,12 +270,15 @@ export function applyPlayerUnitDamage(
   spec: UnitSpec,
   raw: number,
   type: DamageType,
-  applyRaw?: (r: number) => Hp3,
+  applyRaw?: (r: number, protection?: CrewMitigation) => Hp3,
 ): number {
   const rt = b.units[tag]
   if (!rt || raw <= 0) return 0
   const before = rt.hp
-  const hit = applyRaw ? finalizeHitDamage(before, applyRaw(raw)) : applyDamage(before, spec.resists, raw, type)
+  const protection = crewMitigation(b, tag)
+  const resolve = (p?: CrewMitigation) => applyRaw ? finalizeHitDamage(before, applyRaw(raw, p))
+    : applyDamage(before, spec.resists, raw, type, 1, p)
+  const hit = resolve(protection)
   const after = hit.hp
   const loss = { s: Math.max(0, before.s - after.s), a: Math.max(0, before.a - after.a), h: Math.max(0, before.h - after.h) }
   const total = hit.dealt
@@ -297,7 +301,15 @@ export function applyPlayerUnitDamage(
     const candidate = Math.min(amount, Math.floor(guarded) + 1)
     finalAmount = apply(candidate).h >= 1 ? candidate : Math.floor(guarded)
   }
+  if (protection && finalAmount === amount) {
+    const cap = Math.floor(room)
+    const plain = Math.min(cap, resolve().dealt)
+    const covered = !protection.all ? plain : !protection.armor ? amount
+      : Math.min(cap, resolve({ all: protection.all, armor: 0 }).dealt)
+    noteCrewDefense(b, tag, plain - covered, covered - amount)
+  }
   rt.hp = finalAmount === total ? after : apply(finalAmount)
+  if (b.crew && !b.crew.cover && before.a > rt.hp.a) checkCrisisCover(b, tag)
   return cappedFoeDamage(b, tag, spec, finalAmount)
 }
 
@@ -374,11 +386,13 @@ export function applyFoeShot(
   weapon: WeaponSpec,
   totalDmg: number,
   mainType: DamageType,
-): Hp3 {  const shots = weapon.shotsByType
+  protection?: CrewMitigation,
+): Hp3 {
+  const shots = weapon.shotsByType
   const entries = shots ? Object.entries(shots).filter(([, v]) => (v ?? 0) > 0) : []
-  if (entries.length <= 1) return applyDamage(hp, resists, totalDmg, mainType).hp
+  if (entries.length <= 1) return applyDamage(hp, resists, totalDmg, mainType, 1, protection).hp
   const sum = entries.reduce((s, [, v]) => s + (v ?? 0), 0)
-  if (sum <= 0) return applyDamage(hp, resists, totalDmg, mainType).hp
+  if (sum <= 0) return applyDamage(hp, resists, totalDmg, mainType, 1, protection).hp
   let next = hp
   let left = totalDmg
   entries.forEach(([t, v], i) => {
@@ -386,7 +400,7 @@ export function applyFoeShot(
     const dmg = i === entries.length - 1 ? left : share
     const take = Math.max(0, Math.min(left, dmg))
     if (take <= 0) return
-    next = applyDamageExact(next, resists, take, t as DamageType).hp
+    next = applyDamageExact(next, resists, take, t as DamageType, 1, protection).hp
     left -= take
   })
   return finalizeHitDamage(hp, next).hp
