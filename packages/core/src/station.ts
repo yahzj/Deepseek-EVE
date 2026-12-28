@@ -70,6 +70,7 @@ export function billRemainingOf(state: GameState, site: StationSiteDef, tierInde
 }
 
 export function playerAtSite(state: GameState, site: StationSiteDef): boolean {
+  if (state.transit.delivery?.construction) return false
   if (state.awayGalaxy === null) {
     return state.dockedSite === site.id || (state.dockedSite === null && site.galaxyId === HOME_GALAXY_ID)
   }

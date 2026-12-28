@@ -166,7 +166,7 @@ export function natural() {
       shopping[id] -= order.bought
       if (order.blocked && order.blocked !== 'no-stock') blocked ||= id + ' ' + order.blocked
     }
-    if (!rt.g.station.built && !rt.g.station.project && !rt.g.delivery) {
+    if (!rt.g.station.built && !rt.g.station.project && !rt.g.bodyFlights) {
       const previous = state.stationSupply?.trips ?? 0
       const sent = rt.command('delivery', { shipId, target: 'body', repeat: true })
       if (sent.ok) { dispatches++; previousTrips += previous }

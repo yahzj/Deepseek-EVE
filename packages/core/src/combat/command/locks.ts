@@ -26,7 +26,7 @@ export function commandShipDeployed(state: GameState, shipId: string): boolean {
   if (state.shipReturns[shipId]?.reason === 'expedition') return true
   if ((state.expedition.active || !!state.shipReturns[state.expedition.sortie?.leaderShipId ?? '']) && state.expedition.sortie?.shipIds.includes(shipId)) return true
   if (state.encounter.active && state.encounter.battle?.myFleet?.some(row => row.shipId === shipId)) return true
-  return shipId !== state.shipId && deployedCombatEscorts(state).includes(shipId)
+  return (shipId !== state.shipId || !!state.transit.delivery?.construction) && deployedCombatEscorts(state).includes(shipId)
 }
 
 export function combatEscortBlock(state: GameState, shipIds: readonly string[]): CoreBlockReason | null {

@@ -9,6 +9,8 @@ export interface ActivityGoTarget {
 
 export function goFor(kind: string): ActivityGoTarget {
   switch (kind) {
+    case 'construction':
+      return { page: 'playerStation', labelId: 'ui.stationSections.002' }
     case 'mining':
       return { page: 'map', mapTab: 'mine', labelId: 'ui.MapPage.003' }
     case 'scan':

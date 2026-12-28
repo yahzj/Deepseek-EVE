@@ -9,6 +9,7 @@ import { stopLabel, doStop } from './activityStopLabel'
 import { tr } from '../i18n/locale'
 import { explorationActivityText } from '../ui/explorationActivityText'
 import { goFor } from '../ui/activityGo'
+import { ConstructionActivity } from '../features/stations/ConstructionFleet'
 import { fmtDate, fmtDuration, fmtDurationShort } from '../i18n/fmt'
 import '../styles-activity-invasion.css'
 
@@ -100,6 +101,9 @@ export function ActivityBarClassic({
   }, [haulAsk, hasHaulActivity])
 
   const renderItem = (v: ActivityView) => {
+    if (v.kind === 'transit' && engine.state.transit.delivery?.construction) {
+      return <ConstructionActivity key={v.id} engine={engine} view={v} onGoPage={onGoPage} onToast={onToast} />
+    }
     const target = goFor(v.kind)
     const handleItemClick = (): void => {
       if (v.kind === 'wormhole' && onOpenWormhole) {

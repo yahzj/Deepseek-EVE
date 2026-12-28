@@ -198,6 +198,7 @@ function verdictOf(state: GameState, next: MainActivityKind | null): GateVerdict
     return { action: 'reject', message: locked, messageId: id }
   }
   if (state.departure) return { action: 'reject', message: 'departure-in-progress', messageId: state.departure.progressMs < state.departure.undockMs ? 'core.departure.001' : 'core.departure.002' }
+  if (state.transit.active && state.transit.delivery?.construction) return { action: 'reject', message: '运输编队尚未停靠，请先完成本段或中断运输并等待返港。', messageId: 'core.industrial.006' }
   if (state.hauling.active && state.hauling.fleetLeg && next !== 'hauling') return { action: 'reject', message: 'hauling-return-required', messageId: 'core.industrial.006' }
   const current = mainActivityOf(state)
   if (current === null) return { action: 'ok' }
@@ -284,6 +285,7 @@ export function applyActivityHandoff(state: GameState, ctx: SimContext | undefin
 }
 
 export function haltCurrentActivity(state: GameState, ctx?: SimContext): MainActivityKind | null {
+  if (state.transit.delivery?.construction) return null
   const current = mainActivityOf(state)
   if (current === null) return null
   if (!AUTO_HALT_KINDS.includes(current) && INTERRUPTIBLE[current] !== true) return null

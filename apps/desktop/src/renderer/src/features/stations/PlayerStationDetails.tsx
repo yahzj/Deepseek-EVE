@@ -26,9 +26,15 @@ export function facilityReason(view: PlayerStationView, kind: FacilityKind, cell
   return option.canBuild ? undefined : REASONS[option.reason ?? ''] ?? 'ui.playerStation.unavailable'
 }
 
-export function MaterialBill({ rows, facility = false, text }: {
+export function bodyStatusId(view: PlayerStationView, waiting: boolean) {
+  return view.project ? projectStatus(view.project) : view.bodyPaused ? 'ui.playerStation.paused'
+    : waiting ? 'ui.stationTransport.001' : view.bodyApproved ? 'ui.playerStation.waitingMaterials' : 'ui.playerStation.pending'
+}
+
+export function MaterialBill({ rows, facility = false, incoming, text }: {
   rows: PlayerStationView['bill'] | PlayerStationView['facilityBills'][FacilityKind]
   facility?: boolean
+  incoming?: Record<string, number>
   text: PlayerStationText
 }) {
   return <table className="app-player-station-bill">
@@ -37,7 +43,8 @@ export function MaterialBill({ rows, facility = false, text }: {
       <th scope="col">{text('ui.playerStation.material')}</th>
       <th scope="col">{text('ui.playerStation.need')}</th>
       <th scope="col">{text(facility ? 'ui.playerStation.available' : 'ui.playerStation.delivered')}</th>
-      <th scope="col">{text('ui.playerStation.missing')}</th>
+      {incoming && <th scope="col">{text('ui.Expedition.122')}</th>}
+      <th scope="col">{text(incoming ? 'ui.stationTransport.002' : 'ui.playerStation.missing')}</th>
     </tr></thead>
     <tbody>{rows.map((row) => {
       const amount = 'delivered' in row ? row.delivered : row.available
@@ -46,7 +53,8 @@ export function MaterialBill({ rows, facility = false, text }: {
         <th scope="row">{row.itemName}</th>
         <td>{STATION_NUMBER.format(row.need)}</td>
         <td>{STATION_NUMBER.format(amount)}</td>
-        <td className={missing > 0 ? 'is-missing' : undefined}>{STATION_NUMBER.format(missing)}</td>
+        {incoming && <td>{STATION_NUMBER.format(incoming[row.itemId] ?? 0)}</td>}
+        <td className={!incoming && missing > 0 ? 'is-missing' : undefined}>{STATION_NUMBER.format(missing)}</td>
       </tr>
     })}</tbody>
   </table>

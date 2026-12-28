@@ -409,7 +409,8 @@ function snapshotBasics(state: GameState): OfflineSnapshot {
     selecting: selectionSnapshot(state.playerStation?.crew),
     workshop: workshopSnapshot(state.playerStation),
     science: scienceSnapshot(state.playerStation),
-    stationInProgress: !!state.playerStation?.active && !state.playerStation.station.built && !!state.stationSupply,
+    stationInProgress: !!state.playerStation?.active && !state.playerStation.station.built &&
+      !!(state.stationSupply || state.playerStation.bodyFlights?.length || state.transit.delivery?.construction),
     awaitingResident: !state.playerStation?.population.people.some(person => person.status === 'resident'),
     haulingActive: state.hauling.active,
     gameMs: state.gameMs,

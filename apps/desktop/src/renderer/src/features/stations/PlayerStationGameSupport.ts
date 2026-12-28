@@ -37,8 +37,11 @@ export function stationGameLabel(text: PlayerStationText, key: string): string {
   return text((STATUS_KEYS.has(key)||Object.hasOwn(PLAYER_STATION_TEXT_IDS,'ui.playerStationGame.status.'+key)) ? `ui.playerStationGame.status.${key}` : 'ui.playerStationGame.commandFailed')
 }
 
-export function stationGameFailure(text: PlayerStationText, domain: string, reason?: string): string {
+export function stationGameFailure(text: PlayerStationText, domain: string, reason?: string, fleet = false): string {
   if (!reason) return text('ui.playerStationGame.commandFailed')
+  if (domain === 'delivery' && reason === 'waiting') return text('ui.stationTransport.004')
+  if (domain === 'delivery' && fleet && reason === 'ship') return text('ui.stationTransport.005')
+  if (domain === 'delivery' && fleet && reason === 'busy') return text('ui.stationTransport.006')
   if (domain === 'delivery' && ['materials', 'ship', 'capacity'].includes(reason)) return text(`ui.playerStationGame.supply.${reason}`)
   const specific: Record<string, readonly string[]> = {
     training: ['invalid-action', 'queue-full', 'no-course', 'invalid-index'],
@@ -51,3 +54,15 @@ export function stationGameFailure(text: PlayerStationText, domain: string, reas
 }
 
 export const trReason = (domain: string, reason?: string): string => stationGameFailure(stationText, domain, reason)
+
+export type TransportCommand = (domain: 'delivery' | 'delivery-stop' | 'delivery-return', action: {
+  target?: 'body'; shipIds?: string[]; repeat?: true; shipId?: string; fleet?: true
+}) => { ok: boolean; reason?: string }
+
+export function stationCommandFeedback(domain: string, action: unknown, result: { ok: boolean; reason?: string }) {
+  const fleet = (action as { fleet?: boolean } | null)?.fleet === true
+  if (!result.ok) return stationGameFailure(stationText, domain, result.reason, fleet)
+  if (domain === 'delivery-stop') return stationText('ui.stationTransport.007')
+  if (domain === 'delivery-return') return stationText('ui.stationTransport.008')
+  return stationText(domain === 'declare' ? 'ui.playerStationGame.goals.independent' : 'ui.playerStationGame.updated')
+}

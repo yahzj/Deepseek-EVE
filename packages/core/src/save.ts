@@ -51,6 +51,8 @@ import { cleanMarketRelayState } from './market/relaySave'
 import { applyLegacyCommandCompensation } from './combat/command/compensation'
 import { cleanPlayerStationGame, validatePlayerStationFleet } from './playerStation/gameSave'
 import { cleanStationSupply } from './playerStation/supply'
+import { restoreBodyFleet } from './saveBodyFleet'
+import { PLAYER_STATION_SITE_ID } from './playerStation/rules'
 import { commandShipDeployed } from './combat/command/locks'
 
 export const SAVE_FORMAT = 'whale-idle-save'
@@ -2508,17 +2510,15 @@ for (const [key, value] of Object.entries(licensesRaw)) {
   reconcileDeparture(normalized)
   normalizeTrainingProgress(normalized)
   applyLegacyCommandCompensation(normalized)
-  if (playerStation) {
+  const deliveryRaw = asRaw(transitRaw.delivery)
+  if (playerStation || deliveryRaw.siteId === PLAYER_STATION_SITE_ID || deliveryRaw.construction !== undefined) {
     const foreignBusy = new Set([...Object.keys(normalized.aiAssignments), ...Object.keys(normalized.shipReturns),
-      ...Object.keys(normalized.shipLocks).filter(id => normalized.shipLocks[id]),
-      ...Object.keys(fleet).filter(id => commandShipDeployed(normalized, id)),
       ...(normalized.wormhole.run?.fleet ?? []), ...(normalized.wormholeAuto ?? []).flatMap(run => run.shipIds),
-      ...(normalized.planetary?.deliveries ?? []).map(run => run.shipUid), ...(normalized.departure ? [normalized.departure.shipId] : []),
+      ...(normalized.planetary?.deliveries ?? []).map(run => run.shipUid),
       ...(normalized.expedition.battle?.myFleet ?? []).map(ship => ship.shipId),
-      ...(normalized.encounter.active ? [normalized.encounter.shipId ?? normalized.shipId, ...(normalized.encounter.battle?.myFleet ?? []).map(ship => ship.shipId)] : []),
       ...(normalized.hauling.active ? normalized.hauling.fleetLeg?.shipIds ?? [] : [])])
     // 其他旧域会容错剪枝；第二阶段引用不得借剪枝把双重占用洗成空闲。
-    for (const id of [...Object.keys(aiAssignmentsRaw), ...Object.keys(shipReturnsRaw), ...Object.keys(shipLocksRaw).filter(id => shipLocksRaw[id] === true)]) foreignBusy.add(id)
+    for (const id of [...Object.keys(aiAssignmentsRaw), ...Object.keys(shipReturnsRaw)]) foreignBusy.add(id)
     const addIds = (value: unknown) => { if (Array.isArray(value)) for (const id of value) if (typeof id === 'string') foreignBusy.add(id) }
     addIds(asRaw(asRaw(src.wormhole).run).fleet)
     for (const run of Array.isArray(src.wormholeAuto) ? src.wormholeAuto : []) addIds(asRaw(run).shipIds)
@@ -2527,6 +2527,16 @@ for (const [key, value] of Object.entries(licensesRaw)) {
       const id = asRaw(run).shipUid; if (typeof id === 'string') foreignBusy.add(id)
     }
     try {
+      restoreBodyFleet(normalized, src, foreignBusy)
+      if (!playerStation) throw new Error('Missing construction station')
+      const bodyShips = new Set(playerStation.bodyFlights?.map(leg => leg.shipId))
+      for (const id of Object.keys(shipLocksRaw)) if (shipLocksRaw[id] === true && !bodyShips.has(id)) foreignBusy.add(id)
+      for (const id of Object.keys(fleet)) if (commandShipDeployed(normalized, id)) foreignBusy.add(id)
+      if (normalized.departure) foreignBusy.add(normalized.departure.shipId)
+      if (normalized.encounter.active) {
+        foreignBusy.add(normalized.encounter.shipId ?? normalized.shipId)
+        for (const ship of normalized.encounter.battle?.myFleet ?? []) foreignBusy.add(ship.shipId)
+      }
       validatePlayerStationFleet(playerStation, asRaw(src.fleet), normalized.shipId, foreignBusy)
       validatePlayerStationFleet(playerStation, normalized.fleet, normalized.shipId, foreignBusy)
     } catch (error) {

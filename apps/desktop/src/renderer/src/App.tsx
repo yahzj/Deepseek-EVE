@@ -366,6 +366,7 @@ export function App({ engine, embeddedMobileViewport = false }: { engine: GameEn
   const [mapTab, setMapTab] = useState<MapTab>('star')
   const [shipTab, setShipTab] = useState<ShipTab>(() => (sessionPick('ship.tab') as ShipTab | null) ?? 'fleet')
   const [stationOrder, setStationOrder] = useState<(PurchaseFocus & { station: typeof state.playerStation }) | null>(null)
+  const [stationLogistics, setStationLogistics] = useState(0)
   const stationMarket = page === 'market' && stationOrder !== null && stationOrder.station === state.playerStation
   useEffect(() => {
     if (!stationMarket && stationOrder) setStationOrder(null)
@@ -823,7 +824,7 @@ async function applyLayoutAndReload(): Promise<void> {
     },
     [],
   )
-  const changePage = (p: PageKey): void => {
+  const changePage = (p: PageKey, origin?: 'activity'): void => {
 
     if (!unlocked(state, p)) {
       showToast(tr("ui.App.110", { p1: unlockNeedTitle(p) ?? tr('ui.App.116') }), true)
@@ -831,6 +832,8 @@ async function applyLayoutAndReload(): Promise<void> {
     }
     if (p === page) pulseNav(p)
     else setNavBeat(null)
+    if (p === 'playerStation' && origin === 'activity') setStationLogistics(seq => seq + 1)
+    else if (p !== 'playerStation') setStationLogistics(0)
     hideActivityWin()
     if (p !== 'skills') setSkillsFocus(null)
     setPage(p)
@@ -1054,7 +1057,7 @@ async function applyLayoutAndReload(): Promise<void> {
             ) : null}
             {page === 'exchange' ? <ExchangePage {...pageProps} /> : null}
             {(page === 'playerStation' || stationMarket) && stationPreviewEnabled() ? <PlayerStationGamePage
-              engine={engine} onToast={showToast} marketAway={stationMarket}
+              engine={engine} onToast={showToast} marketAway={stationMarket} logisticsRequest={stationLogistics}
               onMarket={order => {
                 if (unlocked(state, 'market')) {
                   setStationOrder({ ...order, station: state.playerStation })
@@ -1329,7 +1332,8 @@ async function applyLayoutAndReload(): Promise<void> {
                * 与左侧栏那个"一眼扫过"的余额栏用途不同（船长 2026-09-13 只要求处理"钱位数过多"的显示）。
                */}
             </div>
-            {offlineReport.station && <StationProgress summary={offlineReport.station} />}
+            {offlineReport.station && <StationProgress summary={offlineReport.station}
+              shipName={id => state.fleet[id] ? shipDisplayName(state, engine.ctx, id) : undefined} />}
             <SelectionProgress changes={offlineReport.selection} />
             <WorkshopProgress changes={offlineReport.workshop} />
             <ScienceProgress changes={offlineReport.science} overflowMs={offlineReport.overflowMs} itemName={id=>engine.ctx.items.get(id)?.name??id} />

@@ -59,6 +59,20 @@ export function WorkshopProgress({ changes }: { changes?: ReturnType<typeof work
 }
 
 type Summary = ReturnType<PlayerStationGameRuntime['supplyView']>
+type Flights = PlayerStationGameRuntime['g']['bodyFlights']
+
+export function TransportCargo({ cargo, itemName }: {
+  cargo: Record<string, number>; itemName: (id: string) => string
+}) {
+  const items = Object.entries(cargo).filter(([, count]) => count > 0)
+  if (!items.length) return null
+  return <details className="wh-transport-cargo">
+    <summary>{text('ui.stationTransport.020', { p1: items.length })}</summary>
+    <dl className="app-player-station-recovery-list">{items.map(([id, n]) => <div key={id}>
+      <dt>{itemName(id)}</dt><dd>{STATION_NUMBER.format(n)}</dd>
+    </div>)}</dl>
+  </details>
+}
 
 export function SelectionProgress({ changes }: { changes?: ReturnType<typeof selectionChanges> }) {
   if (!changes?.length) return null
@@ -74,24 +88,55 @@ export function SelectionProgress({ changes }: { changes?: ReturnType<typeof sel
 }
 
 // ⟪文案调整 2026-12-23⟫ 离线简报显示结算快照，建设页跟随当前货单。
-export function StationProgress({ summary, onStop, onReceive }: {
-  summary: Summary; onStop?: () => void; onReceive?: () => void
+export function StationProgress({ summary, flights = [], fleetRepeat, shipName, itemName, onStop, onReceive }: {
+  summary: Summary; flights?: Flights; fleetRepeat?: boolean
+  shipName?: (id: string) => string | undefined; itemName?: (id: string) => string
+  onStop?: (shipId?: string) => void; onReceive?: () => void
 }) {
-  const { plan, ship, missing, next } = summary
-  if (!plan && !next && !missing.length) return null
+  const { plan, ship, missing, next, waiting } = summary
+  const plans = summary.plans ?? (plan ? [plan] : [])
+  const repeats = fleetRepeat || plans.some(entry => entry.status === 'running')
+  const byShip = new Map(plans.map(entry => [entry.shipId, entry]))
+  const flying = new Map(flights.map(flight => [flight.shipId, flight]))
+  const rows = [...new Set([...flying.keys(), ...byShip.keys()])]
+  if (!rows.length && !repeats && !waiting && !next && !missing.length) return null
   return <div className="app-player-station" data-station-progress>
-    {plan && <div className="app-player-station-actions">
-      <strong>{text('ui.playerStationGame.supply.trips', { p1: ship ?? text('ui.playerStationGame.deliveryShip'), p2: plan.trips })}</strong>
-      <span className={['materials', 'capacity', 'ship'].includes(plan.status) ? 'is-missing' : 'app-dim'}>
-        {text(`ui.playerStationGame.supply.${plan.status}`)}</span>
-      {plan.status === 'running' && onStop && <button type="button" className="app-btn" data-station-bulk="stop"
-        onClick={onStop}>{text('ui.playerStationGame.supply.stop')}</button>}
+    {(waiting || (repeats && onStop)) && <div className="app-player-station-actions">
+      {waiting && <span role="status">{text('ui.stationTransport.004')}</span>}
+      {repeats && onStop && <button type="button" className="app-btn is-small" data-station-bulk="stop"
+        title={text('ui.stationTransport.011')} onClick={() => onStop()}>{text('ui.stationTransport.021')}</button>}
     </div>}
-    {missing.length > 0 && <div className="app-player-station-notice is-missing">
+    {!waiting && missing.length > 0 && <div className="app-player-station-notice is-missing">
       {missing.map(row => <span key={row.name}>{text('ui.playerStationGame.supply.missing', {
         p1: row.name, p2: STATION_NUMBER.format(row.count),
       })}</span>)}
     </div>}
+    {rows.map(id => {
+      const entry = byShip.get(id), flight = flying.get(id)
+      const name = shipName?.(id) ?? (plan?.shipId === id ? ship : undefined) ?? text('ui.playerStationGame.security.lost')
+      const phase = flight && text(flight.cancelled ? 'ui.stationTransport.022' : flight.phase === 'legacy'
+        ? 'ui.stationTransport.023' : flight.phase === 'return' ? 'ui.stationTransport.024' : 'ui.stationTransport.025')
+      const status = entry?.status
+      return <div key={id} className="app-player-station-project" data-station-flight={flight?.phase}>
+        <div className="app-player-station-actions">
+          <strong>{entry ? text('ui.stationTransport.026', { p1: name, p2: entry.trips }) : name}</strong>
+          {status && <span className={['materials', 'capacity', 'ship'].includes(status) ? 'is-missing' : 'app-dim'}>
+            {text(status === 'waiting' ? 'ui.stationTransport.027' : status === 'stopping' ? 'ui.stationTransport.017'
+              : `ui.playerStationGame.supply.${status}`)}</span>}
+          {status === 'running' && onStop && <button type="button" className="app-btn is-small" data-station-ship-stop={id}
+            aria-label={text('ui.stationTransport.028', { p1: name })} title={text('ui.stationTransport.011')}
+            onClick={() => onStop(id)}>{text('ui.playerStationGame.supply.stop')}</button>}
+        </div>
+        {flight && <>
+          <div className="app-player-station-actions">
+            <span>{phase}</span>
+            <span className="app-dim">{text('ui.boost.005', { p1: fmtDuration(Math.max(0, flight.durationMs - flight.progressMs)) })}</span>
+            {itemName && <TransportCargo cargo={flight.cargo} itemName={itemName} />}
+          </div>
+          <progress value={flight.progressMs} max={flight.durationMs} aria-label={`${name} · ${phase}`} />
+        </>}
+      </div>
+    })}
     {next && <div className="app-player-station-actions">
       {text(`ui.playerStationGame.supply.${next}`)}
       {next === 'ready' && onReceive && <button type="button" className="app-btn is-small"

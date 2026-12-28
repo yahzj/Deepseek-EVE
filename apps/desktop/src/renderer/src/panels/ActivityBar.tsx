@@ -7,6 +7,7 @@ import { Glyph, NAV_TONES, ICO_TONES } from '../ui/Glyphs'
 import { AiWorkFx } from '../ui/aiWorkFx'
 import { tr, isEn } from '../i18n/locale'
 import { goFor } from '../ui/activityGo'
+import { ConstructionActivity } from '../features/stations/ConstructionFleet'
 import { stopLabel, doStop } from './activityStopLabel'
 import { fmtDuration } from '../i18n/fmt'
 import { explorationActivityText } from '../ui/explorationActivityText'
@@ -255,6 +256,9 @@ export function ActivityBar({
   }, [exchSnap])
 
   const renderItem = (v: ActivityView) => {
+    if (v.kind === 'transit' && engine.state.transit.delivery?.construction) {
+      return <ConstructionActivity key={v.id} engine={engine} view={v} onGoPage={onGoPage} onToast={onToast} />
+    }
     const target = goFor(v.kind)
     const handleItemClick = (): void => {
       if (v.kind === 'wormhole' && onOpenWormhole) {

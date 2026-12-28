@@ -42,7 +42,7 @@ describe('工程备料', () => {
   it('主体已送达、在途与共仓各扣一次，未派出物资和来源站运单不抵扣', () => {
     const rt = fixture([])
     rt.g.station.bodyMaterials[frame] = 1100
-    rt.g.delivery = { target: 'body', shipId: 'aux', cargo: { [frame]: 100 }, progressMs: 1, durationMs: 1000 }
+    rt.g.bodyFlights = [{ phase: 'outbound', shipId: 'aux', cargo: { [frame]: 100 }, progressMs: 1, durationMs: 1000 }]
     rt.state.warehouse.items[frame] = 2000
     const building = newBuilding(0, 'power')
     const both = () => projectMaterials(rt, rt.view(), [{ kind: 'body' }, building, building]).rows.find(r => r.id === frame)!
@@ -51,7 +51,10 @@ describe('工程备料', () => {
     expect(both()).toMatchObject({ demand, stock: 2000, onWay: 100, short: demand - 2100 })
     expect(projectMaterials(rt, rt.view(), [building]).rows.find(r => r.id === frame)?.onWay).toBe(0)
     expect(rt.state).toEqual(snapshot)
-    rt.g.delivery.target = 'source'
+    rt.g.bodyFlights[0].phase = 'return'
+    expect(both().short).toBe(demand - 2000)
+    delete rt.g.bodyFlights
+    rt.g.delivery = { target: 'source', shipId: 'aux', cargo: { [frame]: 100 }, progressMs: 1, durationMs: 1000 }
     expect(both().short).toBe(demand - 2000)
     rt.g.delivery.target = 'recovery'
     expect(both().onWay).toBe(100)

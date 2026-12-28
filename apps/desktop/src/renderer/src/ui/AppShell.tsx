@@ -28,7 +28,7 @@ interface ShellNavItem { key: string; label: string; icon: string; onSelect?: ()
 export interface ShellCtx {
   state: GameState
   engine: GameEngine
-  changePage: (p: PageKey) => void
+  changePage: (p: PageKey, origin?: 'activity') => void
   handleSave: () => Promise<void>
   handleReset: () => void
   setShowSaveManager: (v: boolean) => void
@@ -303,7 +303,7 @@ export function AppShell(ctx: ShellCtx): JSX.Element {
           changeShipTab('ai') // AI 徽标 → 舰船页「AI 指挥中心」标签
           }}
           onGoPage={(page, mapTab, taskTab) => {
-          changePage(page as PageKey)
+          changePage(page as PageKey, 'activity')
           if (mapTab) changeMapTab(mapTab as MapTab)
           // 快递那档落「任务中心 · 快递任务」内层页签（2026-09-27 修船长报障：原先跳已删除的星图页签 ⇒ 空白页）
           if (taskTab) focusTaskTab(taskTab)
@@ -569,7 +569,7 @@ export function AppShell(ctx: ShellCtx): JSX.Element {
                 changeShipTab('ai')
               }}
               onGoPage={(p, mapTab, taskTab) => {
-                changePage(p as PageKey)
+                changePage(p as PageKey, 'activity')
                 if (mapTab) changeMapTab(mapTab as MapTab)
                 // 快递那档落「任务中心 · 快递任务」内层页签（2026-09-27 修船长报障：原先跳已删除的星图页签 ⇒ 空白页）
                 if (taskTab) focusTaskTab(taskTab)

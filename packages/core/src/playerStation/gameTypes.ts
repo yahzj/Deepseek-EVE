@@ -43,7 +43,8 @@ export interface PlayerStationGame {
   campaign: StationCampaign
   /** 真实副船任务锁；训练、人口运输、采矿、守备及外派不得重复占用。 */
   shipLocks: Record<string, 'population' | 'mining' | 'training' | 'security' | 'dock' | 'trade'>
-  /** 主体/来源耗材由实际副船运输，物资只在该航单或原仓库一处。 */
+  bodyFlights?: import('./supply').BodyFlight[]
+  /** 旧主体航单在读档校验后转入 bodyFlights，其余运输仍走单航单。 */
   delivery?: { shipId: string; target: 'body' | 'source' | 'recovery' | 'return'; cargo: Record<string, number>; progressMs: number; durationMs: number }
   /** 保护返送后停在来源站的实际副船，仍占船，真实空返或人口接续后离开。 */
   sourceShips?: string[]

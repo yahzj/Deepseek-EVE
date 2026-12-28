@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { transitStatus } from '@whale/core'
+import { bodyArrivalMs } from '../../../../../../../packages/core/src/playerStation/bodyFlights'
 import { workshopNotice } from './stationWorkshopNotice'
 import type { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import type { IndustryRun } from '../../../../../../../packages/core/src/playerStation/industryLines'
@@ -107,6 +109,7 @@ export function StationWatch({runtime,view,jump,onReturnJump}:{runtime:PlayerSta
   const pending=g.crew.teams.filter(t=>t.pending).length
   if(pending)report('letters',text('ui.playerStationGame.deck.crew',{p1:pending}),{tab:'crew'})
   const next=Math.min(...view.projects.filter(p=>!p.blocked&&!p.paused).map(p=>p.durationMs-p.progressMs),
+    bodyArrivalMs(g.bodyFlights), runtime.state.transit.delivery?.construction ? transitStatus(runtime.state, runtime.ctx).remainingMs : Infinity,
     g.delivery?g.delivery.durationMs-g.delivery.progressMs:Infinity)
   const upcoming = industry.filter(row => row.decision).sort((a, b) => a.decision!.ms - b.decision!.ms)[0]
   if (upcoming?.decision && upcoming.decision.ms <= next) report('next', text('ui.stationShift.026', {

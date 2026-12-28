@@ -28,7 +28,7 @@ import { advanceEncounterWatch } from './encounters'
 import { collectExposures } from './encounters/presence'
 import { advanceIndustrialProtection } from './encounters/industrial'
 import { fightEncounterMutable } from './encounters/commands'
-import { timedRouteExposureOf } from './encounters/travelExposure'
+import { constructionExposure, timedRouteExposureOf } from './encounters/travelExposure'
 import { HOME_GALAXY_ID } from './state'
 import { advanceScanning, ensureTransitExplored } from './explore'
 import { advanceWormholeScan, reconcileWormholeScanWelcome } from './wormholeScan'
@@ -46,6 +46,7 @@ import { advanceSideTasks } from './sideTasks'
 import { weekendTickBoss } from './weekendEvent'
 import { weekendFlagshipBattleActive } from './weekendLaunch'
 import { PlayerStationGameRuntime, advancePlayerStationGame } from './playerStation/gameRuntime'
+import { advanceBodyFleet, validateBodyFleetContext } from './playerStation/bodyFleet'
 import { normalizeTrainingProgress, trainingLevelProgress } from './skills/training'
 import { syncBoostRenew } from './consumables'
 import { freezeMastery, thawMastery } from './playerStation/masteryRate'
@@ -102,6 +103,7 @@ export function advanceGame(
 ): void {
   let left = Math.floor(deltaMs)
   if (!Number.isFinite(left) || left <= 0) return
+  if (state.transit.delivery?.construction) validateBodyFleetContext(state, ctx)
   while (left > 0) {
     reconcileDeparture(state)
     ensureEventSchedule(state, ctx)
@@ -124,8 +126,12 @@ export function advanceGame(
     }
     const departing = departureView(state)
     if (departing) step = Math.min(step, Math.max(1, departing.remainingMs))
+    if (state.transit.delivery?.construction && !state.encounter.active) {
+      const hop = constructionExposure(state, ctx)
+      step = Math.min(step, hop?.remainingMs ?? Infinity, Math.max(1, state.transit.finishAtGameMs - state.gameMs))
+    }
     const exposedNow = collectExposures(state, ctx, opts?.nowWallMs ?? state.wallMs ?? Date.now()).length > 0
-    const industrialActive = state.hauling.active || state.encounter.active || state.sideTasks.deliver !== null || exposedNow
+    const industrialActive = state.hauling.active || state.encounter.active || state.sideTasks.deliver !== null || !!state.transit.delivery?.construction || exposedNow
     if (industrialActive) {
       const eventDue = ctx.balance.events.enabled === false ? left : Math.max(1, state.events.nextAtGameMs - state.gameMs)
       step = Math.min(step, state.encounter.battle ? 1000 : 60_000, eventDue)
@@ -204,10 +210,10 @@ function advanceGameStep(state: GameState, deltaMs: number, ctx: SimContext, opt
   advanceIndustryWork(state, d)
   station?.advance(d)
   advanceIndustrialProtection(state, ctx, d, collectExposures(state, ctx).some(row => row.shipId === state.shipId && row.kind !== '扫描'))
-  const pausedEncounter = (!!state.encounter.pirate || state.encounter.automatic === true) && state.encounter.active
+  const pausedEncounter = (!!state.encounter.pirate || state.encounter.automatic === true || !!state.transit.delivery?.construction) && state.encounter.active
   state.gameMs += d
   const departing = state.departure
-  if (departing && departing.kind !== 'mining' && departing.kind !== 'salvaging' && departing.kind !== 'hauling') {
+  if (departing && !(pausedEncounter && state.transit.delivery?.construction) && departing.kind !== 'mining' && departing.kind !== 'salvaging' && departing.kind !== 'hauling') {
     consumeDeparture(state, departing.kind, d)
   }
   if (pausedEncounter) {
@@ -232,7 +238,9 @@ function advanceGameStep(state: GameState, deltaMs: number, ctx: SimContext, opt
   if (completing && !state.shipReturns[state.shipId]) { state.awayGalaxy = null; state.dockedSite = returnSite }
   reconcileDockSanity(state, ctx)
   reconcilePilotShip(state, ctx)
-  advanceTransit(state, ctx)
+  if (state.transit.delivery?.construction && state.gameMs >= state.transit.finishAtGameMs) {
+    advanceBodyFleet(new PlayerStationGameRuntime(state, ctx))
+  } else advanceTransit(state, ctx)
   advanceStandby(state, ctx)
   advanceManufacturing(state, ctx, opts?.settleStats)
   if (ctx.planetary && deferPlanetary) { advancePlanetary(state, d, ctx.planetary, state.gameMs - d); reconcilePlanetHome(state, ctx.planetary) }

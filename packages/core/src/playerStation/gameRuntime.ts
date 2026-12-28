@@ -44,11 +44,14 @@ import { cargoCapacityM3Of, cargoUsedM3Of } from '../inventory'
 import { shortestTravelMinutes, travelLegMs } from '../travel'
 import { createPlayerStationGame, validatePlayerStationFleet } from './gameSave'
 import { ancientStationDiscovered, stationMapComplete } from './discovery'
-import { afterSupplyArrival } from './supply'
+import { setSupplyPlans, stopSupplies, supplyPlans } from './supply'
+import { bodyIncoming } from './bodyCargo'
+import { advanceBodyShips, bodyArrivalMs, dispatchBodyShips } from './bodyFlights'
+import { returnBodyFleet, startBodyFleet, stopBodyFleet } from './bodyFleet'
 import type { PlayerStationGame } from './gameTypes'
 import type { PlayerStationHost, PlayerStationAction, PlayerStationBill } from './types'
 import { PLAYER_STATION_GALAXY_ID } from './rules'
-import { playerStationBill, playerStationCommand, playerStationView, playerStationPower, playerStationNextEventMs, advancePlayerStation, receivePlayerStationMaterials, reconcilePlayerStation, takePlayerStationRecovery } from './runtime'
+import { playerStationBill, playerStationCommand, playerStationView, playerStationPower, playerStationNextEventMs, advancePlayerStation, reconcilePlayerStation, takePlayerStationRecovery } from './runtime'
 import { stationPopulationCommand, stationPopulationView, stationPopulationNextEventMs, advanceStationPopulation, reconcileStationPopulation, POPULATION_LOCAL_TRAVEL_MS } from './population'
 import { sourceDeliveryRows } from './populationGoal'
 import type { PopulationHost, PopulationAction } from './populationTypes'
@@ -422,20 +425,24 @@ export class PlayerStationGameRuntime {
   }
   warningView() { return { online: this.g.frontier.disruption?.service!=='warning' && this.g.station.cells.some(cell => cell.kind === 'warning' && this.operational(cell.cellIndex) && !damageHeld(this.g,cell.cellIndex)) } }
   supplyView(view = this.view(), population = this.populationView()) {
-    const { stationSupply: plan } = this.state
+    const incoming = bodyIncoming(this)
+    const waiting = view.bodyApproved && !view.project && view.bill.some(row => row.remaining > 0)
+      && view.bill.every(row => row.remaining <= (incoming[row.itemId] ?? 0))
+    const plans = supplyPlans(this.state.stationSupply).map(entry => {
+      if (entry.status !== 'waiting' || waiting) return entry
+      return { ...entry, status: view.project || view.built ? 'complete' as const : 'stopped' as const }
+    })
+    const plan = plans.find(p => p.status === 'running') ?? plans[0]
     const ship = plan && this.state.fleet[plan.shipId] ? shipDisplayName(this.state, this.ctx, plan.shipId) : undefined
-    // 备料缺口另扣已离港的货物，主体在到货时才记账。
-    const leg = this.g.delivery
     const missing = !view.bodyApproved || view.project ? [] : view.bill.flatMap(row => {
-      const aboard = leg?.target === 'body' ? leg.cargo[row.itemId] ?? 0 : 0
-      const count = row.remaining - aboard - this.host.available(row.itemId)
+      const count = row.remaining - (incoming[row.itemId] ?? 0) - this.host.available(row.itemId)
       return count > 0 ? [{ name: row.itemName, count }] : []
     })
     const next = !view.built || population.residents > 0 || population.trip ? null
       : view.receptionReady ? 'ready'
       : !view.cells.some(cell => cell.kind === 'power') && !view.projects.some(project => project.kind === 'power') ? 'powerNext'
       : !view.cells.some(cell => cell.kind === 'life-support') || !view.cells.some(cell => cell.kind === 'service') ? 'serviceNext' : null
-    return { plan, ship, missing, next }
+    return { plan, ship, missing, next, incoming, waiting, plans }
   }
   shipsView() {
     return Object.keys(this.state.fleet).map(id => {
@@ -461,6 +468,9 @@ export class PlayerStationGameRuntime {
     }
     if (!this.state.playerStation || !this.g.active) return { ok: false, reason: 'inactive' }
     const before = this.checkpoint()
+    const travel = action.fleet === true || this.state.transit.delivery?.construction
+      ? structuredClone({ transit: this.state.transit, departure: this.state.departure, combatEscort: this.state.combatEscort,
+        dockedSite: this.state.dockedSite, awayGalaxy: this.state.awayGalaxy }) : undefined
     let result: Result
     try {
       this.validateContext()
@@ -504,19 +514,23 @@ export class PlayerStationGameRuntime {
         case 'declare': result = declareStationIndependence(this.g.campaign, this.campaignHost); break
         case 'recover': result = this.deliver({ ...action, target: 'recovery' }); break
         case 'delivery': {
-          if (action.repeat === true && (action.target !== 'body' || this.g.station.bodyPaused)) return { ok: false, reason: 'invalid-action' }
-          result = this.deliver(action)
-          if (result.ok && action.target === 'body') {
-            if (action.repeat === true) this.state.stationSupply = { shipId: this.g.delivery!.shipId, trips: 0, status: 'running' }
-            else delete this.state.stationSupply
-          }
+          if (action.target !== 'body') {
+            if (action.repeat === true || action.fleet || action.shipIds) return { ok: false, reason: 'invalid-action' }
+            result = this.deliver(action)
+          } else if (action.fleet === true) {
+            if (action.shipId !== undefined || action.shipIds !== undefined) return { ok: false, reason: 'invalid-action' }
+            result = startBodyFleet(this, action.repeat === true)
+          } else result = dispatchBodyShips(this, action)
           break
         }
-        case 'delivery-stop':
-          if (this.state.stationSupply?.status !== 'running') return { ok: false, reason: 'inactive' }
-          this.state.stationSupply = { ...this.state.stationSupply, status: 'stopping' }
-          result = { ok: true }
+        case 'delivery-return': result = returnBodyFleet(this.state, this.ctx); break
+        case 'delivery-stop': {
+          if (action.shipId !== undefined && (typeof action.shipId !== 'string' || action.fleet === true)) return { ok: false, reason: 'invalid-action' }
+          const aux = action.fleet !== true && stopSupplies(this.state, action.shipId)
+          const fleet = action.shipId === undefined && stopBodyFleet(this.state)
+          result = aux || fleet ? { ok: true } : { ok: false, reason: 'inactive' }
           break
+        }
         case 'population-return': {
           const id = action.shipId
           if (typeof id !== 'string' || !this.g.sourceShips?.includes(id) || this.g.delivery) result = { ok: false, reason: 'ship' }
@@ -531,8 +545,13 @@ export class PlayerStationGameRuntime {
         default: result = { ok: false, reason: 'invalid-action' }
       }
       if (domain === 'station' && result.ok && action.cellIndex === undefined && (action.kind === 'cancel' || action.kind === 'pause')) {
-        if (this.state.stationSupply?.status === 'running') this.state.stationSupply = { ...this.state.stationSupply, status: 'stopping' }
-        else if (action.kind === 'cancel' && !this.g.delivery) delete this.state.stationSupply
+        stopSupplies(this.state)
+        stopBodyFleet(this.state)
+        if (action.kind === 'cancel') {
+          for (const leg of this.g.bodyFlights ?? []) if (leg.phase !== 'return') leg.cancelled = true
+          setSupplyPlans(this.state, supplyPlans(this.state.stationSupply).filter(plan => plan.status === 'stopping'))
+          if (this.state.transit.delivery?.construction) returnBodyFleet(this.state, this.ctx)
+        }
       }
       if (result.ok && this.g.siege.critical) interruptWatch(this, domain, action)
       this.reconcile()
@@ -541,6 +560,10 @@ export class PlayerStationGameRuntime {
       for (const key of Object.keys(this.g)) delete (this.g as unknown as Record<string, unknown>)[key]
       Object.assign(this.g, before.g)
       this.rollback(before)
+      if (travel) {
+        Object.assign(this.state, travel)
+        for (const [id, ship] of Object.entries(before.assets.fleet)) this.state.fleet[id].cargo = ship.cargo
+      }
       throw error
     }
   }
@@ -576,22 +599,18 @@ export class PlayerStationGameRuntime {
   private deliver(action: Record<string, unknown>): Result {
     const shipId = action.shipId
     if (typeof shipId !== 'string' || !this.shipFree(shipId) || this.g.delivery || this.g.population.trip?.shipId === shipId) return { ok: false, reason: 'ship' }
-    if (action.target !== 'body' && action.target !== 'source' && action.target !== 'recovery') return { ok: false, reason: 'invalid-action' }
-    if (action.target === 'body' && (this.g.station.built || !this.g.station.bodyApproved || this.g.station.project)
-      || action.target === 'source' && !this.g.station.built) return { ok: false, reason: 'invalid-action' }
+    if (action.target !== 'source' && action.target !== 'recovery') return { ok: false, reason: 'invalid-action' }
+    if (action.target === 'source' && !this.g.station.built) return { ok: false, reason: 'invalid-action' }
     let free = cargoCapacityM3Of(this.state, this.ctx, shipId) - cargoUsedM3Of(this.state, this.ctx, shipId)
     const cargo: Record<string, number> = {}
     const rows = action.target === 'recovery' ? Object.entries(this.g.station.recoveryMaterials).map(([itemId, remaining]) => ({ itemId, remaining }))
-      : action.target === 'body' ? this.view().bill : sourceDeliveryRows(this.g.population, this.populationHost)
+      : sourceDeliveryRows(this.g.population, this.populationHost)
     for (const row of rows) {
       const volume = this.ctx.items.get(row.itemId)?.unitM3 ?? 1
       const count = Math.min(row.remaining, action.target === 'recovery' ? Number.MAX_SAFE_INTEGER - this.host.available(row.itemId) : this.host.available(row.itemId), Math.floor(free / Math.max(0.001, volume)))
       if (count > 0) { cargo[row.itemId] = count; free -= count * volume }
     }
-    if (Object.keys(cargo).length === 0) {
-      const tooLarge = action.target === 'body' && rows.some(row => row.remaining > 0 && this.host.available(row.itemId) > 0)
-      return { ok: false, reason: tooLarge ? 'capacity' : 'materials' }
-    }
+    if (!Object.keys(cargo).length) return { ok: false, reason: 'materials' }
     const minutes = shortestTravelMinutes(this.ctx, 'galaxy-hub', PLAYER_STATION_GALAXY_ID)
     if (!Number.isFinite(minutes)) return { ok: false, reason: 'ship' }
     if (action.target === 'recovery') takePlayerStationRecovery(this.g.station, cargo)
@@ -679,7 +698,7 @@ export class PlayerStationGameRuntime {
   }
   private eventDelay() {
     const g = this.g
-    return Math.min(fieldNext(this),workshopNext(this), g.contract ? contractNext(this) : Infinity, siegeNext(this),frontierNext(g),flightHeld(g,'trade')?Infinity:tradeNext(this),g.frontier.disruption?.service==='berth'?Infinity:dockNext(this),playerStationNextEventMs(g.station, this.host),
+    return Math.min(bodyArrivalMs(g.bodyFlights),fieldNext(this),workshopNext(this), g.contract ? contractNext(this) : Infinity, siegeNext(this),frontierNext(g),flightHeld(g,'trade')?Infinity:tradeNext(this),g.frontier.disruption?.service==='berth'?Infinity:dockNext(this),playerStationNextEventMs(g.station, this.host),
       flightHeld(g,'people')?Infinity:stationPopulationNextEventMs(g.population), stationTrainingNextEventMs(g.training, this.trainingHost),
       g.frontier.disruption?.service==='industry'?Infinity:stationRefiningNextEventMs(g.refining, this.refiningHost), stationMiningNextEventMs(g.mining, this.miningHost), stationResearchNextEventMs(g.research, this.researchHost),
       stationDevelopmentNextEventMs(g.development, this.developmentHost), stationAcademyNextEventMs(g.academy, this.academyHost), g.frontier.disruption?.service==='industry'?Infinity:stationManufacturingNextEventMs(g.manufacturing, this.manufacturingHost),
@@ -756,20 +775,14 @@ export class PlayerStationGameRuntime {
           if (g.contract) advanceContract(this,step)
           advancePlayerStation(g.station, this.host, step); advanceStationMining(g.mining, this.miningHost, step)
           advanceStationDevelopment(g.development, this.developmentHost, step, running)
+          advanceBodyShips(this, step)
           if (g.delivery&&!flightHeld(g,'delivery')) {
             g.delivery.progressMs += step
             if (g.delivery.progressMs >= g.delivery.durationMs) {
               const delivery = g.delivery
-              if (delivery.target === 'body') this.host.give(receivePlayerStationMaterials(g.station, this.host, delivery.cargo).rejected)
-              else if (delivery.target === 'recovery') this.host.give(delivery.cargo)
+              if (delivery.target === 'recovery') this.host.give(delivery.cargo)
               else for (const [id, n] of Object.entries(delivery.cargo)) g.population.sourceMaterials[id] = (g.population.sourceMaterials[id] ?? 0) + n
               delete g.shipLocks[delivery.shipId]; delete g.delivery
-              const plan = this.state.stationSupply
-              if (delivery.target === 'body' && plan?.shipId === delivery.shipId && (plan.status === 'running' || plan.status === 'stopping')) {
-                // 先入账、退还拒收部分、释放旧锁，再按当下货舱与共享仓库派下一趟。
-                this.state.stationSupply = afterSupplyArrival(plan, g, this.ctx.stationPreview !== false && stationMapComplete(this.state, this.ctx),
-                  () => this.deliver({ shipId: plan.shipId, target: 'body' }))
-              }
             }
           }
         } finally { this.releasePower() }

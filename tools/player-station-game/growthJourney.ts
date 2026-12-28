@@ -101,7 +101,7 @@ export function stationGrowthJourney(now = 0, checkpoint: 'power' | 'six' | 'goa
     assert(++deliveries < 100)
     command('delivery', { shipId: freight, target: 'body' })
     if (deliveries === 1) reload()
-    until(() => !g().delivery, '主体物资未送达')
+    until(() => !g().bodyFlights, '主体运输未返港')
     assert.equal(g().shipLocks[freight], undefined)
   }
   advance(g().station.project!.durationMs)

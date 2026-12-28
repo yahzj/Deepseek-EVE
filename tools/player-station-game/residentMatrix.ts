@@ -152,7 +152,7 @@ function run(origin: Origin, route: Route, cadence: number, single = false) {
       command('station', { kind: 'approve' })
       for (const [cellIndex, facility] of starter.entries()) command('plan', { kind: 'add', cellIndex, facility })
     }
-    if (!g.station.built && !g.station.project && !g.delivery) command('delivery', { target: 'body', shipId: freight, repeat: true }, false)
+    if (!g.station.built && !g.station.project && !g.bodyFlights) command('delivery', { target: 'body', shipId: freight, repeat: true }, false)
     if (!runtime.view().receptionReady) return
     if (!launched) {
       command('population', { kind: 'start', shipId: freight, count: single ? 1 : 6 })

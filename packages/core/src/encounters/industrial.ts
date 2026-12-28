@@ -19,7 +19,7 @@ export function industrialSortieOf(state: GameState): string[] {
 }
 
 export function industrialActivityOf(state: GameState): IndustrialActivity {
-  return state.hauling.active || state.sideTasks.deliver !== null ? 'hauling' : 'mining'
+  return state.hauling.active || state.sideTasks.deliver !== null || state.transit.delivery?.construction ? 'hauling' : 'mining'
 }
 
 export function spawnIndustrialEncounter(state: GameState, ctx: SimContext, exp: Exposure): boolean {

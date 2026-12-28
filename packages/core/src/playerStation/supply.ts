@@ -1,32 +1,88 @@
+import type { GameState } from '../state'
 import type { PlayerStationGame } from './gameTypes'
 import { PLAYER_STATION_BODY_BILL } from './rules'
 
-const statuses = ['running', 'stopping', 'stopped', 'materials', 'capacity', 'ship', 'complete'] as const
-export interface StationSupply {
+export interface BodyFlight {
+  shipId: string
+  phase: 'outbound' | 'return' | 'legacy'
+  cargo: Record<string, number>
+  progressMs: number
+  durationMs: number
+  cancelled?: true
+}
+
+const statuses = ['running', 'stopping', 'stopped', 'materials', 'capacity', 'ship', 'complete', 'waiting'] as const
+export interface SupplyPlan {
   readonly shipId: string
   readonly trips: number
   readonly status: typeof statuses[number]
 }
 
-// 每趟至少运送一个单位，且取消主体即结束本轮指令。
+// 保持旧版单船摘要可直接读取，多船时每艘只占一条记录。
+export interface StationSupply extends SupplyPlan {
+  readonly others?: SupplyPlan[]
+}
+
+export function supplyPlans(summary?: StationSupply): SupplyPlan[] {
+  if (!summary) return []
+  const { others, ...first } = summary
+  return [first, ...(others ?? [])]
+}
+
+function summaryOf(plans: SupplyPlan[]): StationSupply | undefined {
+  const [first, ...others] = plans
+  return first && (others.length ? { ...first, others } : first)
+}
+
+export function setSupplyPlans(state: GameState, plans: SupplyPlan[]) {
+  const next = summaryOf(plans)
+  if (next) state.stationSupply = next
+  else delete state.stationSupply
+}
+
+export function stopSupplies(state: GameState, shipId?: string): boolean {
+  let changed = false
+  const plans = supplyPlans(state.stationSupply).map((plan): SupplyPlan => {
+    if (plan.status !== 'running' || shipId !== undefined && plan.shipId !== shipId) return plan
+    changed = true
+    return { ...plan, status: 'stopping' }
+  })
+  if (changed) setSupplyPlans(state, plans)
+  return changed
+}
+
 const maxTrips = Object.values(PLAYER_STATION_BODY_BILL).reduce((a, b) => a + b, 0)
 
-/** 旧档或损坏的摘要不授予扣料权，也不丢弃已经由正式运输账接管的货物。 */
-export function cleanStationSupply(raw: unknown, game?: PlayerStationGame): StationSupply | undefined {
-  if (!game?.active || !raw || typeof raw !== 'object' || Array.isArray(raw)) return
-  const { shipId, trips, status } = raw as StationSupply
+function cleanPlan(raw: unknown, game: PlayerStationGame): SupplyPlan | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return
+  const { shipId, trips, status } = raw as SupplyPlan
   if (typeof shipId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.:#-]{0,127}$/.test(shipId)
     || !Number.isSafeInteger(trips) || trips < 0 || trips > maxTrips || !statuses.includes(status)) return
   if (status === 'running' || status === 'stopping') {
-    const leg = game.delivery
-    if (trips === maxTrips || leg?.target !== 'body' || leg.shipId !== shipId || game.shipLocks[shipId] !== 'population') return
-    if (status === 'running' && (!game.station.bodyApproved || game.station.bodyPaused || game.station.project || game.station.built)) return
+    const leg = game.bodyFlights?.find(run => run.shipId === shipId)
+    if (trips === maxTrips || !leg || game.shipLocks[shipId] !== 'population') return
+    if (status === 'running' && (leg.cancelled || game.station.bodyPaused || !game.station.bodyApproved && !game.station.built)) return
   }
   return { shipId, trips, status }
 }
 
-export function afterSupplyArrival(plan: StationSupply, game: PlayerStationGame, enabled: boolean,
-  depart: () => { ok: boolean; reason?: string }): StationSupply {
+/** 无效摘要不授予扣料权，也不丢弃正式运输账接管的货物。 */
+export function cleanStationSupply(raw: unknown, game?: PlayerStationGame): StationSupply | undefined {
+  if (!game?.active || !raw || typeof raw !== 'object' || Array.isArray(raw)) return
+  const { others } = raw as StationSupply
+  const seen = new Set<string>()
+  const plans: SupplyPlan[] = []
+  for (const row of [raw, ...(Array.isArray(others) ? others : [])]) {
+    const plan = cleanPlan(row, game)
+    if (!plan || seen.has(plan.shipId)) continue
+    seen.add(plan.shipId)
+    plans.push(plan)
+  }
+  return summaryOf(plans)
+}
+
+export function afterSupplyArrival(plan: SupplyPlan, game: PlayerStationGame, enabled: boolean,
+  depart: () => { ok: boolean; reason?: string }): SupplyPlan {
   const { shipId } = plan
   const trips = plan.trips + 1
   const body = game.station
@@ -35,6 +91,7 @@ export function afterSupplyArrival(plan: StationSupply, game: PlayerStationGame,
     return { shipId, trips, status: 'stopped' }
   }
   const next = depart()
-  const status = next.ok ? 'running' : next.reason === 'materials' || next.reason === 'capacity' ? next.reason : 'ship'
+  const status = next.ok ? 'running'
+    : next.reason === 'materials' || next.reason === 'capacity' || next.reason === 'waiting' ? next.reason : 'ship'
   return { shipId, trips, status }
 }

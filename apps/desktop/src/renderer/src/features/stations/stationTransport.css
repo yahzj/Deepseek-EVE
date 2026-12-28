@@ -1,0 +1,61 @@
+.wh-transport-ships {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17em), 1fr));
+  gap: var(--wui-sp-4);
+}
+
+.wh-transport-ships > :is(label, div) {
+  min-width: 0;
+  padding: var(--wui-sp-4) var(--wui-sp-8);
+  background: rgb(var(--wui-bg-deep));
+  font-variant-numeric: tabular-nums;
+}
+
+.wh-transport-ships > label:hover { background: rgb(var(--wui-bg-hover)); }
+.wh-transport-ships > label:has(input:checked) {
+  background: rgb(var(--wui-accent) / .08);
+  box-shadow: inset 2px 0 rgb(var(--wui-accent));
+}
+.wh-transport-ships input { flex: none; }
+.wh-transport-cargo[open] { flex-basis: 100%; }
+.wh-transport-cargo summary { color: rgb(var(--wui-accent)); }
+.wh-station-activity { flex-wrap: wrap; }
+.wh-station-activity .wh-transport-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wui-sp-4) var(--wui-sp-8);
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.wh-station-activity .wh-transport-link strong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wui-sp-4);
+  color: rgb(var(--wui-text));
+}
+.wh-station-activity .wh-transport-link:focus-visible {
+  outline: 2px solid rgb(var(--wui-accent));
+  outline-offset: 1px;
+}
+.wh-station-activity .wh-transport-controls { gap: var(--wui-sp-4); }
+.app-root.is-layout-modern .wh-station-activity .wh-transport-link {
+  align-items: stretch;
+  flex-direction: column;
+  font-size: var(--wui-fs-xs);
+  overflow-wrap: anywhere;
+}
+.app-root.is-layout-classic .wh-station-activity .wh-transport-link {
+  flex: 1 1 26em;
+  font-size: var(--wui-fs-xsb);
+}
+.app-root.is-layout-classic .wh-station-activity .app-activitybar-progress-row {
+  width: auto;
+  flex: 1 1 6em;
+}

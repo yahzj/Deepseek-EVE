@@ -38,7 +38,7 @@ export function loseSunkShipsOfBattle(state: GameState, ctx: SimContext, shipId:
   const enc = state.encounter
   const battle = enc.battle
   const sunk = sunkShipIdsOfBattle(battle, shipId)
-  if (battle?.myFleet) prepareCommandPilotAfterLoss(state, ctx, sunk, battle)
+  if (battle?.myFleet || state.transit.delivery?.construction) prepareCommandPilotAfterLoss(state, ctx, sunk, battle)
   sunk.sort((a, b) => Number(a === state.shipId) - Number(b === state.shipId))
   if (sunk.length === 0) return 0
   const galaxyName = ctx.galaxies.get(enc.galaxyId ?? '')?.name ?? enc.galaxyId ?? ''

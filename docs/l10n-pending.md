@@ -2,6 +2,49 @@
 
 > 2026-12-28 按船长要求完成当前全部待译条目，共 4881 条。下文保留各批次的原始说明，表格状态反映翻译进度。
 
+## 建站材料运输与主控编队（2026-12-28）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stationTransport.001` | 等待到货 | 待本地化 |
+| `ui.stationTransport.002` | 现场待交 | 待本地化 |
+| `ui.stationTransport.003` | 建材运输 | 待本地化 |
+| `ui.stationTransport.004` | 余下建材已在途，等待到货。 | 待本地化 |
+| `ui.stationTransport.005` | 编队无法出航，请检查舰船占用、船况和指挥点。 | 待本地化 |
+| `ui.stationTransport.006` | 请先结束主控活动，待编队停靠后再派遣。 | 待本地化 |
+| `ui.stationTransport.007` | 已取消后续航次，本趟照常完成。 | 待本地化 |
+| `ui.stationTransport.008` | 主控编队已收到返航指令，抵港后可重新出航。 | 待本地化 |
+| `ui.stationTransport.009` | 主控编队 | 待本地化 |
+| `ui.stationTransport.010` | 中途返航 | 待本地化 |
+| `ui.stationTransport.011` | 停止续运后，本趟照常交料并返港。 | 待本地化 |
+| `ui.stationTransport.012` | 中途返航会停止续运，本趟不再交料，建材随船返回出发港。 | 待本地化 |
+| `ui.stationTransport.013` | 主控运料 · 去程 | 待本地化 |
+| `ui.stationTransport.014` | 主控运料 · 返航 | 待本地化 |
+| `ui.stationTransport.015` | 遭遇结束后返航 | 待本地化 |
+| `ui.stationTransport.016` | 主控运料 · 遭遇中 | 待本地化 |
+| `ui.stationTransport.017` | 返港后停运 | 待本地化 |
+| `ui.stationTransport.018` | {p1} 艘 · 已送达 {p2} 趟 | 待本地化 |
+| `ui.stationTransport.019` | {p1} · {p2} · 剩余 {p3} | 待本地化 |
+| `ui.stationTransport.020` | 随船建材 {p1} 种 | 待本地化 |
+| `ui.stationTransport.021` | 全部停止续运 | 待本地化 |
+| `ui.stationTransport.022` | 工程已取消，建材随船带回 | 待本地化 |
+| `ui.stationTransport.023` | 往返运输 · 返港时交料 | 待本地化 |
+| `ui.stationTransport.024` | 正在返港 | 待本地化 |
+| `ui.stationTransport.025` | 前往工地 | 待本地化 |
+| `ui.stationTransport.026` | {p1} 已往返 {p2} 趟 | 待本地化 |
+| `ui.stationTransport.027` | 返港时余下建材已在途，续运已停止。 | 待本地化 |
+| `ui.stationTransport.028` | 停止{p1}的续运 | 待本地化 |
+| `ui.stationTransport.029` | 连续运料 | 待本地化 |
+| `ui.stationTransport.030` | 已选 {p1} / {p2} 艘 | 待本地化 |
+| `ui.stationTransport.031` | 全选空闲副船 | 待本地化 |
+| `ui.stationTransport.032` | 可多选副船，各船独立往返。只有装到建材的船会出发。编队内的副船单独出发后，主控须等它返港或调整编队。 | 待本地化 |
+| `ui.stationTransport.033` | 请先到站体建设批准主体施工。 | 待本地化 |
+| `ui.stationTransport.034` | 工程已暂停，请先到站体建设恢复施工。 | 待本地化 |
+| `ui.stationTransport.035` | 主控和随行舰船返港后才能另派任务。 | 待本地化 |
+| `ui.stationTransport.036` | 按当前战斗编队整队出航。优先使用随船建材，再按各舰剩余货舱从共仓装货。航程取决于最慢的舰船。 | 待本地化 |
+| `ui.stationTransport.037` | 回收副船 | 待本地化 |
+| `ui.stationTransport.038` | 现场待交包含在途建材。建材抵达工地后才计入已交数量。 | 待本地化 |
+
 ## 空间站正式开放公告（2026-12-28）
 
 | ID | 内容 | 状态 |

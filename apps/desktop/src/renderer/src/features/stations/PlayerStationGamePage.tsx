@@ -3,13 +3,14 @@ import { Factory, FlaskConical, Hammer, Power, Shield, Truck, Undo2, Users, User
 import { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import type { GameEngine } from '../../game/engine'
 import type { ToastFn } from '../../pages/common'
-import { stationText as text, trReason } from './PlayerStationGameSupport'
+import { stationText as text, stationCommandFeedback } from './PlayerStationGameSupport'
 import { crewForDisplay } from './stationCrewNames'
 import { moveTab, StationPane, StationSectionTabs, useStationSections } from './StationSections'
 import { spoilsView } from '../../../../../../../packages/core/src/playerStation/siegeSpoils'
-import { STATION_NUMBER as NUMBER, projectStatus, stationGridLabel } from './PlayerStationDetails'
+import { STATION_NUMBER as NUMBER, bodyStatusId, stationGridLabel } from './PlayerStationDetails'
 import { PlayerStationPanel } from './PlayerStationPanel'
 import { StationProgress } from './StationProgress'
+import { StationTransport } from './StationTransport'
 import { PlayerStationPopulationPanel } from './PlayerStationPopulationPanel'
 import { PlayerStationTrainingPanel } from './PlayerStationTrainingPanel'
 import { PlayerStationRefiningPanel } from './PlayerStationRefiningPanel'
@@ -50,12 +51,13 @@ export interface PlayerStationGamePageProps {
   engine: GameEngine
   onToast?: ToastFn
   marketAway?: boolean
+  logisticsRequest?: number
   onMarket?: (focus: PurchaseFocus) => void
 }
 
 /** 正式页只取运行视图，所有写命令交回引擎。 */
-export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }: PlayerStationGamePageProps) {
-  const { tab, section, choices, target, panel, open, back } = useStationSections()
+export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, logisticsRequest }: PlayerStationGamePageProps) {
+  const { tab, section, choices, target, panel, open, back } = useStationSections(logisticsRequest)
   const [deliveryShip, setDeliveryShip] = useState('')
   const [sourceShipId, setSourceShipId] = useState('')
   const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null)
@@ -90,8 +92,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }:
     const result = engine.playerStationGameCommand(domain, action)
     const port = !result.ok && game.siege.closed && outsideBlocked(game, domain, action as Record<string, unknown>)
       ? portIssue(runtime, text) : undefined
-    const message = result.ok ? text(domain === 'declare' ? 'ui.playerStationGame.goals.independent' : 'ui.playerStationGame.updated')
-      : port?.message ?? trReason(domain, result.reason)
+    const message = port?.message ?? stationCommandFeedback(domain, action, result)
     setFeedback({ text: message, error: !result.ok })
     onToast?.(message, !result.ok)
     refresh()
@@ -137,8 +138,9 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }:
     : game.siege.war.phase !== 'idle' ? siegeHeading(warView(runtime), text) : undefined
   const warningStatus = !warning.online ? 'ui.playerStationGame.warning.offline'
     : playerStationArrivals(runtime).length ? 'ui.playerStationGame.warning.detected' : 'ui.playerStationGame.warning.empty'
-  const bodyStatus = view.project ? projectStatus(view.project) : view.bodyPaused ? 'ui.playerStation.paused'
-    : view.bodyApproved ? 'ui.playerStation.waitingMaterials' : 'ui.playerStation.pending'
+  const summary = runtime.supplyView(view, population)
+  const bodyStatus = bodyStatusId(view, summary.waiting)
+  const fleetDelivery = engine.state.transit.delivery?.construction
   const pendingReplies = game.crew.teams.filter(team => team.pending).length
   const recovery = !!game.siege.rescue.batch || game.siege.damage.light.length > 0 || view.cells.some(cell => cell.damaged)
   const port = game.siege.closed ? portIssue(runtime, text) : undefined
@@ -173,19 +175,17 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }:
     security: defenceStatus || !warning.online ? { value: '!', alert: true, label: defenceStatus ?? text('ui.playerStationGame.warning.offline') } : undefined,
   }
   const cells = (kind: string) => view.cells.filter(cell => cell.kind === kind).map(cell => cell.cellIndex)
-  const transport = (domain: 'delivery' | 'recover', target?: 'body' | 'source') => {
-    if (selectedShip?.available && selectedShip.location === 'home') command(domain, { shipId: selectedShip.id, ...(target ? { target } : {}) })
+  const transport = (domain: 'delivery' | 'recover') => {
+    if (selectedShip?.available && selectedShip.location === 'home') command(domain, { shipId: selectedShip.id, ...(domain === 'delivery' ? { target: 'source' } : {}) })
     else {
       const message = text('ui.playerStationGame.noShip')
       setFeedback({ text: message, error: true })
       onToast?.(message, true)
     }
   }
-  const deliver = (target: 'body' | 'source') => transport('delivery', target)
-  const summary = runtime.supplyView(view, population)
-  const construction = <PlayerStationPanel view={view} text={text} deck={<></>}
-    onCommand={action => command('station', action)} onDeliver={() => deliver('body')} onRecover={() => transport('recover')} />
-  const canDispatch = selectedShip?.available && selectedShip.location === 'home' && !game.delivery && !view.built && view.bodyApproved && !view.project
+  const construction = <PlayerStationPanel view={view} text={text} deck={<></>} incoming={summary.incoming} waiting={summary.waiting}
+    onCommand={action => command('station', action)} onDeliver={() => open('construction', 'logistics', undefined, true)}
+    onRecover={() => transport('recover')} />
   const additionalOccupations = [
     ...(game.field?.posts.map(p=>({personIndex:p.personIndex,label:text('ui.fieldService.002')}))??[]),
     ...game.development.projects.flatMap(project => project.engineerIndices.map(personIndex => ({ personIndex, label: text('ui.playerStationGame.occupation.development') }))),
@@ -223,7 +223,8 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }:
     </div>
     <StationSectionTabs id={id} tab={tab} active={section} built={view.built} select={key => open(tab, key)}
       badges={{ seats: pendingReplies, defense: defenceStatus ? '!' : undefined, recovery: recovery ? '!' : undefined,
-        spoils: tab === 'security' ? spoilsView(runtime).pending : undefined, logistics: game.delivery ? '•' : undefined }} />
+        spoils: tab === 'security' ? spoilsView(runtime).pending : undefined,
+        logistics: game.delivery || game.bodyFlights?.length || fleetDelivery ? '•' : undefined }} />
     </div>
     {feedback && <div role="status" aria-live="polite" className={feedback.error ? 'is-missing' : 'app-dim'}>{feedback.text}</div>}
     <div ref={panel} role="tabpanel" id={id + '-' + tab + '-panel'} aria-labelledby={id + '-' + tab + '-tab'} tabIndex={0}
@@ -239,7 +240,9 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }:
       {section === 'watch' && view.built && <StationWatch runtime={runtime} view={view}
         onReturnJump={jump} jump={(goal, anchor) => openGoalTab(goal.tab, goal, anchor)} />}
       {(section === 'logistics' || (section === 'deck' && !population.residents)) &&
-        <StationProgress summary={summary} onStop={() => command('delivery-stop', {})} onReceive={() => openGoalTab('population')} />}
+        <StationProgress summary={summary} flights={game.bodyFlights} fleetRepeat={fleetDelivery?.repeat}
+          shipName={id => ships.find(ship => ship.id === id)?.name} itemName={runtime.host.itemName}
+          onStop={shipId => command('delivery-stop', shipId ? { shipId } : {})} onReceive={() => openGoalTab('population')} />}
       <StationPane active={section === 'deck'}>
         {view.built ? <section className="app-player-station" aria-label={text('ui.stationSections.001')}>
           <StationDeck runtime={runtime} view={view} command={command} active={selection} onPick={setSelection}
@@ -251,7 +254,11 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }:
       <StationPane active={section === 'logistics'}>
         <section className="app-player-station wh-logistics">
           <h3 className="app-player-station-title"><Truck size={17} aria-hidden="true" />{text('ui.playerStationGame.deliveryTitle')}</h3>
-          <div className="app-player-station-actions"><label className="app-player-station-field">{text('ui.playerStationGame.deliveryShip')}
+          <StationTransport runtime={runtime} ships={ships} view={view} summary={summary} command={command}
+            onDeck={() => open('construction', 'deck', undefined, true)} />
+          {(view.built || Object.values(view.recoveryMaterials).some(n => n > 0)) &&
+          <div className="app-player-station-actions"><label className="app-player-station-field">
+            {text(view.built ? 'ui.playerStationGame.deliveryShip' : 'ui.stationTransport.037')}
             <select value={selectedShip?.id ?? ''} onChange={event => setDeliveryShip(event.target.value)}>
               {!selectedShip && <option value="">{text('ui.playerStationGame.noShip')}</option>}
               {deliveryShips.map(ship => <option key={ship.id} value={ship.id}
@@ -259,19 +266,11 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket }:
                 {ship.name} · {NUMBER.format(ship.freeM3)} m³ · {text(`ui.playerStation.shipLocation.${ship.location}`)} · {text(ship.available ? 'ui.playerStation.shipIdle' : 'ui.playerStation.shipOccupied')}
               </option>)}
             </select></label>
-            {!view.built && <>
-              <button type="button" className="app-btn" disabled={!canDispatch}
-                onClick={() => deliver('body')}><Truck size={14} aria-hidden="true" />{text('ui.playerStationGame.supply.single')}</button>
-              <button type="button" className="app-btn is-primary" data-station-bulk="start" disabled={!canDispatch || view.bodyPaused}
-                onClick={() => selectedShip && command('delivery', { shipId: selectedShip.id, target: 'body', repeat: true })}>
-                {text('ui.playerStationGame.supply.bulk')}</button>
-            </>}
-            <button type="button" className="app-btn" disabled={!!port || !selectedShip?.available || selectedShip.location !== 'home' || !!game.delivery || !view.built}
-              onClick={() => deliver('source')}><Truck size={14} aria-hidden="true" />{text('ui.playerStationGame.deliverSource')}</button>
-          </div>
-          {!view.built&&<details className="app-player-station-disclosure"><summary>{text('ui.playerStationGame.deck.materials')}</summary>
-            {view.bill.map(row=><div key={row.itemId}>{row.itemName} · {text('ui.playerStationGame.deck.available',{p1:NUMBER.format(runtime.host.available(row.itemId)),p2:NUMBER.format(game.delivery?.target==='body'?game.delivery.cargo[row.itemId]??0:0),p3:NUMBER.format(view.recoveryMaterials[row.itemId]??0)})}</div>)}</details>}
-          {!view.built && !view.project && <span className="app-dim">{text('ui.playerStationGame.supply.bulkHint')}</span>}
+            {view.built ? <button type="button" className="app-btn" disabled={!!port || !selectedShip?.available || selectedShip.location !== 'home' || !!game.delivery}
+              onClick={() => transport('delivery')}><Truck size={14} aria-hidden="true" />{text('ui.playerStationGame.deliverSource')}</button>
+              : <button type="button" className="app-btn" disabled={!selectedShip?.available || selectedShip.location !== 'home' || !!game.delivery}
+                onClick={() => transport('recover')}>{text('ui.playerStation.recover')}</button>}
+          </div>}
           {game.delivery && <div className="app-player-station-project">
             <span>{text('ui.playerStationGame.deliveryProgress', { p1: ships.find(ship => ship.id === game.delivery!.shipId)?.name ?? game.delivery.shipId,
               p2: text(['recovery', 'return'].includes(game.delivery.target) ? 'ui.playerStationGame.recoveryDestination' : game.delivery.target === 'body' ? 'ui.playerStationGame.bodyDestination' : 'ui.playerStationGame.sourceDestination') })}</span>

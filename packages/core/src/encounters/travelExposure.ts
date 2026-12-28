@@ -1,5 +1,12 @@
 import type { SimContext } from '../types'
+import type { GameState } from '../state'
 import { shortestTravelPath } from '../travel'
+
+export function constructionExposure(state: GameState, ctx: SimContext) {
+  const t = state.transit, run = t.delivery?.construction
+  if (!t.active || !run || !t.fromGalaxy || !t.toGalaxy || state.departure) return null
+  return timedRouteExposureOf(ctx, t.fromGalaxy, t.toGalaxy, run.fullLegMs, run.fullLegMs - (t.finishAtGameMs - state.gameMs))
+}
 
 export function timedRouteExposureOf(ctx: SimContext, from: string, to: string, durationMs: number, progressMs: number): { galaxyId: string; remainingMs: number } | null {
   const route = shortestTravelPath(ctx, from, to)

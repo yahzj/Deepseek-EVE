@@ -15,12 +15,14 @@ const { CREW_CHOICE_EVENTS, CREW_SKILLS, CREW_TRAITS } = require('../../packages
 const { STATION_STAGE_GOALS } = require('../../packages/core/src/playerStation/campaign.ts')
 const { PLAYER_FACILITIES } = require('../../packages/core/src/playerStation/rules.ts')
 const { STATION_SOURCE_SIZE } = require('../../packages/core/src/playerStation/stationLimits.ts')
-const { ALL_STATION_RESEARCH } = require('../../packages/core/src/playerStation/research.ts')
+const { RESEARCH_OPTIONS, stationResearchCategory } = require('../../packages/core/src/playerStation/research.ts')
+const { isMastery, isReview } = require('../../packages/core/src/playerStation/scienceCatalog.ts')
+const catalogProjects = RESEARCH_OPTIONS.filter(p => !isMastery(p.id) && !isReview(p.id))
 const { previewSmoke, stationFinale, CHRONICLE, DIALOG } = require('./preview.cjs')
 
 const ROOT = path.resolve(__dirname, '../..')
-const { values } = parseArgs({ options: { dist: { type: 'string' }, preview: { type: 'boolean' }, debug: { type: 'boolean' } } })
-assert(!(values.preview && values.debug), '单独运行时只能选择 --preview 或 --debug')
+const { values } = parseArgs({ options: { supply: { type: 'boolean' }, transport: { type: 'boolean' }, dist: { type: 'string' }, preview: { type: 'boolean' }, debug: { type: 'boolean' } } })
+assert([values.preview, values.debug, values.transport, values.supply].filter(Boolean).length <= 1, '请选择一种冒烟模式')
 const DIST = path.resolve(values.dist ?? process.env.WHALE_STATION_DIST ?? path.join(ROOT, 'tools/_ui-artifacts/player-station-game-dist'))
 const OUTPUT = path.join(ROOT, 'tools/_ui-artifacts', `player-station-game-smoke-${Date.now()}`)
 const SAVE_KEY = 'whale:idle:save'
@@ -79,7 +81,7 @@ async function openAncientCard(page) {
 }
 
 async function checkRawIds(page) {
-  const leaked = await page.js(String.raw`document.body.innerText.match(/(?:ui|core)\.(?:playerStation(?:Game)?|stationExpansion|stationMail)\.[A-Za-z0-9_.-]+/g)||[]`)
+  const leaked = await page.js(String.raw`document.body.innerText.match(/(?:ui|core)\.(?:playerStation(?:Game)?|stationTransport|stationExpansion|stationMail)\.[A-Za-z0-9_.-]+/g)||[]`)
   assert.deepEqual(leaked, [], '可见界面泄漏本地化ID')
 }
 
@@ -150,7 +152,7 @@ async function geometry(page) {
 
 async function main() {
   await fs.mkdir(OUTPUT, { recursive: true })
-  const report = { target: DIST, output: OUTPUT, suite: values.debug ? 'debug' : values.preview ? 'preview' : 'both',
+  const report = { target: DIST, output: OUTPUT, suite: values.supply ? 'supply' : values.transport ? 'transport' : values.debug ? 'debug' : values.preview ? 'preview' : 'both',
     started: new Date().toISOString(), cases: [], screenshots: [], consoleErrors: [], exceptions: [], failures: [], success: false }
   report.buildModified = (await fs.stat(path.join(DIST, 'index.html'))).mtime.toISOString()
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'whale-player-station-game-'))
@@ -213,13 +215,14 @@ async function main() {
     }
 
     const checkTabs = async (layout, width, prefix = '') => {
-      assert.equal(await page.js(`document.querySelectorAll(${JSON.stringify(CONTENT + ' [role="tab"]')}).length`), 6)
+      assert.equal(await page.js(`document.querySelectorAll(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab]')}).length`), 6)
       const tabs = []
       for (const tab of TABS) {
-        await page.text(`${CONTENT} [role="tablist"]`, text(`ui.playerStationGame.tab.${tab}`))
-        await page.wait(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][aria-selected="true"]')})?.textContent.trim()===${JSON.stringify(text(`ui.playerStationGame.tab.${tab}`))}`)
+        await dismiss(page)
+        await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text(`ui.playerStationGame.tab.${tab}`))
+        await page.wait(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab][aria-selected="true"]')})?.textContent.trim()===${JSON.stringify(text(`ui.playerStationGame.tab.${tab}`))}`)
         const actual = await page.js(`(()=>{
-          const selected=document.querySelector('${CONTENT} [role="tab"][aria-selected="true"]')
+          const selected=document.querySelector('${CONTENT} [role="tab"][data-station-tab][aria-selected="true"]')
           const panel=document.querySelector('${PANEL}')
           return panel?.id===selected?.getAttribute('aria-controls') && panel?.getAttribute('aria-labelledby')===selected?.id &&
             panel?.innerText.trim() ? panel.id : ''
@@ -246,14 +249,19 @@ async function main() {
         if (tab === 'research') {
           const research = PANEL + ' .app-player-station-research'
           const catalog = research + ' > details'
-          await page.tap(catalog + ':not([open]) > summary')
+          await page.tap('[data-station-section="catalog"]')
           await page.wait(`!!document.querySelector('${catalog}[open] button')`)
-          assert.equal(await page.js(`document.querySelectorAll('${catalog} button').length`), ALL_STATION_RESEARCH.length)
+          assert.equal(await page.js(`document.querySelectorAll('${catalog} button').length`), catalogProjects.length)
+          const next = '.wh-catalog-group button:last-child'
+          for (const group of ['engineering', 'industry', 'defense']) {
+            await page.tap(next)
+            await page.wait(`!!document.querySelector('[data-research-group="${group}"]')`)
+          }
           reading.catalog = await inspect(true)
           await checkRawIds(page)
           await page.tap(catalog + ' > div:last-child > div:last-child > button')
           const target = research + ' select[aria-label=' + JSON.stringify(text('ui.playerStation.science.target')) + ']'
-          await page.wait(`document.querySelector(${JSON.stringify(target)})?.value===${JSON.stringify(ALL_STATION_RESEARCH.at(-1).id)}`)
+          await page.wait(`document.querySelector(${JSON.stringify(target)})?.value===${JSON.stringify(catalogProjects.findLast(p => stationResearchCategory(p.id) === 'defense').id)}`)
           report.screenshots.push(await screenshot(page, `${prefix}${layout}-${width}-research-catalog`))
         }
         tabs.push({ tab, ...reading })
@@ -262,12 +270,15 @@ async function main() {
       return tabs
     }
 
-    if (!values.debug) {
-      await previewSmoke({ page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
+    if (values.transport) {
+      const { transportSmoke } = require('./transportSmoke.cjs')
+      await transportSmoke({ page, boot, dismiss, text, report, screenshot, persistAndRead, checkRawIds })
+    } else if (!values.debug) {
+      await previewSmoke({ supplyOnly: values.supply, page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
         buttonDisabled, text, assets, screenshot, report, MARKER, CARD, CONTENT, PANEL, SAVE_KEY })
     }
 
-    if (!values.preview) for (const layout of ['classic', 'modern']) {
+    if (!values.preview && !values.transport && !values.supply) for (const layout of ['classic', 'modern']) {
       await boot('unexplored', layout, 1366)
       await openMap(page)
       assert.equal(await page.js(`document.querySelectorAll(${JSON.stringify(MARKER)}).length`), 0, '未全探索泄漏古站标记')
@@ -298,10 +309,12 @@ async function main() {
       await page.wait('window.__whExpeditionTest.snapshot().playerStation.station.bodyApproved')
       const approved = await page.snapshot()
       assert.deepEqual(assets(approved), assets(activated), '批准主体提前扣料或发放资产')
-      await page.text(PANEL, text('ui.playerStationGame.supply.single'))
-      await page.wait('!!window.__whExpeditionTest.snapshot().playerStation.delivery')
-      const transported = await page.snapshot(), delivery = transported.playerStation.delivery
-      assert.equal(delivery.target, 'body')
+      await page.tap('[data-station-section="logistics"]')
+      await page.tap('[data-station-dispatch="ships"] input')
+      await page.tap('[data-station-single="ships"]')
+      await page.wait('!!window.__whExpeditionTest.snapshot().playerStation.bodyFlights?.[0]')
+      const transported = await page.snapshot(), delivery = transported.playerStation.bodyFlights?.[0]
+      assert.equal(delivery.phase, 'outbound')
       assert.notEqual(delivery.shipId, transported.shipId)
       assert(approved.fleet[delivery.shipId], '运输未绑定原有副船')
       assert.equal(transported.playerStation.shipLocks[delivery.shipId], 'population')
@@ -312,16 +325,16 @@ async function main() {
       assert.deepEqual(transported.fleet, approved.fleet, '运输复制或改写原舰船')
       assert.deepEqual(transported.playerStation.population.people, approved.playerStation.population.people)
       const saved = await persistAndRead(page)
-      assert.equal(saved.playerStation.delivery.shipId, delivery.shipId)
-      assert.deepEqual(saved.playerStation.delivery.cargo, delivery.cargo)
+      assert.equal(saved.playerStation.bodyFlights?.[0].shipId, delivery.shipId)
+      assert.deepEqual(saved.playerStation.bodyFlights?.[0].cargo, delivery.cargo)
       assert.equal(saved.playerStation.shipLocks[delivery.shipId], 'population')
       assert.deepEqual(saved.warehouse.items, transported.warehouse.items)
       await page.send('Page.reload')
       await page.wait('!!window.__whExpeditionTest&&!!document.querySelector(".app-root")')
       await dismiss(page)
       const reloaded = await page.snapshot()
-      assert.deepEqual(reloaded.playerStation.delivery.cargo, delivery.cargo)
-      assert.equal(reloaded.playerStation.delivery.shipId, delivery.shipId)
+      assert.deepEqual(reloaded.playerStation.bodyFlights?.[0].cargo, delivery.cargo)
+      assert.equal(reloaded.playerStation.bodyFlights?.[0].shipId, delivery.shipId)
       assert.equal(reloaded.playerStation.shipLocks[delivery.shipId], 'population')
       await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
       await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
@@ -341,7 +354,7 @@ async function main() {
         const hudLabels = await page.js(`[...document.querySelectorAll('.app-player-station-hud dt')].map(dt=>dt.textContent.trim())`)
         assert.deepEqual(hudLabels, [text('ui.playerStation.supply'), text('ui.playerStation.demand'),
           text('ui.playerStation.engineersAvailable'), text('ui.playerStationGame.warning.title')], '页头状态读数不完整')
-        const tabLabels = await page.js(`[...document.querySelectorAll(${JSON.stringify(CONTENT + ' [role="tab"]')})].map(tab=>tab.textContent.trim())`)
+        const tabLabels = await page.js(`[...document.querySelectorAll(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab]')})].map(tab=>tab.textContent.trim())`)
         assert.deepEqual(tabLabels, TABS.map(tab => text(`ui.playerStationGame.tab.${tab}`)), '页签待办标记污染了页签文案')
         assert.equal(await page.js(`(()=>{const d=document.querySelector(${JSON.stringify(PANEL + ' details.app-player-station-disclosure')});return !!d&&!d.open})()`), true,
           '建成后运输区没有默认折叠')
@@ -351,7 +364,7 @@ async function main() {
         const productionLabel = text('ui.playerStationGame.tab.production')
         await page.tap(`${DIALOG} [data-goal="industry"] button[aria-label=${JSON.stringify(`${industryLabel} · ${productionLabel}`)}]`)
         await finale.closed()
-        await page.wait(`document.activeElement===document.querySelector('${PANEL} [id$="-refinery"]')&&document.querySelector('${CONTENT} [role="tab"][aria-selected="true"]')?.textContent.trim()===${JSON.stringify(productionLabel)}`)
+        await page.wait(`document.activeElement===document.querySelector('${PANEL} [id$="-refinery"]')&&document.querySelector('${CONTENT} [role="tab"][data-station-tab][aria-selected="true"]')?.textContent.trim()===${JSON.stringify(productionLabel)}`)
         assert.equal(await page.js(`document.querySelector(${JSON.stringify(PANEL)}).scrollTop`), 0, '从发展目标跳转后保留了上一页的滚动位置')
         const tabs = await checkTabs(layout, width)
         report.cases.push({ case: currentCase, tabs, earlyDeclarationDisabled: true, goalLinkFocusAndScroll: true })
@@ -407,7 +420,7 @@ async function main() {
         const crewFixture = await boot('crew', layout, width)
         const openCrew = async () => {
           await openStation()
-          await page.text(`${CONTENT} [role="tablist"]`, text('ui.playerStationGame.tab.crew'))
+          await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.crew'))
         }
         const initialTeam = crewFixture.state.playerStation.crew.teams[0]
         const pending = initialTeam.pending
@@ -415,7 +428,7 @@ async function main() {
         await openCrew()
         await page.wait(`!!document.querySelector(${JSON.stringify(DISPATCH)})`)
         const pendingBadge = crewFixture.state.playerStation.crew.teams.filter(team => team.pending).length
-        assert.equal(await page.js(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][aria-selected="true"]')})?.dataset.badge ?? null`),
+        assert.equal(await page.js(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab][aria-selected="true"]')})?.dataset.badge ?? null`),
           pendingBadge ? String(pendingBadge) : null, '舰员页签待回复标记与运行状态不一致')
         assert.deepEqual((await page.snapshot()).playerStation.crew.teams[0].pending, pending)
         const shown = await page.js(`(()=>{
@@ -440,7 +453,7 @@ async function main() {
         await page.tap(`${DISPATCH} .app-player-station-crew-options > button:nth-child(${choice + 1})`)
         await page.wait(`!document.querySelector(${JSON.stringify(DISPATCH)})`)
         const pendingRemaining = (await page.snapshot()).playerStation.crew.teams.filter(team => team.pending).length
-        assert.equal(await page.js(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][aria-selected="true"]')})?.dataset.badge ?? null`),
+        assert.equal(await page.js(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab][aria-selected="true"]')})?.dataset.badge ?? null`),
           pendingRemaining ? String(pendingRemaining) : null, '回复通讯后页签待办标记未随真实命令更新')
         const savedCrew = (await persistAndRead(page)).playerStation.crew
         const savedTeam = savedCrew.teams[0]
@@ -467,7 +480,7 @@ async function main() {
         await fs.writeFile(path.join(OUTPUT, `${layout}-${width}-source-save.json`), sourceFixture.save)
         await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
         await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
-        await page.text(`${CONTENT} [role="tablist"]`, text('ui.playerStationGame.tab.population'))
+        await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.population'))
         await page.wait(`!!document.querySelector(${JSON.stringify(PANEL + ' .app-player-station-population')})`)
         await checkRawIds(page)
         const beforeReturn = await page.snapshot()
@@ -477,7 +490,7 @@ async function main() {
         report.screenshots.push(await screenshot(page, `${layout}-${width}-source-population`))
         if (!returnInPopulation) {
           report.failures.push({ case: currentCase, check: 'populationReturnEntryPresent', actualTab: 'construction' })
-          await page.text(`${CONTENT} [role="tablist"]`, text('ui.playerStationGame.tab.construction'))
+          await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.construction'))
         }
         report.screenshots.push(await screenshot(page, `${layout}-${width}-source-before-return`))
         await page.text(PANEL, text('ui.playerStationGame.returnSourceShip'))

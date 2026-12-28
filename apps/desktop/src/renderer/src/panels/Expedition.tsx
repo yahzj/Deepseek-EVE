@@ -24,6 +24,7 @@ import { PlugExchangeBody } from './PlugExchange'
 import { Glyph, NAV_TONES, ICO_TONES } from '../ui/Glyphs'
 import { sessionPick, setSessionPick, useSessionScroll } from '../ui/sessionView'
 import { fmtDuration } from '../i18n/fmt'
+import { constructionStage } from '../features/stations/ConstructionFleet'
 import { StarMap, useFoeArtFit } from './StarMap'
 import { AnomalyCard, BountyTasksArea, SideTasksArea, StationCard } from './ExpeditionCards'
 export { Communicator } from '../ui/communicator'
@@ -43,6 +44,7 @@ export function ExpeditionPanel({
   const view = expeditionStatus(state, engine.ctx)
   const scan = scanStatus(state)
   const tv = transitStatus(state, engine.ctx)
+  const construction = constructionStage(state)
 
   return (
     <Panel
@@ -59,7 +61,9 @@ export function ExpeditionPanel({
                 <span className="app-ico">
                   <Glyph name="ico-home" size={12} color={ICO_TONES['ico-home']} />
                 </span>
-                {tv.trip === 'deliver-to-site' || tv.trip === 'deliver-to-station'
+                {construction ? tr('ui.stationTransport.019', {
+                  p1: construction.label, p2: construction.mode, p3: fmtDuration(tv.remainingMs),
+                }) : tv.trip === 'deliver-to-site' || tv.trip === 'deliver-to-station'
                   ? tr("ui.Expedition.126", { p1: tv.siteName ?? '', p2: fmtDuration(Math.max(0, state.transit.finishAtGameMs - state.gameMs)) })
                   : tr("ui.Expedition.244", { p1: fmtDuration(Math.max(0, state.transit.finishAtGameMs - state.gameMs)) })}
               </>

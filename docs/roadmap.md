@@ -6,6 +6,7 @@
 
 ## 正在推进
 
+- [建站材料多船运输](design/station-construction-transport-20261228.md)：多副船并行、主控舰队参与、共享在途缺口和旧档兼容已在二号实现，运输回归通过，待验收。
 - [网页版收尾](design/web-finish-plan-20261223.md)已进入[本地候选版试玩](design/station-release-20261223.md)。主树整合了[零号存档与经营修复](design/save-station-fixes-20261223.md)。古站、主体续运、首位居民、自主结局和原档继续均由本机开关提供。船长决定暂不发布，已批准的公告等正式开放时入库。平衡参数维持原值，见[供料与回访对照](design/station-supply-study-20261223.md)。
 - 旧 Excel 工作簿导入退出，保留查阅导出与 CSV 回写。独立编辑器优先复核切换项目失败后的保存目标、数值范围与字段关系，详见[数据编辑器说明](data-editor.md)。
 

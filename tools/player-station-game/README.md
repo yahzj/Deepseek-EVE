@@ -4,7 +4,7 @@
 
 ## 运行
 
-在主树根目录运行。默认读取 `tools/_ui-artifacts/player-station-game-dist`，先由构建负责人更新构建。
+在当前工作树根目录运行。默认读取 `tools/_ui-artifacts/player-station-game-dist`，先由构建负责人更新构建。
 
 ```powershell
 npm exec -- vite build --config tools/player-station-game/vite.config.ts
@@ -18,7 +18,22 @@ node tools/player-station-game/smoke.cjs --preview --dist "tools/_ui-artifacts/s
 node tools/player-station-game/smoke.cjs --debug --dist "tools/_ui-artifacts/station-candidate"
 ```
 
-默认依次跑两组。`--preview` 只跑非调试本机试玩，`--debug` 只跑原有调试及默认关闭回归。两组选项互斥。
+默认依次跑两组。`--preview` 只跑非调试本机试玩，`--debug` 只跑原有调试及默认关闭回归。另提供下列两种建材运输专项。四个选项互斥。
+
+## 建站材料专项
+
+```powershell
+npm exec -- vite build --config tools/player-station-game/vite.config.ts --outDir "../tools/_ui-artifacts/station-transport-20261228/web"
+npm exec -- tsx tools/player-station-game/generate-transport.ts
+npm exec -- tsx tools/player-station-game/generate-transport.ts --smoke
+node tools/player-station-game/smoke.cjs --transport --dist "tools/_ui-artifacts/station-transport-20261228/web"
+node tools/player-station-game/smoke.cjs --supply --dist "tools/_ui-artifacts/station-transport-20261228/web"
+```
+
+- 生成器只写 `tools/_ui-artifacts/station-transport-20261228/test-save-station-transport-20261228.json`。全图已探索，站体已批准，尚未发船。请在独立测试配置下用本机构建打开 `/?station-preview=1`，从「设置 → 账户 → 存档管理 → 加载存档文件」导入合成档。进入「空间站 → 建设 → 运输」后，勾选旗鱼和海牛，把飞鱼留在鲣鱼的主控编队。先发任意一组，再发另一组。不要把合成档导入个人档所在的页面。
+- 生成器的 `--smoke` 只在内存中试运，验证两种发船顺序、自带 10 件光学透镜组、仓库补货、在途存读、船只占用。附带六组计时，测试上下文中排除随机袭击，按正式时钟推进至全部返港并核对离线结果。
+- 浏览器 `--transport` 使用上述合成档。经典与新版各跑桌面、竖屏触摸。实际点击多选副船及主控连续出航，重载后依次停一艘、全停、从活动栏折返。测试接口只用于读取快照和持久化。
+- 浏览器 `--supply` 单独运行原有非调试的末次扫描、开关重载、批准主体、单艘鲸王续运与第二趟停运。两趟都以正式返港时点核对船锁、货单和入账。独立于交班与居民验收。
 
 Chrome 启动需要执行权限。默认使用本机 Google Chrome，可通过 `CHROME_PATH` 指定其他 Chrome 可执行文件。
 脚本复用 `wormhole-expedition-journey-shared.cjs` 的 `CdpConnection`、`JourneyPage`、`settingsScript`、`staticServer`。
@@ -30,7 +45,7 @@ Chrome 启动需要执行权限。默认使用本机 Google Chrome，可通过 `
 
 - 首次访问 `/?station-preview=1` 由游戏写入 `whale:idle:station-preview`。无参数重开验证保留，`/?station-preview=0` 关闭后再次无参数重开。两种状态都检查调试导航、工具和测试接口未暴露。
 - `lastScan.ts` 用正式命令推进首次任务与扫描，停在 19/20。桌面先领取造船任务，触屏在全图后领取。普通页面完成末次扫描，验证任务定位星图、古站卡进入、任务直达，以及关闭后看得到古站但不能进入。
-- 真实点击批准主体、启动副船续运、第二趟在途停止。逐次用设置页存盘，重开核对航单、趟数、扣料、入账及船锁。两次到货和首次安置前，`fixture.ts` 在内存中对上一步合成存档调用正式引擎，生成距事件 5 秒的独立起点。页面按真实时间完成首趟到货后续运、第二趟到货后停运和首名居民安置。
+- 真实点击批准主体、启动副船续运、第二趟在途停止。逐次用设置页存盘，重开核对航单、趟数、扣料、入账及船锁。两次返港和首次安置前，`fixture.ts` 在内存中对上一步合成存档调用正式引擎，生成距事件 5 秒的独立起点。页面按真实时间完成首趟返港后续运、第二趟返港后停运和首名居民安置。材料分别在每趟去程结束时入账。
 - 从旧版全图养成夹具进入六页签，逐页点击并核对页签与面板的关联、滚动和溢出。真实确认自主后从结局区进入通讯，再次打开已完成档，检查按钮保持禁用。用该档的内存副本核对正式命令拒绝重复确认。
 - 网页保存只检查 `state.logs` 为空。发现、安置、生产和自主四封通讯不应弹窗。逐封点击，核对唯一标题、正文、列表和阅读页的投递时间，重开后核对已读状态和原始时间戳。
 

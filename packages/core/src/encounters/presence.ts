@@ -7,6 +7,7 @@ import { nextRandom, pickOne } from '../rng'
 import { shipDisplayName } from '../instances'
 import { spawnIndustrialEncounter, industrialSortieOf } from './industrial'
 import { industrialFleetSnapshotOf, industrialFrequencyOf } from './risk'
+import { constructionExposure } from './travelExposure'
 
 export const ENC_TIERS: ReadonlyArray<{ id: string; threat: number }> = [
   { id: 'enc-pirate-1', threat: 10 },
@@ -86,6 +87,11 @@ export function collectExposures(state: GameState, ctx: SimContext, includeOccup
     if (!prev || rank(e) > rank(prev)) out.set(e.galaxyId, e)
   }
   const m = state.mining
+  if (state.transit.delivery?.construction) {
+    const current = constructionExposure(state, ctx)
+    if (current) push({ galaxyId: current.galaxyId, shipId: state.shipId, kind: '停留' })
+    return [...out.values()]
+  }
   if (state.hauling.active && state.hauling.fleetLeg) {
     const leg = state.hauling.fleetLeg
     const current = leg.path[leg.pathIndex]

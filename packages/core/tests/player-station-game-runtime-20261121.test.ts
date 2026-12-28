@@ -70,15 +70,18 @@ describe('第二阶段正式游戏宿主', () => {
     Object.assign(w.state.warehouse.items, PLAYER_STATION_BODY_BILL)
     const before = w.state.warehouse.items['min-tritanium']
     expect(w.command('delivery', { shipId: w.shipId, target: 'body' })).toEqual({ ok: true })
-    const delivery = w.runtime.g.delivery!
+    const delivery = w.runtime.g.bodyFlights![0]
     expect(w.state.warehouse.items['min-tritanium']).toBe(before - delivery.cargo['min-tritanium'])
     expect(w.runtime.g.station.bodyMaterials).toEqual({})
     expect(shipLockedReason(w.state, w.shipId)).toContain('空间站')
     expect(shipOperationBlockReason(w.state, w.ctx, w.shipId, 'configure')).not.toBeNull()
     expect(w.command('delivery', { shipId: w.shipId, target: 'body' }).ok).toBe(false)
-    expect(loadSaveFile(serializeSaveFile(w.state, 0)).state.playerStation?.delivery).toEqual(delivery)
+    expect(loadSaveFile(serializeSaveFile(w.state, 0)).state.playerStation?.bodyFlights).toEqual([delivery])
     w.runtime.advance(delivery.durationMs)
-    expect(w.runtime.g.delivery).toBeUndefined(); expect(w.runtime.g.shipLocks[w.shipId]).toBeUndefined()
+    expect(delivery.phase).toBe('return')
+    expect(w.runtime.g.shipLocks[w.shipId]).toBe('population')
+    w.runtime.advance(delivery.durationMs)
+    expect(w.runtime.g.bodyFlights).toBeUndefined(); expect(w.runtime.g.shipLocks[w.shipId]).toBeUndefined()
     expect(w.runtime.g.station.bodyMaterials['min-tritanium']).toBeGreaterThan(0)
     expect(w.runtime.g.station.built).toBe(false)
   })
@@ -95,7 +98,7 @@ describe('第二阶段正式游戏宿主', () => {
     const w = world(); w.command('activate', {}); w.command('station', { kind: 'approve' })
     Object.assign(w.state.warehouse.items, PLAYER_STATION_BODY_BILL)
     expect(w.command('delivery', { shipId: w.shipId, target: 'body' }).ok).toBe(true)
-    w.runtime.advance(w.runtime.g.delivery!.durationMs)
+    w.runtime.advance(w.runtime.g.bodyFlights![0].durationMs * 2)
     const delivered = { ...w.runtime.g.station.bodyMaterials }
     expect(w.command('station', { kind: 'cancel' }).ok).toBe(true)
     const old = { ...w.state.warehouse.items }

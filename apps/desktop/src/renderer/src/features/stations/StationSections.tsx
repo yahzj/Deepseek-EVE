@@ -104,7 +104,7 @@ function selectWork(root: HTMLElement, section: StationSection, target: StationG
   }
 }
 
-export function useStationSections() {
+export function useStationSections(logisticsRequest = 0) {
   const [nav, navigate] = useState<Navigation>({
     tab: 'construction',
     choices: { construction: 'deck', population: 'reception', production: 'refinery', research: 'lab', crew: 'roster', security: 'defense' },
@@ -122,6 +122,9 @@ export function useStationSections() {
     navigate({ tab: next, choices: { ...choices, [next]: selected }, target: goal, focus,
       origin: origin?.tab === next && origin.section === selected ? undefined : origin })
   }
+  useLayoutEffect(() => {
+    if (logisticsRequest) open('construction', 'logistics', undefined, true)
+  }, [logisticsRequest])
   const back = nav.origin && (() => {
     const origin = nav.origin!
     scroll.current.set(tab + section, panel.current?.scrollTop ?? 0)

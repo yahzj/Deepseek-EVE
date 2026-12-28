@@ -1,4 +1,5 @@
 import type { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
+import { bodyIncoming } from '../../../../../../../packages/core/src/playerStation/bodyCargo'
 import type { PlayerFacilityKind, PlayerStationBill } from '../../../../../../../packages/core/src/playerStation/types'
 import { PLAYER_FACILITIES, facilityFitsStation, PLAYER_STATION_BODY_MS } from '../../../../../../../packages/core/src/playerStation/rules'
 import { workRemaining } from '../../../../../../../packages/core/src/playerStation/adjacency'
@@ -73,7 +74,8 @@ function supplies(rt: Runtime, body: boolean) {
   const incoming: Record<string, number> = {}, pledged: Record<string, number> = {}
   const committed: Record<string, number> = {}
   const { delivery, trade } = rt.g
-  if (delivery && (delivery.target === 'recovery' || (body && delivery.target === 'body'))) add(incoming, delivery.cargo)
+  if (body) add(incoming, bodyIncoming(rt))
+  if (delivery?.target === 'recovery') add(incoming, delivery.cargo)
   if (trade?.leg?.phase === 'returning') add(incoming, { [trade.itemId]: tradeCargo(trade) })
   const make = rt.manufacturingView(), refine = rt.refiningView()
   add(committed, make.promised)

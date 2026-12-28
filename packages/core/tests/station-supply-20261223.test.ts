@@ -29,14 +29,14 @@ describe('主体运输逐趟结算与 v32 兼容', () => {
   it('满料八小时完成六趟，只建主体。中间存读、离线和小步推进收支一致', () => {
     const { state, game, shipId, dispatch } = setup()
     expect(game.command('delivery', dispatch).ok).toBe(true)
-    const duration = game.g.delivery!.durationMs
+    const duration = game.g.bodyFlights![0].durationMs * 2
     expect(game.command('delivery', dispatch).ok).toBe(false)
     const offline = reload(state)
     simulateOffline(offline, 0, night, ctx)
     const end = reload(offline)
     expect(end.stationSupply).toEqual({ shipId, trips: 6, status: 'complete' })
     expect(end.playerStation!.station).toMatchObject({ built: true, cells: [], projects: [] })
-    expect(end.playerStation!.delivery).toBeUndefined()
+    expect(end.playerStation!.bodyFlights).toBeUndefined()
     expect(end.playerStation!.shipLocks).toEqual({})
     expect(runtime(end).populationView().residents).toBe(0)
     for (const id of Object.keys(bill)) expect(end.warehouse.items[id] ?? 0).toBe(0)
@@ -63,7 +63,7 @@ describe('主体运输逐趟结算与 v32 兼容', () => {
       resumed.warehouse.items[row.itemId] = row.remaining
     }
     next.advance(night)
-    expect(next.g.delivery).toBeUndefined()
+    expect(next.g.bodyFlights).toBeUndefined()
     expect(next.command('delivery', dispatch).ok).toBe(true)
     next.advance(night)
     expect(next.g.station.built).toBe(true)
@@ -82,7 +82,7 @@ describe('主体运输逐趟结算与 v32 兼容', () => {
   it('停止只取消下一趟，读档后不重复扣料、退货或锁船', () => {
     const { state, game, dispatch } = setup()
     game.command('delivery', dispatch)
-    const cargo = game.g.delivery!.cargo
+    const cargo = game.g.bodyFlights![0].cargo
     const inventory = { ...state.warehouse.items }
     expect(game.command('delivery-stop', {}).ok).toBe(true)
     expect(game.command('delivery-stop', {}).ok).toBe(false)
@@ -107,7 +107,7 @@ describe('主体运输逐趟结算与 v32 兼容', () => {
     expect(back.stationSupply).toMatchObject({ status: 'stopped', trips: 1 })
     expect(next.command('station', { kind: 'resume' }).ok).toBe(true)
     next.advance(night)
-    expect(next.g.delivery).toBeUndefined()
+    expect(next.g.bodyFlights).toBeUndefined()
     back.fleet[shipId].cargo = { 'min-tritanium': 700000 }
     const before = structuredClone(back.warehouse)
     expect(next.command('delivery', dispatch)).toEqual({ ok: false, reason: 'capacity' })
@@ -117,7 +117,7 @@ describe('主体运输逐趟结算与 v32 兼容', () => {
   it('在途取消，已到货的留待回收，未到货的只退一次', () => {
     const { state, game, dispatch, shipId } = setup()
     game.command('delivery', dispatch)
-    game.advance(game.g.delivery!.durationMs)
+    game.advance(game.g.bodyFlights![0].durationMs * 2)
     expect(game.command('station', { kind: 'cancel' }).ok).toBe(true)
     const after = reload(state), next = runtime(after)
     next.advance(night)
@@ -131,11 +131,11 @@ describe('主体运输逐趟结算与 v32 兼容', () => {
     const { state, game, dispatch } = setup()
     expect(game.command('delivery', { ...dispatch, target: 'source' }).ok).toBe(false)
     game.command('delivery', dispatch)
-    const delivery = game.g.delivery!
+    const delivery = game.g.bodyFlights![0]
     const capped = reload(state)
     simulateOffline(capped, 0, night, ctx, delivery.durationMs - 1)
     expect(capped.stationSupply?.trips).toBe(0)
-    expect(capped.playerStation!.delivery!.progressMs).toBe(delivery.durationMs - 1)
+    expect(capped.playerStation!.bodyFlights![0].progressMs).toBe(delivery.durationMs - 1)
     for (const summary of [undefined, { ...state.stationSupply!, shipId: state.shipId }, { ...state.stationSupply!, trips: -1 }]) {
       const single = reload({ ...state, stationSupply: summary })
       expect(single.stationSupply).toBeUndefined()
@@ -152,9 +152,9 @@ describe('主体运输逐趟结算与 v32 兼容', () => {
     game.command('delivery', dispatch)
     const before = structuredClone(state)
     vi.spyOn(game.host, 'take').mockImplementationOnce(() => { throw new Error('test') })
-    expect(() => game.advance(game.g.delivery!.durationMs)).toThrow('test')
+    expect(() => game.advance(game.g.bodyFlights![0].durationMs * 2)).toThrow('test')
     expect(state).toEqual(before)
-    game.advance(game.g.delivery!.durationMs)
+    game.advance(game.g.bodyFlights![0].durationMs * 2)
     expect(state.stationSupply?.trips).toBe(1)
   })
   it('提前备料不写入，旧发现标记不绕过星图，晚领任务同样检查正式居民', () => {

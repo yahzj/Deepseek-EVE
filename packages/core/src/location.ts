@@ -1,6 +1,7 @@
 import { addLog, HOME_GALAXY_ID } from './state'
 import { applyActivityGate, gateMainActivity, type MainActivityKind } from './activityGate'
 import { beginDeparture, cancelDeparture, departureOrigin } from './departure'
+import { returnBodyFleet } from './playerStation/bodyFleet'
 import type { CoreBlockReason } from './engine'
 import { shipActuallyDocked } from './shipActionPolicy'
 import { queueStationActivity, stationActivityWaitsForReturn } from './stationActivityPending'
@@ -217,7 +218,7 @@ export function startTransitHome(state: GameState, ctx: SimContext): CommandResu
 
 export function advanceTransit(state: GameState, ctx: SimContext): void {
   const t = state.transit
-  if (!t.active) return
+  if (!t.active || t.delivery?.construction) return
   if (state.gameMs < t.finishAtGameMs) return
   const d = t.delivery
   const toGalaxy = t.toGalaxy
@@ -413,6 +414,7 @@ export function startSiteDeliverTrip(state: GameState, ctx: SimContext, siteId: 
 export function cancelSiteDeliverTrip(state: GameState, ctx: SimContext): CommandResult {
   const t = state.transit
   if (!t.active || !t.delivery) return { ok: false, error: '当前没有进行中的建站交付航线。', errorId: 'core.location.022' }
+  if (t.delivery.construction) return returnBodyFleet(state, ctx)
   const departure = state.departure?.kind === 'siteDeliver' ? { ...state.departure } : undefined
   const stayedAtPort = cancelDeparture(state, 'siteDeliver')
   const phase = t.delivery.phase

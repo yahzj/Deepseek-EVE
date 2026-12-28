@@ -1,4 +1,5 @@
 import { Factory, Hammer, Pause, Play, Radar, X } from 'lucide-react'
+import { transitStatus } from '@whale/core'
 import type { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import { developmentPower, developmentBill, developmentSpec } from '../../../../../../../packages/core/src/playerStation/development'
 import { playerStationPower } from '../../../../../../../packages/core/src/playerStation/runtime'
@@ -200,6 +201,10 @@ export function PlayerStationGameManufacturing({ runtime, text, onCommand }: Ope
 export { PlayerStationAcademyPanel as PlayerStationGameAcademy } from './PlayerStationAcademyPanel'
 
 export function playerStationArrivals(runtime: PlayerStationGameRuntime) {
+  const { state, ctx, g } = runtime
+  const delivery = state.transit.delivery
+  const returning = state.transit.active && delivery?.phase === 'to-station' && delivery.construction
+  const fleetMs = returning ? transitStatus(state, ctx).remainingMs : 0
   return [
     ...(runtime.g.population.trip && ['inbound', 'empty-home'].includes(runtime.g.population.trip.phase)
       ? [{ shipId: runtime.g.population.trip.shipId, remainingMs: runtime.g.population.trip.positionMs }] : []),
@@ -207,6 +212,9 @@ export function playerStationArrivals(runtime: PlayerStationGameRuntime) {
     ...[runtime.g.security.mission, runtime.g.security.mission2].flatMap(mission => mission?.phase === 'returning'
       ? mission.shipIds.map(shipId => ({ shipId, remainingMs: mission.durationMs - mission.progressMs })) : []),
     ...(runtime.g.delivery ? [{ shipId: runtime.g.delivery.shipId, remainingMs: runtime.g.delivery.durationMs - runtime.g.delivery.progressMs }] : []),
+    ...(g.bodyFlights ?? []).filter(leg => leg.phase !== 'outbound')
+      .map(leg => ({ shipId: leg.shipId, remainingMs: leg.durationMs - leg.progressMs })),
+    ...(returning ? returning.loads.map(load => ({ shipId: load.shipId, remainingMs: fleetMs })) : []),
   ]
 }
 

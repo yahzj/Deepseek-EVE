@@ -158,6 +158,7 @@ export interface ShipTransitState {
     siteId: string
     phase: 'to-site' | 'to-station'
     loaded?: Record<string, number>
+    construction?: import('./playerStation/bodyFleet').BodyFleetTransit
   } | null
 }
 
@@ -856,7 +857,7 @@ export type GameState = Omit<GameStateV31, 'version'> & {
   version: 31 | 32
   /** 正式第二阶段运行账；缺省不生成资产或居民。 */
   playerStation?: PlayerStationGame
-  /** v32 可选。只记录主体运输指令和回程摘要，资产仍在 playerStation.delivery。 */
+  /** 只记录副船续运指令和趟数，资产由 playerStation.bodyFlights 持有。 */
   stationSupply?: import('./playerStation/supply').StationSupply
   fleetRange?: import('./fleetRange').FleetRangeSettings
   battleRangeByCard?: Record<string, import('./battleRangeMemory').BattleRangeRecord>
@@ -1209,6 +1210,7 @@ export function haltActivityForSwitch(state: GameState, kind: string): void {
     }
     case 'siteDeliver': {
       const t = state.transit
+      if (t.delivery?.construction) return
       t.active = false
       t.fromGalaxy = null
       t.toGalaxy = null

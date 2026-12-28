@@ -29,12 +29,13 @@ function assertManifest(state, shipId, status, trips) {
   assert.deepEqual(state.stationSupply, { shipId, status, trips })
   assert.notEqual(state.shipId, shipId)
   assert(state.fleet[shipId])
-  const { delivery, shipLocks } = state.playerStation
+  const { shipLocks } = state.playerStation
+  const delivery = state.playerStation.bodyFlights?.[0]
   if (status === 'stopped') {
     assert.equal(delivery, undefined)
     assert.equal(shipLocks[shipId], undefined)
   } else {
-    assert.equal(delivery.target, 'body')
+    assert.equal(delivery.phase, 'outbound')
     assert.equal(delivery.shipId, shipId)
     assert.equal(shipLocks[shipId], 'population')
     assert(Object.keys(delivery.cargo).length)
@@ -42,8 +43,8 @@ function assertManifest(state, shipId, status, trips) {
 }
 
 function assertTransfer(previous, current, arrival) {
-  const inbound = arrival ? previous.playerStation.delivery.cargo : {}
-  const outbound = current.playerStation.delivery?.cargo ?? {}
+  const inbound = arrival ? previous.playerStation.bodyFlights[0].cargo : {}
+  const outbound = current.playerStation.bodyFlights?.[0]?.cargo ?? {}
   const warehouse = previous.warehouse.items
   const stock = previous.playerStation.station.bodyMaterials
   const received = current.playerStation.station.bodyMaterials
@@ -91,8 +92,9 @@ function stationFinale({ page, text, checkRawIds, screenshot, report }) {
     assert(items.every(item => item.facts), '目标缺少进度说明')
     const done = items.filter(item => item.done).length
     assert.equal(done === STATION_STAGE_GOALS.length, ready)
-    const progress = label('progress').replace('{p1}', done).replace('{p2}', items.length)
-    assert.equal(await page.js(`document.querySelector('${CHRONICLE}[aria-expanded="true"]').textContent.trim()`), progress)
+    const progress = text('ui.stationFarewell.003').replace('{p1}', done).replace('{p2}', items.length)
+    assert.equal(await page.js(`document.querySelector('${CHRONICLE}[aria-expanded="true"]').textContent.trim()`), text('ui.stationFarewell.035'))
+    assert.equal(await page.js(`document.querySelector('${DIALOG} .sf-goals').previousElementSibling.previousElementSibling.textContent.trim()`), progress)
     if (!ready) await noDeclaration()
     else await visible(DIALOG + ' [data-station-declare="review"]:enabled')
     await checkRawIds(page)
@@ -257,7 +259,7 @@ async function previewSmoke(options) {
   }
 }
 
-async function runPreview({ page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
+async function runPreview({ supplyOnly, page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
   buttonDisabled, text, assets, screenshot, report, MARKER, CARD, CONTENT, PANEL, SAVE_KEY }) {
 
   const finale = stationFinale({ page, text, checkRawIds, screenshot, report })
@@ -383,8 +385,9 @@ async function runPreview({ page, boot, navigate, dismiss, openMap, openAncientC
   }
 
   async function progress(status, trips) {
-    await includes(PROGRESS, text(`ui.playerStationGame.supply.${status}`))
-    await includes(PROGRESS + ' strong', text('ui.playerStationGame.supply.trips').replace('{p1}', '').replace('{p2}', String(trips)).trim())
+    await page.tap('[data-station-section="logistics"]')
+    await includes(PROGRESS, text(status === 'stopping' ? 'ui.stationTransport.017' : `ui.playerStationGame.supply.${status}`))
+    await includes(PROGRESS + ' strong', text('ui.stationTransport.026').replace('{p1}', '').replace('{p2}', String(trips)).trim())
     assert.equal(await count(STOP), Number(status === 'running'))
     await checkRawIds(page)
   }
@@ -454,10 +457,13 @@ async function runPreview({ page, boot, navigate, dismiss, openMap, openAncientC
   async function supply(layout, width, discovered) {
     await page.text(CONTENT, text('ui.playerStationGame.activate'))
     await waitFor(PANEL)
-    assert.equal(await count(START + ':disabled'), 1)
     await page.text(PANEL, text('ui.playerStation.approve'))
+    await page.tap('[data-station-section="logistics"]')
+    const choice = '[data-station-dispatch="ships"] input[value="whale-king"]'
+    assert.equal(await count(START + ':disabled'), 1)
+    await page.tap(choice)
     await waitFor(START + ':enabled')
-    const shipId = await page.js(`document.querySelector('${PANEL} details.app-player-station-disclosure select').value`)
+    const shipId = await page.js(`document.querySelector('${choice}').value`)
     assert(discovered.fleet[shipId] && shipId !== discovered.shipId)
     await page.tap(START)
     await progress('running', 0)
@@ -469,7 +475,7 @@ async function runPreview({ page, boot, navigate, dismiss, openMap, openAncientC
     await progress('running', 0)
     const resumed = await savePage()
     assertManifest(resumed.state, shipId, 'running', 0)
-    assert.deepEqual(resumed.state.playerStation.delivery.cargo, first.state.playerStation.delivery.cargo)
+    assert.deepEqual(resumed.state.playerStation.bodyFlights[0].cargo, first.state.playerStation.bodyFlights[0].cargo)
     assert.deepEqual(resumed.state.warehouse.items, first.state.warehouse.items)
 
     await boot('first-arrival', layout, width, false, true, beforeArrival(resumed.save, 'delivery'))
@@ -488,13 +494,14 @@ async function runPreview({ page, boot, navigate, dismiss, openMap, openAncientC
     const restored = await savePage()
     for (const state of [stopping.state, restored.state]) {
       assertManifest(state, shipId, 'stopping', 1)
-      assert.deepEqual(state.playerStation.delivery.cargo, second.playerStation.delivery.cargo)
+      assert.deepEqual(state.playerStation.bodyFlights[0].cargo, second.playerStation.bodyFlights[0].cargo)
       assert.deepEqual(state.playerStation.station.bodyMaterials, second.playerStation.station.bodyMaterials)
       assert.deepEqual(state.warehouse.items, second.warehouse.items)
     }
     await boot('second-arrival', layout, width, false, true, beforeArrival(restored.save, 'delivery'))
     await enterFromTasks()
     await progress('stopped', 2)
+    await page.tap(choice)
     await waitFor(START + ':enabled')
     report.screenshots.push(await screenshot(page, `${layout}-${width}-supply-stopped`))
     const stopped = await savePage()
@@ -541,7 +548,7 @@ async function runPreview({ page, boot, navigate, dismiss, openMap, openAncientC
     await enterFromCard()
     await waitFor(CHRONICLE)
     const tabs = await checkTabs(layout, width, 'preview-')
-    await page.text(CONTENT + ' [role="tablist"]', text('ui.playerStationGame.tab.construction'))
+    await page.text(CONTENT + ' .wh-station-tabs[role="tablist"]', text('ui.playerStationGame.tab.construction'))
     await finale.review()
     await finale.click('later')
     await finale.closed()
@@ -582,11 +589,11 @@ async function runPreview({ page, boot, navigate, dismiss, openMap, openAncientC
 
   for (const layout of ['classic', 'modern']) {
     for (const width of [1366, 390]) {
-      await independence(layout, width)
+      if (!supplyOnly) await independence(layout, width)
       const discovered = await lastScan(layout, width, width === 390)
       await switchOff(layout, width)
       const save = await supply(layout, width, discovered)
-      await resident(layout, width, save)
+      if (!supplyOnly) await resident(layout, width, save)
     }
   }
 

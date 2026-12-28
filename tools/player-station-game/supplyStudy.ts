@@ -187,7 +187,7 @@ function simulate(route: Route, cadence: number, ship = 'whale-king') {
   let diversion: ReturnType<typeof contention> | undefined
   let freeSince = 0, blocked = 0, firstGap = '', started = 0, resident = -1
   const station = runtime.g.station
-  const busy = () => !!(runtime.g.delivery || station.project || station.projects.length || runtime.g.population.trip)
+  const busy = () => !!(runtime.g.bodyFlights || station.project || station.projects.length || runtime.g.population.trip)
   function launch(label: string) {
     gaps.push({ before: label, hours: hours(state.gameMs - freeSince), blockedVisits: blocked })
     blocked = 0
@@ -205,7 +205,7 @@ function simulate(route: Route, cadence: number, ship = 'whale-king') {
       if (has(missing) || loaded >= capacity - 1e-6) {
         launch('运' + (trips.length + 1))
         command('delivery', { target: 'body', shipId })
-        const cargo = runtime.g.delivery!.cargo
+        const cargo = runtime.g.bodyFlights![0].cargo
         const m3 = measure(cargo, 'unitM3')
         assert(m3 > 0 && m3 <= capacity + 1e-6)
         trips.push({ at: hours(state.gameMs), m3: +m3.toFixed(4), cargo })
@@ -315,7 +315,7 @@ function compareDelivery(cadence: number, repeat: boolean) {
   let firstReturn: { gameH: number; trips: number; built: boolean; status: string } | undefined
   while (!runtime.populationView().residents) {
     assert(wall < 14 * 24 * hour, 'No first resident')
-    if (!g.delivery && !g.station.project && !g.station.projects.length && !g.population.trip) {
+    if (!g.bodyFlights && !g.station.project && !g.station.projects.length && !g.population.trip) {
       if (wall) revisits++
       if (!g.station.built) {
         if (repeat) assert.equal(dispatches, 0, 'Unexpected manual restart')
@@ -338,8 +338,8 @@ function compareDelivery(cadence: number, repeat: boolean) {
     while (elapsed < deltaMs) {
       const step = Math.min(deltaMs - elapsed, timeline.nextEventMs())
       assert(step > 0)
-      const leg = timeline.g.delivery
-      if (leg && leg.progressMs + step >= leg.durationMs) cargo.push(leg.cargo)
+      const leg = timeline.g.bodyFlights?.[0]
+      if (leg && leg.phase !== 'return' && leg.progressMs + step >= leg.durationMs) cargo.push(leg.cargo)
       timeline.advance(step)
       elapsed += step
       if (!started && timeline.g.station.project) started = wall + elapsed
@@ -353,10 +353,10 @@ function compareDelivery(cadence: number, repeat: boolean) {
     wall += cadence
     assert.equal(state.gameMs, before + deltaMs)
     assert.deepEqual(state.stationSupply, timeline.state.stationSupply)
-    if (repeat) assert.equal(state.stationSupply?.trips, cargo.length)
+    if (repeat) assert.equal(state.stationSupply?.trips, cargo.length - Number(g.bodyFlights?.[0].phase === 'return'))
     else assert.equal(state.stationSupply, undefined)
     assert.deepEqual(g.station, timeline.g.station)
-    assert.deepEqual(g.delivery, timeline.g.delivery)
+    assert.deepEqual(g.bodyFlights, timeline.g.bodyFlights)
     assert.deepEqual(g.shipLocks, timeline.g.shipLocks)
     assert.equal(runtime.populationView().residents, timeline.populationView().residents)
     if (!firstReturn) {
@@ -365,7 +365,7 @@ function compareDelivery(cadence: number, repeat: boolean) {
       if (cadence >= cap) {
         assert.equal(cargo.length, repeat ? fullCargo.length : 1)
         assert.equal(g.station.built, repeat)
-        assert(!g.delivery && !g.shipLocks[shipId] && !g.station.cells.length && !g.station.projects.length)
+        assert(!g.bodyFlights && !g.shipLocks[shipId] && !g.station.cells.length && !g.station.projects.length)
         assert.equal(runtime.populationView().residents, 0)
         const delivered = sum(...cargo)
         for (const id of ids) assert.equal(state.warehouse.items[id] ?? 0, need[id] - (delivered[id] ?? 0), id)

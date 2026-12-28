@@ -96,7 +96,7 @@ export function validatePlayerStationFleet(game: PlayerStationGame, fleet: Reado
 /** 缺字段保留旧档语义；字段存在时任一坏账拒绝整档，不清空已投入资产。 */
 export function cleanPlayerStationGame(value: unknown): PlayerStationGame | undefined {
   if (value === undefined) return undefined
-  const raw = fields(value, 'version discovered active station population training refining mining research development academy manufacturing crew security campaign shipLocks sourceShips delivery rewardedReportId guardServiceMs history plan trade dock association frontier siege workshopVersion workshop orders contract scienceVersion recoveryVersion field')
+  const raw = fields(value, 'version discovered active station population training refining mining research development academy manufacturing crew security campaign shipLocks sourceShips delivery bodyFlights rewardedReportId guardServiceMs history plan trade dock association frontier siege workshopVersion workshop orders contract scienceVersion recoveryVersion field')
   if (raw.recoveryVersion !== undefined && raw.recoveryVersion !== 1) return invalid('recovery version')
   if(raw.scienceVersion!==undefined && raw.scienceVersion!==1 || raw.field!==undefined && raw.scienceVersion!==1)return invalid('science version')
   if (raw.workshopVersion !== undefined && raw.workshopVersion !== 1
@@ -147,6 +147,28 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
   if(raw.dock!==undefined)state.dock=cleanDock(raw.dock,state)
   if(raw.association!==undefined)state.association=cleanAssociation(raw.association,state)
   if(raw.trade!==undefined)state.trade=cleanTrade(raw.trade,state)
+  if (raw.bodyFlights !== undefined) {
+    if (!state.active || !Array.isArray(raw.bodyFlights) || !raw.bodyFlights.length) return invalid('body flights')
+    const inbound: Record<string, number> = {}
+    state.bodyFlights = raw.bodyFlights.map(value => {
+      const leg = fields(value, 'shipId phase cargo progressMs durationMs cancelled')
+      const { shipId, phase, durationMs, progressMs, cancelled } = leg
+      if (typeof shipId !== 'string' || !identity(shipId) || phase !== 'outbound' && phase !== 'return' && phase !== 'legacy'
+        || !integer(durationMs, 8 * 24 * 60 * 60_000) || !durationMs || !integer(progressMs, durationMs - 1)
+        || progressMs > station.clockMs || cancelled !== undefined && (cancelled !== true || phase === 'return')) return invalid('body flight')
+      const cargo: Record<string, number> = {}
+      for (const [id, n] of Object.entries(record(leg.cargo))) {
+        if (!Object.hasOwn(PLAYER_STATION_BODY_BILL, id) || !integer(n, PLAYER_STATION_BODY_BILL[id]) || !n) return invalid('body cargo')
+        cargo[id] = n
+        if (phase !== 'return' && !cancelled) {
+          inbound[id] = (inbound[id] ?? 0) + n
+          if (inbound[id] > PLAYER_STATION_BODY_BILL[id]) return invalid('body cargo total')
+        }
+      }
+      if (phase !== 'return' && !Object.keys(cargo).length) return invalid('empty body cargo')
+      return { shipId, phase, durationMs, progressMs, cargo, ...(cancelled ? { cancelled: true as const } : {}) }
+    })
+  }
   if (raw.delivery !== undefined) {
     const delivery = fields(raw.delivery, 'shipId target cargo progressMs durationMs')
     if (typeof delivery.shipId !== 'string' || !identity(delivery.shipId) || !['body', 'source', 'recovery', 'return'].includes(String(delivery.target))
@@ -239,6 +261,7 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
   }
   if (population.trip) claim(population.trip.shipId, 'population')
   if (state.delivery) claim(state.delivery.shipId, 'population')
+  for (const leg of state.bodyFlights ?? []) claim(leg.shipId, 'population')
   for (const run of state.mining.runs) claim(run.shipId, 'mining')
   for (const team of crew.teams) {
     const duty = security.guard?.teamIds.includes(team.id) ? 'guard' : security.mission?.teamIds.includes(team.id) || security.mission2?.teamIds.includes(team.id) ? 'mission' : undefined
@@ -276,6 +299,12 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
   if (state.campaign.achieved.some(goal => !stationGoalProved(state,goal))) return invalid('campaign proof')
   validateStationChronicle(state)
   knownFields(raw, state)
+  if (state.delivery?.target === 'body') {
+    if (state.bodyFlights) return invalid('mixed body manifests')
+    const { shipId, cargo, progressMs, durationMs } = state.delivery
+    state.bodyFlights = [{ shipId, cargo, progressMs, durationMs, phase: 'legacy' }]
+    delete state.delivery
+  }
   repairResearchOrder(research)
   if(raw.version===1){
     while(population.people.length<STATION_SOURCE_SIZE)population.people.push({status:'dormant',receiveMs:0})

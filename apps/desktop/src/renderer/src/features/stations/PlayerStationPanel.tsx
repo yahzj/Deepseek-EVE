@@ -2,7 +2,7 @@ import { useCallback, useId, useRef, useState } from 'react'
 import { Ban, Hammer, Pause, Play, Plus, RotateCcw, Truck } from 'lucide-react'
 import type { playerStationCommand, playerStationView } from '../../../../../../../packages/core/src/playerStation/index'
 import { stationOrder } from '../../../../../../../packages/core/src/playerStation/adjacency'
-import { FACILITY_ICONS, FacilityDetails, MaterialBill, ProjectDetails, projectStatus, stationGridLabel, STATION_NUMBER as NUMBER } from './PlayerStationDetails'
+import { bodyStatusId, FACILITY_ICONS, FacilityDetails, MaterialBill, ProjectDetails, projectStatus, stationGridLabel, STATION_NUMBER as NUMBER } from './PlayerStationDetails'
 import { PlayerStationWheel } from './PlayerStationWheel'
 import type { StationInputMode } from './PlayerStationWheel'
 import './playerStation.css'
@@ -13,6 +13,8 @@ export type PlayerStationText = (id: string, params?: Record<string, string | nu
 
 export interface PlayerStationPanelProps {
   deck?: React.ReactNode
+  incoming?: Record<string, number>
+  waiting?: boolean
   view: PlayerStationView
   onCommand(action: PlayerStationAction): void
   onDeliver(): void
@@ -20,7 +22,7 @@ export interface PlayerStationPanelProps {
   text: PlayerStationText
 }
 
-export function PlayerStationPanel({ deck, view, onCommand, onDeliver, onRecover, text }: PlayerStationPanelProps) {
+export function PlayerStationPanel({ deck, view, incoming, waiting, onCommand, onDeliver, onRecover, text }: PlayerStationPanelProps) {
   const [selectedIndex, setSelectedIndex] = useState(0)
   // 回收材料在主体建成后默认折叠，玩家可展开；null=跟随建成状态。
   const [recoveryOpen, setRecoveryOpen] = useState<boolean | null>(null)
@@ -37,8 +39,7 @@ export function PlayerStationPanel({ deck, view, onCommand, onDeliver, onRecover
     setWheel(null)
     if (wheelAnchor.current?.isConnected) wheelAnchor.current.focus({ preventScroll: true })
   }, [])
-  const bodyStatus = project ? projectStatus(project) : view.bodyPaused ? 'ui.playerStation.paused'
-    : view.bodyApproved ? 'ui.playerStation.waitingMaterials' : 'ui.playerStation.pending'
+  const bodyStatus = bodyStatusId(view, !!waiting)
   const facilityName = (kind: keyof PlayerStationView['facilityOptions']) => text(view.facilityOptions[kind].nameId)
 
   if (!view.visible) return null
@@ -51,13 +52,14 @@ export function PlayerStationPanel({ deck, view, onCommand, onDeliver, onRecover
 
     {!view.built ? <section aria-labelledby={`${id}-materials`}>
       <h4 id={`${id}-materials`} className="app-player-station-label">{text('ui.playerStation.bodyMaterials')}</h4>
-      <MaterialBill rows={view.bill} text={text} />
+      <MaterialBill rows={view.bill} incoming={incoming} text={text} />
+      {incoming && <span className="app-dim">{text('ui.stationTransport.038')}</span>}
       <div className="app-player-station-actions">
         <button type="button" className="app-btn is-small is-primary" disabled={view.bodyApproved || !!project} onClick={() => onCommand({ kind: 'approve' })}>
           <Hammer size={14} aria-hidden="true" />{text('ui.playerStation.approve')}
         </button>
-        <button type="button" className="app-btn is-small" disabled={view.bill.every((row) => row.remaining <= 0)} onClick={onDeliver}>
-          <Truck size={14} aria-hidden="true" />{text('ui.playerStation.deliver')}
+        <button type="button" className="app-btn is-small" disabled={!incoming && view.bill.every(row => row.remaining <= 0)} onClick={onDeliver}>
+          <Truck size={14} aria-hidden="true" />{text(incoming ? 'ui.stationTransport.003' : 'ui.playerStation.deliver')}
         </button>
       </div>
       {project ? <ProjectDetails project={project} name={text('ui.playerStation.body')} text={text} onCommand={onCommand} />

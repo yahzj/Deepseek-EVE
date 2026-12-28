@@ -109,15 +109,17 @@ export function beforeArrival(save: string, event: 'delivery' | 'resident') {
   const game = runtime.g
   const advance = (ms: number) => advanceGame(state, ms, ctx, { nowWallMs: Date.now() })
   if (event === 'delivery') {
-    const leg = game.delivery
-    assert(leg && leg.target === 'body' && leg.shipId === state.stationSupply?.shipId)
-    assert(leg.durationMs - leg.progressMs > ARRIVAL_WAIT_MS)
-    advance(leg.durationMs - leg.progressMs - ARRIVAL_WAIT_MS)
-    assert.equal(game.delivery?.progressMs, leg.durationMs - ARRIVAL_WAIT_MS)
+    const leg = game.bodyFlights?.[0]
+    assert(leg && leg.shipId === state.stationSupply?.shipId)
+    const remaining = (leg.phase === 'outbound' ? 2 : 1) * leg.durationMs - leg.progressMs
+    assert(remaining > ARRIVAL_WAIT_MS)
+    advance(remaining - ARRIVAL_WAIT_MS)
+    assert.equal(leg.phase, 'return')
+    assert.equal(leg.progressMs, leg.durationMs - ARRIVAL_WAIT_MS)
     return checkpoint(state)
   }
   assert.equal(state.stationSupply?.status, 'stopped')
-  assert(!game.delivery)
+  assert(!game.bodyFlights)
   const shipId = Object.keys(state.fleet).find(id => state.fleet[id].defId === 'whale-king')
   assert(shipId)
   const command = (domain: string, action: unknown) => {

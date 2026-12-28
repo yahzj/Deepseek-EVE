@@ -235,7 +235,12 @@ describe('第二阶段字段存在时非法整档拒读', () => {
 describe('真实副船 delivery 航单', () => {
   it.each(['body', 'source'] as const)('%s 运单只存原货，不带舰队/库存；进度原样往返', target => {
     const game = delivery(target)
-    expect(roundtrip(game)).toEqual(game)
+    const restored = roundtrip(game)!
+    if (target === 'body') {
+      const { delivery: leg, ...rest } = game
+      expect(restored).toEqual({ ...rest, bodyFlights: [{ shipId: leg!.shipId, phase: 'legacy', cargo: { 'part-frame': 100 }, progressMs: 100, durationMs: 240_000 }] })
+      expect(roundtrip(restored)).toEqual(restored)
+    } else expect(restored).toEqual(game)
     expect(game.delivery!.cargo).toEqual(target === 'body' ? { 'part-frame': 100 } : { 'repairkit-civ': 4 })
   })
   it('允许不同船人口 trip 和 delivery 并行，但同船或其他 run 重叠拒绝', () => {
@@ -312,7 +317,11 @@ describe('第二阶段真实舰队与外部占用的读档交叉检查', () => {
       game.shipLocks[uid] = 'mining'
     }
     const file = fileFor(game)
-    expect(loadSaveFile(JSON.stringify(file)).state.playerStation).toEqual(game)
+    const restored = loadSaveFile(JSON.stringify(file)).state.playerStation
+    if (kind === 'delivery') {
+      expect(restored?.bodyFlights).toEqual([{ shipId: uid, phase: 'legacy', cargo: { 'part-frame': 100 }, progressMs: 100, durationMs: 240_000 }])
+      expect(restored?.shipLocks).toEqual(game.shipLocks)
+    } else expect(restored).toEqual(game)
     delete file.state.fleet[uid]
     expect(() => loadSaveFile(JSON.stringify(file))).toThrowError(/第二阶段空间站舰船引用或占用冲突/)
   })
