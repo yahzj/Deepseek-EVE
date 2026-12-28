@@ -9,26 +9,43 @@
  * 用法：`npm run art:ships`（或 `npx tsx tools/shipart-preview.ts`）
  * 产物：`tools/_ui-artifacts/shipart-preview.html`（gitignore 目录，浏览器直接打开）
  *
- * **2026-09-26 扩展**：增补**敌舰**一节（30 条逐舰形）＋ `--check` 退出码。
- * 敌舰形**不是内联 `<g>`**（走 `s()`/`poly()` 算路径），任何指望"从源码抽 JSX"的做法都抽不到，
- * 所以敌舰按**键在不在**判定齐全性——键写错/漏画 ⇒ 运行时静默落族形（观感错、报错无），
- * 正是需要闸门盯住的那类漏洞。`npm run art:ships -- --check` 有缺即退出码 1（给合入前用）。
- *
- * 做法：**直接从源码文本抽**——船表读 `packages/data/src/ships.ts`，图形读
- * `apps/desktop/.../ui/shipArt*.tsx`（JSX 转 SVG：`className`→`class`、驼峰属性→连字符）。
- * 为什么不 import：UI 侧是无扩展名导入 + JSX，tools 里 require 解析不通；文本抽取还能保证
- * 预览页与真源**同源**（改形后重跑即同步）。
- *
+ * 检查：`npm run art:ships:check` 从实际舰船、物品和敌舰挂载表核对可渲染图形，不写预览页。
+ * 缺图或任一类数据为空时退出码为 1。
  * ⚠ 本页只是**看形**（240×110 本地坐标 + 主轮廓/面板线/族色件三套类），
  * 不含战斗布局、引擎尾焰与体量阶梯 ⇒ **不代替真机验收**（观感审查权在船长）。
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { SHIPS } from '@whale/data'
+import React, { type ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { FOE_SHIPS, ITEMS, SHIPS } from '@whale/data'
 
 const ROOT = process.cwd()
-const UI = join(ROOT, 'apps', 'desktop', 'src', 'renderer', 'src', 'ui')
 const CHECK_ONLY = process.argv.includes('--check')
+
+function loadCombatArt() {
+  // tsx 在仓库根目录使用经典 JSX，加载图形模块时需要 React。
+  const runtime = globalThis as { React?: typeof React }
+  const previous = runtime.React
+  runtime.React = React
+  try {
+    const { SHIP_ART } = require('../apps/desktop/src/renderer/src/ui/shipArt') as typeof import('../apps/desktop/src/renderer/src/ui/shipArt')
+    const { FOE_SHIP_ART } = require('../apps/desktop/src/renderer/src/ui/shipArtFoe') as typeof import('../apps/desktop/src/renderer/src/ui/shipArtFoe')
+    const { DRONE_MODELS, DRONE_MODEL_FALLBACK } = require('../apps/desktop/src/renderer/src/features/combat/droneArt') as typeof import('../apps/desktop/src/renderer/src/features/combat/droneArt')
+    return { SHIP_ART, FOE_SHIP_ART, DRONE_MODELS, DRONE_MODEL_FALLBACK }
+  } finally {
+    if (previous === undefined) delete runtime.React
+    else runtime.React = previous
+  }
+}
+
+const { SHIP_ART, FOE_SHIP_ART, DRONE_MODELS, DRONE_MODEL_FALLBACK } = loadCombatArt()
+
+function renderShape(art: ReactNode): string | null {
+  if (!art) return null
+  const svg = renderToStaticMarkup(art)
+  return /<(?:path|polyline|polygon|rect|circle|ellipse|line)\b/.test(svg) ? svg : null
+}
 
 /** 舰种族色（与 `ui/shipArt` 的 ROLE_ACCENT 同值；预览页只用于上色，不参与游戏逻辑） */
 const ROLE_ACCENT: Record<string, string> = {
@@ -72,84 +89,17 @@ interface Row {
   role: string
 }
 
-/** 船表：按 `{ id: '…' … },` 切块取 id/name/tier/role（⚠ 源码是 CRLF，切块正则要容 `\r`） */
-function readShips(): Row[] {
-  return SHIPS.map(({ id, name, tier, role }) => ({ id, name, tier, role }))
-}
-
-const artSrc = ['shipArt.tsx', 'shipArtData.tsx', 'shipArtWh.tsx', 'shipArtFoe.tsx']
-  .map((f) => (existsSync(join(UI, f)) ? readFileSync(join(UI, f), 'utf8') : ''))
-  .join('\n')
-
-/** 抽一艘船的形（JSX → SVG 片段）；抽不到返回 null。
- *  ⚠ 敌舰形走 `s()`/`poly()` 算路径，不是内联 `<g>` ⇒ 本函数对敌舰**注定返回 null**，
- *  敌舰一节只判"键在不在"（见 `FOE_SHIP_ART` 抽取），不渲染形。 */
-function artInner(id: string): string | null {
-  const m = artSrc.match(new RegExp(`["']${id}["']\\s*:\\s*\\(\\s*<g>([\\s\\S]*?)</g>\\s*\\),`))
-  if (!m) return null
-  return m[1]!
-    .replace(/\/\*[\s\S]*?\*\//g, '') // JSX 注释
-    .replace(/className=/g, 'class=')
-    .replace(/strokeWidth=/g, 'stroke-width=')
-    .replace(/strokeLinejoin=/g, 'stroke-linejoin=')
-    .replace(/strokeDasharray=/g, 'stroke-dasharray=')
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join('')
-}
-
-/** 敌舰舰级表：`packages/data/src/foe-ships.ts` 里 `export const FOE_*: FoeShipDef = { … }` 逐条取 id/name/family/tier */
-function readFoes(): Array<{ id: string; name: string; fam: string; tier: number }> {
-  const src = readFileSync(join(ROOT, 'packages', 'data', 'src', 'foe-ships.ts'), 'utf8')
-  const out: Array<{ id: string; name: string; fam: string; tier: number }> = []
-  for (const m of src.matchAll(/export const \w+: FoeShipDef = \{([\s\S]*?)\n\}/g)) {
-    const b = m[1]!
-    const id = b.match(/id:\s*'([^']+)'/)?.[1]
-    const name = b.match(/name:\s*'([^']+)'/)?.[1]
-    const fam = b.match(/family:\s*'([A-Z])'/)?.[1]
-    const tier = Number(b.match(/hullClassTier:\s*(\d)/)?.[1] ?? 0)
-    if (id && name && fam) out.push({ id, name, fam, tier })
-  }
-  return out
-}
-
-/** `FOE_SHIP_ART` 汇总表的键（逐舰形的存在性判据 = 键在表里） */
-function foeArtKeys(): Set<string> {
-  const m = artSrc.match(/export const FOE_SHIP_ART: Record<string, ReactNode> = \{([\s\S]*?)\n\}/)
-  const keys = new Set<string>()
-  if (!m) return keys
-  for (const k of m[1]!.matchAll(/'([a-z0-9-]+)'\s*:/g)) keys.add(k[1]!)
-  return keys
-}
-
-/**
- * **无人机机体表的键**（2026-09-26 加；判据同敌舰：键在表里 = 有资产）。
- *
- * 为什么必须进闸门：无人机机体表**全部**在 `ui/droneArt.tsx` 的 `DRONE_MODELS` 里按**物品 id**登记，
- * 而"某型无人机能不能进战斗"由**数据侧**决定 —— 两边各写各的、漏登记**不报错**：
- * 演出层查不到机型 ⇒ 机体落灰兜底、**弹道/击落/坠落三处直接 return**（表现为"这型机在战斗里
- * 不开火、不爆炸"）。2026-09-12 蜂群机、2026-09-26 三款族专属机（E 构件哨戒 / C 巢卫攻坚 / G 鱿蜂）
- * 都栽在这上面，后者正是船长报障「**玩家的构件哨戒无人机不会出现在战斗场景中**」。
- */
-function droneArtKeys(): Set<string> {
-  const src = existsSync(join(UI, 'droneArt.tsx')) ? readFileSync(join(UI, 'droneArt.tsx'), 'utf8') : ''
-  const m = src.match(/export const DRONE_MODELS: Record<string, DroneModel> = \{([\s\S]*?)\n\}/)
-  const keys = new Set<string>()
-  if (!m) return keys
-  for (const k of m[1]!.matchAll(/'([a-z0-9-]+)'\s*:/g)) keys.add(k[1]!)
-  return keys
-}
-
-/** 无人机物品（`kind: 'drone'`；**含敌方机型 id**——数据侧只有物品表这一处登记，敌机机型也在这张表里） */
-function readDroneItems(): Array<{ id: string }> {
-  const src = readFileSync(join(ROOT, 'packages', 'data', 'src', 'items.ts'), 'utf8')
-  const out: Array<{ id: string }> = []
-  for (const m of src.matchAll(/id:\s*'(drone[a-z0-9-]*)'[\s\S]{0,400}?kind:\s*'drone'/g)) {
-    out.push({ id: m[1]! })
-  }
-  return out
-}
+const ships = SHIPS.map(({ id, name, tier, role }) => ({ id, name, tier, role }))
+const foes = FOE_SHIPS.map(({ id, name, family, hullClassTier }) => ({ id, name, fam: family, tier: hullClassTier }))
+const ownDrones = new Set(ITEMS.filter(item => item.kind === 'drone').map(item => item.id))
+const foeDrones = new Set(FOE_SHIPS.flatMap(ship => (ship.drones ?? []).map(slot => slot.drone.id)))
+const droneItems = [...new Set([...ownDrones, ...foeDrones])].map(id => ({ id }))
+const foeKeys = new Set(foes.filter(f => renderShape(FOE_SHIP_ART[f.id])).map(f => f.id))
+const droneKeys = new Set(droneItems.filter(({ id }) => {
+  const art = DRONE_MODELS[id]?.art
+  return art !== DRONE_MODEL_FALLBACK.art && renderShape(art)
+}).map(d => d.id))
+const droneMissing = droneItems.filter(d => !droneKeys.has(d.id))
 
 const FAM_LABEL: Record<string, string> = {
   A: '海盗',
@@ -161,13 +111,6 @@ const FAM_LABEL: Record<string, string> = {
   H: '墨潮帮',
 }
 
-const ships = readShips()
-const foes = readFoes()
-const foeKeys = foeArtKeys()
-/** 无人机：物品表里有几型 · 机体表里登记了几型（2026-09-26 加，见 `droneArtKeys` 的说明） */
-const droneItems = readDroneItems()
-const droneKeys = droneArtKeys()
-const droneMissing = droneItems.filter((d) => !droneKeys.has(d.id))
 let missing = 0
 const byRole = new Map<string, Row[]>()
 for (const s of ships) {
@@ -181,7 +124,7 @@ for (const role of ['armed', 'armored', 'hauler', 'industrial']) {
   const list = byRole.get(role)
   if (!list || list.length === 0) continue
   const cells = list.map((s) => {
-    const inner = artInner(s.id)
+    const inner = renderShape(SHIP_ART[s.id])
     if (!inner) {
       missing += 1
       return `<div class="cell is-miss"><div class="miss">缺形：${s.name}<span class="id">${s.id}</span></div></div>`
@@ -227,8 +170,7 @@ const html = `<!doctype html><meta charset="utf-8"><title>舰船战斗图形总�
 <p>★ = 2026-09-16 补图批。只画形，不含战斗布局、引擎尾焰与体量阶梯；族色件为固定色（C 巢群磷光绿 / D 陵墓冷青），主轮廓随舰种族色。</p>
 ${sections.join('')}
 <h1 style="margin-top:26px">敌舰逐舰形 · ${foes.length} 条（2026-09-26）</h1>
-<p>逐舰形走 <code>s()</code>/<code>poly()</code> 算路径，本页不渲染（形见 <code>ui/shipArtFoe.tsx</code> 与工作文档台账）；
-本表只管<b>键的齐全性</b>——键写错/漏画 ⇒ 运行时静默落族形（观感错、报错无）。</p>
+<p>取战斗画面的逐舰图形登记表，核对每艘敌舰的 SVG 图形。</p>
 <table class="foe"><tr><th>族</th><th>档</th><th>舰级 id</th><th>名称</th><th>逐舰形</th></tr>
 ${foes
   .map(
@@ -239,8 +181,7 @@ ${foes
   .join('')}
 </table>
 <h1 style="margin-top:26px">无人机机型 · ${droneItems.length} 型（2026-09-26）</h1>
-<p>机体形见 <code>ui/droneArt.tsx</code> 的 <code>DRONE_MODELS</code>（按物品 id 登记）；本表只管<b>键的齐全性</b>
-——漏登记 ⇒ 机体落灰兜底、<b>弹道与击落演出直接跳过</b>（"这型机不开火、不爆炸"）。</p>
+<p>核对玩家无人机物品和敌舰实际挂载机型，灰色占位图不计入已登记图形。</p>
 <table class="foe"><tr><th>机型 id</th><th>机体资产</th></tr>
 ${droneItems
   .map(
@@ -253,10 +194,18 @@ ${droneItems
 const out = join(ROOT, 'tools', '_ui-artifacts', 'shipart-preview.html')
 const foeMissing = foes.filter((f) => !foeKeys.has(f.id))
 if (CHECK_ONLY) {
+  const empty = [
+    ['玩家舰', ships.length], ['敌舰', foes.length],
+    ['玩家无人机', ownDrones.size], ['敌舰挂载无人机', foeDrones.size],
+  ].filter(([, count]) => count === 0).map(([name]) => name)
+  if (empty.length) {
+    console.error(`图形检查数据为空：${empty.join('、')}`)
+    process.exit(1)
+  }
   const bad = missing + foeMissing.length + droneMissing.length
   console.log(
     `敌舰逐舰形：${foes.length - foeMissing.length}/${foes.length} 有条目；玩家舰缺形 ${missing} 艘；` +
-      `无人机机体：${droneItems.length - droneMissing.length}/${droneItems.length} 型已登记` +
+      `无人机机体：${droneItems.length - droneMissing.length}/${droneItems.length} 型已登记（玩家 ${ownDrones.size} 型，敌舰挂载 ${foeDrones.size} 型）` +
       (foeMissing.length ? `；敌舰缺：${foeMissing.map((f) => `${f.name}(${f.id})`).join('、')}` : '') +
       (droneMissing.length ? `；无人机缺：${droneMissing.map((d) => d.id).join('、')}` : ''),
   )

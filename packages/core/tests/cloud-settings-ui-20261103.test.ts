@@ -23,7 +23,7 @@ const source = (path: string) => readFileSync(resolve(root, path), 'utf8')
 const target = { server: 'https://one.example', playerId: 7 }
 const owner = { playerId: 7, username: 'pilot', nickname: 'Pilot' }
 
-afterEach(() => { vi.restoreAllMocks(); rememberRecoveryCode(target.server, owner, null); rememberRecoveryCode(target.server, { ...owner, playerId: 8 }, null) })
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
 describe('cloud settings controls', () => {
   it('has no player URL input, server label or apply action', () => {
@@ -73,15 +73,18 @@ describe('cloud settings controls', () => {
     expect(L10N['ui.cloud.042']!.en).not.toBe(L10N['ui.cloud.102']!.en)
   })
 
-  it('retains recovery codes in memory across component instances and isolates servers', () => {
-    rememberRecoveryCode(target.server, owner, 'secret-recovery')
-    expect(pendingRecoveryCode(target.server, 7)).toEqual({ owner, code: 'secret-recovery' })
-    expect(pendingRecoveryCode(target.server, 8)).toBeNull()
-    rememberRecoveryCode(target.server, { ...owner, playerId: 8 }, 'other-recovery')
-    expect(pendingRecoveryCode(target.server, 7)?.code).toBe('secret-recovery')
-    expect(pendingRecoveryCode('https://two.example')).toBeNull()
-    rememberRecoveryCode(target.server, owner, null)
-    expect(pendingRecoveryCode(target.server, 7)).toBeNull()
+  it('keeps the pending code only for its in-memory session, server and player', () => {
+    const session = { ...owner, token: 'test-session' }
+    const pending = { owner, code: 'secret-recovery' }
+    rememberRecoveryCode(target.server, session, pending)
+    expect(pendingRecoveryCode(target.server, session)).toEqual(pending)
+    expect(pendingRecoveryCode(target.server, null)).toBeNull()
+    expect(pendingRecoveryCode(target.server, { ...session })).toBeNull()
+    expect(pendingRecoveryCode('https://two.example', session)).toBeNull()
+    rememberRecoveryCode(target.server, session, null)
+    expect(pendingRecoveryCode(target.server, session)).toBeNull()
+    rememberRecoveryCode(target.server, session, { ...pending, owner: { ...owner, playerId: 8 } })
+    expect(pendingRecoveryCode(target.server, session)).toBeNull()
   })
 
   it('invalidates confirmation for either a server or an account change', () => {
@@ -211,7 +214,7 @@ describe('cloud error mapping', () => {
   it.each([
     ['bad_credentials', 401, '101'], ['missing_token', 401, '102'], ['token_expired', 401, '102'],
     ['username_taken', 409, '016'], ['nickname_taken', 409, '016'], ['bad_username', 400, '103'],
-    ['bad_password', 400, '104'], ['bad_recovery_code', 400, '105'], ['recovery_not_found', 404, '105'],
+    ['bad_password', 400, '104'], ['bad_recovery_code', 400, '134'], ['recovery_not_found', 404, '105'],
     ['rate_limited', 429, '107'], ['login_locked', 429, '108'], ['invalid_server', 0, '109'],
     ['network_error', 0, '110'], ['timeout', 0, '111'], ['save_conflict', 409, '112'],
     ['save_too_large', 413, '113'], ['response_too_large', 200, '113'], ['malformed_response', 200, '114'],
@@ -256,6 +259,12 @@ describe('download candidate preflight', () => {
 
 // 运行真实 hook；仅替换 React 调度器、网络、偏好及引擎边界，不另写业务流程。
 interface HookView {
+  retryProfile: boolean
+  coolingDown: boolean
+  recoveryCode: string
+  password: string
+  setRecoveryCode(value: string): void
+  dismissRecovery(): void
   profile: typeof owner | null
   uploadConfirm: { baseVersion: number } | null
   status: { id: string; params?: Record<string, string | number> } | null
@@ -313,7 +322,12 @@ function hookFixture(stored = true, server = target.server) {
   }
   const profile = { playerId: 7, username: 'pilot', nickname: 'Pilot' }
   let preferences: CloudPreferences = { server, session: stored ? { ...profile, token: 'old-token' } : null }
-  const saveSession = vi.fn((server: string, session: CloudPreferences['session']) => { preferences = { server, session } })
+  const window = new EventTarget()
+  const changeSession = (session: CloudPreferences['session'], event = 'session-change') => {
+    preferences = { server, session: session ? { ...session } : null }
+    window.dispatchEvent(new Event(event))
+  }
+  const saveSession = vi.fn((_server: string, session: CloudPreferences['session']) => changeSession(session))
   const api = {
     profile: vi.fn(async () => profile),
     usernameAvailable: vi.fn(async () => ({ available: true })),
@@ -340,11 +354,13 @@ function hookFixture(stored = true, server = target.server) {
   const module = runSaveModule<{ useCloudAccount: (engine: unknown) => HookView }>(feature + 'useCloudAccount.ts', {
     react: hooks, './api': { CloudApiError, createCloudApi: factory, normalizeCloudServerURL }, './cloudState': cloudState,
     './preferences': {
+      CLOUD_SESSION_CHANGE_EVENT: 'session-change',
+      refreshCloudPreferences: () => preferences,
       readCloudPreferences: () => preferences,
       saveCloudSession: saveSession,
       saveCloudServer: (server: string) => { preferences = { server, session: null } },
     },
-  }, { AbortController, URL, setTimeout, clearTimeout })
+  }, { AbortController, URL, setTimeout, clearTimeout, window, Date })
   let view!: HookView
   function render() {
     index = 0; dirty = false; effects = []
@@ -355,9 +371,213 @@ function hookFixture(stored = true, server = target.server) {
     for (let tick = 0; tick < 20; tick++) { await Promise.resolve(); if (dirty) render() }
   }
   render()
-  return { api, engine, factory, saveSession, flush, render, view: () => view,
-    unmount: () => { for (const slot of slots) slot.cleanup?.() } }
+  const unmount = () => { for (const slot of slots) slot.cleanup?.() }
+  const remount = () => { unmount(); slots.length = 0; render() }
+  return { api, engine, factory, saveSession, flush, render, view: () => view, unmount, remount, changeSession,
+    session: () => preferences.session }
 }
+
+describe('账号找回与恢复码隔离', () => {
+  async function signup(f: ReturnType<typeof hookFixture>) {
+    f.view().setMode('signup'); await f.flush()
+    f.view().setUsername(owner.username); f.view().setPassword('test-only'); await f.flush()
+    f.view().submitAuth(); await f.flush()
+    expect(f.view().freshRecoveryCode).toEqual({ owner, code: 'memory-secret' })
+  }
+
+  async function recovery(f: ReturnType<typeof hookFixture>) {
+    f.view().setMode('recovery'); await f.flush()
+    f.view().setRecoveryCode(' abcd-efgh jklm-npqr '); await f.flush()
+    f.view().submitAuth(); await f.flush()
+  }
+
+  it.each(['logout', 'localLogout', 'expired', 'session-change', 'storage'])('未关闭恢复码时，%s 后重开账户页不再展示', async action => {
+    const f = hookFixture(false)
+    await signup(f)
+    f.remount()
+    expect(f.view().freshRecoveryCode).toBeNull()
+    await f.flush()
+    expect(f.view().freshRecoveryCode?.code).toBe('memory-secret')
+    const previous = f.session()
+    if (action === 'logout') f.view().logout()
+    else if (action === 'localLogout') f.view().localLogout()
+    else if (action === 'expired') {
+      f.api.saveLatest.mockRejectedValueOnce(new CloudApiError(401, 'token_expired', ''))
+      f.view().refresh()
+    } else f.changeSession(null, action)
+    await f.flush()
+    expect(f.session()).toBeNull()
+    expect(f.view().freshRecoveryCode).toBeNull()
+    expect(pendingRecoveryCode(target.server, previous)).toBeNull()
+    f.remount(); await f.flush()
+    expect(f.view().freshRecoveryCode).toBeNull()
+    expect(f.view().profile).toBeNull()
+    f.unmount()
+  })
+
+  it('确认保存恢复码后，同一会话再次核验也不重显', async () => {
+    const f = hookFixture(false)
+    await signup(f)
+    f.view().dismissRecovery(); await f.flush()
+    f.remount(); await f.flush()
+    expect(f.view().profile).toEqual(owner)
+    expect(f.view().freshRecoveryCode).toBeNull()
+    f.unmount()
+  })
+
+  it('切号取消尚未完成的核验，迟到的原账号响应不能恢复旧码或覆盖新账号', async () => {
+    const f = hookFixture(false)
+    await signup(f)
+    let finish!: (value: typeof owner) => void
+    f.api.profile.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    f.remount(); await f.flush()
+    const next = { playerId: 8, nickname: 'Other', username: 'other' }
+    f.api.profile.mockResolvedValueOnce(next)
+    f.changeSession({ ...next, token: 'other-session' }, 'storage'); await f.flush()
+    finish(owner); await f.flush()
+    expect(f.session()).toEqual({ ...next, token: 'other-session' })
+    expect(f.view().profile).toEqual(next)
+    expect(f.view().freshRecoveryCode).toBeNull()
+    f.unmount()
+  })
+
+  it('注册后资料失败只救济当前操作，切换方式会清除本次恢复码和待核验凭据', async () => {
+    const f = hookFixture(false)
+    f.api.profile.mockRejectedValueOnce(new CloudApiError(503, 'internal_error', ''))
+    await signup(f)
+    expect(f.view().retryProfile).toBe(true)
+    f.view().setMode('login'); await f.flush()
+    expect(f.view().retryProfile).toBe(false)
+    expect(f.view().freshRecoveryCode).toBeNull()
+    f.remount(); await f.flush()
+    expect(f.view().freshRecoveryCode).toBeNull()
+    expect(f.api.profile).toHaveBeenCalledTimes(1)
+    expect(f.saveSession).not.toHaveBeenCalled()
+    f.unmount()
+  })
+
+  it('空输入和错误格式不发请求，服务端拒绝和本地格式提示分开，切换方式清除旧提示', async () => {
+    const f = hookFixture(false)
+    f.view().submitAuth(); await f.flush()
+    expect(f.view().status?.id).toBe('ui.cloud.135')
+    f.view().setMode('recovery'); await f.flush()
+    f.view().setRecoveryCode('  '); await f.flush()
+    f.view().submitAuth(); await f.flush()
+    expect(f.view().status?.id).toBe('ui.cloud.133')
+    for (const value of ['1234', 'abcd-efgh-jklm-npqr-s', 'abcd-efgh-jklm-np!r']) {
+      f.view().setRecoveryCode(value); await f.flush()
+      f.view().submitAuth(); await f.flush()
+      expect(f.view().status?.id).toBe('ui.cloud.134')
+    }
+    expect(f.factory).not.toHaveBeenCalled()
+    f.api.redeemRecovery.mockRejectedValueOnce(new CloudApiError(404, 'recovery_not_found', ''))
+    await recovery(f)
+    expect(f.api.redeemRecovery).toHaveBeenCalledWith('ABCDEFGHJKLMNPQR', undefined, expect.any(AbortSignal))
+    expect(f.view().status?.id).toBe('ui.cloud.105')
+    f.view().setMode('login'); await f.flush()
+    expect(f.view().status).toBeNull()
+    expect(f.view().recoveryCode).toBe('')
+    expect(f.api.profile).not.toHaveBeenCalled()
+    f.unmount()
+  })
+
+  it('兑换后只重试资料核验，不重复兑换、不自动读写云档', async () => {
+    const f = hookFixture(false)
+    f.api.profile.mockRejectedValueOnce(new CloudApiError(500, 'internal_error', ''))
+    await recovery(f)
+    expect(f.view().status?.id).toBe('ui.cloud.136')
+    expect(f.view().retryProfile).toBe(true)
+    expect(f.view().recoveryCode).toBe('')
+    expect(f.saveSession).not.toHaveBeenCalled()
+    f.view().submitAuth(); f.view().submitAuth(); await f.flush()
+    expect(f.api.redeemRecovery).toHaveBeenCalledTimes(1)
+    expect(f.api.profile).toHaveBeenCalledTimes(2)
+    expect(f.factory).toHaveBeenLastCalledWith({ server: target.server, token: 'recovery-token' })
+    expect(f.view().retryProfile).toBe(false)
+    expect(f.view().status?.id).toBe('ui.cloud.138')
+    expect(f.session()).toEqual({ ...owner, token: 'recovery-token' })
+    expect(f.api.saveLatest).not.toHaveBeenCalled()
+    expect(f.api.uploadSave).not.toHaveBeenCalled()
+    expect(f.api.rotateRecovery).not.toHaveBeenCalled()
+    f.view().refresh(); await f.flush()
+    expect(f.api.saveLatest).toHaveBeenCalledTimes(1)
+    f.unmount()
+  })
+
+  it('资料限流期间禁止重试，到期后手动核验，不重发兑换请求', async () => {
+    vi.useFakeTimers()
+    const f = hookFixture(false)
+    f.api.profile.mockRejectedValueOnce(new CloudApiError(429, 'rate_limited', '', { retryAfterMs: 2300 }))
+    await recovery(f)
+    expect(f.view().status).toEqual({ id: 'ui.cloud.107', params: { p1: 3 } })
+    expect(f.view().retryProfile).toBe(true)
+    f.view().submitAuth(); await f.flush()
+    await vi.advanceTimersByTimeAsync(2300); await f.flush()
+    expect(f.view().status?.id).toBe('ui.cloud.136')
+    expect(f.api.profile).toHaveBeenCalledTimes(1)
+    expect(f.session()).toBeNull()
+    f.view().submitAuth(); await f.flush()
+    expect(f.api.redeemRecovery).toHaveBeenCalledTimes(1)
+    expect(f.api.profile).toHaveBeenCalledTimes(2)
+    expect(f.view().status?.id).toBe('ui.cloud.138')
+    f.unmount()
+  })
+
+  it('关闭账户页会丢弃本次未核验的临时凭据，再次进入不自动重试', async () => {
+    const f = hookFixture(false)
+    f.api.profile.mockRejectedValueOnce(new CloudApiError(0, 'network_error', ''))
+    await signup(f)
+    f.remount(); await f.flush()
+    expect(f.api.profile).toHaveBeenCalledTimes(1)
+    expect(f.view().retryProfile).toBe(false)
+    expect(f.view().freshRecoveryCode).toBeNull()
+    expect(f.saveSession).not.toHaveBeenCalled()
+    f.unmount()
+  })
+
+  it.each(['expired', 'wrong-player'])('资料核验返回 %s 时撤销待核验状态，不保留凭据', async result => {
+    const f = hookFixture(false)
+    f.api.profile.mockRejectedValueOnce(new CloudApiError(0, 'timeout', ''))
+    await signup(f)
+    if (result === 'expired') f.api.profile.mockRejectedValueOnce(new CloudApiError(401, 'invalid_token', ''))
+    else f.api.profile.mockResolvedValueOnce({ ...owner, playerId: 8 })
+    f.view().submitAuth(); await f.flush()
+    expect(f.view().status?.id).toBe('ui.cloud.102')
+    expect(f.view().freshRecoveryCode).toBeNull()
+    expect(f.view().retryProfile).toBe(false)
+    expect(f.session()).toBeNull()
+    f.unmount()
+  })
+
+  it('密码锁仅影响同一用户名，通用限流覆盖所有方式且不缩短原密码锁', async () => {
+    vi.useFakeTimers()
+    const f = hookFixture(false)
+    f.view().setUsername(' Pilot '); f.view().setPassword('test-only'); await f.flush()
+    f.api.login.mockRejectedValueOnce(new CloudApiError(429, 'login_locked', ''))
+    f.view().submitAuth(); await f.flush()
+    expect(f.view().status).toEqual({ id: 'ui.cloud.108', params: { p1: 600 } })
+    f.view().setUsername('other'); await f.flush()
+    expect(f.view().coolingDown).toBe(false)
+    f.view().setUsername('pilot'); await f.flush()
+    f.view().submitAuth(); await f.flush()
+    expect(f.api.login).toHaveBeenCalledTimes(1)
+    f.api.redeemRecovery.mockRejectedValueOnce(new CloudApiError(429, 'rate_limited', '', { retryAfterMs: 2500 }))
+    await recovery(f)
+    expect(f.view().password).toBe('')
+    expect(f.view().status).toEqual({ id: 'ui.cloud.107', params: { p1: 3 } })
+    f.view().setMode('signup'); await f.flush()
+    expect(f.view().coolingDown).toBe(true)
+    await recovery(f)
+    expect(f.api.redeemRecovery).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(2500); await f.flush()
+    expect(f.view().coolingDown).toBe(false)
+    f.view().setMode('login'); f.view().setUsername('pilot'); await f.flush()
+    expect(f.view().status).toEqual({ id: 'ui.cloud.108', params: { p1: 598 } })
+    await vi.advanceTimersByTimeAsync(597500); await f.flush()
+    expect(f.view().status).toBeNull()
+    f.unmount()
+  })
+})
 
 describe('actual cloud hook workflow', () => {
   it('starts blank and makes no unauthenticated default-loopback requests or pilot-name edits', async () => {
@@ -380,7 +600,6 @@ describe('actual cloud hook workflow', () => {
     expect(f.api.signup).toHaveBeenCalledWith('IndependentAccount', 'password-123', expect.any(AbortSignal))
     expect(f.engine.state.character.name).toBe('LocalPilot')
     f.unmount()
-    rememberRecoveryCode(DEFAULT_CLOUD_SERVER, owner, null)
   })
   it.each([
     ['200', 'ui.cloud.131'], ['401', 'ui.cloud.121'], ['network', 'ui.cloud.122'],
@@ -484,7 +703,14 @@ describe('actual cloud hook workflow', () => {
     f.view().submitAuth(); await f.flush()
     expect(f.view().freshRecoveryCode).toEqual({ owner, code: 'memory-secret' })
     expect(f.saveSession).not.toHaveBeenCalled()
-    expect(pendingRecoveryCode(target.server, 7)?.code).toBe('memory-secret')
+    expect(f.view().retryProfile).toBe(true)
+    expect(pendingRecoveryCode(target.server, f.session())).toBeNull()
+    f.view().submitAuth(); await f.flush()
+    expect(f.api.signup).toHaveBeenCalledTimes(1)
+    expect(f.api.profile).toHaveBeenCalledTimes(2)
+    expect(f.view().profile).toEqual(owner)
+    expect(pendingRecoveryCode(target.server, f.session())?.code).toBe('memory-secret')
+    expect(f.session()).not.toHaveProperty('recoveryCode')
     f.unmount()
   })
 

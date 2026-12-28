@@ -7425,11 +7425,11 @@ html[data-locale='en'] body {
 
 .app-log-side {
 
-  width: 320px;
+  width: var(--app-log-width, 320px);
 
   min-width: 0;
 
-  flex: 0 0 320px;
+  flex: 0 0 var(--app-log-width, 320px);
 
   overflow: hidden;
 
@@ -14175,6 +14175,47 @@ body.no-fx .app-root.is-layout-modern .app-fit-slot-icon {
 }
 
 /* 6. 日志坞浮层（Log Dock）全息通讯黑匣子风格 */
+/* 仅星图与任务中心给展开的日志让位，先利用超宽屏已有的右侧留白。 */
+.app-root.is-layout-modern:not(.is-mobile-layout):has(> .app-log-dock > .app-log-side:not(.is-collapsed)):has(
+  .app-page-content[data-page="map"]:not(.is-win-hidden) .app-starmap,
+  .app-page-content[data-page="task"]:not(.is-win-hidden)
+) {
+  --app-log-width: clamp(248px, 24vw, 320px);
+  --app-log-inset: max(0px, var(--app-log-width) - max(0px, (100% - var(--app-max-w)) / 2));
+}
+.app-root.is-layout-modern:not(.is-mobile-layout) > .app-workspace {
+  padding-right: calc(var(--wui-sp-10) + var(--app-log-inset, 0px));
+}
+/* 星图面板有切角裁剪，手机和展开日志的桌面按面板实际空间居中、限高。 */
+.app-root.is-layout-modern:is(.is-mobile-layout, :has(> .app-log-dock > .app-log-side:not(.is-collapsed)))
+  .app-page-content[data-page="map"]:not(.is-win-hidden) .app-starmap-wrap > .app-comm-mask {
+  position: absolute;
+  padding: var(--wui-sp-6);
+}
+.app-root.is-layout-modern:is(.is-mobile-layout, :has(> .app-log-dock > .app-log-side:not(.is-collapsed)))
+  .app-page-content[data-page="map"]:not(.is-win-hidden) .app-starmap-wrap > .app-comm-mask > .app-comm {
+  box-sizing: border-box;
+  max-height: 100%;
+}
+.app-root.is-layout-modern.is-mobile-layout .app-starmap-wrap > .app-comm-mask > .app-comm {
+  position: relative;
+  width: min(640px, 100%);
+}
+.app-root.is-layout-modern.is-mobile-layout .app-starmap-wrap .app-comm > :is(.app-comm-title, .app-comm-foot) {
+  flex: none;
+}
+.app-root.is-layout-modern.is-mobile-layout .app-starmap-wrap .app-comm-body {
+  overscroll-behavior: contain;
+}
+.app-root.is-layout-modern.is-mobile-layout .app-starmap-wrap .app-comm :is(.app-comm-foot, [data-station-id]) > button {
+  min-height: max(44px, calc(44px / var(--mob-scale, 1)));
+}
+/* 进站仍用原按钮，以弹窗为定位基准，与关闭键分居底部两端。 */
+.app-root.is-layout-modern.is-mobile-layout .app-starmap-wrap .app-comm .app-galaxy-actions > [data-station-id] > button {
+  position: absolute;
+  left: var(--wui-sp-14);
+  bottom: var(--wui-sp-8);
+}
 .app-root.is-layout-modern .app-log-dock {
   background: linear-gradient(180deg, rgb(var(--wui-hud-surface-soft) / 0.96), rgb(var(--wui-hud-surface-deep) / 0.98));
   border: 1px solid rgb(var(--wui-hud-primary) / 0.3);

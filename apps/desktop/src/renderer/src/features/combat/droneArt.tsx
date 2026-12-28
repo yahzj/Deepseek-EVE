@@ -55,6 +55,21 @@ const SWARM_BEE_ART: ReactNode = (
   </g>
 )
 
+const INK_HEAVY: DroneModel = {
+  get name() { return tr('ui.droneArt.012') },
+  tint: FOE_ACCENT.H,
+  slots: SLOTS_HIGH(-64),
+  bolt: { style: 'dot', len: 14, width: 3, tail: true },
+  art: (
+    <g>
+      <path d="M12 0 L3 -3 L-1 -8 L-5 -3 L-11 0 L-5 3 L-1 8 L3 3 Z" />
+      {/* 重弹舱横缝（墨潮的"重袭"读法） */}
+      <path d="M1 -3 v6" className="app-bts-drone-line" />
+      <circle cx="6.4" cy="0" r="1" className="app-bts-drone-dot" />
+    </g>
+  ),
+}
+
 export const DRONE_MODELS: Record<string, DroneModel> = {
   'drone-scout': {
     get name() { return tr("ui.droneArt.001") },
@@ -210,20 +225,8 @@ export const DRONE_MODELS: Record<string, DroneModel> = {
       </g>
     ),
   },
-  'drone-ink-heavy': {
-    get name() { return tr('ui.droneArt.012') },
-    tint: FOE_ACCENT.H,
-    slots: SLOTS_HIGH(-64),
-    bolt: { style: 'dot', len: 14, width: 3, tail: true },
-    art: (
-      <g>
-        <path d="M12 0 L3 -3 L-1 -8 L-5 -3 L-11 0 L-5 3 L-1 8 L3 3 Z" />
-        {/* 重弹舱横缝（墨潮的"重袭"读法） */}
-        <path d="M1 -3 v6" className="app-bts-drone-line" />
-        <circle cx="6.4" cy="0" r="1" className="app-bts-drone-dot" />
-      </g>
-    ),
-  },
+  'drone-ink-heavy': INK_HEAVY,
+  'foe-drone-h-heavy': INK_HEAVY,
 }
 
 export const DRONE_MODEL_FALLBACK: DroneModel = {

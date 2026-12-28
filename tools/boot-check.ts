@@ -74,7 +74,7 @@ if (bootScript) {
 }
 check(html.includes('<script type="module"'), 'web/index.html 缺少模块入口')
 const idsInJs = new Set<string>()
-for (const m of bootJs.matchAll(/(?:byId|setText)\('([A-Za-z0-9_-]+)'/g)) idsInJs.add(m[1]!)
+for (const m of bootJs.matchAll(/(?:byId|setText|show)\('([A-Za-z0-9_-]+)'/g)) idsInJs.add(m[1]!)
 const REQUIRED_IDS = [
   'boot-splash',
   'boot-loading',
@@ -83,6 +83,10 @@ const REQUIRED_IDS = [
   'boot-track-fill',
   'boot-slow-hint',
   'boot-slow-fallback',
+  'boot-wait',
+  'boot-switch-note',
+  'boot-options',
+  'boot-summary',
   'boot-fail',
   'boot-fail-title',
   'boot-fail-advice',

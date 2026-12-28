@@ -5,6 +5,26 @@ import ts from 'typescript'
 import { APPROVED_PLAYER_ZH } from '../fixtures/player-copy-20261223'
 
 const snapshots = new Map<string, Record<string, L10nEntry>>()
+const stationGuideCopy: Readonly<Record<string, L10nEntry>> = {
+  'ui.Handbook.105': {
+    zh: '探明全部星系后，打开「通讯」里的《穹顶墓园的回讯》，或在星图上点选穹顶墓园，选择「进入空间站」。「任务中心 → 重要任务」也有入口。',
+    en: 'After charting every system, open A Reply from Vault Necropolis in Comms or select Vault Necropolis on the Star Map, then choose Enter Station. You can also enter from Task Center → Important tasks.',
+  },
+  'ui.Handbook.245': {
+    zh: '探明全部星系，就能在穹顶墓园发现古代休眠站。站内的人类等待复苏。建好自己的空间站作为接收站后，可以接回居民，安排他们生产、科研或随舰出航。',
+    en: 'Chart every system to discover the Ancient Hibernation Station in Vault Necropolis. Its occupants await revival. Build your own space station as a Receiving Station to welcome residents who can work in production, conduct research or join your crew.',
+  },
+  'ui.ImportantTasks.002': {
+    zh: '人类失踪后，你从母港启航。在星图上逐个扫描未知信号，探明全部星系后就能找到人类的线索。',
+    en: 'You set out from your home port after humanity vanished. Scan unknown signals on the Star Map. A lead will appear once you have charted every system.',
+  },
+  'ui.ImportantTasks.006': {
+    zh: '已发现古代休眠站，安置第一位居民后完成任务。',
+    en: 'Ancient Hibernation Station discovered. The task ends when your first resident settles in.',
+  },
+  'ui.ImportantTasks.007': { zh: '正在搜寻人类踪迹', en: 'Searching for signs of humanity' },
+  'ui.ImportantTasks.008': { zh: ' · 星图已探明', en: ' · Map fully charted' },
+}
 function approvedTranslation(id: string, ref = 'af94a6af'): L10nEntry {
   if (!snapshots.has(ref)) {
     const scope = { exports: {} as { L10N: Record<string, L10nEntry> } }
@@ -21,6 +41,7 @@ function approvedTranslation(id: string, ref = 'af94a6af'): L10nEntry {
 
 /** 船长确认MK1改名及扫描叠加规则后，历史词条守恒只放行这些精确变化。 */
 export function approvedMk1CopyDelta(id: string, entry: L10nEntry): L10nEntry {
+  if (stationGuideCopy[id]) return stationGuideCopy[id]!
   const approvedZh = APPROVED_PLAYER_ZH[id]
   if (approvedZh !== undefined) {
     const previous = entry.enDeferred ? approvedTranslation(id) : entry

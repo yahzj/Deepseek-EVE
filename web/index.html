@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' https: https://game.bajibaji.party wss://game.bajibaji.party https://game.bajibaji.party:8443 wss://game.bajibaji.party:8443 http://123.207.188.192 http://localhost:* http://127.0.0.1:* http://[::1]:* ws://localhost:* ws://127.0.0.1:* ws://[::1]:*"
     />
     <title>大鲸鱼-深空放置（网页版） / Great Whale Idle (Web)</title>
-    <link rel="preload" as="script" href="/boot.js?v=20261228" />
+    <link rel="preload" as="script" href="/boot.js?v=2026122802" />
     <style>
       /* 首屏启动画面：主包下载解析期间先显示，React 首次渲染会覆盖 #root 内内容即自动消失。
          复古开机自检风：逐行浮现 + 闪烁光标 + CRT 扫描线，纯 CSS，不依赖 JS。
@@ -186,6 +186,24 @@
       #boot-fail-note {
         color: #a7f3d0;
       }
+      #boot-summary {
+        margin: 6px 0;
+        white-space: pre-line;
+        color: #d1fae5;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      #boot-options summary {
+        cursor: pointer;
+        color: #a7f3d0;
+      }
+      #boot-options details {
+        margin-top: 12px;
+      }
+      #boot-options .boot-splash__btn {
+        min-height: 40px;
+        box-sizing: border-box;
+      }
       .boot-splash__fail-note {
         margin-top: 12px;
         color: #4b7a63;
@@ -253,26 +271,34 @@
           <div class="boot-splash__line" style="--d: 1.2s"><span data-boot-en="Stargate sync link ..........">星门同步链路 .................</span> <span class="boot-splash__ok">OK</span></div>
           <div class="boot-splash__line boot-splash__boot" style="--d: 1.35s"><span id="boot-status-text" data-boot-en="Starting the Stargate engine">正在启动星门引擎</span><span class="boot-splash__cursor"></span></div>
           <div class="boot-splash__track" aria-hidden="true"><div class="boot-splash__track-fill" id="boot-track-fill"></div></div>
-          <div class="boot-splash__slow" id="boot-slow-hint" hidden><a id="boot-slow-fallback" data-boot-en="Use Backup Stargate">直接换用备用星门入口</a></div>
-          <div class="boot-splash__fail" id="boot-fail" hidden>
+          <div class="boot-splash__slow" id="boot-slow-hint" hidden><a id="boot-slow-fallback" target="_blank" rel="noopener noreferrer" aria-describedby="boot-switch-note" data-boot-en="Open Backup Stargate in a New Tab">在新标签页打开备用入口</a></div>
+          <div class="boot-splash__slow" id="boot-wait" role="status" data-boot-en="Loading is still in progress. You can leave this page open. Running diagnostics again will restart the download." hidden>仍在载入，可以留在此页继续等待。重新自检会从头载入。</div>
+          <div class="boot-splash__fail" id="boot-fail" role="alert" hidden>
             <div class="boot-splash__fail-title" id="boot-fail-title"></div>
             <div class="boot-splash__fail-advice" id="boot-fail-advice"></div>
             <div class="boot-splash__fail-code" id="boot-fail-code"></div>
-            <!-- ⟪文案调整 2026-12-28⟫ 在提交前区分 GitHub 公开摘要和本机诊断。 -->
-            <div class="boot-splash__fail-advice" id="boot-privacy" data-boot-en="GitHub reports are public. Only the diagnostic code, step and elapsed time are included.">反馈会在 GitHub 上公开，只包含自检代号、工序和耗时。</div>
-            <div class="boot-splash__fail-advice" id="boot-local" data-boot-en="Local diagnostics include the page address, browser information and any error details. Keep them private.">本地诊断含网页地址和浏览器信息，也可能包含错误详情。请勿公开分享。</div>
+          </div>
+          <div class="boot-splash__fail-advice" id="boot-switch-note" data-boot-en="The sites may run different versions. Browser saves do not transfer automatically. Back up your save first." hidden>两个入口的版本可能不同，浏览器存档不会自动转移。请先备份。</div>
+          <div id="boot-options" hidden>
             <div class="boot-splash__fail-actions">
               <button type="button" class="boot-splash__btn" id="boot-retry" data-boot-en="Run Diagnostics Again">重新自检</button>
-              <button type="button" class="boot-splash__btn is-primary" id="boot-report" aria-describedby="boot-privacy"></button>
-              <button type="button" class="boot-splash__btn" id="boot-copy" aria-describedby="boot-local"></button>
-              <a class="boot-splash__btn" id="boot-fallback" data-boot-en="Use Backup Stargate" hidden>换用备用星门入口</a>
+              <a class="boot-splash__btn" id="boot-fallback" target="_blank" rel="noopener noreferrer" aria-describedby="boot-switch-note" data-boot-en="Open Backup Stargate in a New Tab" hidden>在新标签页打开备用入口</a>
             </div>
-            <div class="boot-splash__fail-note" id="boot-fail-note" role="status"></div>
+            <details>
+              <summary data-boot-en="Diagnostics and Feedback">诊断与反馈</summary>
+              <!-- ⟪文案调整 2026-12-28⟫ 提交前展示完整的公开摘要。 -->
+              <div class="boot-splash__fail-advice" id="boot-privacy" data-boot-en="Only the summary below and the web platform label will be public on GitHub.">提交后，GitHub 将公开以下摘要及网页平台标记。</div>
+              <div id="boot-summary"></div>
+              <button type="button" class="boot-splash__btn is-primary" id="boot-report" aria-describedby="boot-privacy boot-summary"></button>
+              <div class="boot-splash__fail-advice" id="boot-local" data-boot-en="Local diagnostics include the page address, browser information and any error details. Keep them private.">本地诊断含网页地址和浏览器信息，也可能包含错误详情。请勿公开分享。</div>
+              <button type="button" class="boot-splash__btn" id="boot-copy" aria-describedby="boot-local"></button>
+              <div class="boot-splash__fail-note" id="boot-fail-note" role="status"></div>
+            </details>
           </div>
         </div>
       </div>
     </div>
-    <script src="/boot.js?v=20261228"></script>
+    <script src="/boot.js?v=2026122802"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

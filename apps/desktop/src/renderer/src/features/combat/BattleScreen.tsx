@@ -74,7 +74,7 @@ export function BattleScreen({
     fitRef, meColRef, foeColRef, meFxRootRef, facingRef, fxCursorRef,
     keyRef, boltsRef, flashRef, acidFxRef, acidDeathsRef, acidFxWakeAtRef,
     refreshAcidFx, popupsRef, popupAccRef, muzzleCountRef, droneSortieRef, foeSortieRef,
-    droneSlotRef, droneBoxRef, droneElsRef, droneWritesRef, droneDownRef, blinkRef,
+    droneSlotRef, droneBoxRef, droneElsRef, droneWritesRef, dronePausedAtRef, droneDownRef, blinkRef,
     blinkFxRef, blinkSeenRef, dronePrevShowRef, visDistRef, droneDriveRef, deadRef,
     corpseAtRef, prevHpRef, hpInitRef, lastHitTypeRef, outroRef, reportTextRef,
     droneReportRef, battleReportRef, flushTimerRef, dragValRef, dragRafRef, dragPendingRef,
@@ -89,7 +89,7 @@ export function BattleScreen({
     pausedRef, battleStartRef, moveSnapRef, visDistRef, blinkSeenRef, blinkFxRef,
     widthCheckRef, foeColRef, meColRef, dimsRef, measureRef, setSmoothM,
     refreshAcidFx, stageRef, meFxRootRef, starStateRef, thrusterCycleRef, thrusterBoostRef,
-    starOffRef, starLayerRefs, droneDriveRef, droneBoxRef, droneWritesRef, droneElsRef,
+    starOffRef, starLayerRefs, droneDriveRef, droneBoxRef, droneWritesRef, droneElsRef, dronePausedAtRef, visible,
     laneRef, setDims, flushTimerRef, dragValRef, mapRef,
   })
   useBattleSfx({ battle, visible, enabled: !rangeMode })
@@ -112,7 +112,8 @@ export function BattleScreen({
     foeSortieRef.current.clear()
     droneSlotRef.current.clear()
     dronePrevShowRef.current.clear()
-    droneWritesRef.current.clear()
+    droneWritesRef.current = new WeakMap()
+    dronePausedAtRef.current = null
     droneDownRef.current = []
     muzzleCountRef.current.clear()
     blinkRef.current.clear()
@@ -153,6 +154,17 @@ export function BattleScreen({
   const realDist = battle.distanceM
   const visM = !fxRead.reset && smoothM !== null ? smoothM : realDist
   const now = performance.now()
+  if (simulationPaused) {
+    dronePausedAtRef.current ??= now
+  } else if (dronePausedAtRef.current !== null) {
+    const duration = now - dronePausedAtRef.current
+    for (const sorties of [droneSortieRef.current, foeSortieRef.current]) {
+      for (const sortie of sorties.values()) sortie.startAt += duration
+    }
+    for (const down of droneDownRef.current) down.born += duration
+    dronePausedAtRef.current = null
+  }
+  const droneNow = dronePausedAtRef.current ?? now
   const popupClock = battle.lastTickGameMs
   const pct = (m: number): number => approachOf(m, farM, nearM) * 100
 
@@ -242,7 +254,7 @@ export function BattleScreen({
   popupsRef.current = popupsRef.current.filter((p) => popupClock - p.born < POPUP_LIFE).slice(-160)
   if (droneDownRef.current.length > 0) {
     droneDownRef.current = droneDownRef.current.filter(
-      (d) => now - d.born < DRONE_DOWN_FREEZE_MS + DRONE_DOWN_LIFE,
+      (d) => droneNow - d.born < DRONE_DOWN_FREEZE_MS + DRONE_DOWN_LIFE,
     )
   }
   if (blinkRef.current.size > 0) {
@@ -460,7 +472,7 @@ export function BattleScreen({
 
   const { webEls, popupEls, boltEls, muzzleEls } = buildProjectileLayers({ rowFxTags, layFx, multiMe, meAnchorByTag, arcs, tr, popupsRef, dims, popupClock, boltsRef, flashRef })
 
-  const { droneWings, foeWings } = buildDroneDrive({ arcs, droneSortieRef, now, dronePrevShowRef, visDistRef, visM, droneDriveRef, meAnchorByTag, foeSortieRef, foeSizes, foeTags: foeRowTags, meSize, mySizes, farM, nearM })
+  const { droneWings, foeWings } = buildDroneDrive({ arcs, droneSortieRef, now: droneNow, dronePrevShowRef, visDistRef, visM, droneDriveRef, meAnchorByTag, foeSortieRef, foeSizes, foeTags: foeRowTags, meSize, mySizes, farM, nearM })
 
   const { foeRowBoxes } = buildEnemyLayers({
     arcs, foeRowTags, isFoeMainTag, battle, tr, lay,
@@ -481,7 +493,7 @@ export function BattleScreen({
     state, meFx, arrivalSide, arriveDxMe, ARRIVAL_FLY_MS, ARRIVAL_STAGGER_MS,
     meFlip, meColRef, meShip, meRole, meSize, combat,
     droneWings, foeWings, droneDownRef, droneBoxRef, droneElsRef, foeSortieRef,
-    now, meFxRootRef, foeColRef, foeAnomaly, foeFormation, foeRowBoxes,
+    now: droneNow, meFxRootRef, foeColRef, foeAnomaly, foeFormation, foeRowBoxes,
     noticeItems, webEls, muzzleEls, boltEls, acidFxRef, meAnchorByTag,
     layFx, popupEls, farM, nearM, visM, pct,
     sliderV, pushDragV, scheduleCommit, flushDrag, dragV, sliderToDesire,

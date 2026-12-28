@@ -83,7 +83,8 @@ const meSpeedRef = useRef(200)
   const droneSlotRef = useRef<Map<string, number>>(new Map())
   const droneBoxRef = useRef<HTMLDivElement>(null)
   const droneElsRef = useRef<Map<string, HTMLSpanElement>>(new Map())
-  const droneWritesRef = useRef<Map<string, string>>(new Map())
+  const droneWritesRef = useRef(new WeakMap<HTMLElement, string>())
+  const dronePausedAtRef = useRef<number | null>(null)
   const droneDownRef = useRef<
     Array<{
       key: number
@@ -149,7 +150,7 @@ return {
     fitRef, meColRef, foeColRef, meFxRootRef, facingRef, fxCursorRef,
     keyRef, boltsRef, flashRef, acidFxRef, acidDeathsRef, acidFxWakeAtRef,
     refreshAcidFx, popupsRef, popupAccRef, muzzleCountRef, droneSortieRef, foeSortieRef,
-    droneSlotRef, droneBoxRef, droneElsRef, droneWritesRef, droneDownRef, blinkRef,
+    droneSlotRef, droneBoxRef, droneElsRef, droneWritesRef, dronePausedAtRef, droneDownRef, blinkRef,
     blinkFxRef, blinkSeenRef, dronePrevShowRef, visDistRef, droneDriveRef, deadRef,
     corpseAtRef, prevHpRef, hpInitRef, lastHitTypeRef, outroRef, reportTextRef,
     droneReportRef, battleReportRef, flushTimerRef, dragValRef, dragRafRef, dragPendingRef,
