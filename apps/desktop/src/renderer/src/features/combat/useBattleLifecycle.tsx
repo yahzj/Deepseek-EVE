@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 
 import { createPlayerSpec, thrusterPhase } from '@whale/core'
 import type { BattleReportRecord, DroneLossReport } from '@whale/core'
@@ -31,7 +31,7 @@ export function useBattleLifecycle({
     pausedRef, battleStartRef, moveSnapRef, visDistRef, blinkSeenRef, blinkFxRef,
     widthCheckRef, foeColRef, meColRef, dimsRef, measureRef, setSmoothM,
     refreshAcidFx, stageRef, meFxRootRef, starStateRef, thrusterCycleRef, thrusterBoostRef,
-    starOffRef, starLayerRefs, droneDriveRef, droneBoxRef, droneWritesRef, droneElsRef,
+    starOffRef, starLayerRefs, droneDriveRef, droneBoxRef, droneWritesRef, droneElsRef, dronePausedAtRef, visible,
     laneRef, setDims, flushTimerRef, dragValRef, mapRef,
   }: {
 onDone: (() => void) | undefined
@@ -80,7 +80,9 @@ starOffRef: import('react').MutableRefObject<number[]>
 starLayerRefs: import('react').MutableRefObject<(HTMLDivElement | null)[]>
 droneDriveRef: import('react').MutableRefObject<DroneDriveState>
 droneBoxRef: import('react').RefObject<HTMLDivElement>
-droneWritesRef: import('react').MutableRefObject<Map<string, string>>
+droneWritesRef: import('react').MutableRefObject<WeakMap<HTMLElement, string>>
+dronePausedAtRef: import('react').MutableRefObject<number | null>
+visible: boolean
 droneElsRef: import('react').MutableRefObject<Map<string, HTMLSpanElement>>
 laneRef: import('react').RefObject<HTMLDivElement>
 setDims: import('react').Dispatch<import('react').SetStateAction<Dims>>
@@ -254,46 +256,56 @@ mapRef: import('react').MutableRefObject<{ farM: number; nearM: number; }>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  function writeTransform(el: HTMLElement, transform: string) {
+    const writes = droneWritesRef.current
+    if (writes.get(el) === transform) return
+    el.style.transform = transform
+    writes.set(el, transform)
+  }
+
+  function positionDrones(nowMs: number) {
+    const box = droneBoxRef.current
+    if (!box) return
+    const d = droneDriveRef.current
+    const lay = layout(dimsRef.current, d.foeSizes, visDistRef.current, d.farM, d.nearM, d.meSize, d.mySizes)
+    writeTransform(box, `translate3d(${lay.me.x.toFixed(1)}px, ${lay.me.y.toFixed(1)}px, 0)`)
+    for (const w of d.wings) {
+      if (w.deck) continue
+      const elapsed = w.st ? nowMs - w.st.startAt : Number.POSITIVE_INFINITY
+      const own = w.owner && w.owner !== 'player' ? d.meAnchors.get(w.owner) : undefined
+      const layW = own ? { foe: lay.foe, me: own } : lay
+      const foe = w.foe ? lay.foe[d.foeTags?.indexOf(w.foe) ?? 0] ?? lay.foe[0] ?? lay.me : undefined
+      const prefix = w.foe ? `foe:${w.foe}:${w.artId}` : w.key ?? w.artId
+      for (let i = 0; i < w.show; i++) {
+        const el = droneElsRef.current.get(`${prefix}|${i}`)
+        if (!el) continue
+        const pose = foe
+          ? foePoseAt(w.model, i, w.st, { me: lay.me, foe: [foe] }, elapsed, w.rangeBuff === true)
+          : dronePoseAt(w.model, i, w.st, layW, elapsed)
+        writeTransform(el, `translate3d(${(pose.x - lay.me.x).toFixed(1)}px, ${(pose.y - lay.me.y).toFixed(1)}px, 0) translate(-50%, -50%) scaleX(${pose.heading})`)
+      }
+    }
+  }
+
+  useLayoutEffect(() => {
+    const box = droneBoxRef.current
+    if (!box) return
+    const writes = droneWritesRef.current
+    if (writes.has(box) && !pausedRef.current) {
+      for (const el of droneElsRef.current.values()) {
+        if (!writes.has(el)) return positionDrones(performance.now())
+      }
+      return
+    }
+    positionDrones(dronePausedAtRef.current ?? performance.now())
+  })
+
   useEffect(() => {
     let alive = true
     let raf = 0
     const drive = (): void => {
       if (!alive) return
-      const d = droneDriveRef.current
-      if (!pausedRef.current && d.wings.length > 0) {
-        const layLoop = layout(dimsRef.current, d.foeSizes, visDistRef.current, d.farM, d.nearM, d.meSize, d.mySizes)
-        const box = droneBoxRef.current
-        const w0 = droneWritesRef.current
-        if (box) {
-          const tb = `translate3d(${layLoop.me.x.toFixed(1)}px, ${layLoop.me.y.toFixed(1)}px, 0)`
-          if (w0.get('@box') !== tb) {
-            box.style.transform = tb
-            w0.set('@box', tb)
-          }
-        }
-        const nowMs = performance.now()
-        for (const w of d.wings) {
-          if (w.deck) continue
-          const elapsed = w.st ? nowMs - w.st.startAt : Number.POSITIVE_INFINITY
-          const own = w.owner && w.owner !== 'player' ? d.meAnchors.get(w.owner) : undefined
-          const layW = own ? { foe: layLoop.foe, me: own } : layLoop
-          for (let i = 0; i < w.show; i++) {
-            const key = w.foe
-              ? `foe:${w.foe}:${w.artId}|${i}`
-              : `${w.key ?? w.artId}|${i}`
-            const el = droneElsRef.current.get(key)
-            if (!el) continue
-            const pose = w.foe
-              ? foePoseAt(w.model, i, w.st, { me: layLoop.me, foe: [layLoop.foe[d.foeTags?.indexOf(w.foe) ?? 0] ?? layLoop.foe[0] ?? layLoop.me] }, elapsed, w.rangeBuff === true)
-              : dronePoseAt(w.model, i, w.st, layW, elapsed)
-            const t = `translate3d(${(pose.x - layLoop.me.x).toFixed(1)}px, ${(pose.y - layLoop.me.y).toFixed(1)}px, 0) translate(-50%, -50%) scaleX(${pose.heading})`
-            if (w0.get(key) !== t) {
-              el.style.transform = t
-              w0.set(key, t)
-            }
-          }
-        }
-      }
+      if (!pausedRef.current && droneDriveRef.current.wings.length > 0) positionDrones(performance.now())
       raf = window.requestAnimationFrame(drive)
     }
     raf = window.requestAnimationFrame(drive)
@@ -304,7 +316,8 @@ mapRef: import('react').MutableRefObject<{ farM: number; nearM: number; }>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!visible) return
     const measure = (): void => {
       const lane = laneRef.current
       if (!lane) return
@@ -322,7 +335,7 @@ mapRef: import('react').MutableRefObject<{ farM: number; nearM: number; }>
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [])
+  }, [visible])
 
   useEffect(() => {
     return () => {

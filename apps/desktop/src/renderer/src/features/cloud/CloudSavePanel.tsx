@@ -15,7 +15,9 @@ export function CloudSavePanel({ engine, onApplyingChange }: { engine: GameEngin
   const [confirmRecoveryClose, setConfirmRecoveryClose] = useState(false)
   const profile = cloud.profile
   const blocked = cloud.busy || cloud.coolingDown
+  const notice = <div className="app-cloud-status" role="status" aria-live="polite">{cloud.applying ? t('ui.cloud.130') : cloud.status ? t(cloud.status.id, cloud.status.params) : ''}</div>
   useEffect(() => { onApplyingChange?.(cloud.applying) }, [cloud.applying, onApplyingChange])
+  useEffect(() => { setConfirmRecoveryClose(false) }, [cloud.freshRecoveryCode])
 
   return (
     <section className="app-settings-row app-cloud" aria-busy={cloud.busy} data-cloud-applying={cloud.applying || undefined}>
@@ -41,11 +43,15 @@ export function CloudSavePanel({ engine, onApplyingChange }: { engine: GameEngin
                 </button>
               ))}
             </div>
-            {cloud.mode === 'recovery' ? (
-              <label className="app-cloud-field">
-                <span>{t('ui.cloud.013')}</span>
-                <input value={cloud.recoveryCode} onChange={event => cloud.setRecoveryCode(event.target.value)} autoComplete="off" />
-              </label>
+            {cloud.retryProfile ? null : cloud.mode === 'recovery' ? (
+              <>
+                <label className="app-cloud-field">
+                  <span>{t('ui.cloud.013')}</span>
+                  <input value={cloud.recoveryCode} onChange={event => cloud.setRecoveryCode(event.target.value)}
+                    aria-describedby="cloud-recovery-hint" autoComplete="off" spellCheck={false} disabled={cloud.busy} />
+                </label>
+                <p id="cloud-recovery-hint" className="app-cloud-muted">{t('ui.cloud.132')}</p>
+              </>
             ) : (
               <>
                 <label className="app-cloud-field">
@@ -55,13 +61,17 @@ export function CloudSavePanel({ engine, onApplyingChange }: { engine: GameEngin
                 {cloud.mode === 'signup' && cloud.available !== null ? <span className={cloud.available ? 'app-cloud-ok' : 'app-cloud-error'}>{t(cloud.available ? 'ui.cloud.015' : 'ui.cloud.016')}</span> : null}
                 <label className="app-cloud-field">
                   <span>{t('ui.cloud.017')}</span>
-                  <input type="password" value={cloud.password} onChange={event => cloud.setPassword(event.target.value)} autoComplete={cloud.mode === 'signup' ? 'new-password' : 'current-password'} />
+                  <input type="password" value={cloud.password} onChange={event => cloud.setPassword(event.target.value)} autoComplete={cloud.mode === 'signup' ? 'new-password' : 'current-password'} disabled={cloud.busy} />
                 </label>
               </>
             )}
             <div className="app-settings-btns">
-              <button className="app-btn is-small is-primary" onClick={cloud.submitAuth} disabled={blocked || !cloud.serverConfigured || (cloud.mode === 'signup' && cloud.available === false)}><LogIn size={14} />{t(cloud.mode === 'login' ? 'ui.cloud.018' : cloud.mode === 'signup' ? 'ui.cloud.019' : 'ui.cloud.020')}</button>
+              <button className="app-btn is-small is-primary" onClick={cloud.submitAuth} disabled={blocked || !cloud.serverConfigured || (!cloud.retryProfile && cloud.mode === 'signup' && cloud.available === false)}>
+                <LogIn size={14} />{t(cloud.retryProfile ? 'ui.cloud.137' : cloud.mode === 'login' ? 'ui.cloud.018' : cloud.mode === 'signup' ? 'ui.cloud.019' : 'ui.cloud.020')}
+              </button>
+              {cloud.retryProfile ? <button className="app-btn is-small" disabled={cloud.busy} onClick={() => cloud.setMode(cloud.mode)}>{t('ui.cloud.026')}</button> : null}
             </div>
+            {notice}
           </>
         )}
         {cloud.freshRecoveryCode ? (
@@ -75,7 +85,7 @@ export function CloudSavePanel({ engine, onApplyingChange }: { engine: GameEngin
             </div>
             {confirmRecoveryClose ? <div className="app-cloud-confirm">
               <span>{t('ui.cloud.024')}</span>
-              <button className="app-btn is-small is-danger" onClick={() => { cloud.dismissRecovery(); setConfirmRecoveryClose(false) }}>{t('ui.cloud.025')}</button>
+              <button className="app-btn is-small is-danger" disabled={cloud.busy} onClick={() => { cloud.dismissRecovery(); setConfirmRecoveryClose(false) }}>{t('ui.cloud.025')}</button>
               <button className="app-btn is-small" onClick={() => setConfirmRecoveryClose(false)}>{t('ui.cloud.026')}</button>
             </div> : null}
           </div>
@@ -120,7 +130,7 @@ export function CloudSavePanel({ engine, onApplyingChange }: { engine: GameEngin
           ) : null}
           {cloud.savePaused ? <span className="app-cloud-error">{t('ui.cloud.044')}</span> : null}
         </> : <span className="app-cloud-muted">{t('ui.cloud.045')}</span>}
-        <div className="app-cloud-status" role="status" aria-live="polite">{cloud.applying ? t('ui.cloud.130') : cloud.status ? t(cloud.status.id, cloud.status.params) : ''}</div>
+        {profile ? notice : null}
       </div>
     </section>
   )

@@ -61,7 +61,7 @@ function checkWebEnvironment(): boolean {
   return true
 }
 
-if (checkWebEnvironment()) {
+if (checkWebEnvironment() && !window.__WHALE_BOOT__?.unsupported) {
   prebootRenderer()
   if (import.meta.env.WHALE_TOY_BUILD !== '1') startUpdatePrompt()
   window.__WHALE_BOOT__?.bundleReady?.()

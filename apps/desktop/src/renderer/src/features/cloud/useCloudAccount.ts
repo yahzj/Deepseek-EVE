@@ -2,24 +2,28 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { CloudApiError, createCloudApi } from './api'
 import type { CloudApi } from './api'
 import type { CloudAuthResponse, CloudProfile, CloudSave } from './types'
-import { readCloudPreferences, saveCloudSession } from './preferences'
+import { CLOUD_SESSION_CHANGE_EVENT, readCloudPreferences, refreshCloudPreferences, saveCloudSession } from './preferences'
+import type { CloudPreferences } from './preferences'
 import type { GameEngine } from '../../game/engine'
-import { CLOUD_MAX_TIMER_MS, CloudRequestScope, cloudDownloadPreview, cloudErrorNotice, cloudRetryDelay, matchesCloudTarget, pendingRecoveryCode, rememberRecoveryCode } from './cloudState'
-import type { CloudNotice, DownloadPreview, UploadPreview } from './cloudState'
+import { CloudRequestScope, cloudDownloadPreview, cloudErrorNotice, cloudRetryDelay, matchesCloudTarget, normalizeRecoveryInput, pendingRecoveryCode, rememberRecoveryCode } from './cloudState'
+import type { CloudNotice, DownloadPreview, PendingRecovery, UploadPreview } from './cloudState'
 
 type AuthMode = 'login' | 'signup' | 'recovery'
+type Verification = Pick<CloudAuthResponse, 'token' | 'playerId'> & { source: AuthMode | 'stored' }
 type Ticket = ReturnType<CloudRequestScope['begin']>
 
 export function useCloudAccount(engine: GameEngine) {
   const [preferences, setPreferences] = useState(readCloudPreferences)
   const { server, session } = preferences
   const token = session?.token ?? ''
+  const sessionPlayerId = session?.playerId
   const [profile, setProfile] = useState<CloudProfile | null>(null)
   const [mode, setModeState] = useState<AuthMode>('login')
   const [username, setUsernameState] = useState('')
   const [password, setPassword] = useState('')
   const [recoveryCode, setRecoveryCode] = useState('')
-  const [freshRecoveryCode, setRecoveryCodeState] = useState(() => pendingRecoveryCode(server, session?.playerId))
+  const [freshRecoveryCode, setRecoveryCodeState] = useState<PendingRecovery | null>(null)
+  const [verification, setVerification] = useState<Verification | null>(null)
   const [available, setAvailable] = useState<boolean | null>(null)
   const [latest, setLatest] = useState<Omit<CloudSave, 'data'> | null>(null)
   const [busy, setBusy] = useState(false)
@@ -29,7 +33,11 @@ export function useCloudAccount(engine: GameEngine) {
   const [uploadConfirm, setUploadConfirm] = useState<UploadPreview | null>(null)
   const [downloadCandidate, setDownloadCandidate] = useState<DownloadPreview | null>(null)
   const [savePaused, setSavePaused] = useState(() => engine.saveWriteState() !== 'ok')
-  const [cooldownUntil, setCooldownUntil] = useState(0)
+  const [limits, setLimits] = useState(() => new Map<string, number>())
+  const loginKey = username.trim().toLowerCase()
+  const globalLimit = limits.get('') ?? 0
+  const loginLimit = mode === 'login' && !profile && !verification && loginKey ? limits.get(loginKey) ?? 0 : 0
+  const cooldownUntil = Math.max(globalLimit, loginLimit)
   const scope = useRef(new CloudRequestScope())
   const mounted = useRef(false)
   const active = useRef(preferences)
@@ -45,21 +53,29 @@ export function useCloudAccount(engine: GameEngine) {
     setProfile(null); setLatest(null)
     setUploadConfirm(null); setDownloadCandidate(null); setLocalExitOffered(false)
   }, [])
+  const resetIdentity = useCallback((next: CloudPreferences) => {
+    const previous = active.current
+    rememberRecoveryCode(previous.server, previous.session, null)
+    cancel(); verifiedIdentity.current = ''
+    active.current = next
+    setPreferences(next); resetCloud(); setBusy(false); setRecoveryCodeState(null)
+    setModeState('login'); setUsernameState(''); setPassword(''); setRecoveryCode('')
+    setAvailable(null); setVerification(null); setStatus(null)
+    if (previous.server !== next.server) setLimits(new Map())
+  }, [cancel, resetCloud])
   const clearSession = useCallback(() => {
     if (applyingRef.current) return
-    const current = active.current
-    cancel(); verifiedIdentity.current = ''
-    saveCloudSession(current.server, null)
-    active.current = { server: current.server, session: null }
-    setPreferences(active.current); resetCloud(); setBusy(false); setRecoveryCodeState(null)
-  }, [cancel, resetCloud])
-  const handleError = useCallback((error: unknown, writing = false) => {
+    const { server } = active.current
+    resetIdentity({ server, session: null })
+    saveCloudSession(server, null)
+  }, [resetIdentity])
+  const handleError = useCallback((error: unknown, writing = false, login = '') => {
     if (error instanceof CloudApiError) {
-      if (error.status === 401) clearSession()
-      if (error.status === 429) {
-        const delay = cloudRetryDelay(error)
-        setCooldownUntil(Date.now() + delay)
-        setStatus({ id: error.code === 'login_locked' ? 'ui.cloud.108' : 'ui.cloud.107', params: { p1: Math.ceil(delay / 1000) } })
+      if (error.status === 401 && (active.current.session || error.code !== 'bad_credentials')) clearSession()
+      if (error.status === 429 || error.code === 'rate_limited' || error.code === 'login_locked') {
+        const key = error.code === 'login_locked' ? login : ''
+        const until = Date.now() + cloudRetryDelay(error)
+        setLimits(previous => new Map(previous).set(key, Math.max(previous.get(key) ?? 0, until)))
         return
       }
     }
@@ -71,45 +87,86 @@ export function useCloudAccount(engine: GameEngine) {
     return () => { mounted.current = false; cancel() }
   }, [cancel])
   useEffect(() => {
-    if (!server || !token || verifiedIdentity.current === `${server}\n${token}`) return
+    if (typeof window === 'undefined') return
+    const sync = (next: CloudPreferences) => {
+      const current = active.current
+      if (current.server !== next.server || current.session?.token !== next.session?.token || current.session?.playerId !== next.session?.playerId) {
+        resetIdentity(next)
+      }
+    }
+    const changed = () => sync(readCloudPreferences())
+    const stored = (event: StorageEvent) => sync(refreshCloudPreferences(event.key))
+    window.addEventListener(CLOUD_SESSION_CHANGE_EVENT, changed)
+    window.addEventListener('storage', stored)
+    changed()
+    return () => {
+      window.removeEventListener(CLOUD_SESSION_CHANGE_EVENT, changed)
+      window.removeEventListener('storage', stored)
+    }
+  }, [resetIdentity])
+  const verifyProfile = useCallback(async (attempt: Verification, ticket: Ticket, signupCode: PendingRecovery | null = null) => {
+    const { playerId, token, source } = attempt
+    let verified: CloudProfile
+    try {
+      verified = await createCloudApi({ server, token }).profile(ticket.signal)
+    } catch (error) {
+      if (!ticket.current() || !mounted.current) return
+      if (error instanceof CloudApiError && error.status === 401) { clearSession(); setStatus({ id: 'ui.cloud.102' }); return }
+      setVerification(attempt)
+      setRecoveryCodeState(signupCode)
+      setStatus({ id: 'ui.cloud.136' })
+      if (error instanceof CloudApiError && (error.status === 429 || error.code === 'rate_limited' || error.code === 'login_locked')) handleError(error)
+      return
+    }
+    if (!ticket.current() || !mounted.current) return
+    if (verified.playerId !== playerId) { clearSession(); setStatus({ id: 'ui.cloud.102' }); return }
+    const previous = active.current.session
+    const pending = source === 'stored' ? pendingRecoveryCode(server, previous) : signupCode
+    rememberRecoveryCode(server, previous, null)
+    const confirmed = { ...verified, token }
+    verifiedIdentity.current = `${server}\n${token}`
+    active.current = { server, session: confirmed }
+    saveCloudSession(server, confirmed)
+    if (!ticket.current() || !mounted.current) return
+    active.current = readCloudPreferences()
+    rememberRecoveryCode(server, active.current.session, pending)
+    setPreferences(active.current); resetCloud(); setProfile(verified)
+    setVerification(null); setRecoveryCodeState(pending)
+    setUsernameState(''); setAvailable(null)
+    setStatus(source === 'stored' ? null : { id: source === 'signup' ? 'ui.cloud.021' : source === 'recovery' ? 'ui.cloud.138' : 'ui.cloud.120' })
+  }, [clearSession, handleError, resetCloud, server])
+  useEffect(() => {
+    if (!server || sessionPlayerId === undefined || !token || verifiedIdentity.current === `${server}\n${token}`) return
     const ticket = scope.current.begin()
     setBusy(true); busyRef.current = true
-    void (async () => {
-      try {
-        const verified = await createCloudApi({ server, token }).profile(ticket.signal)
-        if (!ticket.current() || !mounted.current) return
-        const confirmed: CloudAuthResponse = { ...verified, token }
-        verifiedIdentity.current = `${server}\n${token}`
-        saveCloudSession(server, confirmed)
-        active.current = { server, session: confirmed }
-        setPreferences(active.current); setProfile(verified)
-        setRecoveryCodeState(pendingRecoveryCode(server, verified.playerId))
-      } catch (error) {
-        if (ticket.current() && mounted.current) handleError(error)
-      } finally {
-        if (ticket.current() && mounted.current) { busyRef.current = false; setBusy(false) }
-        ticket.finish()
-      }
-    })()
+    void verifyProfile({ token, playerId: sessionPlayerId, source: 'stored' }, ticket).finally(() => {
+      if (ticket.current() && mounted.current) { busyRef.current = false; setBusy(false) }
+      ticket.finish()
+    })
     return () => { ticket.abort(); ticket.finish() }
-  }, [server, token, handleError])
+  }, [server, sessionPlayerId, token, verifyProfile])
   useEffect(() => engine.subscribe(() => setSavePaused(engine.saveWriteState() !== 'ok')), [engine])
+  const secondsLeft = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000))
   useEffect(() => {
-    if (!cooldownUntil) return
-    const timer = setTimeout(() => setCooldownUntil(0), Math.min(CLOUD_MAX_TIMER_MS, Math.max(0, cooldownUntil - Date.now())))
+    if (!secondsLeft) return
+    const timer = setTimeout(() => {
+      setLimits(previous => new Map([...previous].filter(([, until]) => until > Date.now())))
+    }, Math.min(1000, Math.max(0, cooldownUntil - Date.now())))
     return () => clearTimeout(timer)
-  }, [cooldownUntil])
+  }, [cooldownUntil, secondsLeft, limits])
 
   const setUsername = useCallback((value: string) => {
-    precheck.current?.abort(); setAvailable(null); setUsernameState(value)
+    precheck.current?.abort(); setAvailable(null); setUsernameState(value); setStatus(null)
   }, [])
   const setMode = useCallback((value: AuthMode) => {
+    if (busyRef.current || profile) return
     precheck.current?.abort()
+    setStatus(null); setVerification(null); setRecoveryCodeState(null)
     setAvailable(null); setPassword(''); setRecoveryCode(''); setModeState(value)
     if (value === 'signup') setUsernameState('')
-  }, [])
+  }, [profile])
   useEffect(() => {
-    if (mode !== 'signup' || profile || !server || cooldownUntil || busy || !username.trim()) return
+    if (mode !== 'signup' || profile || verification || !server || secondsLeft || busy || !username.trim()) return
     const ticket = scope.current.begin()
     precheck.current = ticket
     const timer = setTimeout(() => {
@@ -125,9 +182,9 @@ export function useCloudAccount(engine: GameEngine) {
       })()
     }, 350)
     return () => { clearTimeout(timer); ticket.abort(); ticket.finish() }
-  }, [busy, cooldownUntil, handleError, mode, profile, server, username])
+  }, [busy, secondsLeft, handleError, mode, profile, verification, server, username])
 
-  const run = useCallback(async (work: (api: CloudApi, ticket: Ticket) => Promise<void>, writing = false) => {
+  const run = useCallback(async (work: (api: CloudApi, ticket: Ticket) => Promise<void>, writing = false, login = '') => {
     if (!mounted.current || busyRef.current || !active.current.server || cooldownUntil > Date.now()) return
     precheck.current?.abort()
     const ticket = scope.current.begin()
@@ -136,7 +193,7 @@ export function useCloudAccount(engine: GameEngine) {
     try {
       await work(createCloudApi({ server: current.server, token: current.session?.token ?? '' }), ticket)
     } catch (error) {
-      if (ticket.current() && mounted.current) handleError(error, writing)
+      if (ticket.current() && mounted.current) handleError(error, writing, login)
     } finally {
       if (ticket.current() && mounted.current) { busyRef.current = false; setBusy(false) }
       ticket.finish()
@@ -144,25 +201,32 @@ export function useCloudAccount(engine: GameEngine) {
   }, [cooldownUntil, handleError])
 
   const submitAuth = useCallback(() => {
-    if ((mode === 'recovery' ? !recoveryCode.trim() : !username.trim() || !password) || profile) return
+    if (profile || busyRef.current || cooldownUntil > Date.now()) return
+    if (verification) {
+      void run((_, ticket) => verifyProfile(verification, ticket, freshRecoveryCode))
+      return
+    }
+    const code = normalizeRecoveryInput(recoveryCode)
+    if (mode === 'recovery' && !code) {
+      setStatus({ id: recoveryCode.trim() ? 'ui.cloud.134' : 'ui.cloud.133' })
+      return
+    }
+    if (mode !== 'recovery' && (!username.trim() || !password)) {
+      setStatus({ id: 'ui.cloud.135' })
+      return
+    }
     void run(async (api, ticket) => {
-      const auth = mode === 'recovery' ? await api.redeemRecovery(recoveryCode.trim(), undefined, ticket.signal)
+      const auth = mode === 'recovery' ? await api.redeemRecovery(code!, undefined, ticket.signal)
         : mode === 'signup' ? await api.signup(username.trim(), password, ticket.signal)
           : await api.login(username.trim(), password, ticket.signal)
       if (!ticket.current() || !mounted.current) return
-      if (auth.recoveryCode) rememberRecoveryCode(server, auth, auth.recoveryCode)
-      setRecoveryCodeState(pendingRecoveryCode(server, auth.playerId))
+      const { playerId, nickname, username: name, token } = auth
+      const pending = mode === 'signup' && auth.recoveryCode
+        ? { owner: { playerId, nickname, username: name }, code: auth.recoveryCode } : null
       setPassword(''); setRecoveryCode('')
-      const verified = await createCloudApi({ server, token: auth.token }).profile(ticket.signal)
-      if (!ticket.current() || !mounted.current) return
-      const confirmed = { ...verified, token: auth.token }
-      verifiedIdentity.current = `${server}\n${auth.token}`
-      saveCloudSession(server, confirmed)
-      active.current = { server, session: confirmed }
-      setPreferences(active.current); resetCloud(); setProfile(verified)
-      setStatus({ id: auth.recoveryCode ? 'ui.cloud.021' : 'ui.cloud.120' })
-    })
-  }, [mode, password, profile, recoveryCode, resetCloud, run, server, username])
+      await verifyProfile({ playerId, token, source: mode }, ticket, pending)
+    }, false, mode === 'login' ? loginKey : '')
+  }, [cooldownUntil, freshRecoveryCode, loginKey, mode, password, profile, recoveryCode, run, username, verification, verifyProfile])
 
   const localLogout = useCallback(() => { clearSession(); setStatus({ id: 'ui.cloud.122' }) }, [clearSession])
   const logout = useCallback(() => {
@@ -266,14 +330,17 @@ export function useCloudAccount(engine: GameEngine) {
     } finally { ticket.finish() }
   }, [freshRecoveryCode])
   const dismissRecovery = useCallback(() => {
-    if (freshRecoveryCode) rememberRecoveryCode(server, freshRecoveryCode.owner, null)
+    rememberRecoveryCode(server, active.current.session, null)
     setRecoveryCodeState(null)
-  }, [freshRecoveryCode, server])
+  }, [server])
 
   return {
-    serverConfigured: server !== '', session, profile, mode, setMode, username, setUsername, password, setPassword,
-    recoveryCode, setRecoveryCode, freshRecoveryCode, dismissRecovery, available, busy, applying, status, latest,
+    serverConfigured: server !== '', session, profile, mode, setMode, username, setUsername, password,
+    setPassword: (value: string) => { setPassword(value); setStatus(null) },
+    recoveryCode, setRecoveryCode: (value: string) => { setRecoveryCode(value); setStatus(null) },
+    freshRecoveryCode, dismissRecovery, available, busy, applying, latest, retryProfile: !!verification,
+    status: secondsLeft ? { id: loginLimit > globalLimit ? 'ui.cloud.108' : 'ui.cloud.107', params: { p1: secondsLeft } } : status,
     uploadConfirm, downloadCandidate, setUploadConfirm, setDownloadCandidate, submitAuth, logout, localLogout, localExitOffered,
-    refresh, previewUpload, confirmUpload, previewDownload, confirmDownload, copyRecovery, savePaused, coolingDown: cooldownUntil > Date.now(),
+    refresh, previewUpload, confirmUpload, previewDownload, confirmDownload, copyRecovery, savePaused, coolingDown: secondsLeft > 0,
   }
 }

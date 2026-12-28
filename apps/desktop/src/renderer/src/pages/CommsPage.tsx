@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { type CommsEntryView } from '@whale/core'
 import { Panel } from '@whale/ui'
 import { CommsDeviceFrame, CommsEave, CommsScreen } from '../panels/CommsReader'
+import { StationReplyAction } from '../panels/StationGuide'
 import { Glyph } from '../ui/Glyphs'
 import { HintIcon } from '../ui/Hint'
 import type { PageProps } from './common'
@@ -156,6 +157,7 @@ export function CommsPage({
                     <CommsEave
                       entry={current}
                       onGoto={onGoto}
+                      extra={current.id === 'msg-station-discovery' ? <StationReplyAction state={state} ctx={engine.ctx} /> : undefined}
                       /** 实例通讯的"弹面板"出口（2026-09-25）：入侵结算信 → 本场战果面板；
                        *  **2026-09-26 船长令**「**通讯内跳转**」⇒ 首匣那封信直达章鱼人兑换窗口 */
                       onAction={(a) => {

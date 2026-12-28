@@ -39,6 +39,7 @@ import { crestLabelOf } from '../ui/labelsText'
 import { ShipSprite } from '../ui/ShipSprite'
 import { slotName, roleName, CellDetail, GroupSection, moduleCellOf, shipCellOf, itemCellOf, blueprintCellOf, shipBlueprintCellOf } from './handbookDetail'
 import { handbookContentOrderOf } from '../ui/handbookOrder'
+import { stationGuide } from './StationGuide'
 
 type Tab = 'guide' | 'rules' | 'exchange' | 'items' | 'modules' | 'ships' | 'blueprints' | 'skills' | 'factions'
 type DetailTab = Tab | 'foe'
@@ -253,7 +254,23 @@ function handEntryHits(e: HandEntry, q: string): number {
   return e.paras.filter(([, t]) => t.toLowerCase().includes(q)).length
 }
 
-function guideGroupsOf(): HandGroup[] { return [
+function stationParagraphs(engine: GameEngine): HandEntry['paras'] {
+  const { enabled, discovered, hint } = stationGuide(engine.state, engine.ctx)
+  const paras: HandEntry['paras'] = [
+    [tr('ui.Handbook.244'), discovered ? tr('ui.Handbook.245') : tr('ui.stationGuide.012')],
+    [tr('ui.Handbook.180'), hint],
+  ]
+  if (!discovered) return paras
+  if (enabled) paras.push(
+    [tr('ui.playerStation.004'), tr('ui.Handbook.105')],
+    [tr('ui.stationSections.033'), tr('ui.stationGuide.007')],
+    [tr('ui.stationSections.005'), tr('ui.stationGuide.011')],
+  )
+  paras.push([tr('ui.playerStation.002'), tr('ui.stationGuide.008')])
+  return paras
+}
+
+function guideGroupsOf(station: HandEntry['paras'] = []): HandGroup[] { return [
   {
     title: tr("ui.Handbook.194"),
     entries: [
@@ -361,6 +378,7 @@ function guideGroupsOf(): HandGroup[] { return [
           [tr("ui.Handbook.047"), tr("ui.Handbook.208")],
         ],
       },
+      { title: tr('ui.playerStation.002'), paras: station },
       {
         title: tr("ui.MapPage.006"),
         paras: [
@@ -540,7 +558,7 @@ const guideNotesOf = (): string[] => [
 ]
 
 
-const ruleGroupsOf = (): HandGroup[] => [
+const ruleGroupsOf = (station: HandEntry['paras'] = []): HandGroup[] => [
   {
     get title() { return tr("ui.Handbook.064") },
     entries: [
@@ -735,8 +753,7 @@ const ruleGroupsOf = (): HandGroup[] => [
         get title() { return tr("ui.Handbook.102") },
         paras: [
           [tr("ui.Handbook.103"), tr("ui.Handbook.104")],
-          [tr("ui.Handbook.244"), tr("ui.Handbook.245")],
-          [tr("ui.Handbook.180"), tr("ui.Handbook.105")],
+          ...station,
         ],
       },
     ],
@@ -946,8 +963,9 @@ export function Handbook({
     c.name.toLowerCase().includes(q) ||
     c.sub.toLowerCase().includes(q) ||
     String(c.raw.description ?? '').toLowerCase().includes(q)
-  const guideGroups = guideGroupsOf()
-  const RULE_SECTS = ruleGroupsOf()
+  const station = stationParagraphs(engine)
+  const guideGroups = guideGroupsOf(station)
+  const RULE_SECTS = ruleGroupsOf(station)
   const EXCHANGE_SECTS = exchangeGroupsOf()
   const guideNotes = guideNotesOf()
   const sects: HandGroup[] =

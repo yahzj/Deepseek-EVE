@@ -1,13 +1,15 @@
 import { LogIn, Orbit } from 'lucide-react'
 import type { GameState, SimContext } from '@whale/core'
-import { ancientStationDiscovered, ANCIENT_STATION_ID, stationMapComplete } from '../../../../../../packages/core/src/playerStation/discovery'
-import { POPULATION_SOURCE_COUNT } from '../../../../../../packages/core/src/playerStation/population'
-import { stationPreviewEnabled } from '../game/debugFlag'
+import { ANCIENT_STATION_ID } from '../../../../../../packages/core/src/playerStation/discovery'
+import { STATION_SOURCE_SIZE } from '../../../../../../packages/core/src/playerStation/stationLimits'
 import { tr } from '../i18n/locale'
+import { openPlayerStation, stationGuide } from './StationGuide'
 
 export function AncientStationCard({ state, ctx }: { state: GameState; ctx: SimContext }) {
-  if (!ancientStationDiscovered(state, ctx)) return null
+  const guide = stationGuide(state, ctx)
+  if (!guide.discovered) return null
   const people = state.playerStation?.population.people
+  const total = people?.length ?? STATION_SOURCE_SIZE
   const residents = people?.filter(person => person.status === 'resident').length ?? 0
   const reserved = people?.filter(person => person.status !== 'dormant' && person.status !== 'resident').length ?? 0
   const protectedCount = people?.filter(person => person.status === 'protected').length ?? 0
@@ -24,17 +26,17 @@ export function AncientStationCard({ state, ctx }: { state: GameState; ctx: SimC
         </span>
         <span className="app-dim app-ga-desc">{tr('ui.playerStation.003')}</span>
         <div className="app-ga-desc" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--wui-sp-4) var(--wui-sp-10)', fontVariantNumeric: 'tabular-nums' }}>
-          <span>{tr('ui.playerStation.005', { p1: people?.length ?? POPULATION_SOURCE_COUNT })}</span>
+          <span>{tr('ui.playerStation.005', { p1: total })}</span>
+          <span>{tr('ui.stationGuide.009', { p1: total - residents - reserved })}</span>
           <span>{tr('ui.playerStation.006', { p1: residents })}</span>
           <span>{tr('ui.playerStation.007', { p1: reserved })}</span>
           <span>{tr('ui.playerStation.008', { p1: protectedCount })}</span>
         </div>
+        <span className="app-ga-desc">{guide.hint}</span>
       </div>
-      {stationPreviewEnabled() && stationMapComplete(state, ctx) && (
+      {guide.accessible && (
         <button type="button" className="app-btn" title={tr('ui.playerStation.004')}
-          onClick={() => {
-            window.dispatchEvent(new Event('whale-open-player-station'))
-          }}>
+          onClick={openPlayerStation}>
           <span className="app-ico"><LogIn size={13} aria-hidden="true" /></span>{tr('ui.playerStation.004')}
         </button>
       )}

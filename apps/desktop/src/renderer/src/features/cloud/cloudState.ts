@@ -1,6 +1,6 @@
 import { ironmanOn, loadSaveFile, SaveError } from '@whale/core'
 import { CloudApiError } from './api'
-import type { CloudProfile, CloudSave } from './types'
+import type { CloudAuthResponse, CloudProfile, CloudSave } from './types'
 
 export type CloudNotice = { id: string; params?: Record<string, string | number> }
 export type CloudTarget = { server: string; playerId: number }
@@ -42,7 +42,7 @@ const ERROR_IDS: Readonly<Record<string, string>> = {
   username_taken: 'ui.cloud.016', nickname_taken: 'ui.cloud.016',
   bad_username: 'ui.cloud.103', bad_format: 'ui.cloud.103', bad_nickname: 'ui.cloud.103',
   bad_password: 'ui.cloud.104',
-  bad_recovery_code: 'ui.cloud.105', recovery_not_found: 'ui.cloud.105', account_not_found: 'ui.cloud.105',
+  bad_recovery_code: 'ui.cloud.134', recovery_not_found: 'ui.cloud.105', account_not_found: 'ui.cloud.105',
   device_in_use: 'ui.cloud.106', bad_device_code: 'ui.cloud.106', crypto_unavailable: 'ui.cloud.106',
   invalid_server: 'ui.cloud.109', insecure_server: 'ui.cloud.109',
   network_error: 'ui.cloud.110', timeout: 'ui.cloud.111', save_conflict: 'ui.cloud.112',
@@ -78,19 +78,18 @@ export function matchesCloudTarget(preview: CloudTarget, server: string, playerI
   return preview.server === server && preview.playerId === playerId
 }
 
-const recoveryCodes = new Map<string, Map<number, PendingRecovery>>()
-export function pendingRecoveryCode(server: string, playerId?: number): PendingRecovery | null {
-  const codes = recoveryCodes.get(server)
-  if (playerId !== undefined) return codes?.get(playerId) ?? null
-  return codes ? [...codes.values()].at(-1) ?? null : null
+export function normalizeRecoveryInput(value: string): string | null {
+  const compact = value.replace(/[\s-]/g, '')
+  return /^[A-Za-z0-9]{16}$/.test(compact) ? compact.toUpperCase() : null
 }
-export function rememberRecoveryCode(server: string, owner: CloudProfile, code: string | null): void {
-  let codes = recoveryCodes.get(server)
-  if (code) {
-    if (!codes) { codes = new Map(); recoveryCodes.set(server, codes) }
-    codes.set(owner.playerId, { owner: { playerId: owner.playerId, username: owner.username, nickname: owner.nickname }, code })
-  } else {
-    codes?.delete(owner.playerId)
-    if (!codes?.size) recoveryCodes.delete(server)
-  }
+
+const recoveryCodes = new WeakMap<CloudAuthResponse, { server: string; value: PendingRecovery }>()
+export function pendingRecoveryCode(server: string, session: CloudAuthResponse | null): PendingRecovery | null {
+  const entry = session && recoveryCodes.get(session)
+  return entry && entry.server === server && entry.value.owner.playerId === session?.playerId ? entry.value : null
+}
+export function rememberRecoveryCode(server: string, session: CloudAuthResponse | null, value: PendingRecovery | null): void {
+  if (!session) return
+  if (value && value.owner.playerId === session.playerId) recoveryCodes.set(session, { server, value })
+  else recoveryCodes.delete(session)
 }

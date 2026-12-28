@@ -8,12 +8,12 @@
 
   var FEEDBACK_ENDPOINT = 'https://game.bajibaji.party:7777/api/feedback'
   var SLOW_MS = 15000
-  var FAIL_MS = 75000
+  var WAIT_MS = 75000
   try {
     var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection
     var effective = connection && connection.effectiveType ? String(connection.effectiveType) : ''
-    if (effective === 'slow-2g' || effective === '2g') FAIL_MS = 150000
-    else if (effective === '3g') FAIL_MS = 110000
+    if (effective === 'slow-2g' || effective === '2g') WAIT_MS = 150000
+    else if (effective === '3g') WAIT_MS = 110000
   } catch (err) {}
   var SELF_HOSTS = ['game.bajibaji.party', '123.207.188.192']
 
@@ -53,22 +53,28 @@
     if (panel) panel.hidden = false
   }
 
-  // ⟪文案调整 2026-12-28⟫ 只在有备用入口时提示切换，旧浏览器单独提示。
+  // ⟪文案调整 2026-12-28⟫ 等待可自行恢复，只有明确失败才中断提示。
   var COPY = {
-    'SG-01': {
-      title: pick('星门同步链路无响应', 'Stargate sync link unresponsive'),
-      advice: pick('引擎固件还没传到舰桥。请检查网络后重新自检。', 'The firmware did not reach the bridge. Check your network and run diagnostics again.')
-    },
-    'SG-02': {
+    offline: {
       title: pick('通讯阵列离线', 'Communications array offline'),
       advice: pick('旗舰当前没有联网，无法同步引擎固件。连上网络后点「重新自检」。', 'The flagship is offline and cannot sync its firmware. Reconnect and select Run Diagnostics Again.')
     },
-    'SG-03': {
-      title: pick('引擎固件无法解析', 'Unreadable engine firmware'),
+    unsupported: {
+      title: pick('当前浏览器无法运行游戏', 'This browser cannot run the game'),
+      advice: pick('请用最新版浏览器打开原网址。在应用内打开时，请改用系统浏览器，或更新 Android 系统 WebView。请保留原浏览器的存档。', 'Open the same address in an up-to-date browser. If you are in an app, use your system browser or update Android System WebView. Keep the save in your original browser.')
+    },
+    resource: {
+      title: pick('引擎包载入失败', 'Engine download failed'),
       advice: pick('网络中断或缓存过期都可能导致固件载入失败。请点「重新自检」。', 'The connection may have dropped or the cached firmware may be out of date. Select Run Diagnostics Again.')
+    },
+    runtime: {
+      title: pick('星门引擎启动失败', 'The stargate engine failed to start'),
+      advice: pick('请重新自检。如果仍然无法启动，可以展开「诊断与反馈」提交问题。', 'Run diagnostics again. If the engine still cannot start, open Diagnostics and Feedback to report the issue.')
     }
   }
   var supportsModules = typeof HTMLScriptElement !== 'undefined' && 'noModule' in HTMLScriptElement.prototype
+  var unsupported = !supportsModules || typeof structuredClone !== 'function' ||
+    typeof Object.hasOwn !== 'function' || typeof Array.prototype.at !== 'function'
 
   function nowMs() {
     return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()
@@ -76,11 +82,12 @@
 
   var startedAt = nowMs()
   var handedOver = false
+  var received = false
   var failed = false
   var tickTimer = 0
-  var slowTimer = 0
-  var failTimer = 0
+  var probeTimer = 0
   var slowMode = false
+  var waiting = false
 
   function byId(id) {
     return document.getElementById(id)
@@ -89,6 +96,11 @@
   function setText(id, text) {
     var el = byId(id)
     if (el) el.textContent = text
+  }
+
+  function show(id, visible) {
+    var el = byId(id)
+    if (el) el.hidden = !visible
   }
 
   function elapsedSeconds() {
@@ -106,8 +118,8 @@
 
   function clearTimers() {
     if (tickTimer) { clearInterval(tickTimer); tickTimer = 0 }
-    if (slowTimer) { clearTimeout(slowTimer); slowTimer = 0 }
-    if (failTimer) { clearTimeout(failTimer); failTimer = 0 }
+    if (probeTimer) { clearTimeout(probeTimer); probeTimer = 0 }
+    document.removeEventListener('visibilitychange', syncStatus)
   }
 
   function waited(seconds) {
@@ -118,18 +130,23 @@
     return pick('自检代号 ', 'Diagnostic code ') + code
   }
 
-  function publicSummary(code, seconds) {
+  function publicSummary(code, seconds, reason) {
+    var host = location.hostname
+    var site = host === 'yahzj.github.io' ? 'Pages' : location.origin === 'https://game.bajibaji.party:7777' ? '7777' : 'Web'
+    var build = /\/assets\/index-([A-Za-z0-9_-]{8,12})\.js$/.exec(entryScriptSrc().split(/[?#]/)[0])
     return [
       checkCode(code),
       pick('同步星门引擎包', 'Syncing the stargate engine package'),
-      waited(seconds)
+      waited(seconds),
+      site + ' · ' + (build ? build[1] : 'web') + ' · ' + reason + ' · ' +
+        (retried ? pick('已重试', 'Retried') : pick('未重试', 'No retry'))
     ].join('\n')
   }
 
-  function localDiagnostics(code, seconds, detail) {
+  function localDiagnostics(summary, detail) {
     var lines = [
       pick('本地诊断，请勿公开分享', 'Local diagnostics — keep private'),
-      publicSummary(code, seconds),
+      summary,
       pick('平台：web', 'Platform: web'),
       pick('地址：', 'Address: ') + location.origin + location.pathname,
       pick('引擎包：', 'Engine bundle: ') + entryScriptSrc(),
@@ -179,7 +196,7 @@
     return null
   }
 
-  function sendFeedback(button, code, seconds) {
+  function sendFeedback(button, code, summary) {
     if (button.disabled) return
     if (typeof fetch !== 'function') {
       note(pick('当前浏览器不支持提交反馈。请更新浏览器后再试。', 'This browser cannot send reports. Update your browser and try again.'))
@@ -202,7 +219,7 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           kind: 'bug',
-          text: publicSummary(code, seconds),
+          text: summary,
           images: [],
           meta: { version: 'web', platform: 'web', bootCode: code }
         })
@@ -229,77 +246,88 @@
     }
   }
 
-  function fail(code, detail) {
-    if (failed || handedOver) return
-    failed = true
-    var seconds = elapsedSeconds()
-    if (code !== 'SG-01' && code !== 'SG-02' && code !== 'SG-03') code = 'SG-03'
-    clearTimers()
-    hideSlowHint()
-    var splash = byId('boot-splash')
-    if (splash) splash.className = 'boot-splash is-failed'
-    var box = byId('boot-fail')
-    if (box) box.hidden = false
-    var copy = COPY[code]
-    var fallback = fallbackEntry()
-    var advice = copy.advice
-    if (!supportsModules) {
-      advice = pick('当前浏览器无法运行星门引擎。请更新浏览器后重新载入。', 'This browser cannot run the Stargate engine. Update your browser and reload.')
-    } else if (fallback && code !== 'SG-02') {
-      advice += pick('也可以换用备用星门入口。', ' You can also try the backup stargate.')
-    }
-    setText('boot-fail-title', copy.title)
-    setText('boot-fail-advice', advice)
-    setText('boot-fail-code', checkCode(code) + ' · ' + waited(seconds))
+  var summary = ''
+  function preview(code, reason) {
+    summary = publicSummary(code, elapsedSeconds(), reason)
+    setText('boot-summary', summary)
+  }
+
+  function showOptions(code, reason, detail, allowBackup) {
+    show('boot-options', true)
     var link = byId('boot-fallback')
-    if (link) {
-      if (fallback === null) {
-        link.hidden = true
-      } else {
-        link.hidden = false
-        link.href = fallback
-      }
-    }
+    var fallback = allowBackup && fallbackEntry()
+    show('boot-switch-note', !!fallback)
+    show('boot-fallback', !!fallback)
+    if (link && fallback) link.href = fallback
     var retry = byId('boot-retry')
+    show('boot-retry', !unsupported)
     if (retry) retry.onclick = function () { location.reload() }
     setText('boot-report', pick('公开提交到 GitHub', 'Post publicly to GitHub'))
     setText('boot-copy', pick('复制本地诊断', 'Copy local diagnostics'))
+    preview(code, reason)
     var report = byId('boot-report')
-    if (report) report.onclick = function () { sendFeedback(report, code, seconds) }
+    if (report) report.onclick = function () { sendFeedback(report, code, summary) }
     var copyBtn = byId('boot-copy')
     if (copyBtn) copyBtn.onclick = function () {
-      copyText(localDiagnostics(code, seconds, detail), function (ok) {
+      copyText(localDiagnostics(summary, detail), function (ok) {
         note(ok
           ? pick('本地诊断已复制，请勿公开分享。', 'Local diagnostics copied. Keep them private.')
           : pick('复制失败，请记下自检代号。', 'Copy failed. Write down the diagnostic code.'))
       })
     }
+  }
+
+  function fail(reason, detail) {
+    if (failed || handedOver || (received && (reason !== 'runtime' || !byId('boot-splash')))) return
+    failed = true
+    clearTimers()
+    hideSlowHint()
+    var splash = byId('boot-splash')
+    if (splash) splash.className = 'boot-splash is-failed'
+    var code = reason === 'offline' ? 'SG-02' : 'SG-03'
+    var copy = unsupported ? COPY.unsupported : COPY[reason] || COPY.resource
+    setText('boot-fail-title', copy.title)
+    setText('boot-fail-advice', copy.advice)
+    setText('boot-fail-code', checkCode(code) + ' · ' + waited(elapsedSeconds()))
+    show('boot-fail', true)
+    showOptions(code, reason, detail, !unsupported && reason !== 'offline')
     try { console.error('[boot] ' + code, detail || '') } catch (err) {}
   }
 
   function bundleReady() {
-    if (handedOver) return
+    if (handedOver || received || unsupported) return
+    received = true
+    failed = false
+    clearTimers()
     hideSlowHint()
     clearFirmwareRetry()
-    clearTimers()
-    if (failed) return
+    show('boot-fail', false)
+    var splash = byId('boot-splash')
+    if (splash) splash.className = 'boot-splash'
     setStatus(pick('引擎包已同步 · 正在接管舰桥……', 'Engine synced · Taking control of the bridge…'))
     setFill(20)
   }
 
   function handover() {
+    bundleReady()
     handedOver = true
-    hideSlowHint()
-    clearFirmwareRetry()
-    clearTimers()
   }
 
   var FW_RETRY_KEY = 'whale:boot:fw-retry'
+  var retried = /[?&]_fw=\d+(?:&|$)/.test(location.search)
+  try { retried = retried || sessionStorage.getItem(FW_RETRY_KEY) === '1' } catch (err) {}
   var retrying = false
   var probing = false
 
   function clearFirmwareRetry() {
     try { sessionStorage.removeItem(FW_RETRY_KEY) } catch (err) {}
+    if (retried) {
+      try {
+        var url = new URL(location.href)
+        url.searchParams.delete('_fw')
+        history.replaceState(history.state, '', url.toString())
+      } catch (err) {}
+    }
   }
 
   function reloadWithFreshFirmware() {
@@ -324,43 +352,43 @@
   }
 
   function hideSlowHint() {
-    var hint = byId('boot-slow-hint')
-    if (hint) hint.hidden = true
+    show('boot-slow-hint', false)
+    show('boot-switch-note', false)
+    show('boot-wait', false)
+    show('boot-options', false)
   }
 
   function describeLoadFailure(src) {
     if (!src) {
-      fail('SG-03', pick('引擎包脚本加载失败', 'Engine script failed to load'))
+      fail('resource', pick('引擎包脚本加载失败', 'Engine script failed to load'))
       return
     }
     var name = src.replace(/[?#].*$/, '').replace(/^.*\//, '')
-    function done(extra) {
-      fail('SG-03', pick(
+    function done(reason, extra) {
+      fail(reason, pick(
         '引擎包脚本加载失败（' + name + '，' + extra + '，已自动重新同步 1 次）',
         'Engine script failed to load after one retry (' + name + ', ' + extra + ')'
       ))
     }
-    var blocked = pick('请求被线路阻断', 'Request blocked')
+    function blocked() { done('resource', pick('请求未成功', 'Request failed')) }
+    probeTimer = setTimeout(function () { done('probe-timeout', pick('检查超时', 'Check timed out')) }, 4000)
     try {
-      fetch(src, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
-        done('HTTP ' + res.status)
-      }).catch(function () {
-        done(blocked)
-      })
+      fetch(src, { method: 'HEAD', cache: 'no-store', credentials: 'omit', redirect: 'error' }).then(function (res) {
+        done(res.status === 404 ? 'resource-404' : 'resource', 'HTTP ' + res.status)
+      }, blocked)
     } catch (err) {
-      done(blocked)
+      blocked()
     }
   }
 
   function handleScriptFailure(target) {
-    if (handedOver || failed || retrying || probing) return
+    if (handedOver || received || failed || retrying || probing) return
+    if (navigator.onLine === false) return fail('offline')
     var src = scriptSourceOf(target)
-    var tried = /[?&]_fw=\d+(?:&|$)/.test(location.search)
-    try { tried = tried || sessionStorage.getItem(FW_RETRY_KEY) === '1' } catch (err) {}
-    if (!tried) {
+    clearTimers()
+    hideSlowHint()
+    if (!retried) {
       retrying = true
-      clearTimers()
-      hideSlowHint()
       try { sessionStorage.setItem(FW_RETRY_KEY, '1') } catch (err) {}
       setStatus(pick('引擎包不完整 · 正在重新同步固件……', 'Incomplete engine download · Retrying sync…'))
       setFill(0)
@@ -368,64 +396,76 @@
       return
     }
     probing = true
+    setStatus(pick('正在检查引擎包……', 'Checking the engine bundle…'))
     describeLoadFailure(src)
   }
 
   window.__WHALE_BOOT__ = {
     startedAt: startedAt,
+    unsupported: unsupported,
     bundleReady: bundleReady,
     handover: handover,
-    fail: function (code, detail) { fail(code, detail) }
+    fail: function (code, detail) { fail(code === 'SG-02' ? 'offline' : 'runtime', detail) }
   }
 
   showSplash()
-  if (!supportsModules) {
-    fail('SG-03', pick('浏览器不支持模块脚本', 'This browser does not support JavaScript modules'))
+  if (unsupported) {
+    fail(!supportsModules ? 'modules' : typeof structuredClone !== 'function' ? 'clone' : 'browser-api',
+      pick('浏览器缺少必要功能', 'Required browser features are unavailable'))
     return
   }
   if (navigator.onLine === false) {
-    fail('SG-02')
+    fail('offline')
     return
   }
 
-  window.addEventListener('offline', function () {
-    if (!handedOver) fail('SG-02')
-  })
+  window.addEventListener('offline', function () { fail('offline') })
   window.addEventListener('error', function (event) {
-    if (handedOver) return
+    if (handedOver || failed) return
     var target = event.target
     if (target && target.tagName === 'SCRIPT') {
-      handleScriptFailure(target)
+      if (target.type === 'module') handleScriptFailure(target)
       return
     }
-    if (!failed) fail('SG-03', event.message || '')
+    if (!received && /unexpected token ['"]?\?/i.test(event.message || '')) {
+      unsupported = true
+      window.__WHALE_BOOT__.unsupported = true
+      fail('syntax', event.message)
+      return
+    }
+    fail('runtime', event.message || '')
   }, true)
   window.addEventListener('unhandledrejection', function () {
-    if (!handedOver && !failed) fail('SG-03', pick('脚本执行异常', 'Script execution failed'))
+    fail('runtime', pick('脚本执行异常', 'Script execution failed'))
   })
 
   function syncStatus() {
-    if (handedOver || failed) return
+    if (handedOver || received || failed || probing || retrying || document.hidden) return
+    if (navigator.onLine === false) return fail('offline')
+    var elapsed = nowMs() - startedAt
+    if (!waiting && elapsed >= WAIT_MS) {
+      waiting = true
+      slowMode = true
+      show('boot-slow-hint', false)
+      show('boot-wait', true)
+      showOptions('SG-01', 'waiting', '', true)
+    } else if (!slowMode && elapsed >= SLOW_MS) {
+      slowMode = true
+      var slowLink = byId('boot-slow-fallback')
+      var fallback = fallbackEntry()
+      if (slowLink && fallback) {
+        slowLink.href = fallback
+        show('boot-slow-hint', true)
+        show('boot-switch-note', true)
+      }
+    }
     var status = slowMode
       ? pick('星门同步链路较慢，仍在等待固件', 'Slow Stargate link, still waiting for firmware')
       : pick('正在启动星门引擎', 'Starting the Stargate engine')
     setStatus(status + ' · ' + waited(elapsedSeconds()))
+    if (waiting && !byId('boot-report').disabled) preview('SG-01', 'waiting')
   }
 
+  document.addEventListener('visibilitychange', syncStatus)
   tickTimer = setInterval(syncStatus, 1000)
-  slowTimer = setTimeout(function () {
-    if (handedOver || failed) return
-    slowMode = true
-    syncStatus()
-    var hint = byId('boot-slow-hint')
-    var slowLink = byId('boot-slow-fallback')
-    var fallback = fallbackEntry()
-    if (hint && slowLink && fallback) {
-      slowLink.href = fallback
-      hint.hidden = false
-    }
-  }, SLOW_MS)
-  failTimer = setTimeout(function () {
-    if (!handedOver && !failed) fail('SG-01')
-  }, FAIL_MS)
 })()

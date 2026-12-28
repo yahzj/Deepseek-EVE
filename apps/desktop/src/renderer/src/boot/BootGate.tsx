@@ -14,6 +14,7 @@ import {
 
 export interface PreBundleBootBridge {
   startedAt?: number
+  unsupported?: boolean
   bundleReady?: () => void
   handover?: () => void
   fail?: (code: string, detail?: string) => void
@@ -188,7 +189,7 @@ export function BootGate(): ReactElement {
   const percent = bootCompletedPercentOf(current.stage)
   const stageSeconds = (current.stageElapsedMs / 1000).toFixed(1)
   const totalSeconds = (current.totalElapsedMs / 1000).toFixed(0)
-  const fallback = fallbackEntry()
+  const fallback = code === 'SG-02' ? null : fallbackEntry()
 
   const onCopy = (): void => {
     if (code === null) return
@@ -238,11 +239,12 @@ export function BootGate(): ReactElement {
                 {copied ? tr('ui.boot.204') : tr('ui.boot.203')}
               </button>
               {fallback !== null ? (
-                <a className="boot-splash__btn" href={fallback}>
+                <a className="boot-splash__btn" href={fallback} target="_blank" rel="noopener noreferrer" aria-describedby="boot-transfer">
                   {tr('ui.boot.213')}
                 </a>
               ) : null}
             </div>
+            {fallback !== null && <div id="boot-transfer" className="boot-splash__fail-advice">{tr('ui.boot.227')}</div>}
             <div className="boot-splash__fail-note">{tr('ui.boot.212')}</div>
           </>
         )}
