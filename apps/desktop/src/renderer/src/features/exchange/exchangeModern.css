@@ -1,0 +1,876 @@
+@import './duel/duelModern.css';
+
+.app-root.is-layout-modern:not(.is-mobile-layout):has(.app-log-side:not(.is-collapsed)) .app-page-content[data-page='exchange'] {
+  --exm-log-width: 320px;
+}
+
+.app-root.is-layout-modern:not(.is-mobile-layout) .app-page-content[data-page='exchange'] > .ex-page {
+  max-width: calc(100% - max(0px, var(--exm-log-width, 16px) - max(0px, (100vw - var(--app-max-w)) / 2)));
+  align-self: flex-start;
+  width: 100%;
+}
+
+#root .app-root.is-layout-modern .ex-page,
+html:has(.app-root.is-layout-modern) dialog.xd.xd-modal {
+  --exm-primary: var(--wui-hud-primary);
+  --exm-gold: var(--wui-gold);
+  --exm-gold-ink: var(--wui-gold-soft);
+  --exm-danger: var(--wui-danger-deep);
+  --exm-amber: var(--wui-amber);
+  --exm-line: rgb(var(--exm-primary) / 0.24);
+  --exm-line-soft: rgb(var(--exm-primary) / 0.13);
+  --exm-line-strong: rgb(var(--exm-primary) / 0.62);
+  --exm-surface: rgb(var(--wui-hud-surface-raised) / 0.88);
+  --exm-surface-soft: rgb(var(--wui-hud-surface) / 0.92);
+  --exm-surface-deep: rgb(var(--wui-hud-surface-deep) / 0.94);
+  --exm-field: rgb(var(--wui-hud-surface-deep) / 0.78);
+  --exm-ink: rgb(var(--wui-hud-text));
+  --exm-ink-soft: rgb(var(--wui-hud-text-soft));
+  --exm-muted: rgb(var(--wui-hud-text-muted));
+  --exm-dim: rgb(var(--wui-hud-text-dim));
+  --exm-panel-bg: linear-gradient(180deg, rgb(var(--wui-hud-surface-raised) / 0.9), rgb(var(--wui-hud-surface-deep) / 0.92));
+  --exm-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+#root .app-root.is-layout-modern .ex-page {
+  color: var(--exm-ink);
+  font-family: var(--wui-font);
+  font-variant-numeric: tabular-nums lining-nums;
+  background:
+    linear-gradient(90deg, rgb(var(--exm-primary) / 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(rgb(var(--exm-primary) / 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    radial-gradient(120% 72% at 50% -10%, rgb(var(--exm-primary) / 0.13), transparent 58%),
+    rgb(var(--wui-hud-bg-base));
+}
+
+#root .app-root.is-layout-modern .ex-page :is(button, input, select, textarea, summary, a, [tabindex]):focus-visible {
+  outline: 2px solid rgb(var(--exm-primary));
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(var(--exm-primary) / 0.16);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.ex-num, .pvs-last b, .pvs-quote-foot b, .pvs-balance b, .pvipo-metrics dd, .pvipo-list dd, .pvl-terms dd, .pvl-row b, .xd-figures strong, .xd-match strong, .xr-values dd) {
+  font-family: var(--wui-mono);
+  font-feature-settings: 'tnum' 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: 0.015em;
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvs-panel h3, .pvs-help h2, .pvs-help h3, .ex-panel-title, .ex-modal-title, .xd h2, .xd h3, .xd .xd-label, .pvipo-head h3, .pvl-compose h3, .pvl-root .pvl-row strong, .xr-summary h3, .xr-summary h4) {
+  color: var(--exm-ink-soft);
+  font-weight: 600;
+  letter-spacing: 0.055em;
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-dim {
+  color: var(--exm-muted);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-bar {
+  position: relative;
+  border: 1px solid var(--exm-line);
+  border-top-color: var(--exm-line-strong);
+  background:
+    linear-gradient(110deg, rgb(var(--exm-primary) / 0.16), transparent 25%),
+    repeating-linear-gradient(90deg, rgb(var(--exm-primary) / 0.035) 0 1px, transparent 1px 24px),
+    linear-gradient(180deg, rgb(var(--wui-hud-surface-raised) / 0.94), rgb(var(--wui-hud-surface-deep) / 0.94));
+  box-shadow: inset 0 1px 0 rgb(var(--wui-hud-text-soft) / 0.07), 0 12px 28px rgb(var(--wui-hud-bg-base) / 0.2);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-bar::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 96px;
+  height: 2px;
+  background: linear-gradient(90deg, rgb(var(--exm-primary)), rgb(var(--exm-primary) / 0.32) 62%, transparent);
+  box-shadow: 0 0 10px rgb(var(--exm-primary) / 0.38);
+  pointer-events: none;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-brand {
+  color: rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-brand {
+  padding-right: 16px;
+  border-right: 1px solid rgb(var(--exm-primary) / 0.18);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-brand > svg {
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  border: 1px solid rgb(var(--exm-primary) / 0.46);
+  background: rgb(var(--exm-primary) / 0.09);
+  box-shadow: inset 0 0 12px rgb(var(--exm-primary) / 0.13);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-brand-copy strong {
+  color: var(--exm-ink-soft);
+  letter-spacing: 0.13em;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-brand-copy > span {
+  color: rgb(var(--exm-primary) / 0.82);
+  font-family: var(--wui-mono);
+  letter-spacing: 0.08em;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-mode {
+  padding: 3px;
+  border: 1px solid rgb(var(--exm-primary) / 0.3);
+  background: rgb(var(--wui-hud-surface-deep) / 0.72);
+  box-shadow: inset 0 1px 4px rgb(var(--wui-hud-bg-base) / 0.48);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-mode button {
+  border: 1px solid transparent;
+  color: var(--exm-muted);
+  font-weight: 600;
+  letter-spacing: 0.075em;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease, box-shadow 130ms ease;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-mode button:enabled:hover {
+  border-color: rgb(var(--exm-primary) / 0.34);
+  background-color: rgb(var(--exm-primary) / 0.1);
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-mode button[aria-pressed='true'] {
+  border-color: rgb(var(--exm-primary) / 0.66);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.24), rgb(var(--exm-primary) / 0.08));
+  color: var(--exm-ink-soft);
+  box-shadow: inset 0 0 0 1px rgb(var(--exm-primary) / 0.1), inset 0 -2px 0 rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-mode button[aria-pressed='true']:enabled:hover {
+  border-color: rgb(var(--exm-primary) / 0.86);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.3), rgb(var(--exm-primary) / 0.12));
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-indicator {
+  inset: auto 12% -1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(var(--exm-primary)) 22%, rgb(var(--exm-primary)) 78%, transparent);
+  box-shadow: 0 0 10px rgb(var(--exm-primary) / 0.55);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-balance {
+  padding: 4px 10px 4px 9px;
+  border: 1px solid var(--exm-line-soft);
+  border-left: 2px solid rgb(var(--exm-primary) / 0.72);
+  background: linear-gradient(90deg, rgb(var(--exm-primary) / 0.08), rgb(var(--wui-hud-surface-deep) / 0.36) 68%);
+  color: var(--exm-muted);
+  letter-spacing: 0.045em;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-balance b {
+  color: var(--exm-ink-soft);
+  font-weight: 600;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-balance.is-frozen {
+  border-left-color: rgb(var(--exm-primary) / 0.28);
+  background: rgb(var(--wui-hud-surface-deep) / 0.34);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-balance.is-frozen b {
+  color: var(--exm-muted);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-btn {
+  border-color: rgb(var(--exm-primary) / 0.32);
+  background: linear-gradient(180deg, rgb(var(--wui-hud-surface-raised) / 0.94), rgb(var(--wui-hud-surface) / 0.92));
+  color: var(--exm-ink);
+  font-weight: 500;
+  letter-spacing: 0.035em;
+  box-shadow: inset 0 1px 0 rgb(var(--wui-hud-text-soft) / 0.07);
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease, box-shadow 130ms ease, scale 150ms var(--exm-ease);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-btn:enabled:hover {
+  border-color: rgb(var(--exm-primary) / 0.72);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.2), rgb(var(--exm-primary) / 0.08));
+  color: var(--exm-ink-soft);
+  box-shadow: inset 0 1px 0 rgb(var(--exm-primary) / 0.16), 0 0 12px rgb(var(--exm-primary) / 0.16);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-btn:enabled:active,
+#root .app-root.is-layout-modern .ex-page .ex-primary:enabled:active,
+#root .app-root.is-layout-modern .ex-page .ex-mini-btn:enabled:active {
+  filter: brightness(0.92);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-btn.is-primary,
+#root .app-root.is-layout-modern .ex-page .pvs-btn[aria-pressed='true'] {
+  border-color: rgb(var(--exm-primary) / 0.72);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.25), rgb(var(--exm-primary) / 0.1));
+  color: var(--exm-ink-soft);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgb(var(--exm-primary) / 0.11), 0 0 12px rgb(var(--exm-primary) / 0.11);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-btn.is-primary:enabled:hover,
+#root .app-root.is-layout-modern .ex-page .pvs-btn[aria-pressed='true']:enabled:hover {
+  border-color: rgb(var(--exm-primary) / 0.95);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.32), rgb(var(--exm-primary) / 0.14));
+  color: rgb(var(--wui-hud-text));
+  box-shadow: inset 0 0 0 1px rgb(var(--exm-primary) / 0.15), 0 0 15px rgb(var(--exm-primary) / 0.2);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-btn.is-deposit {
+  border-color: rgb(var(--exm-gold) / 0.72);
+  background: linear-gradient(180deg, rgb(var(--exm-gold) / 0.2), rgb(var(--exm-gold) / 0.07));
+  color: rgb(var(--exm-gold-ink));
+  box-shadow: inset 3px 0 0 rgb(var(--exm-gold)), inset 0 1px 0 rgb(var(--exm-gold-ink) / 0.08);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-btn.is-deposit:enabled:hover {
+  border-color: rgb(var(--exm-gold));
+  background: linear-gradient(180deg, rgb(var(--exm-gold) / 0.28), rgb(var(--exm-gold) / 0.11));
+  color: rgb(var(--exm-gold-ink));
+  box-shadow: inset 3px 0 0 rgb(var(--exm-gold)), 0 0 14px rgb(var(--exm-gold) / 0.22);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-btn.is-withdraw {
+  border-color: rgb(var(--exm-danger) / 0.76);
+  background: linear-gradient(180deg, rgb(var(--exm-danger) / 0.18), rgb(var(--exm-danger) / 0.06));
+  color: rgb(var(--wui-danger));
+  box-shadow: inset 3px 0 0 rgb(var(--exm-danger)), inset 0 1px 0 rgb(var(--wui-danger) / 0.08);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-btn.is-withdraw:enabled:hover {
+  border-color: rgb(var(--exm-danger));
+  background: linear-gradient(180deg, rgb(var(--exm-danger) / 0.28), rgb(var(--exm-danger) / 0.1));
+  color: rgb(var(--wui-danger));
+  box-shadow: inset 3px 0 0 rgb(var(--exm-danger)), 0 0 14px rgb(var(--exm-danger) / 0.24);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-help-trigger {
+  border-color: rgb(var(--exm-primary) / 0.36);
+  background: rgb(var(--wui-hud-surface-deep) / 0.58);
+  color: var(--exm-ink-soft);
+  box-shadow: inset 0 -2px 0 rgb(var(--exm-primary) / 0.46);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-help-trigger:enabled:hover {
+  border-color: rgb(var(--exm-primary) / 0.78);
+  background: rgb(var(--exm-primary) / 0.14);
+  box-shadow: inset 0 -2px 0 rgb(var(--exm-primary)), 0 0 12px rgb(var(--exm-primary) / 0.14);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-nav {
+  position: relative;
+  border: 1px solid rgb(var(--exm-primary) / 0.22);
+  border-top-color: rgb(var(--exm-primary) / 0.5);
+  background:
+    linear-gradient(90deg, rgb(var(--exm-primary) / 0.08), transparent 34%),
+    linear-gradient(180deg, rgb(var(--wui-hud-surface) / 0.9), rgb(var(--wui-hud-surface-deep) / 0.86));
+  box-shadow: inset 0 1px 0 rgb(var(--wui-hud-text-soft) / 0.055);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-tabs .app-subtab {
+  position: relative;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--exm-muted);
+  font-weight: 500;
+  letter-spacing: 0.055em;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease, box-shadow 130ms ease;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-tabs .app-subtab:hover {
+  border-color: rgb(var(--exm-primary) / 0.24);
+  background: rgb(var(--exm-primary) / 0.07);
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-tabs .app-subtab.is-active {
+  border-color: rgb(var(--exm-primary) / 0.48);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.18), rgb(var(--exm-primary) / 0.055));
+  color: var(--exm-ink-soft);
+  box-shadow: inset 0 -2px 0 rgb(var(--exm-primary)), inset 0 1px 0 rgb(var(--exm-primary) / 0.16);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvs-panel, .pvs-empty, .ex-panel, .ex-pro-side-panel, .ex-pro-dock, .ex-company-panel.xr-panel) {
+  position: relative;
+  border: 1px solid var(--exm-line);
+  border-top-color: rgb(var(--exm-primary) / 0.58);
+  background: var(--exm-panel-bg);
+  box-shadow: inset 0 1px 0 rgb(var(--wui-hud-text-soft) / 0.06), 0 10px 24px rgb(var(--wui-hud-bg-base) / 0.16);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvs-panel, .ex-panel, .ex-pro-side-panel, .ex-pro-dock, .ex-company-panel.xr-panel)::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 28px;
+  height: 9px;
+  border-top: 2px solid rgb(var(--exm-primary));
+  border-left: 2px solid rgb(var(--exm-primary));
+  pointer-events: none;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-panel {
+  background:
+    linear-gradient(180deg, rgb(var(--exm-primary) / 0.055), transparent 112px),
+    var(--exm-panel-bg);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvipo-info, .pvipo-bid, .pvs-graph, .pvs-ticket, .pvs-book, .pvl-compose, .pvl-ledger) {
+  border-top-color: rgb(var(--exm-primary) / 0.7);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvs-input, .ex-input, .xd-control select, .xd input:not([type='radio'], [type='checkbox'])) {
+  border-color: rgb(var(--exm-primary) / 0.32);
+  background-color: var(--exm-field);
+  color: var(--exm-ink-soft);
+  box-shadow: inset 0 1px 3px rgb(var(--wui-hud-bg-base) / 0.32);
+  caret-color: rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-input:focus-visible {
+  border-color: rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvs-input, .ex-input, .xd-control select, .xd input:not([type='radio'], [type='checkbox'])):hover:not(:disabled) {
+  border-color: rgb(var(--exm-primary) / 0.58);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvs-input, .ex-input, .xd-control select, .xd input:not([type='radio'], [type='checkbox'])):focus {
+  border-color: rgb(var(--exm-primary));
+  outline: none;
+  box-shadow: inset 0 0 0 1px rgb(var(--exm-primary) / 0.2), 0 0 0 3px rgb(var(--exm-primary) / 0.13);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvs-input, .ex-input)::placeholder {
+  color: var(--exm-dim);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-switch {
+  border-color: rgb(var(--exm-primary) / 0.26);
+  background: rgb(var(--wui-hud-surface-deep) / 0.62);
+  box-shadow: inset 0 1px 3px rgb(var(--wui-hud-bg-base) / 0.36);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-switch:not(.pvs-mode, .pvs-side) button:enabled:hover {
+  border-color: rgb(var(--exm-primary) / 0.46);
+  background: rgb(var(--exm-primary) / 0.1);
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-switch:not(.pvs-mode, .pvs-side) button[aria-pressed='true'] {
+  border-color: rgb(var(--exm-primary) / 0.66);
+  background: rgb(var(--exm-primary) / 0.15);
+  color: var(--exm-ink-soft);
+  box-shadow: inset 0 -2px 0 rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-ticker {
+  border-color: rgb(var(--exm-primary) / 0.24);
+  background: linear-gradient(90deg, rgb(var(--exm-primary) / 0.09), transparent 28%, rgb(var(--wui-hud-surface-deep) / 0.74));
+  box-shadow: inset 0 1px 0 rgb(var(--wui-hud-text-soft) / 0.045);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-quote {
+  border-bottom-color: rgb(var(--exm-primary) / 0.22);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-quote-title strong,
+#root .app-root.is-layout-modern .ex-page .pvs-last b {
+  color: var(--exm-ink-soft);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-quote-foot {
+  border-top-color: rgb(var(--exm-primary) / 0.2);
+  color: var(--exm-muted);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-quote-foot b {
+  color: var(--exm-ink-soft);
+  font-weight: 600;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-chart > .pvs-empty,
+#root .app-root.is-layout-modern .ex-page :is(.pvipo-empty, .xd-empty) {
+  border-color: rgb(var(--exm-primary) / 0.25);
+  background-color: rgb(var(--wui-hud-surface-deep) / 0.52);
+  background-image:
+    radial-gradient(ellipse at 50% 30%, rgb(var(--exm-primary) / 0.1), transparent 66%),
+    linear-gradient(rgb(var(--exm-primary) / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--exm-primary) / 0.06) 1px, transparent 1px);
+  background-size: auto, 36px 36px, 36px 36px;
+  color: var(--exm-muted);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvs-ticket > .pvs-row, .pvs-book > h3, .pvipo-head, .ex-panel-head) {
+  border-bottom-color: rgb(var(--exm-primary) / 0.22);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-panel-head {
+  background: linear-gradient(90deg, rgb(var(--exm-primary) / 0.09), transparent 62%);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-ticket > .pvs-actions {
+  border-top-color: rgb(var(--exm-primary) / 0.2);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-depth button:hover {
+  background: rgb(var(--exm-primary) / 0.1);
+  box-shadow: inset 2px 0 0 rgb(var(--exm-primary) / 0.72);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-split {
+  border-block-color: rgb(var(--exm-primary) / 0.2);
+  background: rgb(var(--wui-hud-surface-deep) / 0.28);
+  color: var(--exm-muted);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-estimate {
+  border-color: rgb(var(--exm-primary) / 0.25);
+  background: rgb(var(--wui-hud-surface-deep) / 0.46);
+  box-shadow: inset 2px 0 0 rgb(var(--exm-primary) / 0.62);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-call {
+  border-left-color: rgb(var(--exm-primary));
+  background: linear-gradient(90deg, rgb(var(--exm-primary) / 0.12), rgb(var(--exm-primary) / 0.025));
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvs-quiet, .pvl-time, .pvl-rules, .pvl-empty, .pvipo-note, .pvipo-time, .pvipo-rules, .pvipo-root dt) {
+  color: var(--exm-muted);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvs-record,
+#root .app-root.is-layout-modern .ex-page .pvs-pair {
+  border-bottom-color: rgb(var(--exm-primary) / 0.16);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-primary:not(.is-spot, .is-long, .is-short, .is-algo, .is-deposit, .is-withdraw) {
+  border-color: rgb(var(--exm-primary) / 0.7);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.26), rgb(var(--exm-primary) / 0.09));
+  color: var(--exm-ink-soft);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  box-shadow: inset 0 1px 0 rgb(var(--exm-primary) / 0.16), 0 0 12px rgb(var(--exm-primary) / 0.1);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-primary:not(.is-spot, .is-long, .is-short, .is-algo, .is-deposit, .is-withdraw):hover:not(:disabled):not(.is-blocked) {
+  border-color: rgb(var(--exm-primary));
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.34), rgb(var(--exm-primary) / 0.13));
+  color: rgb(var(--wui-hud-text));
+  box-shadow: inset 0 1px 0 rgb(var(--exm-primary) / 0.2), 0 0 15px rgb(var(--exm-primary) / 0.18);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-primary.is-deposit {
+  border-color: rgb(var(--exm-gold) / 0.78);
+  background: linear-gradient(180deg, rgb(var(--exm-gold) / 0.28), rgb(var(--exm-gold) / 0.09));
+  color: rgb(var(--exm-gold-ink));
+  box-shadow: inset 3px 0 0 rgb(var(--exm-gold)), 0 0 12px rgb(var(--exm-gold) / 0.12);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-primary.is-deposit:hover:not(:disabled):not(.is-blocked) {
+  border-color: rgb(var(--exm-gold));
+  background: linear-gradient(180deg, rgb(var(--exm-gold) / 0.36), rgb(var(--exm-gold) / 0.14));
+  color: rgb(var(--exm-gold-ink));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-primary.is-withdraw {
+  border-color: rgb(var(--exm-danger) / 0.78);
+  background: linear-gradient(180deg, rgb(var(--exm-danger) / 0.25), rgb(var(--exm-danger) / 0.08));
+  color: rgb(var(--wui-danger));
+  box-shadow: inset 3px 0 0 rgb(var(--exm-danger)), 0 0 12px rgb(var(--exm-danger) / 0.12);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-primary.is-withdraw:hover:not(:disabled):not(.is-blocked) {
+  border-color: rgb(var(--exm-danger));
+  background: linear-gradient(180deg, rgb(var(--exm-danger) / 0.34), rgb(var(--exm-danger) / 0.12));
+  color: rgb(var(--wui-danger));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal-mask,
+#root .app-root.is-layout-modern .ex-page .pvs-help::backdrop {
+  background: rgb(var(--wui-hud-surface-deep) / 0.82);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.ex-modal, .pvs-help) {
+  border: 1px solid rgb(var(--exm-primary) / 0.56);
+  border-top-color: rgb(var(--exm-primary) / 0.88);
+  background:
+    linear-gradient(180deg, rgb(var(--exm-primary) / 0.08), transparent 120px),
+    linear-gradient(180deg, rgb(var(--wui-hud-surface-raised) / 0.99), rgb(var(--wui-hud-surface-deep) / 0.99));
+  color: var(--exm-ink);
+  box-shadow: 0 24px 72px rgb(var(--wui-hud-bg-base) / 0.72), 0 0 26px rgb(var(--exm-primary) / 0.12), inset 0 1px 0 rgb(var(--wui-hud-text-soft) / 0.07);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal {
+  position: relative;
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.ex-modal, .pvs-help)::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 42px;
+  height: 10px;
+  border-top: 2px solid rgb(var(--exm-primary));
+  border-left: 2px solid rgb(var(--exm-primary));
+  pointer-events: none;
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal-title {
+  color: var(--exm-ink-soft);
+  letter-spacing: 0.09em;
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal-text,
+#root .app-root.is-layout-modern .ex-page .ex-label {
+  color: var(--exm-muted);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal-grid {
+  border-color: rgb(var(--exm-primary) / 0.22);
+  background: rgb(var(--wui-hud-surface-deep) / 0.46);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal-grid span {
+  color: var(--exm-muted);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal-grid b {
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal-actions {
+  padding-top: 12px;
+  border-top: 1px solid rgb(var(--exm-primary) / 0.18);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.ex-modal .ex-mini-btn, .ex-quick-row .ex-mini-btn, .ex-bond-ratio-btn) {
+  border-color: rgb(var(--exm-primary) / 0.32);
+  background: rgb(var(--wui-hud-surface-deep) / 0.56);
+  color: var(--exm-muted);
+  font-weight: 500;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.ex-modal .ex-mini-btn, .ex-quick-row .ex-mini-btn, .ex-bond-ratio-btn):enabled:hover {
+  border-color: rgb(var(--exm-primary) / 0.72);
+  background: rgb(var(--exm-primary) / 0.13);
+  color: var(--exm-ink-soft);
+  box-shadow: inset 0 0 0 1px rgb(var(--exm-primary) / 0.1);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal .ex-mini-btn.is-accent,
+#root .app-root.is-layout-modern .ex-page .ex-quick-row .ex-mini-btn.is-accent,
+#root .app-root.is-layout-modern .ex-page .ex-bond-ratio-btn.is-sweet {
+  border-color: rgb(var(--exm-primary) / 0.62);
+  background: rgb(var(--exm-primary) / 0.1);
+  color: rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-modal .ex-mini-btn.is-accent:enabled:hover,
+#root .app-root.is-layout-modern .ex-page .ex-quick-row .ex-mini-btn.is-accent:enabled:hover,
+#root .app-root.is-layout-modern .ex-page .ex-bond-ratio-btn.is-sweet:enabled:hover {
+  border-color: rgb(var(--exm-primary));
+  background: rgb(var(--exm-primary) / 0.18);
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.ex-cashier-warn, .pvs-warn, .pvipo-warn, .pvl-warn, .pvl-alert) {
+  color: rgb(var(--exm-amber));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-cashier-warn {
+  border-color: rgb(var(--exm-amber) / 0.38);
+  background: rgb(var(--exm-amber) / 0.08);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvipo-head > :is(.pvipo-open, .pvipo-listed, .pvipo-end) {
+  background: rgb(var(--wui-hud-surface-deep) / 0.5);
+  font-family: var(--wui-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+#root .app-root.is-layout-modern .ex-page .pvipo-open {
+  color: rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .pvipo-head h3 span {
+  color: rgb(var(--exm-primary) / 0.82);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvipo-hint, .pvipo-metrics, .pvipo-verify) {
+  border-color: rgb(var(--exm-primary) / 0.22);
+  border-left: 2px solid rgb(var(--exm-primary) / 0.72);
+  background: rgb(var(--wui-hud-surface-deep) / 0.44);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvipo-verify {
+  border-color: rgb(var(--exm-amber) / 0.44);
+  border-left-color: rgb(var(--exm-amber));
+  background: rgb(var(--exm-amber) / 0.07);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvipo-track {
+  border: 1px solid rgb(var(--exm-primary) / 0.22);
+  background: rgb(var(--wui-hud-surface-deep) / 0.68);
+  box-shadow: inset 0 1px 3px rgb(var(--wui-hud-bg-base) / 0.38);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvipo-track span {
+  background: linear-gradient(90deg, rgb(var(--exm-primary) / 0.74), rgb(var(--exm-primary)));
+  box-shadow: 0 0 12px rgb(var(--exm-primary) / 0.35);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvipo-list {
+  border-block-color: rgb(var(--exm-primary) / 0.2);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.pvipo-metrics, .pvipo-list) dd {
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvl-switch .pvs-btn[aria-pressed='true'] {
+  border-color: rgb(var(--exm-primary) / 0.68);
+  background: rgb(var(--exm-primary) / 0.14);
+  color: var(--exm-ink-soft);
+  box-shadow: inset 0 -2px 0 rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .pvl-rules summary {
+  color: rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .pvl-alert {
+  border-color: rgb(var(--exm-amber) / 0.34);
+  background: rgb(var(--exm-amber) / 0.07);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvl-listing {
+  border-top-color: rgb(var(--exm-primary) / 0.18);
+}
+
+#root .app-root.is-layout-modern .ex-page .pvl-status {
+  color: rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.xr-company, .xr-about) {
+  border-color: rgb(var(--exm-primary) / 0.2);
+  background: rgb(var(--wui-hud-surface-deep) / 0.46);
+}
+
+#root .app-root.is-layout-modern .ex-page .xr-company {
+  box-shadow: inset 2px 0 0 rgb(var(--exm-primary) / 0.68);
+}
+
+#root .app-root.is-layout-modern .ex-page .xr-company .xr-values {
+  border-top-color: rgb(var(--exm-primary) / 0.18);
+}
+
+#root .app-root.is-layout-modern .ex-page .xr-values dd {
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.ex-auto-body, .ex-bot-form-container, .ex-bot-card-metrics) {
+  border-color: rgb(var(--exm-primary) / 0.2);
+}
+
+#root .app-root.is-layout-modern .ex-page :is(.ex-bot-card, .ex-bot-viz, .ex-bot-stat-pill) {
+  border-color: rgb(var(--exm-primary) / 0.22);
+  background: rgb(var(--wui-hud-surface-deep) / 0.44);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-bot-card.is-active {
+  border-color: rgb(var(--exm-primary) / 0.58);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.1), rgb(var(--wui-hud-surface-deep) / 0.42));
+  box-shadow: inset 2px 0 0 rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-bot-card-metrics {
+  border-top-style: solid;
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-bot-metric-val,
+#root .app-root.is-layout-modern .ex-page .ex-bot-cash-hint b {
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey {
+  --exj-key: var(--exm-primary);
+  --exj-done: var(--wui-hud-ok);
+  position: relative;
+  border: 1px solid rgb(var(--exm-primary) / 0.24);
+  border-left: 2px solid rgb(var(--exm-primary) / 0.82);
+  background:
+    linear-gradient(90deg, rgb(var(--exm-primary) / 0.11), transparent 34%),
+    repeating-linear-gradient(90deg, rgb(var(--exm-primary) / 0.028) 0 1px, transparent 1px 22px),
+    linear-gradient(180deg, rgb(var(--wui-hud-surface-raised) / 0.86), rgb(var(--wui-hud-surface-deep) / 0.9));
+  box-shadow:
+    inset 0 1px 0 rgb(var(--wui-hud-text-soft) / 0.055),
+    0 8px 20px rgb(var(--wui-hud-bg-base) / 0.14);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -2px;
+  width: 58px;
+  height: 2px;
+  background: linear-gradient(90deg, rgb(var(--exm-primary)), transparent);
+  pointer-events: none;
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-title {
+  color: var(--exm-ink-soft);
+  font-family: var(--wui-mono);
+  letter-spacing: 0.1em;
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-title svg {
+  color: rgb(var(--exm-primary));
+  filter: drop-shadow(0 0 6px rgb(var(--exm-primary) / 0.42));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-count {
+  padding: 2px 7px;
+  border: 1px solid rgb(var(--exm-primary) / 0.26);
+  background: rgb(var(--exm-primary) / 0.07);
+  color: rgb(var(--exm-primary));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-step {
+  color: var(--exm-muted);
+  letter-spacing: 0.025em;
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-step::after {
+  background: linear-gradient(90deg, rgb(var(--exm-primary) / 0.26), rgb(var(--exm-primary) / 0.06));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-mark {
+  border-color: rgb(var(--exm-primary) / 0.24);
+  background: rgb(var(--wui-hud-surface-deep) / 0.7);
+  color: var(--exm-dim);
+  box-shadow: inset 0 1px 2px rgb(var(--wui-hud-bg-base) / 0.36);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-step.is-done {
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-step.is-done .ex-journey-mark {
+  border-color: rgb(var(--exj-done) / 0.56);
+  background: rgb(var(--exj-done) / 0.13);
+  color: rgb(var(--exj-done));
+  box-shadow: inset 0 0 8px rgb(var(--exj-done) / 0.1);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-step.is-active {
+  color: rgb(var(--wui-hud-text));
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-step.is-active .ex-journey-mark {
+  border-color: rgb(var(--exm-primary) / 0.82);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.28), rgb(var(--exm-primary) / 0.1));
+  color: rgb(var(--wui-hud-text));
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--exm-primary) / 0.14),
+    inset 0 -2px 0 rgb(var(--exm-primary)),
+    0 0 12px rgb(var(--exm-primary) / 0.22);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-now {
+  border-top-color: rgb(var(--exm-primary) / 0.18);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-now p {
+  color: var(--exm-ink-soft);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-action {
+  border-color: rgb(var(--exm-primary) / 0.68);
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.24), rgb(var(--exm-primary) / 0.09));
+  color: var(--exm-ink-soft);
+  box-shadow: inset 0 1px 0 rgb(var(--exm-primary) / 0.14), 0 0 10px rgb(var(--exm-primary) / 0.09);
+  transition:
+    background-color 130ms ease,
+    border-color 130ms ease,
+    color 130ms ease,
+    box-shadow 130ms ease,
+    scale 150ms var(--exm-ease);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-action:not(:disabled):hover {
+  border-color: rgb(var(--exm-primary));
+  background: linear-gradient(180deg, rgb(var(--exm-primary) / 0.34), rgb(var(--exm-primary) / 0.14));
+  color: rgb(var(--wui-hud-text));
+  box-shadow: inset 0 1px 0 rgb(var(--exm-primary) / 0.2), 0 0 14px rgb(var(--exm-primary) / 0.18);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-action:not(:disabled):active {
+  scale: 0.96;
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-action.is-gold {
+  border-color: rgb(var(--exm-gold) / 0.76);
+  background: linear-gradient(180deg, rgb(var(--exm-gold) / 0.26), rgb(var(--exm-gold) / 0.08));
+  color: rgb(var(--exm-gold-ink));
+  box-shadow: inset 3px 0 0 rgb(var(--exm-gold)), 0 0 10px rgb(var(--exm-gold) / 0.1);
+}
+
+#root .app-root.is-layout-modern .ex-page .ex-journey-action.is-gold:not(:disabled):hover {
+  border-color: rgb(var(--exm-gold));
+  background: linear-gradient(180deg, rgb(var(--exm-gold) / 0.36), rgb(var(--exm-gold) / 0.13));
+  color: rgb(var(--exm-gold-ink));
+  box-shadow: inset 3px 0 0 rgb(var(--exm-gold)), 0 0 14px rgb(var(--exm-gold) / 0.2);
+}
+
+html:has(.app-root.is-layout-modern) .xd-modal :is(button, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid rgb(var(--exm-primary));
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(var(--exm-primary) / 0.16);
+}
+
+@media (pointer: coarse) {
+  #root .app-root.is-layout-modern .ex-page .ex-modal :is(button, input),
+  #root .app-root.is-layout-modern .ex-page .ex-panel :is(button, input, select, summary) {
+    min-height: 44px;
+  }
+
+  #root .app-root.is-layout-modern .ex-page .ex-modal .ex-mini-btn,
+  #root .app-root.is-layout-modern .ex-page .ex-modal .ex-primary {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  html:has(.app-root.is-layout-modern) dialog.xd.xd-modal :is(button, .xd-link, .xd-chip, .xd-step) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root .app-root.is-layout-modern .ex-page :is(.pvs-mode button, .pvs-btn, .pvs-tabs .app-subtab, .ex-modal .ex-mini-btn, .ex-quick-row .ex-mini-btn, .ex-bond-ratio-btn),
+  #root .app-root.is-layout-modern .ex-page .ex-journey-action,
+  html:has(#root .app-root.is-layout-modern) .xd :is(.xd-button, .xd-icon, .xd-step, .xd-chip, .xd-stepper button) {
+    transition: none;
+  }
+}
+
+@container stockroom (max-width: 840px) {
+  #root .app-root.is-layout-modern .ex-page .pvs-brand {
+    padding-right: 0;
+    border-right: 0;
+  }
+}

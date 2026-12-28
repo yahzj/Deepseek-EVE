@@ -556,7 +556,7 @@ export function ProChart({
             height={hostRef.current?.clientHeight ?? 0}
           />
         ) : null}
-        {bars.length < 2 ? <div className="ex-empty ex-kline-empty">{T.chartNoData}</div> : null}
+        {bars.length === 0 ? <div className="ex-empty ex-kline-empty">{T.chartNoData}</div> : null}
       </div>
     </section>
   )

@@ -86,6 +86,7 @@ jobs:
       - name: Install validation dependencies without desktop downloads
         run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run typecheck
+      - run: npm run exchange:audio
       - run: npm run content:check
       - run: npm run l10n:check
       - run: npm run l10n:params

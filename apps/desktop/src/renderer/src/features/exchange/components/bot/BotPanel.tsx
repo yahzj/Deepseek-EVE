@@ -83,7 +83,7 @@ function GridVisualizer({
   }, [lineCount])
 
   return (
-    <div className="ex-bot-viz" aria-label="网格区间与市价相对位置">
+    <div className="ex-bot-viz" aria-label={tr('ui.stockReports.031')}>
       <div className="ex-bot-viz-head">
         <div className="ex-bot-viz-bound is-lower">
           <span className="ex-bot-viz-lbl">{T.strategyLower}</span>
@@ -101,7 +101,7 @@ function GridVisualizer({
               isBelow ? 'is-warn' : isAbove ? 'is-danger' : 'is-normal'
             }`}
           >
-            {isBelow ? T.botStatusWaiting : isAbove ? T.botStatusOut : T.botStatusRunning}
+            {isBelow ? tr('ui.stockReports.025') : isAbove ? tr('ui.stockReports.026') : tr('ui.stockReports.027')}
           </span>
         </div>
 
@@ -245,7 +245,7 @@ function StrategyCardItem({
               </span>
             </div>
             <div className="ex-bot-metric-col">
-              <span className="ex-bot-metric-lbl">{T.strategyQty}</span>
+              <span className="ex-bot-metric-lbl">{isEn() ? T.strategyQty : isGrid ? tr('ui.stockReports.045') : tr('ui.stockReports.044')}</span>
               <span className="ex-bot-metric-val font-mono">{amount(qty)} {T.sharesSuffix}</span>
             </div>
           </>
@@ -271,15 +271,15 @@ function StrategyCardItem({
         {isTp ? (
           <>
             <div className="ex-bot-metric-col">
-              <span className="ex-bot-metric-lbl">{T.strategyActivate}</span>
+              <span className="ex-bot-metric-lbl">{isEn() ? T.strategyActivate : tr('ui.stockReports.042')}</span>
               <span className="ex-bot-metric-val font-mono">+{Number(p.activatePct ?? 0)}%</span>
             </div>
             <div className="ex-bot-metric-col">
-              <span className="ex-bot-metric-lbl">{T.strategyTrail}</span>
+              <span className="ex-bot-metric-lbl">{isEn() ? T.strategyTrail : tr('ui.stockReports.043')}</span>
               <span className="ex-bot-metric-val font-mono">{Number(p.trailPct ?? 0)}%</span>
             </div>
             <div className="ex-bot-metric-col">
-              <span className="ex-bot-metric-lbl">{T.strategyQty}</span>
+              <span className="ex-bot-metric-lbl">{isEn() ? T.strategyQty : isGrid ? tr('ui.stockReports.045') : tr('ui.stockReports.044')}</span>
               <span className="ex-bot-metric-val font-mono">{amount(qty)} {T.sharesSuffix}</span>
             </div>
           </>
@@ -301,15 +301,26 @@ export function BotPanel({
   const [open, setOpen] = useState(alwaysOpen)
   const [template, setTemplate] = useState<BotTemplate>('grid')
   const [busy, setBusy] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   useEffect(() => {
-    const pull = (): void => { void client.listStrategies().catch(() => undefined) }
+    let alive = true
+    let loading = false
+    const pull = (): void => {
+      if (loading || document.hidden) return
+      loading = true
+      void client.listStrategies()
+        .then(() => { if (alive) setLoadFailed(false) })
+        .catch(() => { if (alive) setLoadFailed(true) })
+        .finally(() => { loading = false })
+    }
     pull()
     const timer = window.setInterval(pull, 10_000)
-    return () => window.clearInterval(timer)
+    return () => { alive = false; window.clearInterval(timer) }
   }, [client])
 
   const stock = snap.stocks.find((s) => s.code === code)
-  const currentPrice = stock?.price ?? 100
+  const currentPrice = stock?.price ?? 0
+  const disabled = !stock || !!stock.halted || currentPrice <= 0
   const availableCash = snap.account?.cash ?? 0
 
   const [lowerPriceText, setLowerPriceText] = useState(() => String(Math.round(currentPrice * 0.94)))
@@ -343,7 +354,7 @@ export function BotPanel({
   const numQty = Number(qtyText)
 
   const singleGridAmount = (currentPrice > 0 ? currentPrice : numLower) * numQty
-  const estTotalGridInvestment = singleGridAmount
+  const maxQty = client.maxOrderQty ?? 10_000_000
 
   const errors = useMemo(() => {
     const errs: Record<string, string> = {}
@@ -362,7 +373,10 @@ export function BotPanel({
       if (!Number.isInteger(numQty) || numQty < 1) {
         errs.qty = T.botGridErrQty
       }
-      if (estTotalGridInvestment > availableCash) {
+      if (numLower > 1_000_000_000) errs.lowerPrice = tr('ui.stockReports.048')
+      if (numUpper > 1_000_000_000) errs.upperPrice = tr('ui.stockReports.048')
+      if (numQty > maxQty) errs.qty = tr('ui.stockReports.046', { p1: formatNum(maxQty) })
+      if (singleGridAmount > availableCash) {
         errs.cash = tr('ui.exchange.025')
       }
     } else if (template === 'dca') {
@@ -370,26 +384,31 @@ export function BotPanel({
       const intv = Number(dcaIntervalText)
       if (!Number.isInteger(amt) || amt <= 0) {
         errs.dcaAmount = T.botDcaErrAmount
+      } else if (amt > 1_000_000_000_000) {
+        errs.dcaAmount = tr('ui.stockReports.049')
       } else if (amt > availableCash) {
-        errs.dcaAmount = isEn() ? `DCA amount exceeds available cash (${formatNum(availableCash)} Credits)` : `定投金额超出当前可用资金 (${formatNum(availableCash)} 信用点)`
+        errs.dcaAmount = isEn() ? `DCA amount exceeds available cash (${formatNum(availableCash)} Credits)` : tr('ui.stockReports.030', { p1: formatNum(availableCash) })
       }
-      if (!Number.isFinite(intv) || intv < 3) {
-        errs.dcaInterval = T.botDcaErrInterval
+      if (!Number.isInteger(intv) || intv < 3 || intv > 31_536_000) {
+        errs.dcaInterval = tr('ui.stockReports.047')
       }
     } else {
       const act = Number(tpActivateText)
-      const tr = Number(tpTrailText)
+      const trail = Number(tpTrailText)
       const q = Number(tpQtyText)
       if (!Number.isFinite(act) || act <= 0) {
         errs.tpActivate = T.botTpErrActivate
       }
-      if (!Number.isFinite(tr) || tr <= 0) {
-        errs.tpTrail = T.botTpErrTrail
-      } else if (Number.isFinite(act) && tr >= act) {
+      if (act > 10_000) errs.tpActivate = tr('ui.stockReports.050')
+      if (!Number.isFinite(trail) || trail <= 0 || trail >= 100) {
+        errs.tpTrail = tr('ui.stockReports.051')
+      } else if (Number.isFinite(act) && trail >= act) {
         errs.tpTrail = T.botTpErrTrailLt
       }
       if (!Number.isInteger(q) || q < 1) {
         errs.tpQty = T.botTpErrQty
+      } else if (q > maxQty) {
+        errs.tpQty = tr('ui.stockReports.046', { p1: formatNum(maxQty) })
       }
     }
     return errs
@@ -399,7 +418,8 @@ export function BotPanel({
     numUpper,
     numGrids,
     numQty,
-    estTotalGridInvestment,
+    singleGridAmount,
+    maxQty,
     availableCash,
     dcaAmountText,
     dcaIntervalText,
@@ -434,7 +454,7 @@ export function BotPanel({
   }
 
   const handleDeploy = (): void => {
-    if (busy) return
+    if (busy || disabled) return
     setTouched({
       lowerPrice: true,
       upperPrice: true,
@@ -466,6 +486,7 @@ export function BotPanel({
     setBusy(true)
     void client
       .saveStrategy({ ...spec, enabled: !spec.enabled })
+      .then(() => onToast(spec.enabled ? tr('ui.stockReports.033') : tr('ui.stockReports.034')))
       .catch((err: unknown) => onToast(err instanceof Error ? err.message : String(err), true))
       .finally(() => setBusy(false))
   }
@@ -482,12 +503,13 @@ export function BotPanel({
 
   const strategies = snap.strategies.filter((s) => s.code === code)
 
-  const deployButtonLabel =
-    template === 'grid'
-      ? T.strategyDeployGrid
-      : template === 'dca'
-      ? T.strategyDeployDca
-      : T.strategyDeployTrailingTp
+  const deployButtonLabel = template === 'grid'
+    ? isEn() ? T.strategyDeployGrid : tr('ui.stockReports.022')
+    : template === 'dca'
+    ? isEn() ? T.strategyDeployDca : tr('ui.stockReports.023')
+    : isEn() ? T.strategyDeployTrailingTp : tr('ui.stockReports.024')
+  const templateHint = template === 'grid' ? tr('ui.stockReports.019')
+    : template === 'dca' ? tr('ui.stockReports.020') : tr('ui.stockReports.021')
 
   return (
     <section className={`ex-panel ex-auto ex-bot-panel${open ? ' is-open' : ''}`} aria-label={T.autoTradeTitle}>
@@ -506,11 +528,13 @@ export function BotPanel({
 
       {open ? (
         <div className="ex-auto-body ex-bot-body">
-          <p className="ex-dim">{tr('ui.exchange.010')}</p>
+          <p className="ex-dim">{isEn() ? tr('ui.exchange.010') : tr('ui.stockReports.018')}</p>
+          {disabled && <p role="status" className="xr-warning">{tr('ui.stockReports.017')}</p>}
+          {loadFailed && <p role="alert" className="xr-warning">{tr('ui.stockReports.035')}</p>}
           {/* 已运行的策略列表卡片 */}
           <div className="ex-bot-list">
             {strategies.length === 0 ? (
-              <div className="ex-empty">{T.autoTradeEmpty}</div>
+              !loadFailed && <div className="ex-empty">{T.autoTradeEmpty}</div>
             ) : (
               strategies.map((s) => (
                 <StrategyCardItem
@@ -548,6 +572,8 @@ export function BotPanel({
                 </button>
               ))}
             </div>
+
+            <p className="xr-strategy-note" role="status">{templateHint}</p>
 
             {/* 网格策略表单与可视化 */}
             {template === 'grid' ? (
@@ -599,7 +625,7 @@ export function BotPanel({
                   </label>
 
                   <label className="ex-field" htmlFor={`${uniquePrefix}-qty`}>
-                    <span className="ex-label">{T.strategyQty} {isEn() ? '(shs/grid)' : '(股/格)'}</span>
+                    <span className="ex-label">{isEn() ? T.strategyQty : tr('ui.stockReports.045')}</span>
                     <input
                       id={`${uniquePrefix}-qty`}
                       className={`ex-input ex-num${touched.qty && errors.qty ? ' has-error' : ''}`}
@@ -617,17 +643,12 @@ export function BotPanel({
                 {/* 网格资金与投资预估前置提示 */}
                 <div className={`ex-bot-fund-info${errors.cash ? ' is-error' : ''}`}>
                   <div className="ex-bot-fund-row">
-                    <span className="ex-dim">
-                      <Information size={12} /> {T.strategySingleGrid}:
-                    </span>
-                    <span className="font-mono">{formatNum(singleGridAmount)} {T.creditUnit}</span>
-                  </div>
-                  <div className="ex-bot-fund-row">
-                    <span className="ex-dim">{T.strategyEstTotal}:</span>
+                    <span className="ex-dim"><Information size={12} /> {tr('ui.stockReports.028')}</span>
                     <span className={`font-mono${errors.cash ? ' is-cash-overflow' : ''}`}>
-                      {formatNum(estTotalGridInvestment)} {T.creditUnit}
+                      {Number.isSafeInteger(singleGridAmount) && singleGridAmount > 0 ? formatNum(singleGridAmount) : '—'} {T.creditUnit}
                     </span>
                   </div>
+                  <p className="xr-strategy-note">{tr('ui.stockReports.029')}</p>
                   {errors.cash ? <div className="ex-field-error">{errors.cash}</div> : null}
                 </div>
 
@@ -680,7 +701,7 @@ export function BotPanel({
             {template === 'trailing_tp' ? (
               <div className="ex-form-grid">
                 <label className="ex-field" htmlFor={`${uniquePrefix}-tp-act`}>
-                  <span className="ex-label">{T.strategyActivate} (%)</span>
+                  <span className="ex-label">{isEn() ? T.strategyActivate : tr('ui.stockReports.042') + ' (%)'}</span>
                   <input
                     id={`${uniquePrefix}-tp-act`}
                     className={`ex-input ex-num${touched.tpActivate && errors.tpActivate ? ' has-error' : ''}`}
@@ -695,7 +716,7 @@ export function BotPanel({
                 </label>
 
                 <label className="ex-field" htmlFor={`${uniquePrefix}-tp-tr`}>
-                  <span className="ex-label">{T.strategyTrail} (%)</span>
+                  <span className="ex-label">{isEn() ? T.strategyTrail : tr('ui.stockReports.043') + ' (%)'}</span>
                   <input
                     id={`${uniquePrefix}-tp-tr`}
                     className={`ex-input ex-num${touched.tpTrail && errors.tpTrail ? ' has-error' : ''}`}
@@ -710,7 +731,7 @@ export function BotPanel({
                 </label>
 
                 <label className="ex-field" htmlFor={`${uniquePrefix}-tp-qty`}>
-                  <span className="ex-label">{T.strategyQty} ({T.sharesSuffix})</span>
+                  <span className="ex-label">{isEn() ? T.strategyQty : tr('ui.stockReports.044')}</span>
                   <input
                     id={`${uniquePrefix}-tp-qty`}
                     className={`ex-input ex-num${touched.tpQty && errors.tpQty ? ' has-error' : ''}`}
@@ -731,9 +752,9 @@ export function BotPanel({
               type="button"
               className="ex-primary ex-primary-small is-algo ex-bot-deploy-btn"
               onClick={handleDeploy}
-              disabled={busy}
+              disabled={busy || disabled}
             >
-              <Add size={14} /> {deployButtonLabel}
+              <Add size={14} /> {busy ? tr('ui.stockReports.032') : deployButtonLabel}
             </button>
           </div>
         </div>

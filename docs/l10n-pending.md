@@ -698,6 +698,778 @@
 | `ui.stationFarewell.044` | 常住人口达到 3 单位，生活保障正常 | 待本地化 |
 | `ui.stationFarewell.045` | 待演练 | 待本地化 |
 
+## 夺股战与专业交易（2026-12-26）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stockHistory.001` | 模拟历史 | 待本地化 |
+| `ui.stockHistory.002` | {p1} · 90 天模拟行情 | 待本地化 |
+| `ui.stockHistory.003` | 仅供参考，以下价格和成交量均为模拟数据，不代表真实成交，也不计入收益。 | 待本地化 |
+| `ui.stockHistory.004` | 发行底价 {p1} 信用点 | 待本地化 |
+| `ui.stockHistory.005` | 1 分钟 | 待本地化 |
+| `ui.stockHistory.006` | 5 分钟 | 待本地化 |
+| `ui.stockHistory.007` | 1 小时 | 待本地化 |
+| `ui.stockHistory.008` | 日线 | 待本地化 |
+| `ui.stockHistory.009` | 周线 | 待本地化 |
+| `ui.stockHistory.010` | 月线 | 待本地化 |
+| `ui.stockHistory.011` | 模拟 K 线周期 | 待本地化 |
+| `ui.stockHistory.012` | 查看前一段 | 待本地化 |
+| `ui.stockHistory.013` | 查看后一段 | 待本地化 |
+| `ui.stockHistory.014` | 回到末尾 | 待本地化 |
+| `ui.stockHistory.015` | 开盘 | 待本地化 |
+| `ui.stockHistory.016` | 最高 | 待本地化 |
+| `ui.stockHistory.017` | 最低 | 待本地化 |
+| `ui.stockHistory.018` | 收盘 | 待本地化 |
+| `ui.stockHistory.019` | 模拟成交量 | 待本地化 |
+| `ui.stockHistory.020` | 查看前一根 K 线 | 待本地化 |
+| `ui.stockHistory.021` | 查看后一根 K 线 | 待本地化 |
+| `ui.stockHistory.022` | 模拟区间 · {p1} 至 {p2}（UTC） | 待本地化 |
+| `ui.stockHistory.023` | 当前显示第 {p1} 到 {p2} 根，共 {p3} 根 | 待本地化 |
+| `ui.stockHistory.024` | 模拟行情暂时无法读取。 | 待本地化 |
+| `ui.stockHistory.025` | 重试加载 | 待本地化 |
+| `ui.stockHistory.026` | 模拟历史 · 非真实成交 | 待本地化 |
+| `ui.stockHistory.027` | 查看所选时段的模拟价格和成交量 | 待本地化 |
+| `ui.stockHistory.028` | K 线明细 | 待本地化 |
+| `ui.stockHistory.029` | 时间（UTC） | 待本地化 |
+| `ui.stockHistory.030` | 关闭模拟行情 | 待本地化 |
+| `ui.stockHistory.031` | 金额单位为信用点，成交量单位为股。 | 待本地化 |
+| `ui.stockHistory.032` | 参照时间为每根 K 线的起始时间。 | 待本地化 |
+| `ui.stockRebuild.202` | 已将 {p1} 信用点转回游戏钱包。 | 待本地化 |
+| `ui.exchangeDuel.270` | 三席揭晓 | 待本地化 |
+| `ui.exchangeDuel.271` | 正在揭晓第 {p1} 席 | 待本地化 |
+| `ui.exchangeDuel.260` | {p1} · 最近 {p2} 局 | 待本地化 |
+| `ui.exchangeDuel.261` | 净变动 | 待本地化 |
+| `ui.exchangeDuel.262` | 战报不足 3 局，暂不比较内应位置。 | 待本地化 |
+| `ui.exchangeDuel.263` | 对手最常在{p1}派内应，{p2} 局里有 {p3} 局。 | 待本地化 |
+| `ui.exchangeDuel.264` | 对手派内应最多的席位并列。 | 待本地化 |
+| `ui.exchangeDuel.265` | 机库 {p1} 次 · 研发部 {p2} 次 · 商会 {p3} 次 | 待本地化 |
+| `ui.exchangeDuel.266` | 有 {p1} 局只挪一票或改派内应就能扳平或反胜。 | 待本地化 |
+| `ui.exchangeDuel.267` | 看一局怎么扳回 | 待本地化 |
+| `ui.exchangeDuel.268` | 有 {p1} 局靠内应取胜或保平。 | 待本地化 |
+| `ui.exchangeDuel.269` | 只统计已结束的对战。复盘不会改变实际输赢。 | 待本地化 |
+| `ui.duelReview.001` | 多 {p1} 票 | 待本地化 |
+| `ui.duelReview.002` | 内应破平 | 待本地化 |
+| `ui.duelReview.003` | 内应相抵 | 待本地化 |
+| `ui.duelReview.004` | 同票无内应 | 待本地化 |
+| `ui.duelReview.005` | 挪 1 票，内应留在{p1} | 待本地化 |
+| `ui.duelReview.006` | 这局能赢 | 待本地化 |
+| `ui.duelReview.007` | 这局能扳平 | 待本地化 |
+| `ui.duelReview.008` | 这样能拿下{p1}，比分变为 {p2}。 | 待本地化 |
+| `ui.duelReview.009` | 试试这套布阵 | 待本地化 |
+| `ui.duelReview.010` | 只按这局对手的布阵推演。下局对手可能换招。 | 待本地化 |
+| `ui.duelReview.011` | 只挪一票或只换内应，都无法改善这局的结果。 | 待本地化 |
+| `ui.duelReview.012` | 最近 {p1} 局都输了。先看看复盘，也可以休息一下。 | 待本地化 |
+| `ui.duelReview.013` | 这套布阵连用了两局，对手可能猜得到。试试换一票或改派内应。 | 待本地化 |
+| `ui.duelReview.014` | 这样能让{p1}空缺，比分变为 {p2}。 | 待本地化 |
+| `ui.duelHall.001` | 第一大股东 | 待本地化 |
+| `ui.duelHall.002` | 前十股东 | 待本地化 |
+| `ui.duelHall.003` | 股东 | 待本地化 |
+| `ui.duelHall.004` | 暂未持股 | 待本地化 |
+| `ui.duelHall.005` | 每人押 {p1} 股 | 待本地化 |
+| `ui.duelHall.006` | 胜方拿回 {p1} 股（含本金，净赢 {p2} 股） | 待本地化 |
+| `ui.duelHall.007` | 平局退回原股，输了扣 {p1} 股。 | 待本地化 |
+| `ui.duelHall.008` | 我的长期战绩 | 待本地化 |
+| `ui.duelHall.009` | 首局 {p1} | 待本地化 |
+| `ui.duelHall.010` | 累计对局 | 待本地化 |
+| `ui.duelHall.011` | 最高连胜 | 待本地化 |
+| `ui.duelHall.012` | 其中托管 {p1} 局 | 待本地化 |
+| `ui.duelHall.013` | 股东榜 · {p1} 位股东 | 待本地化 |
+| `ui.duelHall.014` | 我的排名 · 第 {p1} 名 | 待本地化 |
+| `ui.duelHall.015` | 匿名股东 | 待本地化 |
+| `ui.duelHall.016` | 仅统计这家公司的已结算战报。榜单展示前 20 位玩家，持股相同并列。计入冻结股，不计借入股和系统账户。 | 待本地化 |
+| `ui.duelHall.017` | 战绩与股东 | 待本地化 |
+| `ui.duelHall.018` | 挑战大厅 | 待本地化 |
+| `ui.duelHall.019` | 刷新 | 待本地化 |
+| `ui.duelHall.020` | 选一场挑战，布好票再确认。看不到对方的暗票和内应。自己发布的挑战离线也能打。 | 待本地化 |
+| `ui.duelHall.021` | 发布托管挑战 | 待本地化 |
+| `ui.duelHall.022` | 还没有公开挑战。可以先挂一局，等其他玩家来应战。 | 待本地化 |
+| `ui.duelHall.023` | 我的挑战 | 待本地化 |
+| `ui.duelHall.024` | {p1} 秒后可应战 | 待本地化 |
+| `ui.duelHall.025` | 赢了净得 {p1} 股 | 待本地化 |
+| `ui.duelHall.026` | 持股不足 | 待本地化 |
+| `ui.duelHall.027` | 布阵应战 | 待本地化 |
+| `ui.duelHall.028` | 确认应战 | 待本地化 |
+| `ui.duelHall.029` | 确认并开战 | 待本地化 |
+| `ui.duelHall.030` | 挑战已变化，请返回大厅重新选择。 | 待本地化 |
+| `ui.duelHall.031` | 确认后立即结算。若已被别人接走，不扣股，也不会转入匹配。 | 待本地化 |
+| `ui.duelHall.032` | 托管与挑战 | 待本地化 |
+| `ui.duelHall.033` | 在挑战大厅匿名发布 | 待本地化 |
+| `ui.duelHall.034` | 只公开股票和每局押股数。每次只锁一局，结算后按原股数继续，不会把赢到的股票加到下局押注。停机可解锁。 | 待本地化 |
+| `ui.duelHall.035` | 不在大厅公开，仍可自动匹配。 | 待本地化 |
+| `ui.duelHall.036` | 已挂牌，锁定 {p1} 股。停机后可以调整股数和布阵。 | 待本地化 |
+| `ui.duelHall.037` | 我的托管 | 待本地化 |
+| `ui.duelHall.038` | 算上自己押的股票，本局共拿回 {p1} 股。 | 待本地化 |
+| `ui.duelHall.039` | 已换好应战布阵，下次接挑战时可以再调整。 | 待本地化 |
+| `ui.exchangeDuel.272` | 已申请 {p1} 股，冻结 {p2} 信用点。截止后获配的股票到账，就能参加夺股战。 | 待本地化 |
+| `ui.exchangeDuel.273` | 查看申购 | 待本地化 |
+| `ui.exchangeDuel.274` | 已申购 {p1} 股，冻结 {p2} 信用点。{p3} 截止，分到股票就能参战。 | 待本地化 |
+| `ui.exchangeDuel.275` | 申购量已满，{p1} 前还能出价。出价高的先分，同价按申购股数分。 | 待本地化 |
+| `ui.exchangeDuel.276` | 试试把内应派到{p1} | 待本地化 |
+| `ui.stockJourney.001` | 第一局怎么打 | 待本地化 |
+| `ui.stockJourney.002` | 申购路径 | 待本地化 |
+| `ui.stockJourney.003` | 已完成 | 待本地化 |
+| `ui.stockJourney.004` | 准备信用点 | 待本地化 |
+| `ui.stockJourney.005` | 拿到股票 | 待本地化 |
+| `ui.stockJourney.006` | 布好暗票 | 待本地化 |
+| `ui.stockJourney.007` | 报名参战 | 待本地化 |
+| `ui.stockJourney.008` | 把挖矿、制造或战斗赚来的信用点转入交易所。 | 待本地化 |
+| `ui.stockJourney.009` | 交易所可用 {p1} 信用点。 | 待本地化 |
+| `ui.stockJourney.010` | 本期新股正在申购，截止后按出价和股数配股。 | 待本地化 |
+| `ui.stockJourney.011` | 已冻结 {p1} 信用点，截止后获配的股票到账才能参战。 | 待本地化 |
+| `ui.stockJourney.012` | 买单已提交，成交后才有可用股票。 | 待本地化 |
+| `ui.stockJourney.013` | 快速买入从 1 股起。想先试一局，可进「10 信用点小额场」。 | 待本地化 |
+| `ui.stockJourney.014` | 可用 {p1} 股，可以拿去押注。 | 待本地化 |
+| `ui.stockJourney.015` | 本期没有达到上市门槛，申购款已退回。 | 待本地化 |
+| `ui.stockJourney.016` | 把 5 张暗票分给三个席位，选一名内应。也可以直接用当前布阵。 | 待本地化 |
+| `ui.stockJourney.017` | 本局布票已确认。 | 待本地化 |
+| `ui.stockJourney.018` | 已报名，等待同押股数的对手。 | 待本地化 |
+| `ui.stockJourney.019` | 双方押一样多才会开局，平局退回押股。 | 待本地化 |
+| `ui.stockJourney.020` | 布票确认后，再报名匹配。 | 待本地化 |
+| `ui.stockJourney.021` | 入金 | 待本地化 |
+| `ui.stockJourney.022` | 去申购新股 | 待本地化 |
+| `ui.stockJourney.023` | 查看申购进度 | 待本地化 |
+| `ui.stockJourney.024` | 去买股票 | 待本地化 |
+| `ui.stockJourney.025` | 查看委托 | 待本地化 |
+| `ui.stockJourney.026` | 按当前布票继续 | 待本地化 |
+| `ui.stockJourney.027` | 确认并匹配 | 待本地化 |
+| `ui.stockJourney.028` | 准备资金 | 待本地化 |
+| `ui.stockJourney.029` | 提交申购 | 待本地化 |
+| `ui.stockJourney.030` | 等待配股 | 待本地化 |
+| `ui.stockJourney.031` | 参加夺股战 | 待本地化 |
+| `ui.stockJourney.032` | 按底价申购 1 股需要 {p1} 信用点。 | 待本地化 |
+| `ui.stockJourney.033` | 填好出价和股数，确认后冻结对应资金。 | 待本地化 |
+| `ui.stockJourney.034` | 已申购 {p1} 股，冻结 {p2} 信用点。 | 待本地化 |
+| `ui.stockJourney.035` | 本期申购已经结束。 | 待本地化 |
+| `ui.stockJourney.036` | 截止后先看是否达到上市门槛，再按出价和股数配股。 | 待本地化 |
+| `ui.stockJourney.037` | 已上市，获配 {p1} 股。 | 待本地化 |
+| `ui.stockJourney.038` | 股票已经到账，可以去夺股战押股。 | 待本地化 |
+| `ui.stockJourney.039` | 这次没有获配，可以到现货买入，再参加夺股战。 | 待本地化 |
+| `ui.stockJourney.040` | 去夺股战 | 待本地化 |
+| `ui.stockJourney.041` | 去现货 | 待本地化 |
+| `ui.stockJourney.042` | 当前市场暂不可交易，稍后再试。 | 待本地化 |
+| `ui.stockJourney.044` | 先把 5 张票分完，再确认布票。 | 待本地化 |
+| `ui.stockJourney.045` | 立即匹配 | 待本地化 |
+| `ui.stockQuickBuy.001` | 快速买入 | 待本地化 |
+| `ui.stockQuickBuy.002` | 按整股买入，每次增减 1 股。实际花费不超过下方报价，买入后还要确认参战。 | 待本地化 |
+| `ui.stockQuickBuy.003` | 实时买价 | 待本地化 |
+| `ui.stockQuickBuy.004` | 预计花费 {p1} 信用点 | 待本地化 |
+| `ui.stockQuickBuy.005` | 买入 {p1} 股 | 待本地化 |
+| `ui.stockQuickBuy.006` | 买入股数 | 待本地化 |
+| `ui.stockQuickBuy.007` | 可用股票不足 1 股。可以补买整股，或参加 10 信用点小额场。 | 待本地化 |
+| `ui.stockQuickBuy.008` | 10 信用点小额场 | 待本地化 |
+| `ui.stockQuickBuy.009` | 按 10 信用点折算本局押股。已有股票够用就直接参战，不够可花 10 信用点买股，买入后再确认参战。 | 待本地化 |
+| `ui.stockQuickBuy.010` | 花 10 信用点买股 | 待本地化 |
+| `ui.stockQuickBuy.011` | 超出单笔可买范围，请减少股数。 | 待本地化 |
+| `ui.stockQuickBuy.012` | 已押股数 | 待本地化 |
+| `ui.stockReports.001` | 正在读取企业周报… | 待本地化 |
+| `ui.stockReports.002` | 刷新财报 | 待本地化 |
+| `ui.stockReports.003` | 本期营收 | 待本地化 |
+| `ui.stockReports.004` | 本期开支 | 待本地化 |
+| `ui.stockReports.005` | 本期毛利 | 待本地化 |
+| `ui.stockReports.006` | 成交笔数 | 待本地化 |
+| `ui.stockReports.007` | {p1} 笔 | 待本地化 |
+| `ui.stockReports.008` | {p1} 至 {p2} | 待本地化 |
+| `ui.stockReports.009` | 报告周次待确认 | 待本地化 |
+| `ui.stockReports.010` | 暂未发布周报 | 待本地化 |
+| `ui.stockReports.011` | 还没有可以查看的企业。 | 待本地化 |
+| `ui.stockReports.012` | 本次没有刷新成功。下方保留上次读到的财报，请稍后重试。 | 待本地化 |
+| `ui.stockReports.013` | 金额单位为信用点。毛利是营收减去开支，负数表示本期亏损。 | 待本地化 |
+| `ui.stockReports.014` | 笔数统计的是企业经营中的买卖。股票成交量请看行情。 | 待本地化 |
+| `ui.stockReports.015` | 有交易的公司每周结算一次，整周没有交易就不发新周报。 | 待本地化 |
+| `ui.stockReports.016` | 刷新中… | 待本地化 |
+| `ui.stockReports.017` | 这只股票暂时不能交易，恢复交易后就能启用策略。 | 待本地化 |
+| `ui.stockReports.018` | 使用交易所的可用现金和现股下单，每轮检查一次。暂停后不再下新单，删除会同时撤回这套策略还没成交的委托。 | 待本地化 |
+| `ui.stockReports.019` | 现价在区间内每跌一格就尝试买入，每涨一格就尝试卖出。没成交的股数会在下一轮再试。 | 待本地化 |
+| `ui.stockReports.020` | 到达间隔后，在下一次撮合前尝试买入。投入金额要够买一股，还要留出股价变化的余量。 | 待本地化 |
+| `ui.stockReports.021` | 股价比持仓成本涨到设定幅度后，开始记录最高价。价格从高点回落到你设的比例时，尝试卖出。 | 待本地化 |
+| `ui.stockReports.022` | 启用网格交易 | 待本地化 |
+| `ui.stockReports.023` | 启用定投 | 待本地化 |
+| `ui.stockReports.024` | 启用移动止盈 | 待本地化 |
+| `ui.stockReports.025` | 当前价格低于下限 | 待本地化 |
+| `ui.stockReports.026` | 当前价格高于上限 | 待本地化 |
+| `ui.stockReports.027` | 当前价格在区间内 | 待本地化 |
+| `ui.stockReports.028` | 每笔预计金额 | 待本地化 |
+| `ui.stockReports.029` | 按最新价估算一笔委托，不含手续费。实际成交价和股数可能不同。 | 待本地化 |
+| `ui.stockReports.030` | 每次定投不能超过可用现金 {p1} 信用点。 | 待本地化 |
+| `ui.stockReports.031` | 价格区间和当前股价 | 待本地化 |
+| `ui.stockReports.032` | 正在保存… | 待本地化 |
+| `ui.stockReports.033` | 策略已暂停。 | 待本地化 |
+| `ui.stockReports.034` | 策略已恢复。 | 待本地化 |
+| `ui.stockReports.035` | 读取自动交易记录失败，稍后会重试。 | 待本地化 |
+| `ui.stockReports.036` | 这次投入的钱不够买一股。 | 待本地化 |
+| `ui.stockReports.037` | 策略设置有误，请检查后重新创建。 | 待本地化 |
+| `ui.stockReports.038` | 委托已撤回 | 待本地化 |
+| `ui.stockReports.039` | 已过期，剩余股数没有成交。 | 待本地化 |
+| `ui.stockReports.040` | 这只股票还没上市，暂时不能交易。 | 待本地化 |
+| `ui.stockReports.041` | 已成交 {p1} 股，共委托 {p2} 股 | 待本地化 |
+| `ui.stockReports.042` | 启用涨幅 | 待本地化 |
+| `ui.stockReports.043` | 从最高价回落 | 待本地化 |
+| `ui.stockReports.044` | 卖出股数 | 待本地化 |
+| `ui.stockReports.045` | 每格股数 | 待本地化 |
+| `ui.stockReports.046` | 请把股数设在 1 至 {p1} 股之间。 | 待本地化 |
+| `ui.stockReports.047` | 请填写 3 秒到 365 天之间的整秒数。 | 待本地化 |
+| `ui.stockReports.048` | 每股价格不能超过 10 亿信用点。 | 待本地化 |
+| `ui.stockReports.049` | 每次定投不能超过 1 万亿信用点。 | 待本地化 |
+| `ui.stockReports.050` | 请填写不超过 10,000% 的正数。 | 待本地化 |
+| `ui.stockReports.051` | 回落幅度要大于 0%，小于 100%。 | 待本地化 |
+| `ui.stockReports.052` | 策略还没有运行记录。 | 待本地化 |
+| `ui.stockReports.053` | 记录暂未更新，请稍后再试。 | 待本地化 |
+| `ui.exchangeDuel.001` | 夺股战 | 待本地化 |
+| `ui.exchangeDuel.002` | 玩法说明 | 待本地化 |
+| `ui.exchangeDuel.003` | 战报 | 待本地化 |
+| `ui.exchangeDuel.004` | 全部战报 | 待本地化 |
+| `ui.exchangeDuel.005` | 夺股托管 | 待本地化 |
+| `ui.exchangeDuel.006` | 管理托管 | 待本地化 |
+| `ui.exchangeDuel.007` | 关闭 | 待本地化 |
+| `ui.exchangeDuel.008` | 知道了 | 待本地化 |
+| `ui.exchangeDuel.009` | 返回 | 待本地化 |
+| `ui.exchangeDuel.010` | 取消 | 待本地化 |
+| `ui.exchangeDuel.011` | 重新连接 | 待本地化 |
+| `ui.exchangeDuel.012` | 正在同步对局… | 待本地化 |
+| `ui.exchangeDuel.013` | 暂时连不上交易所。恢复连接后会核对结果，请先别重复报名。 | 待本地化 |
+| `ui.exchangeDuel.014` | 当前交易所暂未开放夺股战。 | 待本地化 |
+| `ui.exchangeDuel.015` | 还没有可选的股票。 | 待本地化 |
+| `ui.exchangeDuel.016` | 参战股票 | 待本地化 |
+| `ui.exchangeDuel.017` | 本局押股 | 待本地化 |
+| `ui.exchangeDuel.018` | {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.019` | 持有 | 待本地化 |
+| `ui.exchangeDuel.020` | 可用 | 待本地化 |
+| `ui.exchangeDuel.021` | 占用 | 待本地化 |
+| `ui.exchangeDuel.022` | 减少一股 | 待本地化 |
+| `ui.exchangeDuel.023` | 增加一股 | 待本地化 |
+| `ui.exchangeDuel.024` | 胜后持有 | 待本地化 |
+| `ui.exchangeDuel.025` | 败后持有 | 待本地化 |
+| `ui.exchangeDuel.026` | 平局双方各自取回押股。 | 待本地化 |
+| `ui.exchangeDuel.029` | 先到专业界面买入一些股票。成交后，回到这里分票、派内应。 | 待本地化 |
+| `ui.exchangeDuel.030` | 先到专业界面入金，再用信用点买入股票。 | 待本地化 |
+| `ui.exchangeDuel.031` | 去买股票 | 待本地化 |
+| `ui.exchangeDuel.032` | 买单还没成交，股票到手后就能参战。 | 待本地化 |
+| `ui.exchangeDuel.033` | 查看买单 | 待本地化 |
+| `ui.exchangeDuel.034` | 这只股票已被占用。等股票解锁，或换一只参战。 | 待本地化 |
+| `ui.exchangeDuel.035` | 查看持仓 | 待本地化 |
+| `ui.exchangeDuel.036` | 登录后才能参加夺股战。 | 待本地化 |
+| `ui.exchangeDuel.037` | 去登录 | 待本地化 |
+| `ui.exchangeDuel.038` | 先申购。获配的股票到账后，就能参加夺股战。 | 待本地化 |
+| `ui.exchangeDuel.039` | 去申购 | 待本地化 |
+| `ui.exchangeDuel.040` | 本次发行未满额，暂时不能参战。 | 待本地化 |
+| `ui.exchangeDuel.041` | 查看行情 | 待本地化 |
+| `ui.exchangeDuel.042` | 这只股票已停牌，换一只再试。 | 待本地化 |
+| `ui.exchangeDuel.043` | 请输入 1 到 {p1} 之间的整数股数。 | 待本地化 |
+| `ui.exchangeDuel.044` | 这次要押 {p1} 股，只有 {p2} 股可用。 | 待本地化 |
+| `ui.exchangeDuel.045` | 匹配对手 | 待本地化 |
+| `ui.exchangeDuel.046` | 等待对手 | 待本地化 |
+| `ui.exchangeDuel.047` | 先找押股数相同的玩家。等满 10 秒后，系统股东有足够股票时会补位。 | 待本地化 |
+| `ui.exchangeDuel.048` | 暂时没有合适的对手。可以继续等，也可以撤回报名。 | 待本地化 |
+| `ui.exchangeDuel.049` | {p1} 秒后扩大匹配范围 | 待本地化 |
+| `ui.exchangeDuel.050` | 已等 {p1} | 待本地化 |
+| `ui.exchangeDuel.051` | 撤回报名 | 待本地化 |
+| `ui.exchangeDuel.052` | 现在可以离开。结算后看战报，24 小时无人应战会自动退股。 | 待本地化 |
+| `ui.exchangeDuel.054` | 确认参战 | 待本地化 |
+| `ui.exchangeDuel.055` | 用{p1}参加夺股战，押 {p2} 股。 | 待本地化 |
+| `ui.exchangeDuel.056` | 你有 {p1} 股。赢了有 {p2} 股，输了还剩 {p3} 股。 | 待本地化 |
+| `ui.exchangeDuel.057` | 报名后就不能改票。匹配前可以撤回，匹配成功后立即结算。 | 待本地化 |
+| `ui.exchangeDuel.058` | 确认并匹配 | 待本地化 |
+| `ui.exchangeDuel.059` | 报名成功，正在寻找对手。 | 待本地化 |
+| `ui.exchangeDuel.060` | 已撤回报名，股票已解锁。 | 待本地化 |
+| `ui.exchangeDuel.061` | 正在提交… | 待本地化 |
+| `ui.exchangeDuel.062` | 交易所还没给出完整结果，请稍后重试。 | 待本地化 |
+| `ui.exchangeDuel.063` | 托管正在运行 | 待本地化 |
+| `ui.exchangeDuel.064` | 请先在专业界面停止夺股托管，再手动报名。 | 待本地化 |
+| `ui.exchangeDuel.065` | 五票争三席 | 待本地化 |
+| `ui.exchangeDuel.067` | 机库 | 待本地化 |
+| `ui.exchangeDuel.068` | 研发部 | 待本地化 |
+| `ui.exchangeDuel.069` | 商会 | 待本地化 |
+| `ui.exchangeDuel.070` | 秘密内应 | 待本地化 |
+| `ui.exchangeDuel.071` | 派内应 | 待本地化 |
+| `ui.exchangeDuel.072` | 内应在此 | 待本地化 |
+| `ui.exchangeDuel.073` | 给{p1}加一票 | 待本地化 |
+| `ui.exchangeDuel.074` | 从{p1}撤一票 | 待本地化 |
+| `ui.exchangeDuel.075` | 把内应派到{p1} | 待本地化 |
+| `ui.exchangeDuel.076` | {p1} 票 | 待本地化 |
+| `ui.exchangeDuel.077` | 还剩 {p1} 票 | 待本地化 |
+| `ui.exchangeDuel.078` | 5 票已分好 | 待本地化 |
+| `ui.exchangeDuel.079` | 重新分票 | 待本地化 |
+| `ui.exchangeDuel.080` | 拿下两席就能夺股。平票时，只有你在这一席安插内应，才算你赢。 | 待本地化 |
+| `ui.exchangeDuel.081` | 还有 {p1} 张暗票没分。 | 待本地化 |
+| `ui.exchangeDuel.082` | 先撤下一票，才能改投其他席位。 | 待本地化 |
+| `ui.exchangeDuel.083` | 沿用这套布局 | 待本地化 |
+| `ui.exchangeDuel.085` | {p1} · 内应在{p2} | 待本地化 |
+| `ui.exchangeDuel.088` | 布票已锁定 | 待本地化 |
+| `ui.exchangeDuel.091` | 玩家 | 待本地化 |
+| `ui.exchangeDuel.092` | 玩家托管 | 待本地化 |
+| `ui.exchangeDuel.093` | 玩家 | 待本地化 |
+| `ui.exchangeDuel.094` | 胜 | 待本地化 |
+| `ui.exchangeDuel.095` | 负 | 待本地化 |
+| `ui.exchangeDuel.096` | 平 | 待本地化 |
+| `ui.exchangeDuel.097` | 空缺 | 待本地化 |
+| `ui.exchangeDuel.098` | 你 | 待本地化 |
+| `ui.exchangeDuel.099` | 对方 | 待本地化 |
+| `ui.exchangeDuel.100` | 还没有战报 | 待本地化 |
+| `ui.exchangeDuel.101` | 打完第一局，就能看到对手把票投在了哪里。 | 待本地化 |
+| `ui.exchangeDuel.102` | 最近战绩 | 待本地化 |
+| `ui.exchangeDuel.103` | 最近 {p1} 局 | 待本地化 |
+| `ui.exchangeDuel.104` | 查看复盘 | 待本地化 |
+| `ui.exchangeDuel.105` | 对局复盘 | 待本地化 |
+| `ui.exchangeDuel.107` | 夺得 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.108` | 失去 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.109` | 平局，押股已退回 | 待本地化 |
+| `ui.exchangeDuel.110` | {p1}胜 {p2}平 {p3}负 | 待本地化 |
+| `ui.exchangeDuel.112` | {p1} 比 {p2} | 待本地化 |
+| `ui.exchangeDuel.113` | {p1} · 对手{p2} · 各押 {p3} 股 | 待本地化 |
+| `ui.exchangeDuel.114` | {p1}双方各投 {p2} 票，只有你派了内应，这一席归你。 | 待本地化 |
+| `ui.exchangeDuel.115` | {p1}双方各投 {p2} 票，对手的内应帮他拿下了这一席。 | 待本地化 |
+| `ui.exchangeDuel.116` | 双方的内应都在{p1}，票数也一样，这一席空缺。 | 待本地化 |
+| `ui.exchangeDuel.117` | {p1}双方票数相同，都没派内应，这一席空缺。 | 待本地化 |
+| `ui.exchangeDuel.118` | 你拿下了{p1}和{p2}，赢得这局。 | 待本地化 |
+| `ui.exchangeDuel.119` | 对手拿下了{p1}和{p2}，赢得这局。 | 待本地化 |
+| `ui.exchangeDuel.120` | 双方都没拿到两席，股票各自退回。 | 待本地化 |
+| `ui.exchangeDuel.122` | 只把内应改派到{p1}，这局就能赢。 | 待本地化 |
+| `ui.exchangeDuel.123` | 只把内应改派到{p1}，这局就能扳平。 | 待本地化 |
+| `ui.exchangeDuel.128` | 手动 | 待本地化 |
+| `ui.exchangeDuel.129` | 托管 | 待本地化 |
+| `ui.exchangeDuel.131` | 先买到自己的股票 | 待本地化 |
+| `ui.exchangeDuel.132` | 用挖矿、制造或战斗赚来的信用点，在专业界面申购或买入股票。只有已经到账、能自由使用的股票才可以押。 | 待本地化 |
+| `ui.exchangeDuel.133` | 把 5 张暗票分给 3 个席位 | 待本地化 |
+| `ui.exchangeDuel.134` | 机库、研发部、商会各算一席。票多的一方拿下该席。可以放弃一席，把票集中在另外两席。对手看不到你本局的布票。 | 待本地化 |
+| `ui.exchangeDuel.135` | 内应专破平票 | 待本地化 |
+| `ui.exchangeDuel.136` | 假设你投 2、1、2，对手投 3、1、1。你赢了商会，对手赢了机库。研发部各有 1 票，只有你把内应派到那里，你就能赢下第二席。 | 待本地化 |
+| `ui.exchangeDuel.137` | 赢两席，拿走对方押的股票 | 待本地化 |
+| `ui.exchangeDuel.138` | 你有 3 股，双方各押 1 股。赢了有 4 股，输了剩 2 股。没人拿到两席就算平局，各取回自己的押股。双方内应在同一席相遇时，仍然平票就让这一席空缺。 | 待本地化 |
+| `ui.exchangeDuel.139` | 报名后可以离开 | 待本地化 |
+| `ui.exchangeDuel.140` | 先找真人，也可能遇到其他玩家的托管策略。等满 10 秒会扩大匹配范围。双方押股数相同才能开局。匹配前能撤回，匹配成功就结算。 | 待本地化 |
+| `ui.exchangeDuel.141` | 让策略替你出战 | 待本地化 |
+| `ui.exchangeDuel.142` | 在专业界面设置布票、每局押股和停止条件。托管会用你的股票对战真人或其他玩家的托管策略。离线也会运行，手动参战前需要先停掉托管。 | 待本地化 |
+| `ui.exchangeDuel.143` | 保存布票和停机条件后，服务器会按你的策略参战。退出游戏也会继续，输赢都记在你的账户上。 | 待本地化 |
+| `ui.exchangeDuel.144` | 只匹配真人和其他玩家的托管，每分钟至多一局。遇到相同的固定打法时，可能要等到一方变招。 | 待本地化 |
+| `ui.exchangeDuel.145` | 常用布局 | 待本地化 |
+| `ui.exchangeDuel.147` | 上一局失利时用备用布局，赢或平后换回常用布局。 | 待本地化 |
+| `ui.exchangeDuel.148` | 自动停止 | 待本地化 |
+| `ui.exchangeDuel.149` | 任一条件触发就停。若下一局输掉会超限，就不再报名。填 0 可关闭该项。 | 待本地化 |
+| `ui.exchangeDuel.150` | 累计输股 | 待本地化 |
+| `ui.exchangeDuel.151` | 把所有败局输掉的股数相加，赢来的股票不会补回额度。 | 待本地化 |
+| `ui.exchangeDuel.152` | 净亏股数 | 待本地化 |
+| `ui.exchangeDuel.153` | 本次托管输掉的股数，减去赢回的股数。 | 待本地化 |
+| `ui.exchangeDuel.154` | 最高点回撤 | 待本地化 |
+| `ui.exchangeDuel.155` | 从本次托管赚得最多的时候算起，最多允许回落多少股。 | 待本地化 |
+| `ui.exchangeDuel.156` | 连续失败 | 待本地化 |
+| `ui.exchangeDuel.157` | 连续输到设定的局数就停止。 | 待本地化 |
+| `ui.exchangeDuel.158` | 最多局数 | 待本地化 |
+| `ui.exchangeDuel.159` | 本次托管可以完成的总局数，包括平局。 | 待本地化 |
+| `ui.exchangeDuel.160` | 局 | 待本地化 |
+| `ui.exchangeDuel.161` | 股 | 待本地化 |
+| `ui.exchangeDuel.162` | 请至少开启一个停止条件，填写 1 到 10,000,000 之间的整数。 | 待本地化 |
+| `ui.exchangeDuel.163` | 每局押股已超过停止条件，先减少押股或调整上限。 | 待本地化 |
+| `ui.exchangeDuel.164` | 备用布局和常用布局一样，请改动布票或内应位置。 | 待本地化 |
+| `ui.exchangeDuel.165` | 启动托管 | 待本地化 |
+| `ui.exchangeDuel.166` | 停止托管 | 待本地化 |
+| `ui.exchangeDuel.167` | 正在停止… | 待本地化 |
+| `ui.exchangeDuel.168` | 已停止 | 待本地化 |
+| `ui.exchangeDuel.170` | 等待对手 | 待本地化 |
+| `ui.exchangeDuel.171` | 已启动夺股托管。 | 待本地化 |
+| `ui.exchangeDuel.172` | 已停止夺股托管。 | 待本地化 |
+| `ui.exchangeDuel.173` | 确认启动托管 | 待本地化 |
+| `ui.exchangeDuel.174` | 每局押 {p1} 股，离线也会输掉股票。每次重新启动都会从零统计局数和亏损。 | 待本地化 |
+| `ui.exchangeDuel.175` | 停止托管后，已匹配的对局仍会结算。 | 待本地化 |
+| `ui.exchangeDuel.176` | 托管说明 | 待本地化 |
+| `ui.exchangeDuel.177` | 本次托管 | 待本地化 |
+| `ui.exchangeDuel.178` | 上次托管 | 待本地化 |
+| `ui.exchangeDuel.179` | 开始于 {p1} | 待本地化 |
+| `ui.exchangeDuel.181` | 确认启动 | 待本地化 |
+| `ui.exchangeDuel.182` | 确认停止 | 待本地化 |
+| `ui.exchangeDuel.183` | 还没有托管战报。 | 待本地化 |
+| `ui.exchangeDuel.184` | 最快 {p1} 后再战 | 待本地化 |
+| `ui.exchangeDuel.185` | 你已经报名，先完成这一局或撤回报名。 | 待本地化 |
+| `ui.exchangeDuel.186` | {p1} 局 | 待本地化 |
+| `ui.exchangeDuel.187` | {p1} / {p2} | 待本地化 |
+| `ui.exchangeDuel.189` | 只统计本次托管。手动对战、买卖和股价涨跌不算进亏损。 | 待本地化 |
+| `ui.exchangeDuel.190` | {p1} / {p2} | 待本地化 |
+| `ui.exchangeDuel.191` | 上一步 | 待本地化 |
+| `ui.exchangeDuel.192` | 下一步 | 待本地化 |
+| `ui.exchangeDuel.193` | 收到新战报 | 待本地化 |
+| `ui.exchangeDuel.201` | 本局股票没有变化 | 待本地化 |
+| `ui.exchangeDuel.204` | 正在撤回… | 待本地化 |
+| `ui.exchangeDuel.205` | 本局将押上你持有的全部{p1}。 | 待本地化 |
+| `ui.exchangeDuel.206` | 内应 · {p1} | 待本地化 |
+| `ui.exchangeDuel.207` | 请先登录，再设置托管。 | 待本地化 |
+| `ui.exchangeDuel.208` | 登录状态已过期，请重新登录。 | 待本地化 |
+| `ui.exchangeDuel.210` | 例如，每局押 2 股，累计最多输 5 股。输掉 4 股后，下一局可能让累计损失达到 6 股，机器人就会提前停止。 | 待本地化 |
+| `ui.exchangeDuel.211` | 对手把内应派到了{p1}。 | 待本地化 |
+| `ui.exchangeDuel.215` | 撤回这局报名？ | 待本地化 |
+| `ui.exchangeDuel.216` | 若还没匹配，会退回锁定的 {p1} 股。已匹配的对局会照常结算。 | 待本地化 |
+| `ui.exchangeDuel.218` | 股票和押股 | 待本地化 |
+| `ui.exchangeDuel.222` | 已报名 | 待本地化 |
+| `ui.exchangeDuel.224` | 托管战报 | 待本地化 |
+| `ui.exchangeDuel.226` | 请输入 0 到 10,000,000 之间的整数。 | 待本地化 |
+| `ui.exchangeDuel.227` | 尚未收到本次操作的回执。请重新连接，核对后再操作。 | 待本地化 |
+| `ui.exchangeDuel.228` | 改为 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.232` | 轮到你布票 | 待本地化 |
+| `ui.exchangeDuel.234` | 重试同一笔操作 | 待本地化 |
+| `ui.exchangeDuel.236` | 何时更换布局 | 待本地化 |
+| `ui.exchangeDuel.237` | 双数局用备用布局 | 待本地化 |
+| `ui.exchangeDuel.238` | 上一局输了就换阵 | 待本地化 |
+| `ui.exchangeDuel.239` | 第 2、4、6 局用备用布局，单数局用常用布局。 | 待本地化 |
+| `ui.exchangeDuel.241` | 每场开始前检查可用股数。数量不足时不借股、不补仓。 | 待本地化 |
+| `ui.exchangeDuel.244` | 最高净赚 | 待本地化 |
+| `ui.exchangeDuel.252` | 净得 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.253` | 净失 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.254` | 启用备用布局 | 待本地化 |
+| `ui.exchangeDuel.255` | 备用布局 | 待本地化 |
+| `ui.exchangeDuel.257` | 每套布局都要分完 5 票。 | 待本地化 |
+| `ui.stockOffer.001` | 新股申购 | 待本地化 |
+| `ui.stockOffer.002` | 正在查询本期发行… | 待本地化 |
+| `ui.stockOffer.003` | 暂时没有新股开放申购。 | 待本地化 |
+| `ui.stockOffer.004` | 刷新 | 待本地化 |
+| `ui.stockOffer.005` | 申购中 | 待本地化 |
+| `ui.stockOffer.006` | 已上市 | 待本地化 |
+| `ui.stockOffer.007` | 未达到上市门槛 | 待本地化 |
+| `ui.stockOffer.008` | 申购截止 | 待本地化 |
+| `ui.stockOffer.009` | 本期已结束 | 待本地化 |
+| `ui.stockOffer.010` | 每股底价 | 待本地化 |
+| `ui.stockOffer.011` | 发行上限 | 待本地化 |
+| `ui.stockOffer.012` | 每人最多 | 待本地化 |
+| `ui.stockOffer.013` | {p1} 股 | 待本地化 |
+| `ui.stockOffer.014` | 已申请 {p1} 股 | 待本地化 |
+| `ui.stockOffer.015` | 还差 {p1} 股达到上市门槛 | 待本地化 |
+| `ui.stockOffer.016` | 已达到上市门槛 | 待本地化 |
+| `ui.stockOffer.017` | 上市至少需要 {p1} 股 | 待本地化 |
+| `ui.stockOffer.018` | 先报出你每股愿意付的最高价。截止前别人看不到你的报价，你也能改价或撤回。 | 待本地化 |
+| `ui.stockOffer.019` | 报价高的优先。最后一笔中签的报价就是发行价，所有中签者都按这个价格付钱。 | 待本地化 |
+| `ui.stockOffer.020` | 同价时按申购数量分配。没分到的部分和多预留的钱会自动退回交易所。 | 待本地化 |
+| `ui.stockOffer.021` | 我的申购 | 待本地化 |
+| `ui.stockOffer.023` | 每股出价（信用点） | 待本地化 |
+| `ui.stockOffer.024` | 申购股数 | 待本地化 |
+| `ui.stockOffer.025` | 可用现金 | 待本地化 |
+| `ui.stockOffer.026` | 需要冻结 | 待本地化 |
+| `ui.stockOffer.027` | 提交后可用 | 待本地化 |
+| `ui.stockOffer.028` | 每股至少出 {p1} 信用点，请填写整数。 | 待本地化 |
+| `ui.stockOffer.029` | 请填写 1 至 {p1} 之间的整数股数。 | 待本地化 |
+| `ui.stockOffer.030` | 现金还差 {p1} 信用点，可以减少股数或先入金。 | 待本地化 |
+| `ui.stockOffer.031` | 去入金 | 待本地化 |
+| `ui.stockOffer.032` | 已提交这份报价 | 待本地化 |
+| `ui.stockOffer.033` | 提交申购 | 待本地化 |
+| `ui.stockOffer.034` | 修改申购 | 待本地化 |
+| `ui.stockOffer.035` | 撤回申购 | 待本地化 |
+| `ui.stockOffer.036` | 正在处理… | 待本地化 |
+| `ui.stockOffer.037` | 确认申购 | 待本地化 |
+| `ui.stockOffer.038` | 确认撤回 | 待本地化 |
+| `ui.stockOffer.039` | 返回修改 | 待本地化 |
+| `ui.stockOffer.040` | 撤回后，{p1} 信用点会退回可用现金。 | 待本地化 |
+| `ui.stockOffer.041` | 以每股 {p1} 信用点申购 {p2} 股，共冻结 {p3} 信用点。 | 待本地化 |
+| `ui.stockOffer.042` | 申购已提交，截止前还可以修改。 | 待本地化 |
+| `ui.stockOffer.043` | 已撤回申购，冻结的现金已退回。 | 待本地化 |
+| `ui.stockOffer.044` | 你已申请 {p1} 股，每股出价 {p2} 信用点，冻结 {p3} 信用点。 | 待本地化 |
+| `ui.stockOffer.045` | 上一次申购已撤回，可以重新申请。 | 待本地化 |
+| `ui.stockOffer.046` | 登录后可以申购新股。 | 待本地化 |
+| `ui.stockOffer.047` | 去登录 | 待本地化 |
+| `ui.stockOffer.048` | 发行价 | 待本地化 |
+| `ui.stockOffer.049` | 实际发行 | 待本地化 |
+| `ui.stockOffer.050` | 你分到 {p1} 股 | 待本地化 |
+| `ui.stockOffer.051` | 实际支付 | 待本地化 |
+| `ui.stockOffer.052` | 退回现金 | 待本地化 |
+| `ui.stockOffer.053` | 这次没有分到股票，冻结的现金已经退回。 | 待本地化 |
+| `ui.stockOffer.054` | 本期你没有参与申购。 | 待本地化 |
+| `ui.stockOffer.055` | 前往现货交易 | 待本地化 |
+| `ui.stockOffer.056` | 去夺股战 | 待本地化 |
+| `ui.stockOffer.057` | 未满 {p1} 股，本期取消发行。所有申购资金已解冻。 | 待本地化 |
+| `ui.stockOffer.058` | 下次开放 | 待本地化 |
+| `ui.stockOffer.059` | 你本次冻结的 {p1} 信用点已退回。 | 待本地化 |
+| `ui.stockOffer.061` | 你有未还清的欠款，暂时不能申购。 | 待本地化 |
+| `ui.stockOffer.063` | {p1} 信用点 | 待本地化 |
+| `ui.stockOffer.064` | 截止时未达到上市门槛，本期取消，钱会原路退回。 | 待本地化 |
+| `ui.stockOffer.065` | 修改后将以本次申请替换原报价。 | 待本地化 |
+| `ui.stockOffer.066` | 发行结果 | 待本地化 |
+| `ui.stockOffer.068` | 总额过大，请减少股数或降低每股出价。 | 待本地化 |
+| `ui.stockOffer.069` | 查看行情 | 待本地化 |
+| `ui.stockOffer.071` | 你上次已经撤回了申购。 | 待本地化 |
+| `ui.stockOffer.072` | 上市门槛进度 | 待本地化 |
+| `ui.stockOffer.073` | 截止前仍可申购。最后能分到多少股，要看大家的出价。 | 待本地化 |
+| `ui.stockLoan.001` | 融资融券 | 待本地化 |
+| `ui.stockLoan.002` | 请先登录，再查看借贷挂单和你自己的借贷记录。 | 待本地化 |
+| `ui.stockLoan.003` | 去登录 | 待本地化 |
+| `ui.stockLoan.004` | 正在查询借贷挂单… | 待本地化 |
+| `ui.stockLoan.005` | 刷新 | 待本地化 |
+| `ui.stockLoan.006` | 出借 | 待本地化 |
+| `ui.stockLoan.007` | 信用点 | 待本地化 |
+| `ui.stockLoan.008` | 股票 | 待本地化 |
+| `ui.stockLoan.009` | 出借金额（信用点） | 待本地化 |
+| `ui.stockLoan.010` | 出借股数 | 待本地化 |
+| `ui.stockLoan.011` | 整笔利息（信用点） | 待本地化 |
+| `ui.stockLoan.012` | 期限（小时） | 待本地化 |
+| `ui.stockLoan.013` | 可出借 | 待本地化 |
+| `ui.stockLoan.014` | 每股参考价 | 待本地化 |
+| `ui.stockLoan.015` | 借方需押 | 待本地化 |
+| `ui.stockLoan.016` | 到期应还 | 待本地化 |
+| `ui.stockLoan.017` | {p1} 信用点 | 待本地化 |
+| `ui.stockLoan.018` | {p1} 股 | 待本地化 |
+| `ui.stockLoan.019` | {p1} 小时 | 待本地化 |
+| `ui.stockLoan.020` | {p1} 股和 {p2} 信用点 | 待本地化 |
+| `ui.stockLoan.021` | 发布挂单 | 待本地化 |
+| `ui.stockLoan.022` | 挂单后先冻结你出借的资产。24 小时无人接单会自动退回，接单前也可以撤回。 | 待本地化 |
+| `ui.stockLoan.023` | 有人接单后开始计时。提前归还也要付完这笔利息。 | 待本地化 |
+| `ui.stockLoan.024` | 可借入 | 待本地化 |
+| `ui.stockLoan.025` | 我的借贷 | 待本地化 |
+| `ui.stockLoan.026` | 已结束 | 待本地化 |
+| `ui.stockLoan.027` | 还没有人出借。 | 待本地化 |
+| `ui.stockLoan.028` | 暂无挂单或待还借贷。 | 待本地化 |
+| `ui.stockLoan.029` | 没有已结束的借贷。 | 待本地化 |
+| `ui.stockLoan.030` | 待接单 | 待本地化 |
+| `ui.stockLoan.031` | 借用中 | 待本地化 |
+| `ui.stockLoan.032` | 已归还 | 待本地化 |
+| `ui.stockLoan.033` | 已用担保物抵偿 | 待本地化 |
+| `ui.stockLoan.034` | 已撤回 | 待本地化 |
+| `ui.stockLoan.035` | 已过期 | 待本地化 |
+| `ui.stockLoan.036` | 我借入 | 待本地化 |
+| `ui.stockLoan.037` | 我出借 | 待本地化 |
+| `ui.stockLoan.038` | 可借 | 待本地化 |
+| `ui.stockLoan.039` | 利息 | 待本地化 |
+| `ui.stockLoan.040` | 期限 | 待本地化 |
+| `ui.stockLoan.041` | 挂单截止 | 待本地化 |
+| `ui.stockLoan.042` | 归还截止 | 待本地化 |
+| `ui.stockLoan.043` | 结清时间 | 待本地化 |
+| `ui.stockLoan.044` | 借入 | 待本地化 |
+| `ui.stockLoan.045` | 撤回 | 待本地化 |
+| `ui.stockLoan.046` | 提前归还 | 待本地化 |
+| `ui.stockLoan.047` | 确认出借 | 待本地化 |
+| `ui.stockLoan.048` | 确认借入 | 待本地化 |
+| `ui.stockLoan.049` | 确认撤回 | 待本地化 |
+| `ui.stockLoan.050` | 确认归还 | 待本地化 |
+| `ui.stockLoan.051` | 正在处理… | 待本地化 |
+| `ui.stockLoan.052` | 返回 | 待本地化 |
+| `ui.stockLoan.053` | 已挂出，接单前可以撤回。 | 待本地化 |
+| `ui.stockLoan.054` | 借入成功，请留意归还时间。 | 待本地化 |
+| `ui.stockLoan.055` | 已撤回，冻结的资产已退回。 | 待本地化 |
+| `ui.stockLoan.056` | 已还清，剩余的担保物已退回。 | 待本地化 |
+| `ui.stockLoan.057` | 请输入 1 至 100 亿之间的整数。 | 待本地化 |
+| `ui.stockLoan.058` | 请输入 1 至 1,000 万之间的整数股。 | 待本地化 |
+| `ui.stockLoan.059` | 利息应为 0 至 100 亿之间的整数。 | 待本地化 |
+| `ui.stockLoan.060` | 期限可选 1 至 168 个整小时。 | 待本地化 |
+| `ui.stockLoan.061` | 自有信用点不足。借来的钱不能转借或用作担保。 | 待本地化 |
+| `ui.stockLoan.062` | 可用股票不足。已冻结的股票和借来的股票不能转借或用作担保。 | 待本地化 |
+| `ui.stockLoan.063` | 请等股票上市后再出借。 | 待本地化 |
+| `ui.stockLoan.064` | 借到的钱可用于买股，不能直接出金。请留足本金和利息。 | 待本地化 |
+| `ui.stockLoan.065` | 借到的股票可以卖出，不能用来参战或转借。请在到期前买回足够的股票。 | 待本地化 |
+| `ui.stockLoan.066` | 到期自动归还。若不能一次还清，全部担保物将转给出借人，借贷随即结束。 | 待本地化 |
+| `ui.stockLoan.067` | 担保物的价值会随股价变化，可能低于借出的本金和利息。 | 待本地化 |
+| `ui.stockLoan.068` | 将冻结你的 {p1}。 | 待本地化 |
+| `ui.stockLoan.069` | 你将借到 {p1}，同时冻结 {p2}。 | 待本地化 |
+| `ui.stockLoan.070` | 现在归还 {p1}，结清后解锁剩余担保物。 | 待本地化 |
+| `ui.stockLoan.071` | 撤回后，{p1} 将回到可用余额。 | 待本地化 |
+| `ui.stockLoan.072` | 可用信用点不足，请先入金或撤回占用资金的委托。 | 待本地化 |
+| `ui.stockLoan.073` | 可用股票不足，请先买回或撤回卖单。 | 待本地化 |
+| `ui.stockLoan.074` | 还股时，利息从已冻结的信用点中扣除。 | 待本地化 |
+| `ui.stockLoan.075` | 股价已变动，原来的担保物价值不够，请选择其他挂单。 | 待本地化 |
+| `ui.stockLoan.076` | 到期处理中 | 待本地化 |
+| `ui.stockLoan.077` | 去买股票 | 待本地化 |
+| `ui.stockLoan.078` | 入金 | 待本地化 |
+| `ui.stockLoan.082` | 最近 20 笔 | 待本地化 |
+| `ui.stockLoan.083` | 出借规则 | 待本地化 |
+| `ui.stockLoan.084` | 挂单状态已经改变，请返回重新选择。 | 待本地化 |
+| `ui.stockLoan.085` | 收款时，若借方已用担保物抵偿，就不会再收到本金或利息。 | 待本地化 |
+| `ui.stockLoan.089` | 请核对借贷条款 | 待本地化 |
+| `ui.stockLoan.095` | 担保物 | 待本地化 |
+| `ui.stockLoan.098` | 参考价变化后请重新确认挂单。 | 待本地化 |
+| `ui.stockRebuild.001` | 连接中断，请先核对账户记录。 | 待本地化 |
+| `ui.stockRebuild.002` | 现货 | 待本地化 |
+| `ui.stockRebuild.003` | 持仓与委托 | 待本地化 |
+| `ui.stockRebuild.004` | 新股申购 | 待本地化 |
+| `ui.stockRebuild.005` | 融资融券 | 待本地化 |
+| `ui.stockRebuild.006` | 多空合约 | 待本地化 |
+| `ui.stockRebuild.007` | 夺股托管 | 待本地化 |
+| `ui.stockRebuild.008` | 自动交易 | 待本地化 |
+| `ui.stockRebuild.009` | 企业财报 | 待本地化 |
+| `ui.stockRebuild.010` | 理财与基金 | 待本地化 |
+| `ui.stockRebuild.011` | 原有仓位 | 待本地化 |
+| `ui.stockRebuild.012` | 登录后才能使用自己的账户。 | 待本地化 |
+| `ui.stockRebuild.013` | 去设置登录 | 待本地化 |
+| `ui.stockRebuild.014` | 当前交易所还没开放夺股战 | 待本地化 |
+| `ui.stockRebuild.015` | 暂时连不上交易所 | 待本地化 |
+| `ui.stockRebuild.016` | 正在读取交易所数据… | 待本地化 |
+| `ui.stockRebuild.017` | 你仍可查看行情、交易和管理已有资产。 | 待本地化 |
+| `ui.stockRebuild.018` | 去专业交易 | 待本地化 |
+| `ui.stockRebuild.019` | 重新连接 | 待本地化 |
+| `ui.stockRebuild.020` | 深空证券交易所 | 待本地化 |
+| `ui.stockRebuild.021` | 切换交易所界面 | 待本地化 |
+| `ui.stockRebuild.022` | 夺股战 | 待本地化 |
+| `ui.stockRebuild.023` | 专业交易 | 待本地化 |
+| `ui.stockRebuild.024` | 可用 | 待本地化 |
+| `ui.stockRebuild.025` | 冻结 | 待本地化 |
+| `ui.stockRebuild.026` | 入金 | 待本地化 |
+| `ui.stockRebuild.027` | 出金 | 待本地化 |
+| `ui.stockRebuild.028` | 游客 · 去登录 | 待本地化 |
+| `ui.stockRebuild.029` | 股市指南 | 待本地化 |
+| `ui.stockRebuild.030` | 还没有买单 | 待本地化 |
+| `ui.stockRebuild.031` | 还没有卖单 | 待本地化 |
+| `ui.stockRebuild.032` | 将这个价格填入限价栏 | 待本地化 |
+| `ui.stockRebuild.033` | 买 | 待本地化 |
+| `ui.stockRebuild.034` | 卖 | 待本地化 |
+| `ui.stockRebuild.035` | 暂不能买卖，请查看新股申购进度。 | 待本地化 |
+| `ui.stockRebuild.036` | 限价要填正整数，最高 10 亿信用点。 | 待本地化 |
+| `ui.stockRebuild.037` | 请检查股数和金额。 | 待本地化 |
+| `ui.stockRebuild.038` | 现金不足，请减少股数或先入金。 | 待本地化 |
+| `ui.stockRebuild.039` | 可卖的股票不够，请检查未成交的卖单或正在使用的股份。 | 待本地化 |
+| `ui.stockRebuild.040` | 已成交。 | 待本地化 |
+| `ui.stockRebuild.041` | 委托已提交，可在持仓与委托里查看进度。 | 待本地化 |
+| `ui.stockRebuild.042` | 选择股票 | 待本地化 |
+| `ui.stockRebuild.043` | 等待第一笔成交 | 待本地化 |
+| `ui.stockRebuild.044` | 正在读取行情… | 待本地化 |
+| `ui.stockRebuild.045` | 当前显示发行价。有买卖双方成交后，这里才会出现走势。 | 待本地化 |
+| `ui.stockRebuild.046` | 最高 | 待本地化 |
+| `ui.stockRebuild.047` | 最低 | 待本地化 |
+| `ui.stockRebuild.048` | 成交量 | 待本地化 |
+| `ui.stockRebuild.049` | 流通股 | 待本地化 |
+| `ui.stockRebuild.050` | 买卖报价 | 待本地化 |
+| `ui.stockRebuild.051` | 档位 | 待本地化 |
+| `ui.stockRebuild.052` | 每股价格 | 待本地化 |
+| `ui.stockRebuild.053` | 股数 | 待本地化 |
+| `ui.stockRebuild.054` | 点报价可填入限价 | 待本地化 |
+| `ui.stockRebuild.055` | 现货委托 | 待本地化 |
+| `ui.stockRebuild.056` | 持有 {p1} 股 | 待本地化 |
+| `ui.stockRebuild.057` | 股票已到账，可以参加夺股战。 | 待本地化 |
+| `ui.stockRebuild.058` | 买单已挂出，正在等卖家。成交后才有股票可用。 | 待本地化 |
+| `ui.stockRebuild.059` | 先买 1 股就能参战。只有卖家愿意按你的限价或更低价格出售，才有机会成交。 | 待本地化 |
+| `ui.stockRebuild.060` | 登录后买卖 | 待本地化 |
+| `ui.stockRebuild.061` | 买入现股 | 待本地化 |
+| `ui.stockRebuild.062` | 卖出持股 | 待本地化 |
+| `ui.stockRebuild.063` | 每股最多付 | 待本地化 |
+| `ui.stockRebuild.064` | 每股至少收 | 待本地化 |
+| `ui.stockRebuild.065` | 有效期 | 待本地化 |
+| `ui.stockRebuild.066` | 仅本轮 | 待本地化 |
+| `ui.stockRebuild.067` | 1 天 | 待本地化 |
+| `ui.stockRebuild.068` | 3 天 | 待本地化 |
+| `ui.stockRebuild.069` | 7 天 | 待本地化 |
+| `ui.stockRebuild.070` | 直到撤销 | 待本地化 |
+| `ui.stockRebuild.071` | 按限价计算 | 待本地化 |
+| `ui.stockRebuild.072` | 预计冻结 {p1} 信用点 | 待本地化 |
+| `ui.stockRebuild.073` | 可卖 {p1} 股 | 待本地化 |
+| `ui.stockRebuild.074` | 确认{p1} {p2} 股{p3}，每股限价 {p4}。 | 待本地化 |
+| `ui.stockRebuild.075` | 买入 | 待本地化 |
+| `ui.stockRebuild.076` | 卖出 | 待本地化 |
+| `ui.stockRebuild.077` | 去入金 | 待本地化 |
+| `ui.stockRebuild.078` | 正在提交… | 待本地化 |
+| `ui.stockRebuild.079` | 确认委托 | 待本地化 |
+| `ui.stockRebuild.080` | 核对买单 | 待本地化 |
+| `ui.stockRebuild.081` | 核对卖单 | 待本地化 |
+| `ui.stockRebuild.082` | 返回修改 | 待本地化 |
+| `ui.stockRebuild.083` | 查看委托 | 待本地化 |
+| `ui.stockRebuild.084` | 回到夺股战 | 待本地化 |
+| `ui.stockRebuild.085` | 已撤销未成交部分。 | 待本地化 |
+| `ui.stockRebuild.086` | 现货持仓 | 待本地化 |
+| `ui.stockRebuild.087` | 还没有股票。已提交的买单可以在下方查看。 | 待本地化 |
+| `ui.stockRebuild.088` | 可押 {p1} 股 | 待本地化 |
+| `ui.stockRebuild.089` | 市值 {p1} | 待本地化 |
+| `ui.stockRebuild.090` | 每股成本 {p1} | 待本地化 |
+| `ui.stockRebuild.091` | 买卖 | 待本地化 |
+| `ui.stockRebuild.092` | 未完成的委托 | 待本地化 |
+| `ui.stockRebuild.093` | 没有等待成交的委托。 | 待本地化 |
+| `ui.stockRebuild.094` | 市价 | 待本地化 |
+| `ui.stockRebuild.095` | 已成交 {p1} / {p2} 股 | 待本地化 |
+| `ui.stockRebuild.096` | {p1} 到期 | 待本地化 |
+| `ui.stockRebuild.097` | 撤销中… | 待本地化 |
+| `ui.stockRebuild.098` | 撤回剩余委托 | 待本地化 |
+| `ui.stockRebuild.099` | 最近成交 | 待本地化 |
+| `ui.stockRebuild.100` | 还没有成交记录。 | 待本地化 |
+| `ui.stockRebuild.101` | 等人接约 | 待本地化 |
+| `ui.stockRebuild.102` | 合约生效中 | 待本地化 |
+| `ui.stockRebuild.103` | 到期结算 | 待本地化 |
+| `ui.stockRebuild.104` | 无人接约，已退还 | 待本地化 |
+| `ui.stockRebuild.105` | 已撤回 | 待本地化 |
+| `ui.stockRebuild.106` | 双方同意提前结算 | 待本地化 |
+| `ui.stockRebuild.107` | 已触及保证金上限 | 待本地化 |
+| `ui.stockRebuild.108` | 到期缺少独立成交，双方取回保证金 | 待本地化 |
+| `ui.stockRebuild.109` | 做多 | 待本地化 |
+| `ui.stockRebuild.110` | 做空 | 待本地化 |
+| `ui.stockRebuild.111` | {p1} {p2} 股，{p3} 倍，期限 {p4} 小时。每股按 {p5} 起算。双方各锁 {p6} 信用点，最多赢或亏这笔保证金。 | 待本地化 |
+| `ui.stockRebuild.112` | 已挂出，等另一位玩家接约。 | 待本地化 |
+| `ui.stockRebuild.113` | 合约已更新。 | 待本地化 |
+| `ui.stockRebuild.114` | 发起合约 | 待本地化 |
+| `ui.stockRebuild.115` | 看涨就做多，看跌就做空。另一位玩家接约后才计时。双方只结算信用点，不会拿到股票。 | 待本地化 |
+| `ui.stockRebuild.116` | 独立参考价 | 待本地化 |
+| `ui.stockRebuild.117` | 合约股数 | 待本地化 |
+| `ui.stockRebuild.118` | 杠杆 | 待本地化 |
+| `ui.stockRebuild.119` | 期限 | 待本地化 |
+| `ui.stockRebuild.120` | {p1} 小时 | 待本地化 |
+| `ui.stockRebuild.121` | 每方保证金 | 待本地化 |
+| `ui.stockRebuild.122` | 正在读取合约… | 待本地化 |
+| `ui.stockRebuild.123` | 现货交易还太少，暂时不能开仓。 | 待本地化 |
+| `ui.stockRebuild.124` | 股数须在 1 股和实际流通量之间。 | 待本地化 |
+| `ui.stockRebuild.125` | 余额不足，去入金 | 待本地化 |
+| `ui.stockRebuild.126` | 核对合约 | 待本地化 |
+| `ui.stockRebuild.127` | 挂出后一小时内没人接约，保证金会自动退回。 | 待本地化 |
+| `ui.stockRebuild.128` | 合约市场与我的记录 | 待本地化 |
+| `ui.stockRebuild.129` | 刷新 | 待本地化 |
+| `ui.stockRebuild.130` | 参考价有变，请返回重新核对。 | 待本地化 |
+| `ui.stockRebuild.131` | 确认执行 | 待本地化 |
+| `ui.stockRebuild.132` | 返回 | 待本地化 |
+| `ui.stockRebuild.133` | 暂无合约。等现货有足够成交后，可以发起第一笔。 | 待本地化 |
+| `ui.stockRebuild.134` | 可接约 | 待本地化 |
+| `ui.stockRebuild.135` | 我的合约 | 待本地化 |
+| `ui.stockRebuild.136` | {p1} 股 × {p2} 信用点 · {p3} 小时 · 保证金 {p4} | 待本地化 |
+| `ui.stockRebuild.137` | 结算价 {p1}，我的盈亏 {p2} 信用点 | 待本地化 |
+| `ui.stockRebuild.138` | 撤回这笔合约并解冻 {p1} 信用点。 | 待本地化 |
+| `ui.stockRebuild.139` | 接约并{p1} | 待本地化 |
+| `ui.stockRebuild.140` | 撤约 | 待本地化 |
+| `ui.stockRebuild.141` | 对方希望提前结算。同意后，按提交时的独立参考价结算盈亏。 | 待本地化 |
+| `ui.stockRebuild.142` | 撤回提前结算请求，合约继续。 | 待本地化 |
+| `ui.stockRebuild.143` | 对方同意后才能提前结算。等待期间，价格变化仍会影响盈亏。 | 待本地化 |
+| `ui.stockRebuild.144` | 同意结算 | 待本地化 |
+| `ui.stockRebuild.145` | 撤回请求 | 待本地化 |
+| `ui.stockRebuild.146` | 申请提前结算 | 待本地化 |
+| `ui.stockRebuild.147` | 如何结算 | 待本地化 |
+| `ui.stockRebuild.148` | 先扣除合约双方参与的现货成交，再取近 24 小时内最近 300 笔独立成交。至少需要 3 个交易账户、2 个回合和 3 股成交。参考价取按股数加权的中位数，每笔最多计 10 股。 | 待本地化 |
+| `ui.stockRebuild.149` | 开仓后只看新成交。亏完保证金就自动结清，另一方最多拿到这笔保证金。到期没有足够的独立成交，双方各自取回保证金。 | 待本地化 |
+| `ui.stockRebuild.150` | 第一股 | 待本地化 |
+| `ui.stockRebuild.151` | 先买到股票，再来争股 | 待本地化 |
+| `ui.stockRebuild.152` | 在游戏里赚到信用点后，点“入金”，把想用的那一部分转到交易所。想把可用现金带回游戏时，点“出金”。 | 待本地化 |
+| `ui.stockRebuild.153` | 正在发行的股票可以申购。上市后，快速买入按整股成交。想买卖零碎股，可以去「专业交易」的「现货」。 | 待本地化 |
+| `ui.stockRebuild.154` | 资金池成交后马上到账。向玩家挂的买单要等对手，提交后到“持仓与委托”看进度，没成交的部分可以撤回。 | 待本地化 |
+| `ui.stockRebuild.155` | 池价为 5 万时，投入 500 万能买到接近 100 股。买得越多，成交均价越高。 | 待本地化 |
+| `ui.stockRebuild.156` | 五张票，赢下两席就夺股 | 待本地化 |
+| `ui.stockRebuild.157` | 常规场和托管每局至少押 1 股，只能押整股。小额场按 10 信用点折算押股。排队时，押出的股票不能再卖或重复使用。 | 待本地化 |
+| `ui.stockRebuild.158` | 把 5 张票分到机库、研发部和商会。可以有一席不投。再选一席安排内应。双方都交票后，才看得到对方怎么投。 | 待本地化 |
+| `ui.stockRebuild.159` | 每席票多的一方获胜。平票时，只有你派了内应就归你。两边都派了，或都没派，这一席就空着。 | 待本地化 |
+| `ui.stockRebuild.160` | 拿下两席就赢得对手的押股，平局退回。常规场匹配股数相同的对手。小额场双方按较少的股数押股，多出的股票退回。 | 待本地化 |
+| `ui.stockRebuild.161` | 你投 2、1、2，对手投 3、1、1。机库归对手，商会归你。研发部平票，只有你在这里派了内应，最后你赢了 2 席。 | 待本地化 |
+| `ui.stockRebuild.162` | 离线时，让机器人按你的打法参战 | 待本地化 |
+| `ui.stockRebuild.163` | 设置夺股托管 | 待本地化 |
+| `ui.stockRebuild.164` | 在夺股托管里可以挑一局应战，也可以设好布阵和止损，匿名发布离线挑战。每局只押设好的股数，赢了不加押。 | 待本地化 |
+| `ui.stockRebuild.165` | 累计亏损只加输掉的股份。净亏损用输掉的股数减去赢来的股数。回撤看这次托管从最好成绩跌下来多少。 | 待本地化 |
+| `ui.stockRebuild.166` | 同时开几条限制，先碰到哪条就按哪条停。下一局一旦输掉可能超限，机器人会提前停。停止托管不会撤销已经配好的对局。 | 待本地化 |
+| `ui.stockRebuild.167` | 每局押 2 股，累计最多输 5 股。已经输掉 4 股时，只剩 1 股额度，机器人就不再报名了。 | 待本地化 |
+| `ui.stockRebuild.168` | 出价保密，配售时统一定价 | 待本地化 |
+| `ui.stockRebuild.169` | 查看本期发行 | 待本地化 |
+| `ui.stockRebuild.170` | 填上能接受的最高价和想买的股数，交易所会先冻结这笔钱。截止前可以修改或撤回，别人的具体出价要保密。 | 待本地化 |
+| `ui.stockRebuild.171` | 截止时，申购总数达到本期上市门槛就能上市，否则申购款全部解冻。超过发行上限时，出价高的先分，同价按申购股数分配。 | 待本地化 |
+| `ui.stockRebuild.172` | 所有获配者按同一价格付款。多冻结的钱会退回可用现金。上市以后，股价可能低于发行底价。 | 待本地化 |
+| `ui.stockRebuild.173` | 你出价 6 万想买 10 股，先冻结 60 万。最后每股 5 万、分到 8 股，只付 40 万，剩下 20 万解冻。 | 待本地化 |
+| `ui.stockRebuild.174` | 买卖与撤单 | 待本地化 |
+| `ui.stockRebuild.175` | 看懂买价、卖价和等待中的委托 | 待本地化 |
+| `ui.stockRebuild.176` | 查看持仓与委托 | 待本地化 |
+| `ui.stockRebuild.177` | 买一是现在有人愿出的最高买价，卖一是有人愿收的最低卖价。点报价可以填入限价栏，核对后才会提交。 | 待本地化 |
+| `ui.stockRebuild.178` | 每轮结束时统一撮合。锁定期间不能下单或撤单。长期限价单可跨轮等待，撤单只撤掉还没成交的那部分。 | 待本地化 |
+| `ui.stockRebuild.179` | 已挂卖、已出借、抵押中和正在对战的股票不能重复使用。借来的股票可以卖出，不能用来夺股。 | 待本地化 |
+| `ui.stockRebuild.180` | 挂单买 10 股，只成交了 4 股。撤单后你留着这 4 股，剩下 6 股占用的钱会解冻。 | 待本地化 |
+| `ui.stockRebuild.181` | 借钱买股，或借股卖出 | 待本地化 |
+| `ui.stockRebuild.182` | 查看借贷市场 | 待本地化 |
+| `ui.stockRebuild.183` | 融资要押自己的股票借钱。融券要押现金借股，卖出后还得买回来还给对方。两种都要有人愿意出借。 | 待本地化 |
+| `ui.stockRebuild.184` | 看清到期时间、这次总共要付多少利息、押了什么。即使提前还，约定的利息也要付清。 | 待本地化 |
+| `ui.stockRebuild.185` | 到期时会尝试还本付息。还不齐，整笔担保物就归出借人。即使你没上线，也会到期。 | 待本地化 |
+| `ui.stockRebuild.186` | 借了 10 股卖出，后来没人愿意卖给你。到期还不齐股票和利息，你会失去这笔借款押下的现金。 | 待本地化 |
+| `ui.stockRebuild.187` | 双方交保证金，按价差结算 | 待本地化 |
+| `ui.stockRebuild.188` | 查看多空合约 | 待本地化 |
+| `ui.stockRebuild.189` | 看涨选做多，看跌选做空。对方接约后才开始计时。双方各押保证金，合约只改变现金，不会给你现股。 | 待本地化 |
+| `ui.stockRebuild.190` | 倍数越大，同样的价格波动就越容易亏完保证金。任何一方亏完就结清，不会多扣账户里其他的钱。 | 待本地化 |
+| `ui.stockRebuild.191` | 可以申请提前结算，对方同意才生效。到期没有足够的独立成交来定价，双方各自拿回保证金。 | 待本地化 |
+| `ui.stockRebuild.192` | 合约按每股 5 万起算，数量 10 股，杠杆 5 倍。双方各押 10 万。结算价涨到 5 万 2 千时，多方赚 2 万，空方亏 2 万。 | 待本地化 |
+| `ui.stockRebuild.193` | 自动交易与理财 | 待本地化 |
+| `ui.stockRebuild.194` | 给买卖设规则，或把闲钱存一阵 | 待本地化 |
+| `ui.stockRebuild.195` | 查看理财与基金 | 待本地化 |
+| `ui.stockRebuild.196` | 自动交易按你设的条件提交股票委托。和手动下单一样，遇不到合适的对手就不会成交。它和夺股托管分别启停。 | 待本地化 |
+| `ui.stockRebuild.197` | 申购理财或基金会扣除交易所可用现金。想拿这笔钱买股，先赎回。赎回到账金额按当时的本金和累计收益算。 | 待本地化 |
+| `ui.stockRebuild.198` | 企业财报反映过去的经营情况。上周赚得多，也不能保证今天有人愿意出更高的价格买股票。 | 待本地化 |
+| `ui.stockRebuild.199` | 要暂停所有自动操作，请分别检查“夺股托管”和“自动交易”。已经提交的委托还要到“持仓与委托”里撤回。 | 待本地化 |
+| `ui.stockRebuild.200` | 关闭 | 待本地化 |
+| `ui.stockRebuild.201` | 指南目录 | 待本地化 |
+
 ## 空间站攻城、营救与损管（2026-12-24）
 
 | ID | 内容 | 状态 |
@@ -4768,3 +5540,174 @@
 | `ui.exchangeTexts.536` | 企业面板：玩家这周买得比平时少 | 待本地化 |
 | `ui.exchangeTexts.537` | 新手引导 v3：企业动态（八家公司业务） | 待本地化 |
 | `ui.exchangeTexts.538` | 新手引导 v3：你的玩法在改变股价 | 待本地化 |
+
+## 资金池交易（2026-12-27）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stockPool.001` | 资金池 | 待本地化 |
+| `ui.stockPool.002` | 玩家委托 | 待本地化 |
+| `ui.stockPool.003` | 池内即时成交 | 待本地化 |
+| `ui.stockPool.004` | 从池里买股会推高股价，卖回池里会压低股价。买卖不收手续费。 | 待本地化 |
+| `ui.stockPool.005` | 池价 | 待本地化 |
+| `ui.stockPool.006` | 池内股票 | 待本地化 |
+| `ui.stockPool.007` | 池内资金 | 待本地化 |
+| `ui.stockPool.008` | 交易费 | 待本地化 |
+| `ui.stockPool.009` | 买入 | 待本地化 |
+| `ui.stockPool.010` | 卖出 | 待本地化 |
+| `ui.stockPool.011` | 买入金额（信用点） | 待本地化 |
+| `ui.stockPool.012` | 卖出股数 | 待本地化 |
+| `ui.stockPool.013` | 预计得到 | 待本地化 |
+| `ui.stockPool.014` | 预计到账 | 待本地化 |
+| `ui.stockPool.015` | 手续费 | 待本地化 |
+| `ui.stockPool.016` | 成交后池价 | 待本地化 |
+| `ui.stockPool.017` | 成交均价 | 待本地化 |
+| `ui.stockPool.018` | 按池内当前储备估算，实际以成交回执为准。 | 待本地化 |
+| `ui.stockPool.019` | 请输入正整数信用点。 | 待本地化 |
+| `ui.stockPool.020` | 可用现金不足。 | 待本地化 |
+| `ui.stockPool.021` | 请输入股数，最多 6 位小数。 | 待本地化 |
+| `ui.stockPool.022` | 可卖股票不足。 | 待本地化 |
+| `ui.stockPool.023` | 这次数量太小，无法成交。 | 待本地化 |
+| `ui.stockPool.024` | 确认用 {p1} 信用点买入？ | 待本地化 |
+| `ui.stockPool.025` | 确认卖出 {p1} 股？ | 待本地化 |
+| `ui.stockPool.026` | 确认买入 | 待本地化 |
+| `ui.stockPool.027` | 确认卖出 | 待本地化 |
+| `ui.stockPool.028` | 预览买入 | 待本地化 |
+| `ui.stockPool.029` | 预览卖出 | 待本地化 |
+| `ui.stockPool.030` | 正在成交… | 待本地化 |
+| `ui.stockPool.031` | 再改一下 | 待本地化 |
+| `ui.stockPool.032` | 已买入 {p1} 股，花费 {p2} 信用点。 | 待本地化 |
+| `ui.stockPool.033` | 已卖出 {p1} 股，到账 {p2} 信用点。 | 待本地化 |
+| `ui.stockPool.034` | 最近资金池成交 | 待本地化 |
+| `ui.stockPool.035` | 还没有资金池成交。 | 待本地化 |
+| `ui.stockPool.036` | 买入 {p1} 股 · {p2} 信用点 | 待本地化 |
+| `ui.stockPool.037` | 卖出 {p1} 股 · {p2} 信用点 | 待本地化 |
+| `ui.stockPool.038` | 快捷金额 | 待本地化 |
+| `ui.stockPool.039` | 按持仓比例 | 待本地化 |
+| `ui.stockPool.040` | 四分之一 | 待本地化 |
+| `ui.stockPool.041` | 一半 | 待本地化 |
+| `ui.stockPool.042` | 四分之三 | 待本地化 |
+| `ui.stockPool.043` | 全部 | 待本地化 |
+| `ui.stockPool.044` | 可用 {p1} 信用点 | 待本地化 |
+| `ui.stockPool.045` | 最多可卖 {p1} 股 | 待本地化 |
+| `ui.stockPool.046` | 资金池价 | 待本地化 |
+| `ui.stockPool.047` | 池内余股 | 待本地化 |
+| `ui.stockPool.048` | 买卖免手续费，夺股战不抽成。 | 待本地化 |
+| `ui.stockPool.049` | 快捷档位 | 待本地化 |
+| `ui.stockPool.050` | 登录后可以买卖股票。 | 待本地化 |
+| `ui.stockPool.051` | {p1}万 | 待本地化 |
+| `ui.stockPool.052` | {p1}亿 | 待本地化 |
+| `ui.stockPool.053` | 资金池 | 待本地化 |
+| `ui.stockPool.054` | 池子接单，成交推动价格 | 待本地化 |
+| `ui.stockPool.055` | 专业界面里，资金池会同时报出池价。想立刻成交，输入金额买入，或输入股数卖出。 | 待本地化 |
+| `ui.stockPool.056` | 池里的股票越买越少，每股价格越高；卖回给池子后，库存增加，价格随之回落。没有成交，池价不动。 | 待本地化 |
+| `ui.stockPool.057` | 股票可以买到小数点后六位。挂单、押股和借券占用的股票，不能再卖进资金池。 | 待本地化 |
+| `ui.stockPool.058` | 买卖股票免手续费。也可以在委托簿挂出自己愿意成交的价格。 | 待本地化 |
+| `ui.stockPool.059` | 池里有 6000 万股、每股 5 万时，投入 10 亿能买到接近 2 万股。池价会涨到约 50033。 | 待本地化 |
+| `ui.stockPool.060` | 去资金池 | 待本地化 |
+| `ui.stockPool.061` | 刷新资金池 | 待本地化 |
+
+## 企业财报与夺股托管（2026-12-27）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stockReports.054` | 本周进行中 | 待本地化 |
+| `ui.stockReports.055` | 未结算 | 待本地化 |
+| `ui.stockReports.056` | 每周一早上 8 点（北京时间）结算上一周，结算后成为正式财报。 | 待本地化 |
+| `ui.stockReports.057` | 本周还没有经营记录。 | 待本地化 |
+| `ui.stockReports.058` | 现价 | 待本地化 |
+| `ui.stockReports.059` | 本周营收 | 待本地化 |
+| `ui.stockReports.060` | 本周开支 | 待本地化 |
+| `ui.stockReports.061` | 本周毛利 | 待本地化 |
+| `ui.stockReports.062` | 本周成交 | 待本地化 |
+| `ui.stockReports.063` | 已结算财报 | 待本地化 |
+| `ui.exchangeDuel.315` | 第 {p1} 步 · 共 4 步 | 待本地化 |
+| `ui.exchangeDuel.316` | 选股票和押股 | 待本地化 |
+| `ui.exchangeDuel.317` | 公开挑战每次只冻结一局的股票，输了扣掉押股，平局退回。 | 待本地化 |
+| `ui.exchangeDuel.318` | 布置常用布阵 | 待本地化 |
+| `ui.exchangeDuel.319` | 把 5 张票分到 3 个席位。票多的一方拿下这个席位；票数一样时，派了内应的一方赢。先拿下 2 个席位就赢一局。 | 待本地化 |
+| `ui.exchangeDuel.320` | 要不要准备备用布阵？ | 待本地化 |
+| `ui.exchangeDuel.321` | 准备了，打到某几局时会自动换一套布阵。 | 待本地化 |
+| `ui.exchangeDuel.322` | 什么时候换备用布阵 | 待本地化 |
+| `ui.exchangeDuel.323` | 上一局输了才换 | 待本地化 |
+| `ui.exchangeDuel.324` | 双数局换 | 待本地化 |
+| `ui.exchangeDuel.325` | 上一局输了就用备用布阵，赢或平后换回常用布阵。 | 待本地化 |
+| `ui.exchangeDuel.326` | 第 2、4、6 局用备用布阵，单数局用常用布阵。 | 待本地化 |
+| `ui.exchangeDuel.327` | 什么时候自动停 | 待本地化 |
+| `ui.exchangeDuel.328` | 任意一条到达就会停。下一局如果会超过上限，也会提前停。填 0 表示不用这条。 | 待本地化 |
+| `ui.exchangeDuel.329` | 预填常用方案 | 待本地化 |
+| `ui.exchangeDuel.330` | 稳一点 | 待本地化 |
+| `ui.exchangeDuel.331` | 普通 | 待本地化 |
+| `ui.exchangeDuel.332` | 多打几局 | 待本地化 |
+| `ui.exchangeDuel.333` | 照这样设置 | 待本地化 |
+| `ui.exchangeDuel.334` | 每局押 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.335` | 最多输 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.336` | 最多打 {p1} 局 | 待本地化 |
+| `ui.exchangeDuel.337` | 检查并启动 | 待本地化 |
+| `ui.exchangeDuel.338` | 最多能输 {p1} 股 | 待本地化 |
+| `ui.exchangeDuel.339` | 距离上限还差 {p1} | 待本地化 |
+| `ui.exchangeDuel.340` | 已到上限 | 待本地化 |
+| `ui.exchangeDuel.341` | 下次开赛 | 待本地化 |
+| `ui.exchangeDuel.342` | 准备下一局 | 待本地化 |
+| `ui.exchangeDuel.343` | 已打完 {p1} 局 | 待本地化 |
+| `ui.exchangeDuel.344` | 每分钟最多打一局，退出游戏也会继续。 | 待本地化 |
+| `ui.exchangeDuel.345` | 这次托管已经结束。 | 待本地化 |
+| `ui.exchangeDuel.346` | 开始前会冻结本局的押股。 | 待本地化 |
+| `ui.exchangeDuel.347` | 先选好每局押几股。 | 待本地化 |
+| `ui.exchangeDuel.348` | 票还没分完，还剩 {p1} 张。 | 待本地化 |
+| `ui.exchangeDuel.349` | 备用布阵还没有分完 5 张票。 | 待本地化 |
+| `ui.exchangeDuel.350` | 备用布阵和常用布阵一样，先改一处再继续。 | 待本地化 |
+| `ui.exchangeDuel.351` | 至少保留一项自动停止条件。 | 待本地化 |
+| `ui.exchangeDuel.352` | 每局押股不能超过停止条件，先把押股调小或把上限调大。 | 待本地化 |
+| `ui.exchangeDuel.353` | 停止条件里请填 0 到 10,000,000 之间的数字，0 表示不用。 | 待本地化 |
+| `ui.exchangeDuel.354` | 分 4 步设置，按“下一步”就能完成。 | 待本地化 |
+| `ui.exchangeDuel.355` | 自动匹配下一个对手 | 待本地化 |
+| `ui.exchangeDuel.356` | 5 秒内自己会找下一个对手 | 待本地化 |
+| `ui.exchangeDuel.357` | 还剩 {p1} 秒 | 待本地化 |
+
+## 股市新手引导（2026-12-27）
+
+| ID | 内容 | 状态 |
+|---|---|---|
+| `ui.stockWelcome.001` | 新手引导 | 待本地化 |
+| `ui.stockWelcome.002` | 先选你想玩的方式 | 待本地化 |
+| `ui.stockWelcome.003` | 全服玩家共用同一个交易所。买卖会影响股价，夺股战输了会失去押出的股票。 | 待本地化 |
+| `ui.stockWelcome.004` | 信用点怎么转进转出？ | 待本地化 |
+| `ui.stockWelcome.005` | 「入金」把信用点从本地钱包转到交易所。「出金」把钱转回钱包。确认前可以看两边的余额。 | 待本地化 |
+| `ui.stockWelcome.006` | 怎么买第一股？ | 待本地化 |
+| `ui.stockWelcome.007` | 新股还在申购时，去「新股申购」里出价。上市后可以快速买入整股，也可以去「专业交易」的「现货」买卖零碎股。不够 1 股时，可以进「10 信用点小额场」。 | 待本地化 |
+| `ui.stockWelcome.008` | 夺股战怎么打 | 待本地化 |
+| `ui.stockWelcome.009` | 把 5 张暗票分到三个席位，选一名内应。每席票多者胜，平票时只有一方派了内应就归这一方。拿下两席赢得对手的押股，平局各自退回。 | 待本地化 |
+| `ui.stockWelcome.010` | 没人打？系统会来补位 | 待本地化 |
+| `ui.stockWelcome.011` | 优先匹配其他玩家。等满 10 秒后，系统股东有足够的股票才会补位。还在排队时，可以撤回报名。 | 待本地化 |
+| `ui.stockWelcome.012` | 专业交易 | 待本地化 |
+| `ui.stockWelcome.013` | 去夺股战 | 待本地化 |
+| `ui.stockWelcome.014` | 第 {p1} 步，共 {p2} 步 | 待本地化 |
+| `ui.stockWelcome.015` | 专业界面导览 | 待本地化 |
+| `ui.stockWelcome.016` | 顶上这两个按钮，来回切 | 待本地化 |
+| `ui.stockWelcome.017` | 「夺股战」是押股票打架的地方；「专业交易」是买卖股票、看委托、申购新股的地方。买完股票点左边就能回来。 | 待本地化 |
+| `ui.stockWelcome.018` | 这一排是专业界面的页签 | 待本地化 |
+| `ui.stockWelcome.019` | 「现货」买股票；「持仓与委托」看挂单和成交；「新股申购」打新股；「融资融券」「多空合约」是借钱借股和加杠杆，新手先别碰；「夺股托管」让策略替你打；「自动交易」给买卖设条件；「企业财报」「理财与基金」看公司账本和存闲钱。 | 待本地化 |
+| `ui.stockWelcome.020` | 钱在右边 | 待本地化 |
+| `ui.stockWelcome.021` | 「可用」是现在能动的信用点，「冻结」是挂单、申购押住的钱。「入金」「出金」就在旁边，把信用点搬进搬出。 | 待本地化 |
+| `ui.stockWelcome.022` | 卡住就翻指南 | 待本地化 |
+| `ui.stockWelcome.023` | 点「指南」，每个玩法都有大白话说明；新手引导也能从这里重看。 | 待本地化 |
+| `ui.stockWelcome.024` | 买完股票，记得回夺股战 | 待本地化 |
+| `ui.stockWelcome.025` | 股票到账后，点顶上的「夺股战」，就能押股开打。 | 待本地化 |
+| `ui.stockWelcome.026` | 去现货买股 | 待本地化 |
+| `ui.stockWelcome.027` | 重看新手引导 | 待本地化 |
+| `ui.stockWelcome.028` | 重看专业界面导览 | 待本地化 |
+| `ui.stockEntry.001` | 转账后 {p1} | 待本地化 |
+| `ui.stockEntry.002` | 按刚才的报价，还需转入 {p1} 信用点。金额可以修改。 | 待本地化 |
+| `ui.stockEntry.003` | 还差 {p1} 信用点 | 待本地化 |
+| `ui.stockEntry.004` | 现有股票够玩一局，无需再买。确认布阵后即可参战。 | 待本地化 |
+| `ui.stockEntry.005` | 买入已成交，正在更新持股。若股数没变，请刷新。 | 待本地化 |
+| `ui.stockEntry.006` | 选择买入股数 | 待本地化 |
+| `ui.stockEntry.007` | 买 1 股预计花费 {p1} 信用点。选好股数再确认买入。 | 待本地化 |
+| `ui.stockEntry.008` | 再转入 {p1} 信用点就够试一局。入金后还要确认买股和参战。 | 待本地化 |
+| `ui.stockEntry.009` | 用 10 信用点买够一局的股票，买完再确认是否参战。 | 待本地化 |
+| `ui.stockEntry.010` | 已有整股，布好暗票就能匹配 | 待本地化 |
+| `ui.stockEntry.011` | 10 信用点就能试一局 | 待本地化 |
+| `ui.stockEntry.012` | 分配暗票，和对手争夺股票 | 待本地化 |
+| `ui.stockEntry.013` | 看行情、买卖股票、查委托 | 待本地化 |
+| `ui.stockEntry.014` | 查看发行进度和申购结果 | 待本地化 |

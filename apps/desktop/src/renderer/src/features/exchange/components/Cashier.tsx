@@ -4,9 +4,26 @@ import type { ExchangeClient } from '../client'
 import { ExchangeError } from '../errors'
 import type { ToastFn } from '../../../pages/common'
 import { amount, money } from '../format'
+import { tr } from '../../../i18n/locale'
 import { T, TF } from '../texts'
+import { DEFAULT_CLOUD_SERVER, readCloudPreferences } from '../../cloud/preferences'
+import { pendingTransferKey, readPendingTransfer, writePendingTransfer } from './pendingTransfer'
+import { keepDialogFocus } from './keepDialogFocus'
+import './cashierEntry.css'
 
 export type CashierMode = 'deposit' | 'withdraw'
+
+export interface DepositIntent {
+  amount: number
+  onFunded?: () => void
+}
+
+export function transferAmount(input: string): number {
+  const raw = input.trim()
+  if (!/^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$/.test(raw)) return NaN
+  const n = Number(raw.replaceAll(',', ''))
+  return Number.isSafeInteger(n) && n > 0 ? n : NaN
+}
 
 const AMBIGUOUS_ERROR_CODES = new Set(['timeout', 'network_error', 'internal_error', 'malformed_response', 'server_error'])
 
@@ -22,8 +39,52 @@ const DEPOSIT_PRESETS: ReadonlyArray<{ value: number; label: string }> = [
   { value: 1_000_000_000, label: T.cashierPreset1b },
 ]
 
+type TransferRef = { current: { nonce: string; amount: number } | null }
+type CashTransfers = { deposit: TransferRef; withdraw: TransferRef; writing: boolean }
+const transfers = new WeakMap<ExchangeClient, CashTransfers>()
+
+function transferStorage(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage
+  } catch {
+    return null
+  }
+}
+
+function transferScope(): string {
+  try {
+    const prefs = readCloudPreferences()
+    return `${prefs.server.trim() || DEFAULT_CLOUD_SERVER}|${prefs.session?.playerId ?? 'anon'}`
+  } catch {
+    return 'local|anon'
+  }
+}
+
+function readStoredTransfer(kind: CashierMode): { nonce: string; amount: number } | null {
+  const store = transferStorage()
+  return store ? readPendingTransfer(store, pendingTransferKey(transferScope(), kind)) : null
+}
+
+function writeStoredTransfer(kind: CashierMode, value: { nonce: string; amount: number } | null): void {
+  const store = transferStorage()
+  if (store) writePendingTransfer(store, pendingTransferKey(transferScope(), kind), value)
+}
+
+function pendingCashTransfers(client: ExchangeClient): CashTransfers {
+  const saved = transfers.get(client)
+  if (saved) return saved
+  const state: CashTransfers = {
+    deposit: { current: readStoredTransfer('deposit') },
+    withdraw: { current: readStoredTransfer('withdraw') },
+    writing: false,
+  }
+  transfers.set(client, state)
+  return state
+}
+
 export function Cashier({
   mode,
+  intent,
   cash,
   client,
   localIsk,
@@ -33,6 +94,7 @@ export function Cashier({
   onRefresh,
 }: {
   mode: CashierMode
+  intent?: DepositIntent
   cash: number
   client: ExchangeClient
   localIsk: number
@@ -41,7 +103,16 @@ export function Cashier({
   onClose: () => void
   onRefresh: () => void
 }) {
-  const [amountText, setAmountText] = useState('')
+  const pendingDeposit = pendingCashTransfers(client).deposit
+  const pendingWithdraw = pendingCashTransfers(client).withdraw
+  const transfer = mode === 'deposit' ? pendingDeposit : pendingWithdraw
+  const [amountText, setAmountText] = useState(() =>
+    String(transfer.current?.amount ?? (mode === 'deposit' ? intent?.amount : undefined) ?? ''),
+  )
+  const [retry, setRetry] = useState(() => transfer.current !== null)
+  const submitting = useRef(false)
+  const locked = () => submitting.current || pendingCashTransfers(client).writing
+  const dismiss = () => { if (!locked()) closeRef.current() }
   const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const closeRef = useRef(onClose)
@@ -59,7 +130,7 @@ export function Cashier({
     const onKey = (event: globalThis.KeyboardEvent): void => {
       if (event.key !== 'Escape') return
       event.preventDefault()
-      closeRef.current()
+      if (!submitting.current) closeRef.current()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -67,32 +138,53 @@ export function Cashier({
 
   useEffect(() => {
     const input = inputRef.current
+    const previous = document.activeElement
     if (!input) return
-    input.focus()
-    input.select()
+    if (input.disabled) input.closest('.ex-modal')?.querySelector<HTMLButtonElement>('button:enabled')?.focus()
+    else {
+      input.focus()
+      input.select()
+    }
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
   }, [])
 
-  const value = Number(amountText)
-  const valid = Number.isSafeInteger(value) && value > 0
+  const value = transferAmount(amountText)
+  const depositing = mode === 'deposit'
   const allCash = Math.floor(cash)
-  const pendingDeposit = useRef<{ nonce: string; amount: number } | null>(null)
-  const pendingWithdraw = useRef<{ nonce: string; amount: number } | null>(null)
+  const balance = Math.floor(depositing ? localIsk : cash)
+  const invalid = !Number.isFinite(value)
+  const exceeds = !retry && value > balance
+  const valid = !invalid && !exceeds
+  const presets = [
+    { value: 10, label: '10' },
+    { value: 10_000, label: money(10_000) },
+    ...DEPOSIT_PRESETS,
+  ].filter((preset) => preset.value <= balance)
+  const walletAfter = Math.floor(localIsk) + (depositing ? -value : value)
+  const exchangeAfter = allCash + (depositing ? value : -value)
+
+  const putPending = (kind: CashierMode, next: { nonce: string; amount: number } | null): void => {
+    const ref = kind === 'deposit' ? pendingDeposit : pendingWithdraw
+    ref.current = next
+    writeStoredTransfer(kind, next)
+  }
 
   const submit = (): void => {
-    if (busy) return
-    if (!valid) {
-      onToast(T.cashierInvalidAmount, true)
-      return
-    }
+    if (busy || locked()) return
+    if (!valid) return
     const pendingRef = mode === 'deposit' ? pendingDeposit : pendingWithdraw
     if (pendingRef.current !== null && pendingRef.current.amount !== value) {
       onToast(T.cashierPendingMismatch, true)
       return
     }
+    submitting.current = true
+    pendingCashTransfers(client).writing = true
     setBusy(true)
     const refresh = async (): Promise<void> => {
       await client.getAccount().catch(() => undefined)
-      onRefresh()
+      if (aliveRef.current) onRefresh()
     }
     void (async () => {
       try {
@@ -103,54 +195,64 @@ export function Cashier({
             return
           }
           const nonce = pendingDeposit.current?.nonce ?? crypto.randomUUID()
-          if (!replay) pendingDeposit.current = { nonce, amount: value }
+          if (!replay) putPending('deposit', { nonce, amount: value })
           try {
             const result = await client.deposit(value, nonce)
-            pendingDeposit.current = null
+            putPending('deposit', null)
             onToast(TF.cashierDepositDone(amount(result.applied)))
           } catch (err) {
             if (isAmbiguousFailure(err)) {
               onToast(T.cashierDepositPending, true)
               return
             }
-            if (pendingDeposit.current !== null) onLocalDelta(pendingDeposit.current.amount)
-            pendingDeposit.current = null
+            const pending = pendingDeposit.current
+            putPending('deposit', null)
+            if (pending !== null) onLocalDelta(pending.amount)
             throw err
           }
         } else {
           const replay = pendingWithdraw.current !== null
           const nonce = pendingWithdraw.current?.nonce ?? crypto.randomUUID()
-          if (!replay) pendingWithdraw.current = { nonce, amount: value }
+          if (!replay) putPending('withdraw', { nonce, amount: value })
           try {
             const result = await client.withdraw(value, nonce)
-            pendingWithdraw.current = null
             const credited =
               Number.isFinite(result.amount) && result.amount > 0 ? onLocalDelta(result.amount) : false
             if (!credited) {
               onToast(T.cashierWithdrawLocalFail, true)
               return
             }
+            putPending('withdraw', null)
             onToast(TF.cashierWithdrawDone(amount(result.amount)))
           } catch (err) {
             if (isAmbiguousFailure(err)) {
               onToast(T.cashierWithdrawPending, true)
               return
             }
-            pendingWithdraw.current = null
+            putPending('withdraw', null)
             throw err
           }
         }
         await refresh()
-        closeRef.current()
+        if (aliveRef.current) {
+          closeRef.current()
+          if (depositing && intent && value >= intent.amount) intent.onFunded?.()
+        }
       } catch (err) {
         onToast(err instanceof Error ? err.message : String(err), true)
       } finally {
-        if (aliveRef.current) setBusy(false)
+        submitting.current = false
+        pendingCashTransfers(client).writing = false
+        if (aliveRef.current) {
+          setRetry(transfer.current !== null)
+          setBusy(false)
+        }
       }
     })()
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    keepDialogFocus(event)
     if (event.key !== 'Enter') return
     if (event.target instanceof HTMLButtonElement) return
     event.preventDefault()
@@ -167,11 +269,24 @@ export function Cashier({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onClick={onClose}
+      onClick={dismiss}
     >
-      <div className="ex-modal" onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
+      <div className="ex-modal ex-cashier" onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
         <h4 className="ex-modal-title">{title}</h4>
         <p className="ex-modal-text">{hint}</p>
+        <div className="ex-cashier-balances ex-num" aria-live="polite">
+          <div>
+            <span>{T.cashierLocalWallet}</span>
+            <strong>{money(localIsk)}</strong>
+            {valid && !retry && !busy && <small>{tr('ui.stockEntry.001', { p1: money(walletAfter) })}</small>}
+          </div>
+          <div>
+            <span>{T.cashierExchangeCash}</span>
+            <strong>{money(cash)}</strong>
+            {valid && !retry && !busy && <small>{tr('ui.stockEntry.001', { p1: money(exchangeAfter) })}</small>}
+          </div>
+        </div>
+        {retry && <p className="ex-cashier-warn is-warn" role="status">{mode === 'deposit' ? T.cashierDepositPending : T.cashierWithdrawPending}</p>}
 
         <div className="ex-field">
           <label className="ex-label" htmlFor="ex-cashier-amount">
@@ -182,21 +297,24 @@ export function Cashier({
             ref={inputRef}
             className="ex-input ex-num"
             inputMode="numeric"
-            maxLength={15}
+            maxLength={20}
+            aria-invalid={!!amountText && !valid}
+            aria-describedby="ex-cashier-message"
             placeholder="0"
             value={amountText}
-            disabled={busy}
-            onChange={(e) => setAmountText(e.target.value.replace(/\D/g, ''))}
+            disabled={busy || retry}
+            onChange={(e) => setAmountText(e.target.value)}
           />
           <div className="ex-quick-row">
             {mode === 'deposit' ? (
               <>
-                {DEPOSIT_PRESETS.map((preset) => (
+                {presets.map((preset) => (
                   <button
                     key={preset.value}
+                    aria-pressed={value === preset.value}
                     type="button"
                     className="ex-mini-btn"
-                    disabled={busy}
+                    disabled={busy || retry}
                     onClick={() => setAmountText(String(preset.value))}
                   >
                     {preset.label}
@@ -206,7 +324,7 @@ export function Cashier({
                 <button
                   type="button"
                   className="ex-mini-btn is-accent"
-                  disabled={busy || localIsk < 1}
+                  disabled={busy || retry || localIsk < 1}
                   onClick={() => setAmountText(localIsk > 0 ? String(Math.floor(localIsk)) : '')}
                 >
                   {T.cashierAll}
@@ -217,7 +335,7 @@ export function Cashier({
                 <button
                   type="button"
                   className="ex-mini-btn"
-                  disabled={busy || allCash < 2}
+                  disabled={busy || retry || allCash < 2}
                   onClick={() => setAmountText(allCash > 1 ? String(Math.floor(allCash * 0.5)) : '')}
                 >
                   50%
@@ -225,39 +343,36 @@ export function Cashier({
                 <button
                   type="button"
                   className="ex-mini-btn is-accent"
-                  disabled={busy || allCash < 1}
+                  disabled={busy || retry || allCash < 1}
                   onClick={() => setAmountText(allCash > 0 ? String(allCash) : '')}
                 >
                   {T.cashierAll}
                 </button>
               </>
             )}
-            {mode === 'withdraw' ? (
-              <span className="ex-dim">
-                {T.cashierExchangeCash}：{money(cash)}
-              </span>
-            ) : (
-              <span className="ex-dim">
-                {T.cashierLocalWallet}：{money(localIsk)}
-              </span>
-            )}
           </div>
-          {mode === 'withdraw' && value > cash ? (
-            <div className="ex-cashier-warn is-warn">{TF.cashierExceedExchangeCash(money(cash))}</div>
-          ) : mode === 'deposit' && value > localIsk ? (
-            <div className="ex-cashier-warn is-warn">{TF.cashierExceedLocalWallet(money(localIsk))}</div>
-          ) : null}
+          <div id="ex-cashier-message" aria-live="polite">
+            {exceeds ? (
+              <div className="ex-cashier-warn is-warn">
+                {depositing ? TF.cashierExceedLocalWallet(money(localIsk)) : TF.cashierExceedExchangeCash(money(cash))}
+              </div>
+            ) : amountText && invalid ? (
+              <div className="ex-cashier-warn is-warn">{T.cashierInvalidAmount}</div>
+            ) : depositing && intent && !retry ? (
+              <span className="ex-dim">{tr('ui.stockEntry.002', { p1: money(intent.amount) })}</span>
+            ) : null}
+          </div>
         </div>
 
         <div className="ex-modal-actions">
-          <button type="button" className="ex-mini-btn" onClick={onClose}>
+          <button type="button" className="ex-mini-btn" disabled={busy} onClick={dismiss}>
             {T.cashierCancel}
           </button>
           <button
             type="button"
-            className="ex-primary ex-primary-small"
+            className={'ex-primary ex-primary-small ' + (mode === 'deposit' ? 'is-deposit' : 'is-withdraw')}
             data-sfx={mode === 'deposit' ? 'exchange-withdraw-confirm' : 'exchange-deposit-confirm'}
-            disabled={busy}
+            disabled={busy || !valid}
             onClick={submit}
           >
             {busy ? T.cashierSubmitting : confirmLabel}

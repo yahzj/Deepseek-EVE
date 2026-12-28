@@ -1,0 +1,66 @@
+.ex-page .ex-cashier {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ex-cashier-balances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 12px 0;
+  border: 1px solid rgb(var(--wui-border) / 0.7);
+  border-radius: 4px;
+  background: rgb(var(--wui-border) / 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+.ex-cashier-balances > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-height: 64px;
+  padding: 9px 10px;
+  background: rgb(var(--wui-bg-deep));
+  overflow-wrap: anywhere;
+}
+
+.ex-cashier-balances span,
+.ex-cashier-balances small,
+.ex-cashier #ex-cashier-message {
+  font-size: var(--wui-fs-xs);
+  line-height: 1.4;
+  color: rgb(var(--wui-text-dim));
+}
+
+.ex-cashier-balances strong {
+  color: rgb(var(--wui-text-bright));
+  font-size: var(--wui-fs-md);
+}
+
+.ex-cashier-balances small {
+  color: rgb(var(--wui-accent));
+}
+
+.ex-cashier #ex-cashier-message {
+  min-height: 1.5em;
+  padding-top: 4px;
+}
+
+.ex-page .ex-cashier .ex-mini-btn[aria-pressed="true"] {
+  color: rgb(var(--wui-text-hi));
+  border-color: rgb(var(--wui-accent));
+  background: rgb(var(--wui-accent) / 0.14);
+}
+
+.ex-page .ex-cashier input[aria-invalid="true"] {
+  border-color: rgb(var(--wui-amber));
+}
+
+@media (pointer: coarse) {
+  .ex-page .ex-cashier button,
+  .ex-page .ex-cashier input {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

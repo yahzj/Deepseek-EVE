@@ -71,7 +71,7 @@
   flex: 0 0 auto;
 }
 
-.app-settings-tabs {
+.app-settings-modal .app-settings-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   flex: 0 0 auto;

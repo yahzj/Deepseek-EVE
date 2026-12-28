@@ -27,6 +27,7 @@ export interface Transport {
   request<T>(req: TransportRequest): Promise<T>
   subscribe(path: string, onMessage: (payload: unknown) => void): Unsubscribe
   getCached?<T>(path: string, maxAgeMs: number): T | undefined
+  clearMarketCache?(): void
 }
 
 export class NotConnectedTransport implements Transport {

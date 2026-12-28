@@ -1,0 +1,143 @@
+.xd-quick-buy {
+  --xd-quick-key: var(--wui-accent);
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid rgb(var(--wui-border) / 0.62);
+  border-left: 2px solid rgb(var(--xd-quick-key) / 0.68);
+  border-radius: var(--xd-radius);
+  background:
+    linear-gradient(90deg, rgb(var(--xd-quick-key) / 0.06), transparent 58%),
+    rgb(var(--wui-bg-deep) / 0.42);
+}
+
+html:has(#root .app-root.is-layout-modern) .xd .xd-quick-buy {
+  --xd-quick-key: var(--exm-primary, var(--wui-accent));
+  border-color: rgb(var(--xd-quick-key) / 0.2);
+  border-left-color: rgb(var(--xd-quick-key) / 0.78);
+  background:
+    linear-gradient(90deg, rgb(var(--xd-quick-key) / 0.1), transparent 62%),
+    rgb(var(--wui-hud-surface-deep) / 0.6);
+}
+
+.xd-quick-head,
+.xd-quick-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.xd-quick-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: rgb(var(--wui-text-bright));
+  font-size: var(--wui-fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.xd-quick-title svg {
+  color: rgb(var(--xd-quick-key));
+}
+
+.xd-quick-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  color: var(--xd-muted);
+  font-size: var(--wui-fs-xs);
+  white-space: nowrap;
+}
+
+.xd-quick-price b {
+  color: rgb(var(--wui-text-bright));
+  font: 600 var(--wui-fs-sm) / 1 var(--wui-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.xd-quick-qty {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.xd .xd-quick-buy .xd-quick-qty .xd-chip {
+  min-width: 0;
+  min-height: 25px;
+  padding: 2px 3px;
+  font-size: var(--wui-fs-xs);
+}
+
+.xd-quick-foot {
+  align-items: flex-end;
+}
+
+.xd-quick-cost {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  color: rgb(var(--wui-text-bright));
+  font-size: var(--wui-fs-xs);
+  line-height: 1.35;
+}
+
+.xd-quick-cost small {
+  overflow: hidden;
+  color: var(--xd-muted);
+  font-size: var(--wui-fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xd .xd-quick-buy .xd-quick-foot .xd-button {
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.xd .xd-quick-buy .xd-quick-foot .xd-button.xd-quick-deposit {
+  border-color: rgb(var(--wui-gold) / 0.7);
+  background: rgb(var(--wui-gold) / 0.1);
+  color: rgb(var(--wui-gold));
+}
+
+.xd .xd-quick-buy .xd-quick-foot .xd-button.xd-quick-deposit:not(:disabled):hover {
+  border-color: rgb(var(--wui-gold));
+  background: rgb(var(--wui-gold) / 0.18);
+  color: rgb(var(--wui-gold));
+}
+
+.xd-quick-meta {
+  min-height: 16px;
+  color: var(--xd-muted);
+  font-size: var(--wui-fs-xs);
+  line-height: 1.4;
+}
+
+.xd-quick-meta:empty {
+  display: none;
+}
+
+.xd-quick-meta .xd-warn {
+  overflow-wrap: anywhere;
+}
+
+@media (pointer: coarse) {
+  .xd .xd-quick-buy .xd-quick-qty .xd-chip,
+  .xd .xd-quick-buy .xd-quick-foot .xd-button {
+    min-height: 44px;
+  }
+}
+
+@container duel-panel (max-height: 500px) {
+  .xd-supply .xd-prep > .xd-subnote {
+    display: none;
+  }
+}

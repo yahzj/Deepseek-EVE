@@ -1176,7 +1176,7 @@ export const TF = {
   cashierDepositDone: (v: string) =>
     isEn() ? `Deposited ${v} Credits` : `已入金 ${v} 信用点`,
   cashierWithdrawDone: (v: string) =>
-    isEn() ? `Withdrawal of ${v} Credits requested` : `出金 ${v} 信用点已受理，到账以服务器结算为准`,
+    isEn() ? `Withdrawal of ${v} Credits requested` : tr('ui.stockRebuild.202', { p1: v }),
   roundQuota: (used: number, max: number) =>
     isEn() ? `Orders ${used}/${max}` : `委托 ${used}/${max}`,
   myOrdersRound: (n: number) => (isEn() ? `Period ${n}` : `第 ${n} 期`),

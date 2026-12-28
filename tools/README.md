@@ -1,5 +1,11 @@
 # 工具区台账（tools/）
 
+## 股市与夺股战（2026-12-26）
+
+- `npm run exchange:check` 同时验证资产守恒、结算幂等、音效触发、夺股与模拟行情。只跑前端用 `npm run exchange:audio`，只跑真实 Go 账本专项用 `npm run exchange:ledger`。默认读取同级后台仓的 `exchange-server-go`，可用 `EXCHANGE_GO_ROOT` 指定路径。用例被删、跳过或没有真实通过记录都会失败。股市相关的 T1、T2 修改自动纳入 `npm run verify`。手动发布流程检查本仓音效等用例，后台仓在推送和合并请求中独立检查账务。
+- `node tools/exchange-pvp-acceptance.cjs --preview` 启动独立试玩，等终端显示本机地址后用浏览器打开。合成账户已持有 10 股，现货每轮 10 秒，系统补位仍等 60 秒。加 `--open` 从新股申购开始。默认 8 分钟自动结束，使用临时数据库及合成钱包。需要 Node、Go、两仓依赖及同级后台仓，其他路径可用 `EXCHANGE_GO_ROOT` 指向后台仓的 `exchange-server-go`。
+- 不传 `--preview` 时，脚本用 Playwright 对专用 Go 测试夹具执行无头验收。覆盖申购、委托、游客、对战、原有音效及布局。见[联调说明](../docs/design/exchange-raids-20261226.md)。不会读取玩家存档或操作线上交易所。
+
 ## 信号空间普通作业额度（2026-11-09）
 
 - `node tools/signal-auto-quota-check.cjs [--smoke]`：原解析估算器普通额度对照工具；2026-11-10新任务已用正式守卫战，旧工具中“跨种子推进固定、推进不倒退”的断言不再适用，不作为当前规则验收入口。保留旧版研究能力，不在日常检查中运行。当前入口见下方`signal-auto-estimate-check.ts`。

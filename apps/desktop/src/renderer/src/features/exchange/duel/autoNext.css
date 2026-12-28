@@ -1,0 +1,63 @@
+.xd-auto-next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid rgb(var(--wui-accent) / 0.28);
+  border-radius: var(--xd-radius);
+  background: rgb(var(--wui-accent) / 0.06);
+  cursor: pointer;
+  line-height: 1.45;
+  transition:
+    background-color 130ms ease,
+    border-color 130ms ease;
+}
+
+.xd-auto-next:hover {
+  border-color: rgb(var(--wui-accent) / 0.5);
+  background: rgb(var(--wui-accent) / 0.1);
+}
+
+.xd-auto-next:has(input:focus-visible) {
+  outline: 2px solid var(--xd-key);
+  outline-offset: 2px;
+}
+
+.xd-auto-next input {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--xd-key);
+}
+
+.xd-auto-next span {
+  flex: 1;
+  min-width: 0;
+  color: rgb(var(--wui-text-bright));
+  font-size: var(--wui-fs-sm);
+}
+
+.xd-auto-next b {
+  flex: 0 0 auto;
+  color: var(--xd-key);
+  font: 600 var(--wui-fs-xs) / 1 var(--wui-mono);
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .xd-auto-next {
+    min-height: 44px;
+  }
+
+  .xd-auto-next input {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xd-auto-next {
+    transition: none;
+  }
+}

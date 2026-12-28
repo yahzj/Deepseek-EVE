@@ -13,12 +13,12 @@
 
 ## 统计
 
-- 非归档文档 **466** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6187** KB · **65703** 行
-- 状态分布：**未标注** 236 · **已确认/已实现** 146 · **进行中** 48 · **待裁定** 35 · **历史留档** 1
-- 孤儿文档（0 引用）**177** 份 · 状态未标注 **236** 份
+- 非归档文档 **470** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6299** KB · **66909** 行
+- 状态分布：**未标注** 238 · **已确认/已实现** 148 · **进行中** 48 · **待裁定** 35 · **历史留档** 1
+- 孤儿文档（0 引用）**178** 份 · 状态未标注 **238** 份
 - 一、常用文档（按任务查阅）：**11** 份
 - 七、评审与体检（review）：**6** 份
-- 三、设计与工作文档（需核实状态）：**437** 份
+- 三、设计与工作文档（需核实状态）：**441** 份
 - 二、其它（docs 根目录）：**3** 份
 - 五、专题：战斗数据（design/battle-data）：**1** 份
 - 八、测试档说明（test-saves）：**2** 份
@@ -30,13 +30,13 @@
 |---|---|---|---|---|---|
 | `AGENTS.md` | AGENTS.md — 大鲸鱼-深空放置 · 仓库级 AI 工作约定 | 未标注 | — | 13 KB / 134 行 | 58 |
 | `docs/architecture.md` | 架构文档 | 未标注 | — | 10 KB / 101 行 | 30 |
-| `docs/catalog.md` | 文档目录 | 未标注 | — | 13 KB / 80 行 | 14 |
+| `docs/catalog.md` | 文档目录 | 未标注 | — | 14 KB / 82 行 | 14 |
 | `docs/content-workbench.md` | 内容工作台 | 未标注 | — | 2 KB / 35 行 | 2 |
 | `docs/data-editor.md` | 大鲸鱼数据编辑器 | 未标注 | — | 4 KB / 45 行 | 7 |
 | `docs/data-map.md` | 数据速查页 | 未标注 | — | 3 KB / 38 行 | 5 |
 | `docs/development-conventions.md` | 开发约定 | 未标注 | — | 26 KB / 173 行 | 28 |
 | `docs/glossary-en.md` | 英文术语与专名译名表（English Glossary & Naming Table） | 未标注（现行译名表） | — | 46 KB / 810 行 | 17 |
-| `docs/glossary.md` | 术语词典 | 未标注 | — | 32 KB / 241 行 | 66 |
+| `docs/glossary.md` | 术语词典 | 未标注 | — | 33 KB / 246 行 | 67 |
 | `docs/roadmap.md` | 当前待办与实施边界 | 未标注 | — | 13 KB / 82 行 | 66 |
 | `docs/single-source.md` | 单点索引（谁有权算、谁只能读） | 未标注 | — | 49 KB / 329 行 | 22 |
 
@@ -51,10 +51,11 @@
 | `docs/review/hull-p2-preview-20260905.md` | 承伤持久化 P2：数值与甲抗/盾抗流派平衡预览（2026-09-05，供船长拍板） | 未标注 | 2026-09-05 | 3 KB / 40 行 | 0 |
 | `docs/review/guoqing-audit-followup.md` | 国庆节审查当前跟进 | 未标注（已复核修复） | — | 3 KB / 22 行 | 4 |
 
-## 三、设计与工作文档（需核实状态） —— 437 份
+## 三、设计与工作文档（需核实状态） —— 441 份
 
 | 文档 | 标题 | 状态 | 日期 | 体量 | 被引（文档） |
 |---|---|---|---|---|---|
+| `docs/design/exchange-challenge-hall-20261228.md` | 夺股托管挑战大厅、长期战绩和股东身份 | 已确认/已实现（已实现） | 2026-12-28 | 6 KB / 37 行 | 1 |
 | `docs/design/station-defense-challenge-20261228.md` | 清剿后的空间站攻防与分阶段战力验证 | 未标注 | 2026-12-28 | 9 KB / 63 行 | 7 |
 | `docs/design/station-haul-20261228.md` | 五个副船位要不要拿一个做矿区接驳 | 未标注 | 2026-12-28 | 14 KB / 97 行 | 5 |
 | `docs/design/station-regional-benchmark-20261228.md` | 区域联防战斗强度、耗材与收益实测 | 未标注 | 2026-12-28 | 20 KB / 137 行 | 8 |
@@ -62,6 +63,7 @@
 | `docs/design/station-siege-pause-20261228.md` | 暂停正式攻城，保留日常防卫和交班演练 | 未标注 | 2026-12-28 | 3 KB / 26 行 | 4 |
 | `docs/design/station-theater-20261228.md` | 大规模战斗改为战场指挥与居民自治 | 未标注 | 2026-12-28 | 10 KB / 77 行 | 5 |
 | `docs/design/station-war-preparation-20261228.md` | 大规模战争的战前准备与自动作战 | 未标注 | 2026-12-28 | 7 KB / 53 行 | 7 |
+| `docs/design/exchange-ai-stress-20261227.md` | 夺股战零手续费、同档撮合和 AI 补位压力测试 | 已确认/已实现（已实现） | 2026-12-27 | 9 KB / 69 行 | 1 |
 | `docs/design/station-domestic-work-20261227.md` | P2 续谈 · 居民先给自己的空间站干活 | 未标注 | 2026-12-27 | 12 KB / 83 行 | 5 |
 | `docs/design/station-fleet-research-boosts-20261227.md` | 舰队精研、研究员用药与临时增益 | 待裁定（待裁决） | 2026-12-27 | 16 KB / 114 行 | 9 |
 | `docs/design/station-gaps-20261227.md` | 空间站经营与结局缺口核对 | 未标注（讨论稿） | 2026-12-27 | 13 KB / 71 行 | 6 |
@@ -74,6 +76,8 @@
 | `docs/design/station-research-planning-20261227.md` | 科研的开放时机与长期排程 | 待裁定（待裁决） | 2026-12-27 | 6 KB / 59 行 | 6 |
 | `docs/design/station-resident-operations-20261227.md` | 居民协作生产、协会长期订单与回站诊断 | 未标注（待验收） | 2026-12-27 | 13 KB / 107 行 | 12 |
 | `docs/design/station-science-20261227.md` | 空间站科研、备料、毕业协助与作业药 | 未标注（待验收） | 2026-12-27 | 17 KB / 123 行 | 8 |
+| `docs/design/stock-onboarding-20261227.md` | 股市新手引导与专业界面导览 | 未标注（已实施并本地验证通过） | 2026-12-27 | 4 KB / 41 行 | 0 |
+| `docs/design/exchange-raids-20261226.md` | 深空证券交易所与夺股战重构 | 未标注（本地实施及专项验收完成） | 2026-12-26 | 16 KB / 91 行 | 1 |
 | `docs/design/station-empty-run-20261226.md` | 新版空站至交班界面试玩 | 未标注 | 2026-12-26 | 39 KB / 260 行 | 26 |
 | `docs/design/station-handover-20261226.md` | 空间站交班、片尾与单屏经营 | 未标注 | 2026-12-26 | 11 KB / 86 行 | 12 |
 | `docs/design/station-industry-orders-20261226.md` | 清剿后的工业生产与协会长期订单 | 待裁定（待裁决） | 2026-12-26 | 13 KB / 96 行 | 11 |
@@ -459,7 +463,7 @@
 | `docs/design/foe-unit-naming-20260909.md` | 敌舰单位显示名（舰种名 × 规格词缀） | 已确认/已实现（已确认·已实现） | 2026-09-09 | 3 KB / 43 行 | 1 |
 | `docs/design/market-rarity-tier-20260909.md` | 市场数字稀有度（隐藏档 · 稀有订单分层）设计稿 | 已确认/已实现（已确认并落地） | 2026-09-09 | 5 KB / 65 行 | 0 |
 | `docs/design/wave-battles-20260909.md` | 多波次敌人设定(低安顶段悬赏)设计稿(2026-09-09;已确认并实现·待验收/待发布) | 未标注 | 2026-09-09 | 12 KB / 131 行 | 3 |
-| `docs/design/assets/stellar-samples-20261009/README.md` | PixelPlanets 三类天体样片 | 未标注（原静态审查样片保留） | — | 2 KB / 29 行 | 39 |
+| `docs/design/assets/stellar-samples-20261009/README.md` | PixelPlanets 三类天体样片 | 未标注（原静态审查样片保留） | — | 2 KB / 29 行 | 40 |
 | `docs/design/b3-flavor-content.md` | B3.1 星系/敌群特色残骸产出 · 数值表（2026-09-08 已确认，收尾归档） | 已确认/已实现（已收尾归档） | — | 7 KB / 82 行 | 0 |
 | `docs/design/b3-salvage.md` | B3 残骸打捞与回收系统（设计总结 · 已实现，2026-09-05 全链落地） | 未标注 | — | 12 KB / 122 行 | 3 |
 | `docs/design/bounty-insurance.md` | 连续作战保险：带伤预警 + 战内自动撤退（已确认 2026-09-08） | 已确认/已实现（已确认并落地） | — | 5 KB / 65 行 | 0 |
@@ -498,8 +502,8 @@
 | 文档 | 标题 | 状态 | 日期 | 体量 | 被引（文档） |
 |---|---|---|---|---|---|
 | `docs/boot-codes.md` | 载入自检代号 | 未标注 | — | 6 KB / 48 行 | 3 |
-| `docs/development-conventions-changelog.md` | 开发约定维护记录 | 未标注 | — | 20 KB / 156 行 | 6 |
-| `docs/l10n-pending.md` | 英文本地化记录 | 未标注 | — | 361 KB / 4771 行 | 52 |
+| `docs/development-conventions-changelog.md` | 开发约定维护记录 | 未标注 | — | 23 KB / 174 行 | 6 |
+| `docs/l10n-pending.md` | 英文本地化记录 | 未标注 | — | 433 KB / 5714 行 | 54 |
 
 ## 五、专题：战斗数据（design/battle-data） —— 1 份
 
@@ -512,7 +516,7 @@
 | 文档 | 标题 | 状态 | 日期 | 体量 | 被引（文档） |
 |---|---|---|---|---|---|
 | `docs/test-saves/fleet-presets-20261107.md` | 编队预设验证档 | 未标注 | 2026-11-07 | 1 KB / 13 行 | 1 |
-| `docs/test-saves/README.md` | 测试门槛存档（Test Saves） | 未标注 | — | 83 KB / 847 行 | 39 |
+| `docs/test-saves/README.md` | 测试门槛存档（Test Saves） | 未标注 | — | 83 KB / 847 行 | 40 |
 
 ## 六、专题：舰船美术（design/ship-battle-art） —— 6 份
 
@@ -523,12 +527,13 @@
 | `docs/design/ship-battle-art/battle-formation-20260911.md` | 敌列「错列雁阵」（敌人不再排成一行，2026-09-11 船长定；状态：已被 2026-09-12「斜向菱形」取代） | 未标注（已被 2026-09-12「斜向菱形） | 2026-09-11 | 10 KB / 115 行 | 3 |
 | `docs/design/ship-battle-art/battle-sprite-tier-20260911.md` | 战斗画面「舰种体积」（舰身大小随舰种档，2026-09-11 船长定；状态：已实现，但按船长裁决暂时关闭 —— 显示还原、系统保留） | 已确认/已实现（已实现） | 2026-09-11 | 14 KB / 177 行 | 4 |
 | `docs/design/ship-battle-art/mounts-20260910.md` | 舰船战斗图形·挂点对齐（引擎喷口 + 真实炮口）2026-09-10 | 已确认/已实现（已确认） | 2026-09-10 | 6 KB / 94 行 | 1 |
-| `docs/design/ship-battle-art/README.md` | 舰船战斗图形重设计(三号 · 样稿阶段,2026-09-09) | 未标注 | — | 8 KB / 87 行 | 39 |
+| `docs/design/ship-battle-art/README.md` | 舰船战斗图形重设计(三号 · 样稿阶段,2026-09-09) | 未标注 | — | 8 KB / 87 行 | 40 |
 
-## 附：孤儿文档（0 引用，177 份）
+## 附：孤儿文档（0 引用，178 份）
 
 > 仅表示没有其他收录文档提到本文件名，不能据此删除、归档或批准阅读历史。
 
+- `docs/design/stock-onboarding-20261227.md`（2026-12-27 · 4 KB）—— 股市新手引导与专业界面导览
 - `docs/design/release-0.1.9-20261122.md`（2026-11-22 · 3 KB）—— 0.1.9 网页发布
 - `docs/design/feedback-entry-20261118.md`（2026-11-18 · 3 KB）—— 游戏内反馈入口（反馈 → 自建服务器代发 GitHub Issue）
 - `docs/design/fleet-distance-20261118.md`（2026-11-18 · 6 KB）—— 编队预设交战距离
@@ -707,7 +712,7 @@
 - `docs/design/v18.1-support.md`（无日期 · 9 KB）—— V18.1 设计总结：支援装备 + 叠加收敛（取消同类唯一 · 已确认实施）
 - `docs/design/v18b2-lasers.md`（无日期 · 5 KB）—— V18B-2 设计总结：激光炮武器族（能量系形态 · 已确认实施）
 
-## 附：状态未标注（236 份，待补一行 `状态：…`）
+## 附：状态未标注（238 份，待补一行 `状态：…`）
 
 - `docs/design/station-defense-challenge-20261228.md`（2026-12-28）—— 清剿后的空间站攻防与分阶段战力验证
 - `docs/design/station-haul-20261228.md`（2026-12-28）—— 五个副船位要不要拿一个做矿区接驳
@@ -723,6 +728,8 @@
 - `docs/design/station-replay-20261227.md`（2026-12-27）—— 同一座空站再走一遍 · 居民协作与科研版
 - `docs/design/station-resident-operations-20261227.md`（2026-12-27）—— 居民协作生产、协会长期订单与回站诊断
 - `docs/design/station-science-20261227.md`（2026-12-27）—— 空间站科研、备料、毕业协助与作业药
+- `docs/design/stock-onboarding-20261227.md`（2026-12-27）—— 股市新手引导与专业界面导览
+- `docs/design/exchange-raids-20261226.md`（2026-12-26）—— 深空证券交易所与夺股战重构
 - `docs/design/station-empty-run-20261226.md`（2026-12-26）—— 新版空站至交班界面试玩
 - `docs/design/station-handover-20261226.md`（2026-12-26）—— 空间站交班、片尾与单屏经营
 - `docs/design/station-autonomous-defense-20261224.md`（2026-12-24）—— 自主防卫、激光与战损船插修复

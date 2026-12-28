@@ -1,0 +1,73 @@
+.pvs-quote:has(.pvh-entry) { flex-wrap:wrap; gap:5px 10px; }
+.pvs-page .pvh-entry { color:rgb(var(--wui-gold)); border-color:rgb(var(--wui-gold)/.45); background:rgb(var(--wui-gold)/.06); font-size:var(--wui-fs-sm); white-space:nowrap; }
+.pvh-dialog {
+  --pvh-field:rgb(var(--wui-bg-field));
+  --pvh-line:rgb(var(--wui-border));
+  width:min(950px,calc(100vw - 28px));
+  max-width:none;
+  max-height:calc(100dvh - 26px);
+  padding:0;
+  border:1px solid rgb(var(--wui-border-bright));
+  border-radius:7px;
+  font:var(--wui-fs-base)/1.5 var(--wui-font);
+  font-variant-numeric:tabular-nums;
+  color:rgb(var(--wui-text));
+  background:rgb(var(--wui-bg-panel));
+  margin:auto;
+}
+.pvh-dialog::backdrop { background:rgb(var(--wui-bg-deep)/.82); }
+.pvh-dialog *, .pvh-dialog { box-sizing:border-box; }
+.pvh-shell { display:flex; flex-direction:column; max-height:calc(100dvh - 30px); }
+.pvh-row, .pvh-controls, .pvh-readout, .pvh-rule {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 12px;
+}
+.pvh-row { justify-content:space-between; }
+.pvh-shell > header { padding:10px 16px; border-bottom:1px solid var(--pvh-line); flex-shrink:0; }
+.pvh-shell h2 { font-size:var(--wui-fs-lg); margin:0; }
+.pvh-content { overflow-y:auto; overscroll-behavior:contain; min-height:0; padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+.pvh-content > * { flex-shrink:0; }
+.pvh-dialog button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  background:rgb(var(--wui-bg-btn));
+  color:rgb(var(--wui-text));
+  border:1px solid rgb(var(--wui-border-bright)/.65);
+  font:inherit;
+  min-width:34px;
+  min-height:33px;
+  padding:4px 9px;
+  cursor:pointer;
+  border-radius:4px;
+}
+.pvh-dialog button:hover:not(:disabled), .pvh-dialog button[aria-pressed=true] { color:rgb(var(--wui-cyan)); background:rgb(var(--wui-cyan)/.1); border-color:rgb(var(--wui-cyan)/.7); }
+.pvh-dialog button[aria-pressed=true] { box-shadow:inset 0 -2px rgb(var(--wui-cyan)/.7); }
+.pvh-dialog :is(button,summary,input):focus-visible { outline:2px solid rgb(var(--wui-accent)); outline-offset:2px; }
+.pvh-dialog button:disabled { opacity:.48; cursor:not-allowed; }
+.pvh-rule { border:1px solid rgb(var(--wui-gold)/.4); background:rgb(var(--wui-gold)/.06); color:rgb(var(--wui-gold)); padding:8px 10px; border-radius:4px; }
+.pvh-controls { gap:6px; }
+.pvh-readout { font-family:var(--wui-mono); }
+.pvh-readout time { color:rgb(var(--wui-cyan)); }
+.pvh-chart { position:relative; display:flex; gap:8px; width:100%; min-height:155px; height:clamp(155px,34dvh,320px); background:var(--pvh-field); border:1px solid var(--pvh-line); border-radius:4px; }
+.pvh-chart svg { width:100%; min-width:0; height:100%; color:rgb(var(--wui-cyan)); cursor:crosshair; }
+.pvh-grid { stroke:var(--pvh-line); vector-effect:non-scaling-stroke; }
+.pvh-price { flex:0 0 auto; height:79%; display:flex; flex-direction:column; justify-content:space-between; text-align:right; color:rgb(var(--wui-text-dim)); font:var(--wui-fs-xs) var(--wui-mono); padding:4px 0 0 6px; }
+.pvh-rise { color:rgb(var(--wui-tone-gain)); }
+.pvh-fall { color:rgb(var(--wui-tone-loss)); }
+.pvh-flat { color:rgb(var(--wui-text-dim)); }
+.pvh-mark { position:absolute; bottom:3px; left:7px; padding:1px 5px; color:rgb(var(--wui-gold)); font-size:var(--wui-fs-xs); background:rgb(var(--wui-bg-field)/.85); pointer-events:none; }
+.pvh-axis, .pvh-units { color:rgb(var(--wui-text-dim)); font-size:var(--wui-fs-xs); }
+.pvh-range { display:flex; align-items:center; gap:8px; }
+.pvh-range input { width:100%; min-width:0; accent-color:rgb(var(--wui-accent)); cursor:pointer; }
+.pvh-table summary { color:rgb(var(--wui-cyan)); cursor:pointer; width:fit-content; }
+.pvh-table > div { overflow:auto; }
+.pvh-table table { margin-top:8px; width:100%; border-collapse:collapse; text-align:right; font-family:var(--wui-mono); font-size:var(--wui-fs-sm); }
+.pvh-table :is(th,td) { padding:5px 7px; white-space:nowrap; border-bottom:1px solid var(--pvh-line); }
+.pvh-table th:first-child { text-align:left; }
+.pvh-table tr[aria-current] { color:rgb(var(--wui-cyan)); background:rgb(var(--wui-cyan)/.1); }
+@media (pointer:coarse) {
+  .pvh-dialog button, .pvh-table summary, .pvh-range input, .pvs-page .pvh-entry { min-width:44px; min-height:44px; }
+}
