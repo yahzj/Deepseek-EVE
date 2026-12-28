@@ -5,7 +5,7 @@ import { PLAYER_FACILITIES } from '../../../../../../../packages/core/src/player
 import { STATION_SECURITY_JOB_MS } from '../../../../../../../packages/core/src/playerStation/securityModel'
 import { CREW_SKILLS } from '../../../../../../../packages/core/src/playerStation/crewContent'
 import { scienceText } from './StationResearchGuide'
-import { crewForDisplay } from './stationCrewNames'
+import { crewForDisplay, crewLabel } from './stationCrewNames'
 
 type PlayerStationText = (id: string, params?: Record<string, string | number>) => string
 type Tab = 'population' | 'production' | 'research' | 'construction' | 'crew' | 'security'
@@ -22,7 +22,8 @@ export function stationTime(text: PlayerStationText, ms: number) {
   return text('ui.playerStationGame.finale.shift', { p1: Math.floor(ms / 3600000), p2: Math.floor(ms / 60000) % 60 })
 }
 function teamName(text: PlayerStationText, entry: { team: string; ship?: string }) {
-  return entry.ship ? text('ui.playerStationGame.finale.onShip', { p1: entry.team, p2: entry.ship }) : entry.team
+  const name = crewLabel(text, entry.team)
+  return entry.ship ? text('ui.playerStationGame.finale.onShip', { p1: name, p2: entry.ship }) : name
 }
 export function crewLine(text: PlayerStationText, crew: NonNullable<StationFinaleSnapshot['crew']>) {
   const skill = CREW_SKILLS.find(item => item.id === crew.skill)

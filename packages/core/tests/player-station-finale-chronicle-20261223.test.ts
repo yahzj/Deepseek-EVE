@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildSimContext } from '../../data/src/context'
+import { L10N } from '../../data/src/l10n/table'
 import { createInitialState } from '../src/state'
 import { addShipToFleet } from '../src/fleetBook'
 import { createPlayerStationGame, cleanPlayerStationGame } from '../src/playerStation/gameSave'
@@ -254,5 +255,17 @@ describe('交班纪事', () => {
     const [itemId, module] = Array.from(ctx.modules.entries())[0]
     const entry = { kind: 'delivery', clockMs: 50, count: 1, line: 'manufacturing', itemId } as const
     expect(entryText(rt, text, entry)).toContain(module.name)
+  })
+  it('旧交班纪事的默认队名随界面语言变化，自定义名和原始记录保持不变', () => {
+    const rt = station()
+    const record = Object.freeze({ kind: 'guard', clockMs: 50, team: '第 12 舰员队' } as const)
+    for (const lang of ['zh', 'en'] as const) {
+      const render = (id: string, params?: Record<string, string | number>) =>
+        (L10N[id]?.[lang] ?? '{p1}').replace('{p1}', String(params?.p1))
+      const expected = lang === 'en' ? 'Crew Team 12' : record.team
+      expect(entryText(rt, render, record)).toContain(expected)
+      expect(entryText(rt, render, { ...record, team: 'Crew Team 12' })).toContain(expected)
+      expect(entryText(rt, render, { ...record, team: '第 12 舰员队 · 北星' })).toContain('第 12 舰员队 · 北星')
+    }
   })
 })
