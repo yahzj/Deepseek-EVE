@@ -62,6 +62,16 @@
       #boot-loading {
         padding: 24px;
       }
+      #boot-loading a {
+        display: block;
+        margin-top: 12px;
+        color: #a7f3d0;
+        visibility: hidden;
+        animation: boot-help 0s 12s forwards;
+      }
+      @keyframes boot-help {
+        to { visibility: visible; }
+      }
       .boot-splash__line {
         opacity: 0;
         white-space: pre-wrap;
@@ -254,6 +264,7 @@
       <div class="boot-splash" id="boot-splash">
         <div id="boot-loading">
           <span>载入中… / <span lang="en">Loading…</span></span>
+          <a href="./rescue.html" target="_blank" rel="noopener noreferrer">存档救援 / <span lang="en">Save Recovery</span></a>
           <noscript>
             <div>本舰桥需要启用 JavaScript 才能启动引擎。请在浏览器设置里允许本页运行脚本后重新载入。</div>
             <div lang="en">The bridge needs JavaScript to start the engine. Enable JavaScript for this page in your browser settings and reload.</div>
@@ -271,7 +282,10 @@
           <div class="boot-splash__line" style="--d: 1.2s"><span data-boot-en="Stargate sync link ..........">星门同步链路 .................</span> <span class="boot-splash__ok">OK</span></div>
           <div class="boot-splash__line boot-splash__boot" style="--d: 1.35s"><span id="boot-status-text" data-boot-en="Starting the Stargate engine">正在启动星门引擎</span><span class="boot-splash__cursor"></span></div>
           <div class="boot-splash__track" aria-hidden="true"><div class="boot-splash__track-fill" id="boot-track-fill"></div></div>
-          <div class="boot-splash__slow" id="boot-slow-hint" hidden><a id="boot-slow-fallback" target="_blank" rel="noopener noreferrer" aria-describedby="boot-switch-note" data-boot-en="Open Backup Stargate in a New Tab">在新标签页打开备用入口</a></div>
+          <div class="boot-splash__slow" id="boot-slow-hint" hidden>
+            <a href="./rescue.html" target="_blank" rel="noopener noreferrer" data-boot-en="Save Recovery">存档救援</a> ·
+            <a id="boot-slow-fallback" target="_blank" rel="noopener noreferrer" aria-describedby="boot-switch-note" data-boot-en="Open Backup Stargate in a New Tab">在新标签页打开备用入口</a>
+          </div>
           <div class="boot-splash__slow" id="boot-wait" role="status" data-boot-en="Loading is still in progress. You can leave this page open. Running diagnostics again will restart the download." hidden>仍在载入，可以留在此页继续等待。重新自检会从头载入。</div>
           <div class="boot-splash__fail" id="boot-fail" role="alert" hidden>
             <div class="boot-splash__fail-title" id="boot-fail-title"></div>
@@ -282,6 +296,7 @@
           <div id="boot-options" hidden>
             <div class="boot-splash__fail-actions">
               <button type="button" class="boot-splash__btn" id="boot-retry" data-boot-en="Run Diagnostics Again">重新自检</button>
+              <a class="boot-splash__btn" href="./rescue.html" target="_blank" rel="noopener noreferrer" data-boot-en="Save Recovery">存档救援</a>
               <a class="boot-splash__btn" id="boot-fallback" target="_blank" rel="noopener noreferrer" aria-describedby="boot-switch-note" data-boot-en="Open Backup Stargate in a New Tab" hidden>在新标签页打开备用入口</a>
             </div>
             <details>

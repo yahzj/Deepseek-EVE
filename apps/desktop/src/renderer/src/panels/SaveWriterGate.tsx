@@ -4,6 +4,7 @@ import { saveWriterState, subscribeSaveWriter } from '../game/saveWriter'
 import { saveBridge, readStoredWebSave } from '../game/storage'
 import { loadSaveFile } from '@whale/core'
 import { tr } from '../i18n/locale'
+import { SaveRescueLink } from '../boot/SaveRescueLink'
 
 export function SaveWriterGate({ children, code }: { children?: ReactNode; code?: string }) {
   const [state, setState] = useState(saveWriterState)
@@ -27,7 +28,7 @@ export function SaveWriterGate({ children, code }: { children?: ReactNode; code?
     {code !== undefined ? <div className="app-note">{tr('ui.boot.205', { p1: code })}</div> : null}
     <div className="app-note">{tr('ui.saveReconnect.011')}</div>
     {name ? <div>{name}</div> : null}
-    <div className="app-save-actions">
+    <div className="app-save-actions" style={{ flexWrap: 'wrap' }}>
       <button className="app-btn" onClick={() => window.location.reload()}>{tr('ui.saveReconnect.012')}</button>
       <button className="app-btn" disabled={text === null} onClick={() => {
         if (text === null) return
@@ -35,6 +36,7 @@ export function SaveWriterGate({ children, code }: { children?: ReactNode; code?
           if (!result.ok && !result.canceled) setError(result.error ?? tr('ui.SaveManager.030'))
         }).catch((err) => setError(String(err)))
       }}>{tr('ui.SaveManager.016')}</button>
+      <SaveRescueLink className="app-btn" />
     </div>
     <div role="alert">{error}</div>
   </div>
