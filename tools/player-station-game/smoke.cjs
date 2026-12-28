@@ -2,10 +2,12 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
-const { parseArgs } = require('node:util')
-const os = require('node:os')
-const { spawn } = require('node:child_process')
-const { CdpConnection, JourneyPage, settingsScript, staticServer, sleep, stopOwned, removeProfile } = require('../wormhole-expedition-journey-shared.cjs')
+const { isMainThread, workerData, parentPort } = require('node:worker_threads')
+if (isMainThread) {
+  require('./browserParallel.cjs').main(__filename).catch(error => { console.error(error); process.exitCode = 1 })
+  return
+}
+const { CdpConnection, JourneyPage, settingsScript, sleep } = require('../wormhole-expedition-journey-shared.cjs')
 require('tsx/cjs')
 const { gameFixture } = require('./fixture.ts')
 const { L10N } = require('../../packages/data/src/index.ts')
@@ -20,15 +22,9 @@ const { isMastery, isReview } = require('../../packages/core/src/playerStation/s
 const catalogProjects = RESEARCH_OPTIONS.filter(p => !isMastery(p.id) && !isReview(p.id))
 const { previewSmoke, stationFinale, CHRONICLE, DIALOG } = require('./preview.cjs')
 
-const ROOT = path.resolve(__dirname, '../..')
-const { values } = parseArgs({ options: { supply: { type: 'boolean' }, transport: { type: 'boolean' }, dist: { type: 'string' },
-  preview: { type: 'boolean' }, handover: { type: 'boolean' }, debug: { type: 'boolean' } } })
-const modes = ['preview', 'handover', 'debug', 'transport', 'supply'].filter(key => values[key])
-assert(modes.length <= 1, '请选择一种冒烟模式')
-const suite = modes[0] ?? 'both'
-const timeoutMs = { debug: 1_200_000, preview: 1_500_000, handover: 1_500_000, both: 2_700_000, supply: 840_000, transport: 840_000 }
-const DIST = path.resolve(values.dist ?? process.env.WHALE_STATION_DIST ?? path.join(ROOT, 'tools/_ui-artifacts/player-station-game-dist'))
-const OUTPUT = path.join(ROOT, 'tools/_ui-artifacts', `player-station-game-smoke-${Date.now()}`)
+const { shard, profile, report } = workerData
+const { layout, width } = shard
+const { output: OUTPUT, suite } = report
 const SAVE_KEY = 'whale:idle:save'
 const MARKER = 'g[data-station-id="ancient-hibernation-station"]'
 const CARD = 'section[data-station-id="ancient-hibernation-station"]'
@@ -83,7 +79,7 @@ async function dismiss(page) {
       await sleep(100)
       continue
     }
-    if (selector.startsWith('.app-comm-pop') && !values.debug) {
+    if (selector.startsWith('.app-comm-pop') && suite !== 'debug') {
       const subject = await page.js("document.querySelector('.app-comm-pop .app-comms-title')?.textContent.trim()")
       assert(!require('./preview.cjs').stationSubjects.includes(subject), '站内通讯不应弹窗 ' + subject)
     }
@@ -191,22 +187,9 @@ async function geometry(page) {
 }
 
 async function main() {
-  await fs.mkdir(OUTPUT, { recursive: true })
-  const report = { target: DIST, output: OUTPUT, suite,
-    started: new Date().toISOString(), cases: [], screenshots: [], consoleErrors: [], exceptions: [], failures: [], success: false }
-  report.buildModified = (await fs.stat(path.join(DIST, 'index.html'))).mtime.toISOString()
-  const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'whale-player-station-game-'))
-  let child, hosted, socket, page, connection, injection, timeout
+  let socket, page, connection, injection
   let currentCase = 'startup'
   try {
-    hosted = await staticServer(DIST)
-    report.url = hosted.url
-    child = spawn(process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
-      '--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
-    ], { windowsHide: true, stdio: 'ignore' })
-    report.ownedPid = child.pid
-    console.log('自建 Chrome PID', child.pid, '输出', OUTPUT)
-    timeout = setTimeout(() => { if (child?.exitCode === null) child.kill() }, timeoutMs[suite])
     let portFile
     for (let n = 0; n < 100; n++) {
       try { portFile = await fs.readFile(path.join(profile, 'DevToolsActivePort'), 'utf8'); break } catch { await sleep(100) }
@@ -228,7 +211,7 @@ async function main() {
     const desktopUa = await page.js('navigator.userAgent')
     const navigate = async (layout, preview, debug = false) => {
       const old = await page.js('performance.timeOrigin')
-      const url = hosted.url + (preview == null ? '' : '?station-preview=' + Number(preview))
+      const url = report.url + (preview == null ? '' : '?station-preview=' + Number(preview))
       await page.send('Page.navigate', { url })
       await page.wait(`performance.timeOrigin!==${old}&&!!document.querySelector('.app-root.is-layout-${layout}')${debug ? '&&!!window.__whExpeditionTest' : ''}`, 30_000)
       await page.wait(`document.querySelector('.app-root').classList.contains('is-mobile-rot')===${page.touch}`)
@@ -311,15 +294,13 @@ async function main() {
       return tabs
     }
 
-    if (values.transport) {
-      const { transportSmoke } = require('./transportSmoke.cjs')
-      await transportSmoke({ page, boot, dismiss, text, report, screenshot, persistAndRead, checkRawIds })
-    } else if (!values.debug) {
-      await previewSmoke({ handoverOnly: values.handover, supplyOnly: values.supply, page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
+    if (shard.preview) {
+      await previewSmoke({ layout, width, handoverOnly: suite === 'handover', supplyOnly: suite === 'supply',
+        page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
         buttonDisabled, text, assets, screenshot, report, MARKER, CARD, CONTENT, PANEL, SAVE_KEY })
     }
 
-    if (suite === 'debug' || suite === 'both') for (const layout of ['classic', 'modern']) {
+    if (shard.debug && width === 1366) {
       await boot('unexplored', layout, 1366)
       await openMap(page)
       assert.equal(await page.js(`document.querySelectorAll(${JSON.stringify(MARKER)}).length`), 0, '未全探索泄漏古站标记')
@@ -383,207 +364,213 @@ async function main() {
       report.screenshots.push(await screenshot(page, `${layout}-body-delivery-reloaded`))
       report.cases.push({ case: currentCase, nav, markerCardEntry: true, activationNoAssets: true, approvalNoAssets: true,
         delivery: { shipId: delivery.shipId, cargo: delivery.cargo }, warehouseConserved: true, originalShipLocked: true, savedAndReloaded: true })
+    }
 
-      for (const width of [1366, 390]) {
-        const openStation = async () => {
-          await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
-          await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
-        }
-        await boot('ready', layout, width)
-        await openStation()
-        const hudLabels = await page.js(`[...document.querySelectorAll('.app-player-station-hud dt')].map(dt=>dt.textContent.trim())`)
-        assert.deepEqual(hudLabels, [text('ui.playerStation.supply'), text('ui.playerStation.demand'),
-          text('ui.playerStation.engineersAvailable'), text('ui.playerStationGame.warning.title')], '页头状态读数不完整')
-        const tabLabels = await page.js(`[...document.querySelectorAll(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab]')})].map(tab=>tab.textContent.trim())`)
-        assert.deepEqual(tabLabels, TABS.map(tab => text(`ui.playerStationGame.tab.${tab}`)), '页签待办标记污染了页签文案')
-        assert.equal(await page.js(`!!document.querySelector('${PANEL}[data-station-panel="deck"] [data-station-deck]')?.getClientRects().length &&
-          !!document.querySelector('[data-station-section="logistics"][aria-selected="false"]') && !document.querySelector('${PANEL} .wh-logistics')?.getClientRects().length`),
-          true, '建成后应默认显示站内布局并收起运输区')
-        await page.tap('[data-station-section="logistics"]')
-        await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="logistics"] .wh-logistics select')?.getClientRects().length`)
-        await checkRawIds(page)
-        await page.tap('[data-station-section="deck"]')
-        await page.wait(`!!document.querySelector('${DECK}')?.getClientRects().length && !document.querySelector('${PANEL} .wh-logistics')?.getClientRects().length`)
-        const finale = stationFinale({ page, text, checkRawIds, screenshot, report })
-        await finale.goals(false)
-        const industryLabel = text('ui.playerStationGame.goals.industry')
-        const productionLabel = text('ui.playerStationGame.tab.production')
-        await page.tap(`${DIALOG} [data-goal="industry"] button[aria-label=${JSON.stringify(`${industryLabel} · ${productionLabel}`)}]`)
-        await finale.closed()
-        await page.wait(`document.activeElement===document.querySelector('${PANEL}[data-station-panel="refinery"]') &&
-          !!document.querySelector('${PANEL} [id$="-refinery"]')?.getClientRects().length &&
-          document.querySelector('${CONTENT} [role="tab"][data-station-tab][aria-selected="true"]')?.textContent.trim()===${JSON.stringify(productionLabel)}`)
-        assert.equal(await page.js(`document.querySelector(${JSON.stringify(PANEL)}).scrollTop`), 0, '从发展目标跳转后保留了上一页的滚动位置')
-        const tabs = await checkTabs(layout, width)
-        report.cases.push({ case: currentCase, tabs, earlyDeclarationDisabled: true, goalLinkFocusAndScroll: true })
-
-        await boot('wheel', layout, width)
-        await openStation()
-        const beforeConstruction = await page.snapshot()
-        assert.deepEqual(beforeConstruction.playerStation.station.projects, [])
-        const lifeRows = await buildFromDeck(page, 1, 'life-support')
-        const serviceRows = await buildFromDeck(page, 2, 'service')
-        const underConstruction = await persistAndRead(page)
-        const projects = state => state.playerStation.station.projects.map(({ cellIndex, kind }) => ({ cellIndex, kind }))
-        assert.deepEqual(projects(underConstruction), [{ cellIndex: 1, kind: 'life-support' }, { cellIndex: 2, kind: 'service' }])
-        for (const id of new Set([...Object.keys(beforeConstruction.warehouse.items), ...Object.keys(underConstruction.warehouse.items)])) {
-          const cost = (PLAYER_FACILITIES['life-support'].bill[id] ?? 0) + (PLAYER_FACILITIES.service.bill[id] ?? 0)
-          assert.equal(underConstruction.warehouse.items[id] ?? 0, (beforeConstruction.warehouse.items[id] ?? 0) - cost, id)
-        }
-        await page.reload()
-        await dismiss(page)
-        await openStation()
-        assert.deepEqual(projects(await page.snapshot()), projects(underConstruction))
-        assert.deepEqual(await page.js(`[...document.querySelectorAll('${DECK} [data-state="building"]')].map(el=>Number(el.dataset.cell))`), [1, 2])
-        await checkRawIds(page)
-        report.screenshots.push(await screenshot(page, `${layout}-${width}-deck-concurrent-reloaded`))
-        report.cases.push({ case: currentCase, facilities: Object.keys(PLAYER_FACILITIES).length, preview: page.touch ? 'touch' : 'mouse',
-          lifeRows, serviceRows, projects: projects(underConstruction), warehouseConserved: true, savedAndReloaded: true })
-
-        const handoverFixture = await boot('handover', layout, width)
-        await openStation()
-        const beforeDrill = await page.snapshot()
-        await finale.drill()
-        const beforeDeclaration = await page.snapshot()
-        assert.deepEqual(assets(beforeDeclaration), assets(beforeDrill), '无损演练改变了玩家资产')
-        assert.deepEqual(beforeDeclaration.playerStation.campaign.verification, beforeDrill.playerStation.campaign.verification)
-        assert.equal(beforeDeclaration.playerStation.campaign.handover, undefined)
-        assert.deepEqual(beforeDeclaration.playerStation.campaign.achieved, STATION_STAGE_GOALS)
-        assert.equal(beforeDeclaration.playerStation.campaign.independent, false)
-        const film = await finale.declare(beforeDeclaration.playerStation, `${layout}-${width}`)
-        const declared = await page.snapshot()
-        assert.equal(declared.playerStation.campaign.independent, true)
-        assert.deepEqual(assets(declared), assets(beforeDeclaration), '确认自主改动了原有资产')
-        const afterDeclaration = await persistAndRead(page)
-        assert.equal(afterDeclaration.playerStation.campaign.independent, true)
-        assert.deepEqual(afterDeclaration.playerStation.campaign.achieved, STATION_STAGE_GOALS)
-        assert.deepEqual(assets(afterDeclaration), assets(beforeDeclaration), '保存自主据点后原有资产不一致')
-        await page.reload()
-        await dismiss(page)
-        await openStation()
-        const reloadedDeclaration = await page.snapshot()
-        await finale.replay(reloadedDeclaration.playerStation.campaign, film)
-        assert.deepEqual(reloadedDeclaration.playerStation.campaign, afterDeclaration.playerStation.campaign)
-        assert.deepEqual(assets(reloadedDeclaration), assets(beforeDeclaration))
-        await checkRawIds(page)
-        report.screenshots.push(await screenshot(page, `${layout}-${width}-independent-reloaded`))
-        report.cases.push({ case: currentCase, objectiveProgress: film.objectiveProgress, film, deliveries: handoverFixture.deliveries, elapsedMs: handoverFixture.elapsedMs,
-          independentlyDeclared: true, assetsConserved: true, savedAndReloaded: true })
-
-        const crewFixture = await boot('crew', layout, width)
-        const openCrew = async () => {
-          await openStation()
-          await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.crew'))
-        }
-        const initialTeam = crewFixture.state.playerStation.crew.teams[0]
-        const pending = initialTeam.pending
-        const event = CREW_CHOICE_EVENTS.find(entry => entry.id === pending.eventId)
-        await openCrew()
-        await page.wait(`!!document.querySelector('${CONTENT} [data-station-section="seats"][aria-selected="true"]') &&
-          !!document.querySelector('${DISPATCH}')?.getClientRects().length`)
-        const pendingBadge = crewFixture.state.playerStation.crew.teams.filter(team => team.pending).length
-        assert.equal(await page.js(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab][aria-selected="true"]')})?.dataset.badge ?? null`),
-          pendingBadge ? String(pendingBadge) : null, '舰员页签待回复标记与运行状态不一致')
-        assert.deepEqual((await page.snapshot()).playerStation.crew.teams[0].pending, pending)
-        const shown = await page.js(`(()=>{
-          const dispatch=document.querySelector(${JSON.stringify(DISPATCH)}),crew=dispatch.closest('.wh-crew');
-          const name=crew.querySelector('input[placeholder]');
-          const buttons=[...dispatch.querySelectorAll('button')];
-          return { text:dispatch.innerText, top:name && crew.querySelector('.wh-crew-seats').firstElementChild===dispatch &&
-              !name.getClientRects().length && !!(dispatch.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING),
-            buttons:buttons.map(b=>({text:b.innerText,title:b.title,width:b.clientWidth,scrollWidth:b.scrollWidth,height:b.offsetHeight})) };
-        })()`)
-        assert(shown.top, '待回复通讯没有显示在建队表单前')
-        assert(shown.text.includes(initialTeam.name) && shown.text.includes(text(event.descId)))
-        assert.equal(shown.buttons.length, 2)
-        for (const [index, reward] of pending.options.entries()) {
-          const item = (reward.kind === 'skill' ? CREW_SKILLS : CREW_TRAITS).find(entry => entry.id === reward.id)
-          const button = shown.buttons[index]
-          assert(button.text.includes(text(item.nameId)) && button.text.includes(text(item.descId)))
-          assert.equal(button.title, '', '结果仍依赖悬停')
-          assert(button.height >= 44 && button.scrollWidth <= button.width + 2, '选项过小或内容横向裁切')
-        }
-        await checkRawIds(page)
-        report.screenshots.push(await screenshot(page, `${layout}-${width}-crew-pending`))
-        const choice = width < 500 ? 1 : 0
-        await page.tap(`${DISPATCH} .app-player-station-crew-options > button:nth-child(${choice + 1})`)
-        await page.wait(`!document.querySelector(${JSON.stringify(DISPATCH)})`)
-        const pendingRemaining = (await page.snapshot()).playerStation.crew.teams.filter(team => team.pending).length
-        assert.equal(await page.js(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab][aria-selected="true"]')})?.dataset.badge ?? null`),
-          pendingRemaining ? String(pendingRemaining) : null, '回复通讯后页签待办标记未随真实命令更新')
-        const savedCrew = (await persistAndRead(page)).playerStation.crew
-        const savedTeam = savedCrew.teams[0]
-        assert.equal(savedTeam.pending, undefined)
-        assert(crewHasReward(savedTeam, pending.options[choice]))
-        assert(!crewHasReward(savedTeam, pending.options[1 - choice]))
-        assert.equal(savedTeam.skills.length, initialTeam.skills.length, '回复不应免费学会技能')
-        assert.equal(savedTeam.eventCount, initialTeam.eventCount, '回复不应重复计事件')
-        await page.reload()
-        await dismiss(page)
-        await openCrew()
-        await page.tap('[data-station-section="seats"]')
-        await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="seats"] [data-crew-seat]')?.getClientRects().length`)
-        assert.equal(await page.js(`document.querySelectorAll(${JSON.stringify(DISPATCH)}).length`), 0)
-        const reloadedTeam = (await page.snapshot()).playerStation.crew.teams[0]
-        assert.equal(reloadedTeam.pending, undefined)
-        assert(crewHasReward(reloadedTeam, pending.options[choice]))
-        assert(!crewHasReward(reloadedTeam, pending.options[1 - choice]))
-        report.cases.push({ case: currentCase, crewDispatch: { outcomesVisibleWithoutHover: true, geometry: shown.buttons,
-          choice, eventId: event.id, selectedReward: pending.options[choice], savedAndReloaded: true } })
-
-        const sourceFixture = await boot('source', layout, width)
-        const sourceLoaded = loadSaveFile(sourceFixture.save).state
-        assert.deepEqual(sourceLoaded.playerStation.sourceShips, [sourceFixture.shipId])
-        assert.equal(sourceLoaded.playerStation.shipLocks[sourceFixture.shipId], 'population')
-        assert.equal(sourceLoaded.playerStation.population.people[0].status, 'protected')
-        await fs.writeFile(path.join(OUTPUT, `${layout}-${width}-source-save.json`), sourceFixture.save)
+    if (shard.debug) {
+      const openStation = async () => {
         await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
         await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
-        await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.population'))
-        await page.wait(`!!document.querySelector(${JSON.stringify(PANEL + ' .app-player-station-population')})`)
-        await checkRawIds(page)
-        const beforeReturn = await page.snapshot()
-        assert.deepEqual(beforeReturn.playerStation.sourceShips, [sourceFixture.shipId])
-        assert.equal(beforeReturn.playerStation.population.plan.stopped, false)
-        const returnInPopulation = await page.js(`!![...document.querySelectorAll(${JSON.stringify(PANEL + ' button')})].find(button=>button.textContent.trim()===${JSON.stringify(text('ui.playerStationGame.returnSourceShip'))})`)
-        report.screenshots.push(await screenshot(page, `${layout}-${width}-source-population`))
-        if (!returnInPopulation) {
-          report.failures.push({ case: currentCase, check: 'populationReturnEntryPresent', actualTab: 'construction' })
-          await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.construction'))
-        }
-        report.screenshots.push(await screenshot(page, `${layout}-${width}-source-before-return`))
-        await page.text(PANEL, text('ui.playerStationGame.returnSourceShip'))
-        await page.wait('window.__whExpeditionTest.snapshot().playerStation.delivery?.target==="return"')
-        const returning = await page.snapshot(), returnTrip = returning.playerStation.delivery
-        assert.equal(returnTrip.shipId, sourceFixture.shipId)
-        assert.equal(returnTrip.durationMs, 120_000)
-        assert.deepEqual(returnTrip.cargo, {})
-        assert(returnTrip.progressMs < returnTrip.durationMs)
-        assert.equal(returning.playerStation.shipLocks[sourceFixture.shipId], 'population')
-        assert.equal(returning.playerStation.sourceShips?.includes(sourceFixture.shipId) ?? false, false)
-        assert.equal(returning.playerStation.population.plan, undefined)
-        assert.deepEqual(assets(returning), assets(beforeReturn), '来源船返回改变原仓、真实舰船或人口')
-        const returnSaved = await persistAndRead(page)
-        assert.equal(returnSaved.playerStation.delivery.target, 'return')
-        assert.equal(returnSaved.playerStation.delivery.shipId, sourceFixture.shipId)
-        assert.equal(returnSaved.playerStation.delivery.durationMs, 120_000)
-        assert.equal(returnSaved.playerStation.shipLocks[sourceFixture.shipId], 'population')
-        await fs.writeFile(path.join(OUTPUT, `${layout}-${width}-return-save.json`), await page.js(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`))
-        await checkRawIds(page)
-        report.screenshots.push(await screenshot(page, `${layout}-${width}-source-return-started`))
-        report.cases.push({ case: currentCase, sourceReturn: { entryTab: returnInPopulation ? 'population' : 'construction', shipId: sourceFixture.shipId,
-          target: returnTrip.target, durationMs: returnTrip.durationMs, lockRetained: true, assetsUnchanged: true, sourceAndReturnLoadValidated: true, waitedForArrival: false } })
-
-        await boot('discovered', layout, width, false)
-        const hidden = await navState(page)
-        assert.equal(hidden.station, 0, '调试关闭仍显示空间站导航')
-        assert.deepEqual(hidden.oldStellar, [])
-        await openAncientCard(page)
-        assert.equal(await page.js(`document.querySelector(${JSON.stringify(CARD)})?.querySelectorAll('button').length`), 0, '调试关闭仍显示进入按钮')
-        await checkRawIds(page)
-        report.screenshots.push(await screenshot(page, `${layout}-${width}-debug-off-card`))
-        report.cases.push({ case: currentCase, navAbsent: true, entryAbsent: true, discoveredMarkerAndCardRemain: true })
       }
+      await boot('ready', layout, width)
+      await openStation()
+      const hudLabels = await page.js(`[...document.querySelectorAll('.app-player-station-hud dt')].map(dt=>dt.textContent.trim())`)
+      assert.deepEqual(hudLabels, [text('ui.playerStation.supply'), text('ui.playerStation.demand'),
+        text('ui.playerStation.engineersAvailable'), text('ui.playerStationGame.warning.title')], '页头状态读数不完整')
+      const tabLabels = await page.js(`[...document.querySelectorAll(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab]')})].map(tab=>tab.textContent.trim())`)
+      assert.deepEqual(tabLabels, TABS.map(tab => text(`ui.playerStationGame.tab.${tab}`)), '页签待办标记污染了页签文案')
+      assert.equal(await page.js(`!!document.querySelector('${PANEL}[data-station-panel="deck"] [data-station-deck]')?.getClientRects().length &&
+        !!document.querySelector('[data-station-section="logistics"][aria-selected="false"]') && !document.querySelector('${PANEL} .wh-logistics')?.getClientRects().length`),
+        true, '建成后应默认显示站内布局并收起运输区')
+      await page.tap('[data-station-section="logistics"]')
+      await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="logistics"] .wh-logistics select')?.getClientRects().length`)
+      await checkRawIds(page)
+      await page.tap('[data-station-section="deck"]')
+      await page.wait(`!!document.querySelector('${DECK}')?.getClientRects().length && !document.querySelector('${PANEL} .wh-logistics')?.getClientRects().length`)
+      const finale = stationFinale({ page, text, checkRawIds, screenshot, report })
+      await finale.goals(false)
+      const industryLabel = text('ui.playerStationGame.goals.industry')
+      const productionLabel = text('ui.playerStationGame.tab.production')
+      await page.tap(`${DIALOG} [data-goal="industry"] button[aria-label=${JSON.stringify(`${industryLabel} · ${productionLabel}`)}]`)
+      await finale.closed()
+      await page.wait(`document.activeElement===document.querySelector('${PANEL}[data-station-panel="refinery"]') &&
+        !!document.querySelector('${PANEL} [id$="-refinery"]')?.getClientRects().length &&
+        document.querySelector('${CONTENT} [role="tab"][data-station-tab][aria-selected="true"]')?.textContent.trim()===${JSON.stringify(productionLabel)}`)
+      assert.equal(await page.js(`document.querySelector(${JSON.stringify(PANEL)}).scrollTop`), 0, '从发展目标跳转后保留了上一页的滚动位置')
+      const tabs = await checkTabs(layout, width)
+      report.cases.push({ case: currentCase, tabs, earlyDeclarationDisabled: true, goalLinkFocusAndScroll: true })
+
+      await boot('wheel', layout, width)
+      await openStation()
+      const beforeConstruction = await page.snapshot()
+      assert.deepEqual(beforeConstruction.playerStation.station.projects, [])
+      const lifeRows = await buildFromDeck(page, 1, 'life-support')
+      const serviceRows = await buildFromDeck(page, 2, 'service')
+      const underConstruction = await persistAndRead(page)
+      const projects = state => state.playerStation.station.projects.map(({ cellIndex, kind }) => ({ cellIndex, kind }))
+      assert.deepEqual(projects(underConstruction), [{ cellIndex: 1, kind: 'life-support' }, { cellIndex: 2, kind: 'service' }])
+      for (const id of new Set([...Object.keys(beforeConstruction.warehouse.items), ...Object.keys(underConstruction.warehouse.items)])) {
+        const cost = (PLAYER_FACILITIES['life-support'].bill[id] ?? 0) + (PLAYER_FACILITIES.service.bill[id] ?? 0)
+        assert.equal(underConstruction.warehouse.items[id] ?? 0, (beforeConstruction.warehouse.items[id] ?? 0) - cost, id)
+      }
+      await page.reload()
+      await dismiss(page)
+      await openStation()
+      assert.deepEqual(projects(await page.snapshot()), projects(underConstruction))
+      assert.deepEqual(await page.js(`[...document.querySelectorAll('${DECK} [data-state="building"]')].map(el=>Number(el.dataset.cell))`), [1, 2])
+      await checkRawIds(page)
+      report.screenshots.push(await screenshot(page, `${layout}-${width}-deck-concurrent-reloaded`))
+      report.cases.push({ case: currentCase, facilities: Object.keys(PLAYER_FACILITIES).length, preview: page.touch ? 'touch' : 'mouse',
+        lifeRows, serviceRows, projects: projects(underConstruction), warehouseConserved: true, savedAndReloaded: true })
+
+      const handoverFixture = await boot('handover', layout, width)
+      await openStation()
+      const beforeDrill = await page.snapshot()
+      await finale.drill()
+      const beforeDeclaration = await page.snapshot()
+      assert.deepEqual(assets(beforeDeclaration), assets(beforeDrill), '无损演练改变了玩家资产')
+      assert.deepEqual(beforeDeclaration.playerStation.campaign.verification, beforeDrill.playerStation.campaign.verification)
+      assert.equal(beforeDeclaration.playerStation.campaign.handover, undefined)
+      assert.deepEqual(beforeDeclaration.playerStation.campaign.achieved, STATION_STAGE_GOALS)
+      assert.equal(beforeDeclaration.playerStation.campaign.independent, false)
+      const film = await finale.declare(beforeDeclaration.playerStation, `${layout}-${width}`)
+      const declared = await page.snapshot()
+      assert.equal(declared.playerStation.campaign.independent, true)
+      assert.deepEqual(assets(declared), assets(beforeDeclaration), '确认自主改动了原有资产')
+      const afterDeclaration = await persistAndRead(page)
+      assert.equal(afterDeclaration.playerStation.campaign.independent, true)
+      assert.deepEqual(afterDeclaration.playerStation.campaign.achieved, STATION_STAGE_GOALS)
+      assert.deepEqual(assets(afterDeclaration), assets(beforeDeclaration), '保存自主据点后原有资产不一致')
+      await page.reload()
+      await dismiss(page)
+      await openStation()
+      const reloadedDeclaration = await page.snapshot()
+      await finale.replay(reloadedDeclaration.playerStation.campaign, film)
+      assert.deepEqual(reloadedDeclaration.playerStation.campaign, afterDeclaration.playerStation.campaign)
+      assert.deepEqual(assets(reloadedDeclaration), assets(beforeDeclaration))
+      await checkRawIds(page)
+      report.screenshots.push(await screenshot(page, `${layout}-${width}-independent-reloaded`))
+      report.cases.push({ case: currentCase, objectiveProgress: film.objectiveProgress, film, deliveries: handoverFixture.deliveries, elapsedMs: handoverFixture.elapsedMs,
+        independentlyDeclared: true, assetsConserved: true, savedAndReloaded: true })
+
+      const crewFixture = await boot('crew', layout, width)
+      const openCrew = async () => {
+        await openStation()
+        await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.crew'))
+      }
+      const initialTeam = crewFixture.state.playerStation.crew.teams[0]
+      const pending = initialTeam.pending
+      const event = CREW_CHOICE_EVENTS.find(entry => entry.id === pending.eventId)
+      await openCrew()
+      await page.wait(`!!document.querySelector('${CONTENT} [data-station-section="seats"][aria-selected="true"]') &&
+        !!document.querySelector('${DISPATCH}')?.getClientRects().length`)
+      const pendingBadge = crewFixture.state.playerStation.crew.teams.filter(team => team.pending).length
+      assert.equal(await page.js(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab][aria-selected="true"]')})?.dataset.badge ?? null`),
+        pendingBadge ? String(pendingBadge) : null, '舰员页签待回复标记与运行状态不一致')
+      assert.deepEqual((await page.snapshot()).playerStation.crew.teams[0].pending, pending)
+      const shown = await page.js(`(()=>{
+        const dispatch=document.querySelector(${JSON.stringify(DISPATCH)}),crew=dispatch.closest('.wh-crew');
+        const name=crew.querySelector('input[placeholder]');
+        const buttons=[...dispatch.querySelectorAll('button')];
+        return { text:dispatch.innerText, top:name && crew.querySelector('.wh-crew-seats').firstElementChild===dispatch &&
+            !name.getClientRects().length && !!(dispatch.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING),
+          buttons:buttons.map(b=>({text:b.innerText,title:b.title,width:b.clientWidth,scrollWidth:b.scrollWidth,height:b.offsetHeight})) };
+      })()`)
+      assert(shown.top, '待回复通讯没有显示在建队表单前')
+      assert(shown.text.includes(initialTeam.name) && shown.text.includes(text(event.descId)))
+      assert.equal(shown.buttons.length, 2)
+      for (const [index, reward] of pending.options.entries()) {
+        const item = (reward.kind === 'skill' ? CREW_SKILLS : CREW_TRAITS).find(entry => entry.id === reward.id)
+        const button = shown.buttons[index]
+        assert(button.text.includes(text(item.nameId)) && button.text.includes(text(item.descId)))
+        assert.equal(button.title, '', '结果仍依赖悬停')
+        assert(button.height >= 44 && button.scrollWidth <= button.width + 2, '选项过小或内容横向裁切')
+      }
+      await checkRawIds(page)
+      report.screenshots.push(await screenshot(page, `${layout}-${width}-crew-pending`))
+      const choice = width < 500 ? 1 : 0
+      await page.tap(`${DISPATCH} .app-player-station-crew-options > button:nth-child(${choice + 1})`)
+      await page.wait(`!document.querySelector(${JSON.stringify(DISPATCH)})`)
+      const pendingRemaining = (await page.snapshot()).playerStation.crew.teams.filter(team => team.pending).length
+      assert.equal(await page.js(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab][aria-selected="true"]')})?.dataset.badge ?? null`),
+        pendingRemaining ? String(pendingRemaining) : null, '回复通讯后页签待办标记未随真实命令更新')
+      const savedCrew = (await persistAndRead(page)).playerStation.crew
+      const savedTeam = savedCrew.teams[0]
+      assert.equal(savedTeam.pending, undefined)
+      assert(crewHasReward(savedTeam, pending.options[choice]))
+      assert(!crewHasReward(savedTeam, pending.options[1 - choice]))
+      assert.equal(savedTeam.skills.length, initialTeam.skills.length, '回复不应免费学会技能')
+      assert.equal(savedTeam.eventCount, initialTeam.eventCount, '回复不应重复计事件')
+      await page.reload()
+      await dismiss(page)
+      await openCrew()
+      await page.tap('[data-station-section="seats"]')
+      await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="seats"] [data-crew-seat]')?.getClientRects().length`)
+      assert.equal(await page.js(`document.querySelectorAll(${JSON.stringify(DISPATCH)}).length`), 0)
+      const reloadedTeam = (await page.snapshot()).playerStation.crew.teams[0]
+      assert.equal(reloadedTeam.pending, undefined)
+      assert(crewHasReward(reloadedTeam, pending.options[choice]))
+      assert(!crewHasReward(reloadedTeam, pending.options[1 - choice]))
+      report.cases.push({ case: currentCase, crewDispatch: { outcomesVisibleWithoutHover: true, geometry: shown.buttons,
+        choice, eventId: event.id, selectedReward: pending.options[choice], savedAndReloaded: true } })
+
+      const sourceFixture = await boot('source', layout, width)
+      const sourceLoaded = loadSaveFile(sourceFixture.save).state
+      assert.deepEqual(sourceLoaded.playerStation.sourceShips, [sourceFixture.shipId])
+      assert.equal(sourceLoaded.playerStation.shipLocks[sourceFixture.shipId], 'population')
+      assert.equal(sourceLoaded.playerStation.population.people[0].status, 'protected')
+      await fs.writeFile(path.join(OUTPUT, `${layout}-${width}-source-save.json`), sourceFixture.save)
+      await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
+      await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
+      await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.population'))
+      await page.wait(`!!document.querySelector(${JSON.stringify(PANEL + ' .app-player-station-population')})`)
+      await checkRawIds(page)
+      const beforeReturn = await page.snapshot()
+      assert.deepEqual(beforeReturn.playerStation.sourceShips, [sourceFixture.shipId])
+      assert.equal(beforeReturn.playerStation.population.plan.stopped, false)
+      const returnInPopulation = await page.js(`!![...document.querySelectorAll(${JSON.stringify(PANEL + ' button')})].find(button=>button.textContent.trim()===${JSON.stringify(text('ui.playerStationGame.returnSourceShip'))})`)
+      report.screenshots.push(await screenshot(page, `${layout}-${width}-source-population`))
+      if (!returnInPopulation) {
+        report.failures.push({ case: currentCase, check: 'populationReturnEntryPresent', actualTab: 'construction' })
+        await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.construction'))
+      }
+      report.screenshots.push(await screenshot(page, `${layout}-${width}-source-before-return`))
+      await page.text(PANEL, text('ui.playerStationGame.returnSourceShip'))
+      await page.wait('window.__whExpeditionTest.snapshot().playerStation.delivery?.target==="return"')
+      const returning = await page.snapshot(), returnTrip = returning.playerStation.delivery
+      assert.equal(returnTrip.shipId, sourceFixture.shipId)
+      assert.equal(returnTrip.durationMs, 120_000)
+      assert.deepEqual(returnTrip.cargo, {})
+      assert(returnTrip.progressMs < returnTrip.durationMs)
+      assert.equal(returning.playerStation.shipLocks[sourceFixture.shipId], 'population')
+      assert.equal(returning.playerStation.sourceShips?.includes(sourceFixture.shipId) ?? false, false)
+      assert.equal(returning.playerStation.population.plan, undefined)
+      assert.deepEqual(assets(returning), assets(beforeReturn), '来源船返回改变原仓、真实舰船或人口')
+      const returnSaved = await persistAndRead(page)
+      assert.equal(returnSaved.playerStation.delivery.target, 'return')
+      assert.equal(returnSaved.playerStation.delivery.shipId, sourceFixture.shipId)
+      assert.equal(returnSaved.playerStation.delivery.durationMs, 120_000)
+      assert.equal(returnSaved.playerStation.shipLocks[sourceFixture.shipId], 'population')
+      await fs.writeFile(path.join(OUTPUT, `${layout}-${width}-return-save.json`), await page.js(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`))
+      await checkRawIds(page)
+      report.screenshots.push(await screenshot(page, `${layout}-${width}-source-return-started`))
+      report.cases.push({ case: currentCase, sourceReturn: { entryTab: returnInPopulation ? 'population' : 'construction', shipId: sourceFixture.shipId,
+        target: returnTrip.target, durationMs: returnTrip.durationMs, lockRetained: true, assetsUnchanged: true, sourceAndReturnLoadValidated: true, waitedForArrival: false } })
+
+      await boot('discovered', layout, width, false)
+      const hidden = await navState(page)
+      assert.equal(hidden.station, 0, '调试关闭仍显示空间站导航')
+      assert.deepEqual(hidden.oldStellar, [])
+      await openAncientCard(page)
+      assert.equal(await page.js(`document.querySelector(${JSON.stringify(CARD)})?.querySelectorAll('button').length`), 0, '调试关闭仍显示进入按钮')
+      await checkRawIds(page)
+      report.screenshots.push(await screenshot(page, `${layout}-${width}-debug-off-card`))
+      report.cases.push({ case: currentCase, navAbsent: true, entryAbsent: true, discoveredMarkerAndCardRemain: true })
+    }
+
+    if (shard.transport) {
+      currentCase = shard.id + '-transport'
+      const { transportSmoke } = require('./transportSmoke.cjs')
+      await transportSmoke({ layout, width, page, boot, dismiss, text, report, screenshot, persistAndRead, checkRawIds })
     }
 
     report.exceptions = connection.errors
@@ -591,7 +578,7 @@ async function main() {
     assert.deepEqual(report.consoleErrors, [], '浏览器console.error')
     assert.equal(report.failures.length, 0, `界面断言失败${report.failures.length}项，逐项见report.failures`)
     report.success = true
-    console.log('正式空间站浏览器冒烟通过', report.cases.length, '组，截图', report.screenshots.length)
+    console.log(shard.id, '完成', report.cases.length, '组，截图', report.screenshots.length)
   } catch (error) {
     report.failedCase = currentCase
     report.error = String(error.stack ?? error)
@@ -604,14 +591,8 @@ async function main() {
     }
     throw error
   } finally {
-    clearTimeout(timeout)
-    report.finished = new Date().toISOString()
-    await fs.writeFile(path.join(OUTPUT, 'report.json'), JSON.stringify(report, null, 2) + '\n')
     socket?.close()
-    await stopOwned(child)
-    if (hosted) await new Promise(resolve => hosted.server.close(resolve))
-    await removeProfile(profile, 'whale-player-station-game-')
-    console.log('报告', path.join(OUTPUT, 'report.json'))
+    parentPort.postMessage(report)
   }
 }
 
