@@ -9,9 +9,9 @@ const samples = path.resolve(__dirname, '../_ui-artifacts/player-station-expande
 const root = path.resolve(process.argv[2] ?? 'tools/_ui-artifacts/player-station-game-dist')
 
 async function main() {
-  const modes = ['wheel', 'residents-220', 'growth', 'completed', 'blackout', 'crew', 'rebuild', 'ready', 'last-scan']
+  const modes = ['wheel', 'residents-220', 'growth', 'handover', 'completed', 'blackout', 'crew', 'rebuild', 'ready', 'last-scan']
   for (const mode of modes) {
-    const date = mode === 'ready' ? '20261121' : ['crew', 'growth'].includes(mode) ? '20261201' : '20261223'
+    const date = mode === 'handover' ? '20261228' : mode === 'ready' ? '20261121' : ['crew', 'growth'].includes(mode) ? '20261201' : '20261223'
     const content = fs.readFileSync(path.join(samples, 'test-save-player-station-' + mode + '-' + date + '.json'), 'utf8')
     loadSaveFile(content)
     const data = JSON.parse(content)

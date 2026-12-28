@@ -48,7 +48,6 @@ if (expanded) {
     edit(new PlayerStationGameRuntime(state, ctx))
     write(mode, serializeSaveFile(state))
   }
-  sample('completed', 'growth', r => assert(r.command('declare', {}).ok))
   sample('wheel', 'wheel', () => {})
   sample('blackout', 'ready', r => {
     for (const cellIndex of [0, 8]) assert(r.command('station', { kind: 'toggle', cellIndex }).ok)
@@ -59,4 +58,11 @@ if (expanded) {
     r.g.station.cells.forEach(cell => { cell.kind = 'power' })
     for (const id of Object.keys(r.state.warehouse.items)) r.state.warehouse.items[id] = 9_000_000
   })
+
+  const { completeHandover } = require('./handoverFixture.ts')
+  const handover = gameFixture('handover')
+  write('handover', handover.save, '20261228')
+  completeHandover(new PlayerStationGameRuntime(handover.state, ctx)).then(() => {
+    write('completed', serializeSaveFile(handover.state))
+  }).catch(error => { console.error(error); process.exitCode = 1 })
 }

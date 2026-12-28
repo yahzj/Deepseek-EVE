@@ -21,8 +21,12 @@ const catalogProjects = RESEARCH_OPTIONS.filter(p => !isMastery(p.id) && !isRevi
 const { previewSmoke, stationFinale, CHRONICLE, DIALOG } = require('./preview.cjs')
 
 const ROOT = path.resolve(__dirname, '../..')
-const { values } = parseArgs({ options: { supply: { type: 'boolean' }, transport: { type: 'boolean' }, dist: { type: 'string' }, preview: { type: 'boolean' }, debug: { type: 'boolean' } } })
-assert([values.preview, values.debug, values.transport, values.supply].filter(Boolean).length <= 1, '请选择一种冒烟模式')
+const { values } = parseArgs({ options: { supply: { type: 'boolean' }, transport: { type: 'boolean' }, dist: { type: 'string' },
+  preview: { type: 'boolean' }, handover: { type: 'boolean' }, debug: { type: 'boolean' } } })
+const modes = ['preview', 'handover', 'debug', 'transport', 'supply'].filter(key => values[key])
+assert(modes.length <= 1, '请选择一种冒烟模式')
+const suite = modes[0] ?? 'both'
+const timeoutMs = { debug: 1_200_000, preview: 1_500_000, handover: 1_500_000, both: 2_700_000, supply: 840_000, transport: 840_000 }
 const DIST = path.resolve(values.dist ?? process.env.WHALE_STATION_DIST ?? path.join(ROOT, 'tools/_ui-artifacts/player-station-game-dist'))
 const OUTPUT = path.join(ROOT, 'tools/_ui-artifacts', `player-station-game-smoke-${Date.now()}`)
 const SAVE_KEY = 'whale:idle:save'
@@ -51,15 +55,51 @@ async function screenshot(page, name) {
 }
 
 async function dismiss(page) {
-  for (let n = 0, quiet = 0; n < 60 && quiet < 5; n++) {
-    const selector = await page.js(`(()=>{for(const selector of ['.app-comm-pop .app-comms-eave-extra button','.app-comm-mask .app-comm-foot button','.app-modal-mask .app-comms-eave-extra button'])if(document.querySelector(selector))return selector;return null})()`)
-    if (selector?.startsWith('.app-comm-pop') && !values.debug) {
+  const flagship = '.app-modal-mask .app-modal-head:has(.app-report-title) > button'
+  const log = '.app-log-side:not(.is-collapsed) .app-log-head-right button'
+  const popups = [flagship, '.app-comm-pop .app-comms-eave-extra button', '.app-comm-mask .app-comm-foot button', '.app-modal-mask .app-comms-eave-extra button']
+  const deadline = Date.now() + 20_000
+  let quiet = 0
+  while (Date.now() < deadline) {
+    // 入侵警报期间游戏暂时隐藏通讯队列，警报退场后才有可点击的关闭按钮。
+    const selector = await page.js(`(()=>{
+      if (document.querySelector('.app-alarm')) return false
+      let blocked = false
+      for (const selector of ${JSON.stringify(quiet < 5 ? popups : [...popups, log])}) {
+        const button = document.querySelector(selector)
+        if (!button) continue
+        if (selector === ${JSON.stringify(flagship)} &&
+            button.closest('.app-modal-head').querySelector('.app-report-title').textContent.trim() !== ${JSON.stringify(text('ui.weekend.090'))}) continue
+        const box = button.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        if (!button.disabled && button.contains(hit)) return selector
+        blocked = true
+      }
+      return blocked ? false : null
+    })()`)
+    if (!selector) {
+      if (selector === false) quiet = 0
+      else if (quiet++ >= 5) return
+      await sleep(100)
+      continue
+    }
+    if (selector.startsWith('.app-comm-pop') && !values.debug) {
       const subject = await page.js("document.querySelector('.app-comm-pop .app-comms-title')?.textContent.trim()")
       assert(!require('./preview.cjs').stationSubjects.includes(subject), '站内通讯不应弹窗 ' + subject)
     }
-    if (selector) { await page.tap(selector); quiet = 0 } else { quiet++; await sleep(100) }
+    try {
+      await page.tap(selector, { timeout: 800 })
+    } catch (error) {
+      // 活动提示可在命中检查和点击之间替换通讯弹窗。只对这里的收起操作重新识别顶层按钮。
+      if (!/"reason":"(occluded|missing|replaced)"/.test(error.message)) throw error
+      quiet = 0
+      continue
+    }
+    if (selector === flagship) console.log('已关闭活动提示', text('ui.weekend.090'))
+    if (selector === log) return
+    quiet = 0
   }
-  if (await page.js('!!document.querySelector(".app-log-side:not(.is-collapsed) .app-log-head-right button")')) await page.tap('.app-log-head-right button')
+  assert.fail('弹窗或日志收起按钮持续被遮挡')
 }
 
 async function openMap(page) {
@@ -152,7 +192,7 @@ async function geometry(page) {
 
 async function main() {
   await fs.mkdir(OUTPUT, { recursive: true })
-  const report = { target: DIST, output: OUTPUT, suite: values.supply ? 'supply' : values.transport ? 'transport' : values.debug ? 'debug' : values.preview ? 'preview' : 'both',
+  const report = { target: DIST, output: OUTPUT, suite,
     started: new Date().toISOString(), cases: [], screenshots: [], consoleErrors: [], exceptions: [], failures: [], success: false }
   report.buildModified = (await fs.stat(path.join(DIST, 'index.html'))).mtime.toISOString()
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'whale-player-station-game-'))
@@ -166,7 +206,7 @@ async function main() {
     ], { windowsHide: true, stdio: 'ignore' })
     report.ownedPid = child.pid
     console.log('自建 Chrome PID', child.pid, '输出', OUTPUT)
-    timeout = setTimeout(() => { if (child?.exitCode === null) child.kill() }, values.debug ? 240_000 : values.preview ? 600_000 : 840_000)
+    timeout = setTimeout(() => { if (child?.exitCode === null) child.kill() }, timeoutMs[suite])
     let portFile
     for (let n = 0; n < 100; n++) {
       try { portFile = await fs.readFile(path.join(profile, 'DevToolsActivePort'), 'utf8'); break } catch { await sleep(100) }
@@ -266,7 +306,8 @@ async function main() {
         }
         tabs.push({ tab, ...reading })
       }
-      assert(tabs.some(tab => tab.bottom > 0), '未覆盖真实二级滚动')
+      assert(tabs.some(tab => tab.bottom > 0 || tab.catalog?.bottom > 0),
+        '未覆盖真实二级滚动 ' + JSON.stringify(tabs.map(t => [t.tab, t.bottom, t.catalog?.bottom])))
       return tabs
     }
 
@@ -274,11 +315,11 @@ async function main() {
       const { transportSmoke } = require('./transportSmoke.cjs')
       await transportSmoke({ page, boot, dismiss, text, report, screenshot, persistAndRead, checkRawIds })
     } else if (!values.debug) {
-      await previewSmoke({ supplyOnly: values.supply, page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
+      await previewSmoke({ handoverOnly: values.handover, supplyOnly: values.supply, page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
         buttonDisabled, text, assets, screenshot, report, MARKER, CARD, CONTENT, PANEL, SAVE_KEY })
     }
 
-    if (!values.preview && !values.transport && !values.supply) for (const layout of ['classic', 'modern']) {
+    if (suite === 'debug' || suite === 'both') for (const layout of ['classic', 'modern']) {
       await boot('unexplored', layout, 1366)
       await openMap(page)
       assert.equal(await page.js(`document.querySelectorAll(${JSON.stringify(MARKER)}).length`), 0, '未全探索泄漏古站标记')
@@ -350,21 +391,28 @@ async function main() {
         }
         await boot('ready', layout, width)
         await openStation()
-        // 本批 HUD：页头四项读数、页签文案不被待办标记污染、建成后运输区默认折叠。
         const hudLabels = await page.js(`[...document.querySelectorAll('.app-player-station-hud dt')].map(dt=>dt.textContent.trim())`)
         assert.deepEqual(hudLabels, [text('ui.playerStation.supply'), text('ui.playerStation.demand'),
           text('ui.playerStation.engineersAvailable'), text('ui.playerStationGame.warning.title')], '页头状态读数不完整')
         const tabLabels = await page.js(`[...document.querySelectorAll(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab]')})].map(tab=>tab.textContent.trim())`)
         assert.deepEqual(tabLabels, TABS.map(tab => text(`ui.playerStationGame.tab.${tab}`)), '页签待办标记污染了页签文案')
-        assert.equal(await page.js(`(()=>{const d=document.querySelector(${JSON.stringify(PANEL + ' details.app-player-station-disclosure')});return !!d&&!d.open})()`), true,
-          '建成后运输区没有默认折叠')
+        assert.equal(await page.js(`!!document.querySelector('${PANEL}[data-station-panel="deck"] [data-station-deck]')?.getClientRects().length &&
+          !!document.querySelector('[data-station-section="logistics"][aria-selected="false"]') && !document.querySelector('${PANEL} .wh-logistics')?.getClientRects().length`),
+          true, '建成后应默认显示站内布局并收起运输区')
+        await page.tap('[data-station-section="logistics"]')
+        await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="logistics"] .wh-logistics select')?.getClientRects().length`)
+        await checkRawIds(page)
+        await page.tap('[data-station-section="deck"]')
+        await page.wait(`!!document.querySelector('${DECK}')?.getClientRects().length && !document.querySelector('${PANEL} .wh-logistics')?.getClientRects().length`)
         const finale = stationFinale({ page, text, checkRawIds, screenshot, report })
         await finale.goals(false)
         const industryLabel = text('ui.playerStationGame.goals.industry')
         const productionLabel = text('ui.playerStationGame.tab.production')
         await page.tap(`${DIALOG} [data-goal="industry"] button[aria-label=${JSON.stringify(`${industryLabel} · ${productionLabel}`)}]`)
         await finale.closed()
-        await page.wait(`document.activeElement===document.querySelector('${PANEL} [id$="-refinery"]')&&document.querySelector('${CONTENT} [role="tab"][data-station-tab][aria-selected="true"]')?.textContent.trim()===${JSON.stringify(productionLabel)}`)
+        await page.wait(`document.activeElement===document.querySelector('${PANEL}[data-station-panel="refinery"]') &&
+          !!document.querySelector('${PANEL} [id$="-refinery"]')?.getClientRects().length &&
+          document.querySelector('${CONTENT} [role="tab"][data-station-tab][aria-selected="true"]')?.textContent.trim()===${JSON.stringify(productionLabel)}`)
         assert.equal(await page.js(`document.querySelector(${JSON.stringify(PANEL)}).scrollTop`), 0, '从发展目标跳转后保留了上一页的滚动位置')
         const tabs = await checkTabs(layout, width)
         report.cases.push({ case: currentCase, tabs, earlyDeclarationDisabled: true, goalLinkFocusAndScroll: true })
@@ -392,9 +440,14 @@ async function main() {
         report.cases.push({ case: currentCase, facilities: Object.keys(PLAYER_FACILITIES).length, preview: page.touch ? 'touch' : 'mouse',
           lifeRows, serviceRows, projects: projects(underConstruction), warehouseConserved: true, savedAndReloaded: true })
 
-        const growthFixture = await boot('growth', layout, width)
+        const handoverFixture = await boot('handover', layout, width)
         await openStation()
+        const beforeDrill = await page.snapshot()
+        await finale.drill()
         const beforeDeclaration = await page.snapshot()
+        assert.deepEqual(assets(beforeDeclaration), assets(beforeDrill), '无损演练改变了玩家资产')
+        assert.deepEqual(beforeDeclaration.playerStation.campaign.verification, beforeDrill.playerStation.campaign.verification)
+        assert.equal(beforeDeclaration.playerStation.campaign.handover, undefined)
         assert.deepEqual(beforeDeclaration.playerStation.campaign.achieved, STATION_STAGE_GOALS)
         assert.equal(beforeDeclaration.playerStation.campaign.independent, false)
         const film = await finale.declare(beforeDeclaration.playerStation, `${layout}-${width}`)
@@ -414,7 +467,7 @@ async function main() {
         assert.deepEqual(assets(reloadedDeclaration), assets(beforeDeclaration))
         await checkRawIds(page)
         report.screenshots.push(await screenshot(page, `${layout}-${width}-independent-reloaded`))
-        report.cases.push({ case: currentCase, objectiveProgress: film.objectiveProgress, film, deliveries: growthFixture.deliveries, elapsedMs: growthFixture.elapsedMs,
+        report.cases.push({ case: currentCase, objectiveProgress: film.objectiveProgress, film, deliveries: handoverFixture.deliveries, elapsedMs: handoverFixture.elapsedMs,
           independentlyDeclared: true, assetsConserved: true, savedAndReloaded: true })
 
         const crewFixture = await boot('crew', layout, width)
@@ -426,15 +479,18 @@ async function main() {
         const pending = initialTeam.pending
         const event = CREW_CHOICE_EVENTS.find(entry => entry.id === pending.eventId)
         await openCrew()
-        await page.wait(`!!document.querySelector(${JSON.stringify(DISPATCH)})`)
+        await page.wait(`!!document.querySelector('${CONTENT} [data-station-section="seats"][aria-selected="true"]') &&
+          !!document.querySelector('${DISPATCH}')?.getClientRects().length`)
         const pendingBadge = crewFixture.state.playerStation.crew.teams.filter(team => team.pending).length
         assert.equal(await page.js(`document.querySelector(${JSON.stringify(CONTENT + ' [role="tab"][data-station-tab][aria-selected="true"]')})?.dataset.badge ?? null`),
           pendingBadge ? String(pendingBadge) : null, '舰员页签待回复标记与运行状态不一致')
         assert.deepEqual((await page.snapshot()).playerStation.crew.teams[0].pending, pending)
         const shown = await page.js(`(()=>{
-          const dispatch=document.querySelector(${JSON.stringify(DISPATCH)}),panel=dispatch.closest('[role="tabpanel"]');
+          const dispatch=document.querySelector(${JSON.stringify(DISPATCH)}),crew=dispatch.closest('.wh-crew');
+          const name=crew.querySelector('input[placeholder]');
           const buttons=[...dispatch.querySelectorAll('button')];
-          return { text:dispatch.innerText, top:dispatch.compareDocumentPosition(panel.querySelector('input')) & Node.DOCUMENT_POSITION_FOLLOWING,
+          return { text:dispatch.innerText, top:name && crew.querySelector('.wh-crew-seats').firstElementChild===dispatch &&
+              !name.getClientRects().length && !!(dispatch.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING),
             buttons:buttons.map(b=>({text:b.innerText,title:b.title,width:b.clientWidth,scrollWidth:b.scrollWidth,height:b.offsetHeight})) };
         })()`)
         assert(shown.top, '待回复通讯没有显示在建队表单前')
@@ -463,7 +519,10 @@ async function main() {
         assert.equal(savedTeam.skills.length, initialTeam.skills.length, '回复不应免费学会技能')
         assert.equal(savedTeam.eventCount, initialTeam.eventCount, '回复不应重复计事件')
         await page.reload()
+        await dismiss(page)
         await openCrew()
+        await page.tap('[data-station-section="seats"]')
+        await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="seats"] [data-crew-seat]')?.getClientRects().length`)
         assert.equal(await page.js(`document.querySelectorAll(${JSON.stringify(DISPATCH)}).length`), 0)
         const reloadedTeam = (await page.snapshot()).playerStation.crew.teams[0]
         assert.equal(reloadedTeam.pending, undefined)

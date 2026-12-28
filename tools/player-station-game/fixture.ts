@@ -13,9 +13,10 @@ import assert from 'node:assert/strict'
 import { lastScanState } from './lastScan'
 import { STATION_RESEARCH_CATALOG } from '../../packages/core/src/playerStation/research'
 import { stationGrowthJourney } from './growthJourney'
+import { prepareHandover } from './handoverFixture'
 
 /** 独立生成，不读个人档；物资仅存在于明确标注的验收夹具。 */
-export function gameFixture(mode: 'unexplored' | 'discovered' | 'ready' | 'source' | 'crew' | 'growth' | 'wheel' | 'last-scan' | 'late-claim') {
+export function gameFixture(mode: 'unexplored' | 'discovered' | 'ready' | 'source' | 'crew' | 'growth' | 'handover' | 'wheel' | 'last-scan' | 'late-claim') {
   if (mode === 'last-scan' || mode === 'late-claim') {
     const state = lastScanState(Date.now(), mode === 'late-claim')
     addShipToFleet(state, 'whale-king')
@@ -25,11 +26,11 @@ export function gameFixture(mode: 'unexplored' | 'discovered' | 'ready' | 'sourc
     }
     return checkpoint(state)
   }
-  if (mode === 'growth' || mode === 'wheel') {
-    const { state, deliveries, elapsedMs } = stationGrowthJourney(Date.now(), mode === 'wheel' ? 'power' : 'goals')
-    const save = serializeSaveFile(state, Date.now())
-    loadSaveFile(save)
-    return { state, save, deliveries, elapsedMs, announcement: ANNOUNCEMENTS[0]?.id ?? '' }
+  if (mode === 'growth' || mode === 'handover' || mode === 'wheel') {
+    const now = Date.now()
+    const { runtime, deliveries } = stationGrowthJourney(now, mode === 'wheel' ? 'power' : 'goals')
+    if (mode === 'handover') prepareHandover(runtime, now)
+    return { ...checkpoint(runtime.state), deliveries, elapsedMs: runtime.g.station.clockMs }
   }
   const ctx = buildSimContext()
   const state = createInitialState({ nowWallMs: Date.now(), seed: 20261121 })

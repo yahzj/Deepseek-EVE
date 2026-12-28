@@ -5,6 +5,7 @@ const { commsGameClock } = require('../../packages/core/src/comms.ts')
 const { TASK_FIND_HUMANS } = require('../../packages/core/src/onboarding.ts')
 const { PlayerStationGameRuntime } = require('../../packages/core/src/playerStation/gameRuntime.ts')
 const { STATION_STAGE_GOALS } = require('../../packages/core/src/playerStation/campaign.ts')
+const { STATION_INDEPENDENCE_PROSPERITY } = require('../../packages/core/src/playerStation/prosperity.ts')
 const { beforeArrival } = require('./fixture.ts')
 const { sleep } = require('../wormhole-expedition-journey-shared.cjs')
 
@@ -82,8 +83,43 @@ function stationFinale({ page, text, checkRawIds, screenshot, report }) {
     assert.equal(await page.js(`document.querySelectorAll('${DIALOG} [data-station-declare]').length`), 0, '仍可发起交班')
   }
 
-  async function goals(ready) {
+  const checks = ['life', 'production', 'association', 'guard', 'defense']
+  const start = DIALOG + ' [data-station-drill="start"]'
+  const proof = DIALOG + ' [data-station-proof="drill"].sf-ok'
+  const reviewButton = DIALOG + ' [data-station-declare="review"]'
+  const confirm = DIALOG + ' [data-station-declare="confirm"]'
+  let drillProof
+  const content = selector => page.js(`document.querySelector(${JSON.stringify(selector)})?.textContent.trim()`)
+  async function pane(index) {
+    const button = DIALOG + ' .sf-switch button:nth-child(' + index + ')'
+    if (await page.js(`!!document.querySelector('${button}')?.getClientRects().length`)) {
+      await page.tap(button)
+      await visible(button + '[aria-pressed="true"]')
+    }
+  }
+
+  async function readiness(fulfilled) {
+    const rows = await page.js(`[...document.querySelectorAll('${DIALOG} [data-handover]')].map(row => ({
+      key: row.dataset.handover, ready: row.classList.contains('sf-ok'), blocked: row.classList.contains('sf-warn')
+    }))`)
+    assert.deepEqual(rows.map(row => row.key), checks)
+    assert(rows.every(row => row.ready !== row.blocked))
+    const ready = rows.filter(row => row.ready).map(row => row.key)
+    if (fulfilled) assert.deepEqual(ready, fulfilled, '交班条件与合成档不符')
+    return ready
+  }
+
+  async function goals(eligible, fulfilled) {
     await page.tap(CHRONICLE)
+    await visible(DIALOG + ' [data-station-handover]')
+    const score = await page.js(`Number(document.querySelector('${DIALOG} [data-station-prosperity]').dataset.stationProsperity)`)
+    const ready = await readiness(fulfilled)
+    assert.equal(score >= STATION_INDEPENDENCE_PROSPERITY && ready.length === checks.length, eligible)
+    if (fulfilled || eligible) assert.equal(score, STATION_INDEPENDENCE_PROSPERITY)
+    assert.equal(await content(CHRONICLE + '[aria-expanded="true"]'), text('ui.stationFarewell.035'))
+    if (eligible) await visible(reviewButton + ':enabled')
+    else await noDeclaration()
+    await pane(2)
     await visible(DIALOG + ' [data-goal]')
     const items = await page.js(`[...document.querySelectorAll('${DIALOG} [data-goal]')].map(el=>({
       id:el.dataset.goal,done:el.classList.contains('is-complete'),facts:el.querySelector('p')?.innerText.trim()
@@ -91,20 +127,40 @@ function stationFinale({ page, text, checkRawIds, screenshot, report }) {
     assert.deepEqual(items.map(item => item.id), STATION_STAGE_GOALS)
     assert(items.every(item => item.facts), '目标缺少进度说明')
     const done = items.filter(item => item.done).length
-    assert.equal(done === STATION_STAGE_GOALS.length, ready)
     const progress = text('ui.stationFarewell.003').replace('{p1}', done).replace('{p2}', items.length)
-    assert.equal(await page.js(`document.querySelector('${CHRONICLE}[aria-expanded="true"]').textContent.trim()`), text('ui.stationFarewell.035'))
-    assert.equal(await page.js(`document.querySelector('${DIALOG} .sf-goals').previousElementSibling.previousElementSibling.textContent.trim()`), progress)
-    if (!ready) await noDeclaration()
-    else await visible(DIALOG + ' [data-station-declare="review"]:enabled')
+    assert.equal(await content(DIALOG + ' .sf-pane:has(.sf-goals) > h3'), progress)
+    if (fulfilled || eligible) assert.equal(done, STATION_STAGE_GOALS.length, '养成档成长纪事丢失')
+    if (fulfilled || eligible) await pane(1)
     await checkRawIds(page)
     return progress
   }
 
+  async function drill() {
+    await goals(false, checks.slice(0, 4))
+    await visible(start + ':enabled')
+    assert.equal(await content(proof), undefined)
+    await page.tap(start)
+    await visible(DIALOG + ' [data-station-drill="cancel"]')
+    await noDeclaration()
+    const result = DIALOG + ' [data-station-drill-result]'
+    await visible(result, 180_000)
+    assert.equal(await page.js(`document.querySelector('${result}').dataset.stationDrillResult`), 'passed', await content(result))
+    await visible(reviewButton + ':enabled')
+    await readiness(checks)
+    drillProof = await content(proof)
+    assert(drillProof)
+    await checkRawIds(page)
+    await click('exit')
+    await closed()
+  }
+
   async function review() {
-    const progress = await goals(true)
-    await page.tap(DIALOG + ' [data-station-declare="review"]')
-    await visible(DIALOG + ' [data-station-declare="confirm"]:enabled')
+    const progress = await goals(true, checks)
+    assert.equal(await content(proof), drillProof)
+    await page.tap(reviewButton)
+    await visible(confirm + ':enabled')
+    await readiness(checks)
+    assert.equal(await content(proof), drillProof)
     assert((await page.js(`document.querySelector('${DIALOG}').innerText`)).includes(label('confirm')))
     return progress
   }
@@ -113,9 +169,11 @@ function stationFinale({ page, text, checkRawIds, screenshot, report }) {
     await visible(DIALOG + ' ' + FINALE)
     await noDeclaration()
     assert.equal(await page.js(`document.querySelector('${CHRONICLE}').textContent.trim()`), label('open'))
+    await pane(2)
     const entries = await page.js(`[...document.querySelectorAll('${DIALOG} [data-entry]')].map(el=>el.dataset.entry)`)
     assert.deepEqual(entries, campaign.chronicle.map(entry => entry.kind))
     assert(entries.length > 0, '养成档缺少交班纪事')
+    await pane(1)
     await page.tap(FINALE + ' details summary')
     await visible(FINALE + ' details[open] > div')
     const transcript = await page.js(`[...document.querySelectorAll('${FINALE} details > div')].map(el=>
@@ -131,7 +189,9 @@ function stationFinale({ page, text, checkRawIds, screenshot, report }) {
 
   async function declare(before, name, watchAll = false) {
     const objectiveProgress = await review()
-    await page.text(DIALOG, text('ui.playerStationGame.goals.declare'))
+    const callsign = before.association.callsign
+    assert(callsign && (await content(DIALOG + ' [data-station-handover] .sf-receipt')).includes(callsign))
+    await page.tap(confirm)
     const scene = DIALOG + ' .sf-scene'
     await visible(scene + '[data-act="0"]')
     assert.equal(await page.js(`document.querySelector('${scene} progress').max`), 60)
@@ -157,17 +217,26 @@ function stationFinale({ page, text, checkRawIds, screenshot, report }) {
       await click('read')
     }
     const transcript = await ledger(before.campaign)
+    assert.equal(transcript[3][0], text('ui.stationFarewell.029'))
+    assert.equal(transcript[3][2], drillProof)
+    assert(transcript[4][2].includes(callsign))
     captions.forEach((caption, i) => assert(transcript[i].every(line => caption.includes(line)), '演出字幕与纪事不一致 ' + i))
     await click('free')
     await closed()
     await visible('[role="tabpanel"][id$="-construction-panel"] [data-station-deck]')
-    return { objectiveProgress, facilities, transcript, actsWatched: captions.length }
+    return { objectiveProgress, facilities, transcript, actsWatched: captions.length, drillProof, callsign }
   }
 
   async function replay(campaign, film) {
     const snap = campaign.handover
     assert(snap && snap.entries > 0, '交班存档缺少快照')
     assert.equal(snap.entries, campaign.chronicle.length)
+    const transfer = snap.transfer
+    assert(transfer && transfer.kind === 'drill' && transfer.peaceful && transfer.callsign === film.callsign)
+    assert.equal(transfer.prosperity, STATION_INDEPENDENCE_PROSPERITY)
+    assert(transfer.deployed >= 744 && transfer.destroyed > 0 && transfer.destroyed <= transfer.deployed && transfer.ammo > 0)
+    const figures = film.drillProof.replaceAll(',', '').match(/\d+/g).map(Number)
+    assert.deepEqual(figures, [transfer.deployed, transfer.destroyed, transfer.ammo], '演练结果与交班快照不一致')
     assert.deepEqual(snap.cells.map(cell => cell.kind), film.facilities)
     await page.tap(CHRONICLE)
     assert.deepEqual(await ledger(campaign), film.transcript, '重读交班记录发生变化')
@@ -181,7 +250,7 @@ function stationFinale({ page, text, checkRawIds, screenshot, report }) {
     await checkRawIds(page)
   }
 
-  return { goals, review, declare, replay, closed, click }
+  return { goals, drill, review, declare, replay, closed, click }
 }
 
 // 旋转布局下，祖先的 overflow 轴与屏幕轴并不一致。只按视口取候选点，由浏览器实际命中判定裁切和遮挡。
@@ -259,7 +328,7 @@ async function previewSmoke(options) {
   }
 }
 
-async function runPreview({ supplyOnly, page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
+async function runPreview({ handoverOnly, supplyOnly, page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
   buttonDisabled, text, assets, screenshot, report, MARKER, CARD, CONTENT, PANEL, SAVE_KEY }) {
 
   const finale = stationFinale({ page, text, checkRawIds, screenshot, report })
@@ -549,10 +618,28 @@ async function runPreview({ supplyOnly, page, boot, navigate, dismiss, openMap, 
     await waitFor(CHRONICLE)
     const tabs = await checkTabs(layout, width, 'preview-')
     await page.text(CONTENT + ' .wh-station-tabs[role="tablist"]', text('ui.playerStationGame.tab.construction'))
+    await finale.goals(false, ['life'])
+    assert.equal(await count(DIALOG + ' [data-station-drill="start"]:disabled'), 1)
+    await finale.click('exit')
+    await finale.closed()
+    const blocked = (await savePage()).state
+    assert.deepEqual(blocked.playerStation.campaign.achieved, STATION_STAGE_GOALS)
+    assert(!blocked.playerStation.campaign.independent && !blocked.playerStation.campaign.handover)
+    const negative = new PlayerStationGameRuntime(blocked, ctx)
+    assert.deepEqual(negative.command('declare', {}), { ok: false, reason: 'requirements' })
+    await boot('handover', layout, width, false, true)
+    await isolation(true)
+    await openAncientCard(page)
+    await enterFromCard()
+    await dismiss(page)
+    const initial = (await savePage()).state
+    await finale.drill()
     await finale.review()
     await finale.click('later')
     await finale.closed()
     const before = (await savePage()).state
+    assert.deepEqual(assets(before), assets(initial), '无损演练改变了玩家资产')
+    assert.deepEqual(before.playerStation.campaign.verification, initial.playerStation.campaign.verification)
     assert.deepEqual(before.playerStation.campaign.achieved, STATION_STAGE_GOALS)
     assert.equal(before.playerStation.campaign.independent, false)
     assert.equal(before.playerStation.campaign.handover, undefined)
@@ -584,12 +671,13 @@ async function runPreview({ supplyOnly, page, boot, navigate, dismiss, openMap, 
     assert.deepEqual(reviewed.playerStation.campaign, declared.state.playerStation.campaign)
     assert.deepEqual(assets(reviewed), assets(before))
     assert.deepEqual(assertMail(reviewed, MAIL, true), stamps)
-    report.cases.push({ case: `${layout}-${width}-preview-growth`, tabs, messages: MAIL, stamps, film, duplicateRejected: true })
+    report.cases.push({ case: `${layout}-${width}-preview-growth`, tabs, messages: MAIL, stamps, film, growthBlocked: true, assetsConserved: true, duplicateRejected: true })
   }
 
   for (const layout of ['classic', 'modern']) {
     for (const width of [1366, 390]) {
       if (!supplyOnly) await independence(layout, width)
+      if (handoverOnly) continue
       const discovered = await lastScan(layout, width, width === 390)
       await switchOff(layout, width)
       const save = await supply(layout, width, discovered)
