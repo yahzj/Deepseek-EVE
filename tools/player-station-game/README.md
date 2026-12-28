@@ -18,7 +18,29 @@ node tools/player-station-game/smoke.cjs --preview --dist "tools/_ui-artifacts/s
 node tools/player-station-game/smoke.cjs --debug --dist "tools/_ui-artifacts/station-candidate"
 ```
 
-默认依次跑非调试本机试玩（`--preview`）和调试及默认关闭回归（`--debug`）。也可单跑交班（`--handover`）或下列运输专项（`--transport`、`--supply`）。五个选项互斥。
+六个模式选项互斥。普通试玩已包含交班和续运，完整回归只需运行一次 `--all`。
+
+| 选项 | 组数 | 范围 |
+|---|---:|---|
+| 不指定模式 | 48 | 原有 `both`，普通试玩和调试 |
+| `--all` | 52 | 普通试玩 20、调试 28、建站运输 4 |
+| `--preview` | 20 | 交班、末次扫描、开关、续运、居民安置 |
+| `--debug` | 28 | 每个视口 6 组，两种桌面布局各加 2 组发现检查 |
+| `--transport` | 4 | 副船和主控舰队并行运料 |
+| `--handover` | 4 | 普通试玩的交班部分 |
+| `--supply` | 12 | 普通试玩的末次扫描、开关和续运部分 |
+
+`--jobs` 可选 1 至 4，默认 2。设为 1 时串行。经典、现代布局各分桌面和触控两片。每片独立启动 Chrome、临时配置、页面和本机服务，使用随机端口，按顺序完成该片的存档、重开和后续操作。所有模式共享同一并发上限。
+
+已有本次构建和运输合成档时，可在同一个 PowerShell 进程中运行以下命令。把两个路径换成本次目录。
+
+```powershell
+$env:WHALE_STATION_FIXTURE_DIR = (Resolve-Path 'tools/_ui-artifacts/station-transport-20261228').Path
+$dist = (Resolve-Path 'tools/_ui-artifacts/station-transport-20261228/web').Path
+node tools/player-station-game/smoke.cjs --all --jobs=4 --dist "$dist"
+```
+
+只验证调度与汇总时运行 `npm run test -w @whale/core -- tests/station-browser-parallel-20261228.test.ts`。该单测不启动浏览器。
 
 ## 交班专项
 
@@ -42,7 +64,7 @@ node tools/player-station-game/smoke.cjs --transport --dist "tools/_ui-artifacts
 node tools/player-station-game/smoke.cjs --supply --dist "tools/_ui-artifacts/station-transport-20261228/web"
 ```
 
-- 生成器只写 `tools/_ui-artifacts/station-transport-20261228/test-save-station-transport-20261228.json`。全图已探索，站体已批准，尚未发船。请在独立测试配置下用本机构建打开 `/?station-preview=1`，从「设置 → 账户 → 存档管理 → 加载存档文件」导入合成档。进入「空间站 → 建设 → 运输」后，勾选旗鱼和海牛，把飞鱼留在鲣鱼的主控编队。先发任意一组，再发另一组。不要把合成档导入个人档所在的页面。
+- 生成器默认写入 `tools/_ui-artifacts/station-transport-20261228/test-save-station-transport-20261228.json`。全图已探索，站体已批准，尚未发船。请在独立测试配置下用本机构建打开 `/?station-preview=1`，从「设置 → 账户 → 存档管理 → 加载存档文件」导入合成档。进入「空间站 → 建设 → 运输」后，勾选旗鱼和海牛，把飞鱼留在鲣鱼的主控编队。先发任意一组，再发另一组。不要把合成档导入个人档所在的页面。
 - 生成器的 `--smoke` 只在内存中试运，验证两种发船顺序、自带 10 件光学透镜组、仓库补货、在途存读、船只占用。附带六组计时，测试上下文中排除随机袭击，按正式时钟推进至全部返港并核对离线结果。
 - 浏览器 `--transport` 使用上述合成档。经典与新版各跑桌面、竖屏触摸。实际点击多选副船及主控连续出航，重载后依次停一艘、全停、从活动栏折返。测试接口只用于读取快照和持久化。
 - 浏览器 `--supply` 单独运行原有非调试的末次扫描、开关重载、批准主体、单艘鲸王续运与第二趟停运。两趟都以正式返港时点核对船锁、货单和入账。独立于交班与居民验收。
@@ -117,7 +139,7 @@ node tools/player-station-game/residentReport.mjs
 
 ## 合成档
 
-运输和交班生成器默认沿用各自的输出目录。需隔离复测时，在当前进程把 `WHALE_STATION_FIXTURE_DIR` 设为独立临时目录的绝对路径。生成、扩展生成和运输 `--smoke` 都使用这个目录，浏览器脚本仍读原路径。
+运输和交班生成器默认沿用各自的输出目录。需隔离复测时，在当前进程把 `WHALE_STATION_FIXTURE_DIR` 设为独立临时目录的绝对路径。生成、扩展生成、运输 `--smoke` 及浏览器 `--transport`、`--all` 的运输组都使用这个目录。指定目录缺少运输合成档时直接报错。其他浏览器用例仍在内存中独立合成。
 
 用 `loadSaveFile` 读取生成文件，在 `state.logs` 中按 `kind === 'system'` 核对起点。建站运输档记录补给前后，停在僚舰装货、尚未派船。交班反例 `growth` 标明条件不足，`handover` 记录补齐技能、蓝图、物资和报价前后，保留手动演练与交班。仅 `completed` 追加正式演练并交班后的回放说明。网页正式保存及本地试玩注入仍清空日志，核对生成记录请直接查看合成文件。
 
@@ -145,13 +167,15 @@ node tools/player-station-game/generate.cjs
 验收结束从同一入口恢复此前导出的个人档，或直接关闭并删除独立测试profile。导入不会自动备份原档。
 
 `source` 仅为浏览器smoke的额外内部模式：它从ready建立一名 `protected/receiveMs=0`、五名 `resident/receiveMs=120000`、一个来源站停泊船及人口锁，并关闭生活保障保留等待计划。
-每轮smoke还输出 `*-source-save.json` 和点击后 `*-return-save.json`，均经正式 `loadSaveFile` 验证。
+包含调试组时，各分片还输出 `*-source-save.json` 和点击后 `*-return-save.json`，均经正式 `loadSaveFile` 验证。
 
 页面业务操作通过 CDP 鼠标或触摸点击。调试组的 `__whExpeditionTest` 仅用于 `snapshot` 和 `persist`。普通组通过设置页手动保存，重开时不再注入夹具。两组都不调用测试时钟或测试业务命令。
 `JourneyPage.text` 会在运行时 DOM 临时加 `data-wh-journey-action` 定位按钮，不修改应用源码；SVG 标记使用应用已有 `data-station-id`。
 几何检查按逻辑 `clientWidth/scrollWidth` 判断，因此兼容手机旋转布局。浏览器读数不等于船长观感验收。
 
-每次输出到 `tools/_ui-artifacts/player-station-game-smoke-<timestamp>/`，包含 `report.json` 和逐页截图。失败保留错误阶段、界面文本和 `failure.png`。
+每次输出到 `tools/_ui-artifacts/player-station-game-smoke-<timestamp>/`。根目录 `report.json` 按布局和视口顺序汇总用例、截图绝对路径、触控记录和错误。`shards` 列出各片的地址、Chrome PID 和明细报告路径，根级 `url`、`ownedPid` 沿用第一片。每片在自己的子目录（如 `classic-1366`）保存 `report.json` 和逐页截图，页面失败时尽量保留错误阶段、界面文本和 `failure.png`。
+
+逐片和总表的 `coverage` 均核对用例名称。缺失、重复、额外或错片都会导致失败。Chrome 提前退出、分片线程出错、控制台错误、浏览器异常和界面断言失败也会令总报告 `success` 为 `false`，命令退出码非零。其他分片继续执行。
 
 ## 2026-12-01 结果
 

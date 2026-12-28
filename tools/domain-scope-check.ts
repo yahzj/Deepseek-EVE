@@ -18,7 +18,7 @@
  * 让表随重构自然生长，而不是我猜一个归属把它藏起来。
  *
  * 用法：
- *   npm run scope:check              # 工作区 vs HEAD（含已暂存 ＋ 未暂存）
+ *   npm run scope:check              # 沿用 tier 的变更清单，支持 --base <提交>
  *   npm run scope:check -- --staged  # 只看暂存区（提交前钩子的 ℹ️ 提示档用这个）
  *   npm run scope:check -- --rev main..HEAD   # 看两个提交之间（A..B）
  *   npm run scope:check -- --rev <某提交>      # ⚠ 与该提交相比、**含当前工作区**（git 原生语义）
@@ -36,7 +36,9 @@
  *
  * **版本自检**：游戏版本 v0.1.0 · 存档结构 v31 · 最后核对 2026-10-02 · 最后跑过 2026-10-02
  */
-import { execFileSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
+import { changes, paths } from './verification/changes'
 
 type Domain = { name: string; globs: readonly string[] }
 
@@ -269,72 +271,64 @@ function matches(globs: readonly string[], path: string): boolean {
   return res.some((re) => re.test(path))
 }
 
-/* ── 取改动文件清单 ── */
-const argv = process.argv.slice(2)
-const stagedOnly = argv.includes('--staged')
-const revIdx = argv.indexOf('--rev')
-const rev = revIdx >= 0 ? argv[revIdx + 1] : undefined
-/**
- * ⚠ **`-c core.quotepath=false` 是必需的**（2026-10-02 一号补）：默认配置下 git 会把含中文的路径
- * 用 C 风格转义并**加引号**（`"docs/exports/\347\255\233..."`）⇒ 那些路径永远匹配不上域表，
- * 会以"未归类"的假象挂在读数里（本仓 `docs/exports/*` 就有中文名文件）。
- */
-const git = (args: string[]): string[] =>
-  execFileSync('git', ['-c', 'core.quotepath=false', ...args], { encoding: 'utf8' })
-    .split('\n')
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
-
-let files: string[]
-if (rev !== undefined) files = git(['diff', '--name-only', rev])
-else if (stagedOnly) files = git(['diff', '--cached', '--name-only'])
-else files = [...new Set([...git(['diff', '--name-only', 'HEAD']), ...git(['diff', '--name-only', '--cached'])])]
-
-if (argv.includes('--list')) {
-  console.log('功能域表（域 → 路径 glob）：')
-  for (const d of DOMAINS) console.log(`  ${d.name}：\n    ${d.globs.join('\n    ')}`)
-  console.log('\n共享底层（§十八 第 3 条 · 不算跨模块）：\n  ' + SHARED.join('\n  '))
-  process.exit(0)
-}
-
-/* ── 分类 ── */
-const byDomain = new Map<string, string[]>()
-const shared: string[] = []
-const unknown: string[] = []
-for (const f of files) {
-  if (matches(SHARED, f)) {
-    shared.push(f)
-    continue
+export function classifyScope(files: readonly string[]) {
+  const byDomain = new Map<string, string[]>()
+  const shared: string[] = []
+  const unknown: string[] = []
+  for (const f of files) {
+    if (matches(SHARED, f)) {
+      shared.push(f)
+      continue
+    }
+    const hit = DOMAINS.find((d) => matches(d.globs, f))
+    if (hit === undefined) {
+      unknown.push(f)
+      continue
+    }
+    const arr = byDomain.get(hit.name) ?? []
+    arr.push(f)
+    byDomain.set(hit.name, arr)
   }
-  const hit = DOMAINS.find((d) => matches(d.globs, f))
-  if (hit === undefined) {
-    unknown.push(f)
-    continue
-  }
-  const arr = byDomain.get(hit.name) ?? []
-  arr.push(f)
-  byDomain.set(hit.name, arr)
+  return { byDomain, shared, unknown }
 }
 
-/* ── 输出（ℹ️ 读数档：**恒 exit 0**）── */
-console.log(`ℹ️ 模块范围读数（约定 §十八）：本次改动 ${files.length} 个文件 · 落在 ${byDomain.size} 个功能域`)
-for (const [name, list] of [...byDomain.entries()].sort((a, b) => b[1].length - a[1].length)) {
-  console.log(`    · ${name}：${list.length} 个 — ${list.slice(0, 4).join('、')}${list.length > 4 ? ' …' : ''}`)
+function main() {
+  const { values } = parseArgs({ options: { list: { type: 'boolean' }, staged: { type: 'boolean' },
+    rev: { type: 'string' }, base: { type: 'string' } } })
+  if (values.list) {
+    console.log('功能域表（域 → 路径 glob）')
+    for (const d of DOMAINS) console.log(`  ${d.name}\n    ${d.globs.join('\n    ')}`)
+    console.log('\n共享底层（§十八 第 3 条 · 不算跨模块）\n  ' + SHARED.join('\n  '))
+    return
+  }
+  if ([values.staged, values.rev, values.base].filter(v => v !== undefined).length > 1)
+    throw new Error('--staged、--rev、--base 请只选一种')
+  if (values.rev !== undefined && (!values.rev || values.rev.startsWith('-'))) throw new Error('请提供有效的比较范围')
+  const root = process.cwd()
+  const files = values.rev !== undefined ? paths(root, 'diff', '--name-only', '--no-renames', values.rev)
+    : values.staged ? paths(root, 'diff', '--cached', '--name-only', '--no-renames')
+    : changes(root, values.base).files
+  const { byDomain, shared, unknown } = classifyScope(files)
+  console.log(`ℹ️ 模块范围读数（约定 §十八）：本次改动 ${files.length} 个文件 · 落在 ${byDomain.size} 个功能域`)
+  for (const [name, list] of [...byDomain.entries()].sort((a, b) => b[1].length - a[1].length)) {
+    console.log(`    · ${name}：${list.length} 个 — ${list.slice(0, 4).join('、')}${list.length > 4 ? ' …' : ''}`)
+  }
+  if (shared.length > 0) {
+    console.log(`    （共享底层 ${shared.length} 个，按 §十八 不计入域）`)
+  }
+  if (unknown.length > 0) {
+    /**
+     * ⚠ **全部打印，不截断**（2026-10-02 一号补域表时改）：本行原本只印前 12 个 ＋ 一句"…共 N 个"，
+     * 但「未归类」正是**补域表的入口**（见约定 §十八 第 4 条与交接卡 §三.4）⇒ 截断会把入口挡掉一半。
+     */
+    console.log(`    ⚠ 未归类 ${unknown.length} 个（域表要补，别把它藏起来）：`)
+    for (const f of unknown) console.log(`        ${f}`)
+  }
+  if (byDomain.size >= 2) {
+    console.log('    ⚠ 跨 %d 个域 ⇒ 按 §十八 需**先向船长申请**；获批后在提交说明里记「船长批准：跨 A→B」', byDomain.size)
+  } else if (byDomain.size === 1) {
+    console.log('    ✅ 落在单一功能域内')
+  }
 }
-if (shared.length > 0) {
-  console.log(`    （共享底层 ${shared.length} 个，按 §十八 不计入域）`)
-}
-if (unknown.length > 0) {
-  /**
-   * ⚠ **全部打印，不截断**（2026-10-02 一号补域表时改）：本行原本只印前 12 个 ＋ 一句"…共 N 个"，
-   * 但「未归类」正是**补域表的入口**（见约定 §十八 第 4 条与交接卡 §三.4）⇒ 截断会把入口挡掉一半。
-   */
-  console.log(`    ⚠ 未归类 ${unknown.length} 个（域表要补，别把它藏起来）：`)
-  for (const f of unknown) console.log(`        ${f}`)
-}
-if (byDomain.size >= 2) {
-  console.log('    ⚠ 跨 %d 个域 ⇒ 按 §十八 需**先向船长申请**；获批后在提交说明里记「船长批准：跨 A→B」', byDomain.size)
-} else if (byDomain.size === 1) {
-  console.log('    ✅ 落在单一功能域内')
-}
-process.exit(0)
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) main()

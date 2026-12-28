@@ -16,7 +16,7 @@
 
 | 任务 | 当前入口 |
 |---|---|
-| 开工、协作、验证、提交 | `AGENTS.md`、`docs/development-conventions.md` |
+| 开工、协作、验证、提交 | `AGENTS.md`、`docs/development-conventions.md`、[验证分档与浏览器并行](design/verification-workflow-20261228.md) |
 | 版权、AI授权提示与发布声明 | 根目录`LICENSE.txt`、`tools/release-rights/README.md` |
 | 当前待办与续接 | `docs/roadmap.md` |
 | 架构与存档边界 | `docs/architecture.md` |
@@ -68,6 +68,7 @@
 | 空间站攻城开关 | [暂停正式攻城](design/station-siege-pause-20261228.md) · 日常行动、交班演练与内部测试档的处理 |
 | 空间站开放与反馈 | [自建站 7777、英文版与 GitHub 反馈](design/station-release-20261228.md) · 开放范围、表单文案、验收与回退 |
 | GitHub 反馈 P0 与 P1 修复 | [零号工作树核查和中英文审阅](design/issues-p01-20261228.md) · 账号恢复、启动兼容、无人机、古站引导和日志遮挡 |
+| 网页存档救援 | [只读下载与验证](design/save-rescue-20261228.md) · 主档、手动备份与空间站升级副本 |
 | 第二阶段守备与经营 | [守备、演习、战损修复与经营实装](design/station-operations-20261224.md) · [中文集中审阅](l10n-pending.md#空间站守备演习整备与经营2026-12-24) |
 | 第二阶段讨论续接 | [舰员实战进阶与轮训](design/station-crew-career-implementation-20261224.md) · [纯培训和实战队的差别](design/station-crew-career-20261224.md#七同样满练实战队多会什么) · [舰员训练、服役与交接](design/station-crew-career-20261224.md) · [空间站月度发展与舰员培养](design/station-month-20261224.md) · [建站成本与发展周期](design/station-cost-20261224.md) · [建站时机与入侵参照](design/station-entry-20261224.md) · [科研与建筑对应表](design/station-research-links-20261224.md) · [自主防卫与战损修复设计](design/station-autonomous-defense-20261224.md) · [海盗与攻城实测及收益方案](design/station-raid-calibration-20261224.md) · [整队重组、定向选拔与 5×5 经营](design/station-crew-retraining-20261224.md) · [舰员实装、中文审阅与平衡复核](design/station-crew-traits-implementation-20261224.md) · [特性修正与叠加](design/station-crew-skills-traits-20261224.md#六特性里数值修正应占多少) · [舰员技能与永久特性](design/station-crew-skills-traits-20261224.md) · [满练后的主职责差距](design/station-crew-growth-20261223.md#满练后的主职责差距) · [潜力品质与自动重组](design/station-crew-growth-20261223.md#九潜力品质与自动重组) · [天赋、特性与成长潜力](design/station-crew-growth-20261223.md#八天赋特性与成长潜力) · [团队重组与作战资料硬盘](design/station-crew-growth-20261223.md#七团队重组与作战资料硬盘) · [人口单位与团队天赋](design/station-crew-growth-20261223.md#六人口单位与团队天赋) · [舰员基础养成、技能与特性](design/station-crew-growth-20261223.md) · [战斗回报与舰员养成](design/station-defense-rewards-20261223.md) · [海盗试探、小规模入侵与攻城](design/station-pirate-campaign-20261223.md) · [当前玩法方案](design/station-trade-independence-20261223.md) · [攻城、营救和离线保护](design/station-siege-recovery-20261223.md) · [人类复苏与结局讨论目录](design/station-discussions.md) · [章鱼人外交与首次接触](design/station-diplomacy-20261223.md) · [繁荣值、结局判定与防务](design/station-prosperity-20261223.md)。[海盗侦察与袭击升级](design/station-trade-independence-20261223.md#三海盗侦察与袭击升级)从早期活动开始，独立于协会交接 |
 | 第二阶段空间站 | 核查 6 单位人口通关和等待体验见[空站至片尾连续实机试玩](design/station-playthrough-20261223.md)。当前见[经营与结局实施、试玩和回退](design/station-implementation-20261223.md)，仅本机。[完善计划](design/station-management-plan-20261223.md)、[内容及分镜](design/station-content-and-finale-20261223.md)、[人口与面积测算](design/station-capacity-20261223.md)对照[设计手稿](design/human-revival-station.md)与[分题裁定](design/human-revival-station-research-20261018.md)。此前的[候选版和已批公告](design/station-release-20261223.md)、[供料和回访](design/station-supply-study-20261223.md)、[零号接线](design/player-station-game-integration-20261121.md) |

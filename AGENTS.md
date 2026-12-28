@@ -51,7 +51,7 @@
   - T0-data：只改 `market.json` / `items.json` 既有条目数值列，或从市场下架既有卡 → `npm run data:quick`。
   - T0-docs：只改 `.md` / `.txt` 且非规则文件 → 碰 `docs/` 跑 `npm run docs:index -- --check`；只改根文档或 `.wiki` 免检。
   - T0-style：只改 `.css` / `.scss` / `.less` → `npm run ui:rot-check`。
-- T1（TS/TSX/UI 逻辑、存档结构、新增内容、其他静态表）：四项技术检查 + 受影响专项，走开工链与 §8 工作文档。
+- T1（TS/TSX/UI 逻辑、存档结构、新增内容、其他静态表）：类型、内容、文案、界面、首屏检查 + 受影响专项，走开工链与 §8 工作文档。
 - T2（`AGENTS.md`、`package.json`、`tsconfig`、`.gitignore`、检查工具、跨域或经济体系、公告与发布配置）：T1 全套 + `arch:guard` + `scope:check`。完整回归按 §3 执行。
 - 自动升档：未知路径升 T1；`data:quick` 报错或退出非 0、新增条目、改 `key` / `refId` / `kind`、跨多张静态表、改 TS 或文案 → 升 T1。
 - `content-csv/` 仅供船长审查：所有档位不读、不写、不重导，除非船长明确强调。
@@ -59,7 +59,7 @@
 ## 3. 验证闭环
 
 - 每组修改跑受影响专项测试，行为改动同步增改确定性用例。主代理可按需运行完整 `npm run test -w @whale/core`，无需另请船长启动。最终验收和发布前仍须跑整库回归。
-- 以 `npm run tier` 判档、`npm run verify` 执行，小改动默认按档检查。提交闸门已移除，检查由经办人按档手动跑完，无钩子兜底。
+- 以 `npm run tier` 判档、`npm run verify` 执行。合入前用 `--base=<合入前提交>` 覆盖整批，最终验收和发布前加 `--final`。按正文第二章复用同版结果，全套已含的专项仅在排错时单跑。提交前由经办人核验，无钩子兜底。
 - 新增常设检查按 §0.2 执行，普通修复无需例行询问。
 - UI/样式跑 `ui:rot-check`；本地化、随档字段与数值/经济改动按正文对应检查与校准工具。
 - 结构改动跑构建，并按正文做冒烟与存档迁移检查；个人真档只读或先备份。
@@ -68,7 +68,7 @@
 ## 4. 工作区与合入纪律
 
 - 主树（main）由一号与船长维护；二号 `Deepseek-EVE-d2`、三号 `Deepseek-EVE-verify`、零号 `Deepseek-EVE-zero` 为同仓工作树，分支以 Git 现状为准。
-- 附属树的实现与提交在各自树完成，不直接写主树；自测后先同步 main、解冲突，主树干净再合入，随后追平 main。
+- 附属树的实现与提交在各自树完成。自测后先同步 main、解冲突，主树干净再合入，随后追平 main。合入后核对版本与原有改动。相同输入已有通过记录时免重跑，冲突处理或恢复现场影响本批时补测。
 - 开发期间仅本地提交；船长验收与大更公告审核完成后，代码与公告同批推送；未完成标待验收/待发布。
 - 部署 GitHub Pages 时，同一份 web 产物（`cd web && MSYS_NO_PATHCONV=1 npx vite build --base=/`）必须同时部署自建服务器 `https://game.bajibaji.party:7777/`（ssh `whale`，目录 `/var/www/whale-idle-6666`），两入口同版本；换域名时同步 `web/src/main.tsx` 官方域名白名单。
 - 主树 docs 是规则权威入口；附属树读主树文档，不另维护规则；指定在附属树改文档时先在指定树检查提交再合入。

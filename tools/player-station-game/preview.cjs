@@ -328,7 +328,7 @@ async function previewSmoke(options) {
   }
 }
 
-async function runPreview({ handoverOnly, supplyOnly, page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
+async function runPreview({ layout, width, handoverOnly, supplyOnly, page, boot, navigate, dismiss, openMap, openAncientCard, navState, checkRawIds, checkTabs,
   buttonDisabled, text, assets, screenshot, report, MARKER, CARD, CONTENT, PANEL, SAVE_KEY }) {
 
   const finale = stationFinale({ page, text, checkRawIds, screenshot, report })
@@ -674,17 +674,12 @@ async function runPreview({ handoverOnly, supplyOnly, page, boot, navigate, dism
     report.cases.push({ case: `${layout}-${width}-preview-growth`, tabs, messages: MAIL, stamps, film, growthBlocked: true, assetsConserved: true, duplicateRejected: true })
   }
 
-  for (const layout of ['classic', 'modern']) {
-    for (const width of [1366, 390]) {
-      if (!supplyOnly) await independence(layout, width)
-      if (handoverOnly) continue
-      const discovered = await lastScan(layout, width, width === 390)
-      await switchOff(layout, width)
-      const save = await supply(layout, width, discovered)
-      if (!supplyOnly) await resident(layout, width, save)
-    }
-  }
-
+  if (!supplyOnly) await independence(layout, width)
+  if (handoverOnly) return
+  const discovered = await lastScan(layout, width, width === 390)
+  await switchOff(layout, width)
+  const save = await supply(layout, width, discovered)
+  if (!supplyOnly) await resident(layout, width, save)
 }
 
 module.exports = { previewSmoke, stationFinale, CHRONICLE, DIALOG, stationSubjects: MAIL.map(id => ctx.commsMessages.get(id).subject) }
