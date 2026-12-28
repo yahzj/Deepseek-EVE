@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import './bootSplash.css'
+import { SaveRescueLink } from './SaveRescueLink'
 import { FeedbackDialog } from '../panels/FeedbackDialog'
 import { tr } from '../i18n/locale'
 import {
@@ -232,6 +233,7 @@ export function BootGate(): ReactElement {
               <button type="button" className="boot-splash__btn" onClick={() => window.location.reload()}>
                 {tr('ui.boot.201')}
               </button>
+              <SaveRescueLink className="boot-splash__btn" />
               <button type="button" className="boot-splash__btn is-primary" onClick={() => setFeedbackOpen(true)}>
                 {tr('ui.boot.202')}
               </button>

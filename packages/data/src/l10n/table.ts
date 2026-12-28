@@ -7281,6 +7281,7 @@ export const L10N: Readonly<Record<string, L10nEntry>> = {
   "ui.boot.225": { zh: "存档大小：约 {p1} KB", en: "Approximate save size: {p1} KB" },
   "ui.boot.226": { zh: "详情：{p1}", en: "Details: {p1}" },
   "ui.boot.227": { zh: "两个入口的版本可能不同，浏览器存档不会自动转移。请先备份。", en: "The sites may run different versions. Browser saves do not transfer automatically. Back up your save first." },
+  "ui.boot.228": { zh: "存档救援", en: "Save Recovery" },
   "ui.main.001": { zh: "正在启动星门引擎……", en: "Starting the Stargate engine…" },
   "ui.main.002": { zh: "启动失败：{err}（详见开发者控制台）", en: "Startup failed: {err} (see developer console)" },
   "ui.main.003": { zh: "性能采集模式启动失败", en: "Could not start the performance profiling mode" },
