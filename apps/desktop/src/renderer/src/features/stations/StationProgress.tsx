@@ -1,4 +1,5 @@
 import type { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
+import { bodyLegRemainingMs } from '../../../../../../../packages/core/src/playerStation/supply'
 import { stationText as text } from './PlayerStationGameSupport'
 import { crewForDisplay } from './stationCrewNames'
 import { STATION_NUMBER } from './PlayerStationDetails'
@@ -130,7 +131,7 @@ export function StationProgress({ summary, flights = [], fleetRepeat, shipName, 
         {flight && <>
           <div className="app-player-station-actions">
             <span>{phase}</span>
-            <span className="app-dim">{text('ui.boost.005', { p1: fmtDuration(Math.max(0, flight.durationMs - flight.progressMs)) })}</span>
+            <span className="app-dim">{text('ui.boost.005', { p1: fmtDuration(bodyLegRemainingMs(flight)) })}</span>
             {itemName && <TransportCargo cargo={flight.cargo} itemName={itemName} />}
           </div>
           <progress value={flight.progressMs} max={flight.durationMs} aria-label={`${name} · ${phase}`} />

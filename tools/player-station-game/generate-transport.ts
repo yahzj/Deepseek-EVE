@@ -19,7 +19,7 @@ import { PlayerStationGameRuntime } from '../../packages/core/src/playerStation/
 import { PLAYER_STATION_GALAXY_ID } from '../../packages/core/src/playerStation/rules'
 import { lastScanState } from './lastScan'
 
-const output = resolve(__dirname, '../_ui-artifacts/station-transport-20261228')
+const output = resolve(__dirname, process.env.WHALE_STATION_FIXTURE_DIR || '../_ui-artifacts/station-transport-20261228')
 const file = join(output, 'test-save-station-transport-20261228.json')
 const ctx = { ...buildSimContext(), stationPreview: true }
 const wing = 'sh-flyingfish'
@@ -44,7 +44,7 @@ function generate(now: number) {
   check(rt.command('activate', {}), '激活古站')
   check(rt.command('station', { kind: 'approve' }), '批准主体工程')
 
-  addLog(state, 'system', '建站运输合成档开始准备舰船和物资。')
+  addLog(state, 'system', '建站运输合成档 · 准备前。主体工程已批准，开始补齐指挥声望、舰船、装配和建材。')
   const leader = state.shipId
   noteStandingEarned(state, DSI_FACTION_ID, Math.max(0, COMMAND_STANDING_REQUIRED - standingOf(state, DSI_FACTION_ID)))
   for (const id of [wing, ...shipIds]) assert.equal(addShipToFleet(state, id), id)
@@ -65,8 +65,8 @@ function generate(now: number) {
   assert.equal(loadWarehouseToCargo(state, material, carried, ctx), carried)
   check(changeShip(state, leader, ctx), '切回主控')
   assert(notePreparationSquad(state, 'combat', [leader, wing], ctx))
-  addLog(state, 'system', '主体工程已批准，僚舰已装货，尚未派船。')
-  const text = serializeSaveFile({ ...state, logs: [] }, now)
+  addLog(state, 'system', '建站运输合成档 · 准备后。僚舰已装货，尚未派船。请分别派出副船和主控舰队，核对并行运料。')
+  const text = serializeSaveFile(state, now)
   assert.deepEqual(inspect(loadSaveFile(text).state), inspect(state))
   return text
 }
@@ -116,6 +116,11 @@ function inspect(state: GameState) {
 
 function verify(text: string) {
   const { state, savedAtWallMs } = loadSaveFile(text)
+  const notes = state.logs.filter(log => log.kind === 'system' && log.text.startsWith('建站运输合成档'))
+  assert.equal(notes.length, 2, '建站运输合成档缺少准备前后日志，请重新生成')
+  assert.match(notes[0].text, /准备前.*舰船.*建材/)
+  assert.match(notes[1].text, /准备后.*尚未派船.*并行运料/)
+  assert(notes[0].id < notes[1].id)
   const expected = inspect(state)
   const disabled = new PlayerStationGameRuntime(state, { ...ctx, stationPreview: false })
   for (const request of [auxiliaries, fleet]) {
@@ -130,7 +135,9 @@ function verify(text: string) {
   const later = savedAtWallMs + 8 * 3_600_000
   simulateOffline(state, savedAtWallMs, later, ctx)
   assert.deepEqual(inspect(state), expected)
-  assert.deepEqual(inspect(loadSaveFile(serializeSaveFile({ ...state, logs: [] }, later)).state), expected)
+  const web = loadSaveFile(serializeSaveFile({ ...state, logs: [] }, later)).state
+  assert.deepEqual(web.logs, [])
+  assert.deepEqual(inspect(web), expected)
   return expected
 }
 

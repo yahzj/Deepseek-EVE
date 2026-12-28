@@ -1,6 +1,7 @@
 import { Factory, Hammer, Pause, Play, Radar, X } from 'lucide-react'
 import { transitStatus } from '@whale/core'
 import type { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
+import { bodyLegRemainingMs } from '../../../../../../../packages/core/src/playerStation/supply'
 import { developmentPower, developmentBill, developmentSpec } from '../../../../../../../packages/core/src/playerStation/development'
 import { playerStationPower } from '../../../../../../../packages/core/src/playerStation/runtime'
 import { assistedRepairMs, BATTERY_CAPACITY, batteryView } from '../../../../../../../packages/core/src/playerStation/stationBattery'
@@ -213,7 +214,7 @@ export function playerStationArrivals(runtime: PlayerStationGameRuntime) {
       ? mission.shipIds.map(shipId => ({ shipId, remainingMs: mission.durationMs - mission.progressMs })) : []),
     ...(runtime.g.delivery ? [{ shipId: runtime.g.delivery.shipId, remainingMs: runtime.g.delivery.durationMs - runtime.g.delivery.progressMs }] : []),
     ...(g.bodyFlights ?? []).filter(leg => leg.phase !== 'outbound')
-      .map(leg => ({ shipId: leg.shipId, remainingMs: leg.durationMs - leg.progressMs })),
+      .map(leg => ({ shipId: leg.shipId, remainingMs: bodyLegRemainingMs(leg) })),
     ...(returning ? returning.loads.map(load => ({ shipId: load.shipId, remainingMs: fleetMs })) : []),
   ]
 }

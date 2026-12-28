@@ -56,6 +56,12 @@
 
 信号发射器：`invasionBeaconTypeOf`（`consumables.ts`）认物品与固定势力；`availableInvasionBeacons`从同表筛选有库存选项。使用命令、物品按钮与星图下拉共用，不在页面另造势力映射；护栏为专属发射器专项与F2/F3。
 
+战沉接任｜`shipActionPolicy.ts` 的 `idlePilotShipId` 复用 `shipOperationBlockReason`，只在没有同队幸存舰接任时选择未占用且未战沉的舰船。单舰接任和编队全灭共用。由战沉接任和主体运输专项验证。
+
+主体运输｜`playerStation/rules.ts` 的 `BODY_TRIP_LIMIT` 统一累计趟数上限。`supply.ts` 的 `supplyPlans` 展开兼容计划，`bodyLegRemainingMs` 计算一段航时余量，`bodyFlights.ts` 的 `bodyArrivalMs` 取最近结算点。`bodyCargo.ts` 的 `bodyIncoming` 统计有效在途量，`planBodyLoad` 按舰分配实物。`bodyFleet.ts` 的 `bodyFleetDurationMs` 按最慢舰计算航程，`encounters/travelExposure.ts` 的 `constructionExposure` 定位航行风险，`saveBodyFleet.ts` 的 `restoreBodyFleet` 核验主控运输读档。由主体副船、主控及协作专项验证。
+
+运输界面｜`features/stations` 中 `ConstructionFleet.tsx` 的 `constructionStage` 统一活动栏与出港页的阶段和模式，`PlayerStationGameOperations.tsx` 的 `playerStationArrivals` 汇总返港舰船，`PlayerStationGameSupport.ts` 的 `stationCommandFeedback` 统一指令提示。由运输界面专项及 F2/F3 核验。
+
 目标舰操作：`shipActuallyDocked` / `shipOperationBlockReason`（`shipActionPolicy.ts`）纯状态派生真实停靠与配置许可；远程管理不读主控忙态，船上物资只在目标舰停靠时可取。选船、装备/插件/无人机换装及`ships/fitting/ammo.ts:setAmmoTier`均读取该配置许可，不能只禁用页面而放行命令。`stationActivityStartBlockReason`（`location.ts`）只读预检现有切换再检查基地；页面不自算野外置灰。工业原料由`industryAvailable`（`industry/refining/params.ts`）提供同源可取量。护栏：停靠统一专项、失败资源守恒与页面同源检查，F2/F3/F9。
 
 玩家手动卸货：`unloadShipCargo`（`inventory.ts`）检查目标舰货仓许可后逐项分流入库；`unloadCargoToWarehouse`只转发当前舰。`unloadCargoOfShipToWarehouse`保留为自动到港和其他已校验内部结算，界面不直接调用。

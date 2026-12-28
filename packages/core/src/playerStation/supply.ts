@@ -1,6 +1,6 @@
 import type { GameState } from '../state'
 import type { PlayerStationGame } from './gameTypes'
-import { PLAYER_STATION_BODY_BILL } from './rules'
+import { BODY_TRIP_LIMIT } from './rules'
 
 export interface BodyFlight {
   shipId: string
@@ -9,6 +9,10 @@ export interface BodyFlight {
   progressMs: number
   durationMs: number
   cancelled?: true
+}
+
+export function bodyLegRemainingMs(leg: BodyFlight) {
+  return Math.max(0, leg.durationMs - leg.progressMs)
 }
 
 const statuses = ['running', 'stopping', 'stopped', 'materials', 'capacity', 'ship', 'complete', 'waiting'] as const
@@ -51,16 +55,14 @@ export function stopSupplies(state: GameState, shipId?: string): boolean {
   return changed
 }
 
-const maxTrips = Object.values(PLAYER_STATION_BODY_BILL).reduce((a, b) => a + b, 0)
-
 function cleanPlan(raw: unknown, game: PlayerStationGame): SupplyPlan | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return
   const { shipId, trips, status } = raw as SupplyPlan
   if (typeof shipId !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_.:#-]{0,127}$/.test(shipId)
-    || !Number.isSafeInteger(trips) || trips < 0 || trips > maxTrips || !statuses.includes(status)) return
+    || !Number.isSafeInteger(trips) || trips < 0 || trips > BODY_TRIP_LIMIT || !statuses.includes(status)) return
   if (status === 'running' || status === 'stopping') {
     const leg = game.bodyFlights?.find(run => run.shipId === shipId)
-    if (trips === maxTrips || !leg || game.shipLocks[shipId] !== 'population') return
+    if (trips === BODY_TRIP_LIMIT || !leg || game.shipLocks[shipId] !== 'population') return
     if (status === 'running' && (leg.cancelled || game.station.bodyPaused || !game.station.bodyApproved && !game.station.built)) return
   }
   return { shipId, trips, status }
@@ -87,7 +89,7 @@ export function afterSupplyArrival(plan: SupplyPlan, game: PlayerStationGame, en
   const trips = plan.trips + 1
   const body = game.station
   if (body.project || body.built) return { shipId, trips, status: 'complete' }
-  if (!enabled || plan.status === 'stopping' || !body.bodyApproved || body.bodyPaused || trips >= maxTrips) {
+  if (!enabled || plan.status === 'stopping' || !body.bodyApproved || body.bodyPaused || trips >= BODY_TRIP_LIMIT) {
     return { shipId, trips, status: 'stopped' }
   }
   const next = depart()

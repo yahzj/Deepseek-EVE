@@ -5,7 +5,7 @@ import { PLAYER_STATION_GALAXY_ID } from './rules'
 import { commitBodyLoad, planBodyLoad } from './bodyCargo'
 import { stationMapComplete } from './discovery'
 import { receivePlayerStationMaterials } from './runtime'
-import { afterSupplyArrival, setSupplyPlans, supplyPlans, type BodyFlight, type SupplyPlan } from './supply'
+import { afterSupplyArrival, bodyLegRemainingMs, setSupplyPlans, supplyPlans, type BodyFlight, type SupplyPlan } from './supply'
 
 function launch(rt: PlayerStationGameRuntime, ids: string[]) {
   const { g, ctx, state } = rt
@@ -38,7 +38,7 @@ export function dispatchBodyShips(rt: PlayerStationGameRuntime, action: Record<s
 }
 
 export function bodyArrivalMs(flights?: BodyFlight[]): number {
-  return flights?.reduce((next, leg) => Math.min(next, leg.durationMs - leg.progressMs), Infinity) ?? Infinity
+  return flights?.reduce((next, leg) => Math.min(next, bodyLegRemainingMs(leg)), Infinity) ?? Infinity
 }
 
 export function advanceBodyShips(rt: PlayerStationGameRuntime, step: number) {

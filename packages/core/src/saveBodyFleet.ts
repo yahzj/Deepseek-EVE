@@ -2,13 +2,12 @@ import type { GameState } from './state'
 import { HOME_GALAXY_ID } from './state'
 import { manualSlotOf } from './activityGate'
 import { battleShipIdsOf } from './combat/command/roster'
-import { PLAYER_STATION_BODY_BILL as bill, PLAYER_STATION_GALAXY_ID, PLAYER_STATION_SITE_ID } from './playerStation/rules'
+import { BODY_TRIP_LIMIT, PLAYER_STATION_BODY_BILL as bill, PLAYER_STATION_GALAXY_ID, PLAYER_STATION_SITE_ID } from './playerStation/rules'
 import type { BodyLoad } from './playerStation/bodyCargo'
 import type { BodyFleetTransit } from './playerStation/bodyFleet'
 import { asRaw } from './saveBattleClean'
 
 type Raw = Record<string, unknown>
-const maxTrips = Object.values(bill).reduce((a, b) => a + b, 0)
 const positive = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0
 const identity = (id: unknown): id is string => typeof id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_.:#-]{0,127}$/.test(id)
   && id !== 'constructor' && id !== 'prototype'
@@ -109,7 +108,7 @@ export function restoreBodyFleet(state: GameState, src: Raw, busy: ReadonlySet<s
   const v = record(raw.construction, 'loads repeat trips originSiteId originGalaxy fullLegMs returnRequested')
   const { repeat, trips, originSiteId, originGalaxy, fullLegMs, returnRequested } = v
   const out = d.phase === 'to-site'
-  if (typeof repeat !== 'boolean' || typeof trips !== 'number' || !Number.isSafeInteger(trips) || trips < 0 || trips > maxTrips ||
+  if (typeof repeat !== 'boolean' || typeof trips !== 'number' || !Number.isSafeInteger(trips) || trips < 0 || trips > BODY_TRIP_LIMIT ||
     originSiteId !== null && !identity(originSiteId) || !identity(originGalaxy) || !positive(fullLegMs) ||
     returnRequested !== undefined && returnRequested !== true || returnRequested && (repeat || out && !state.encounter.active) ||
     !out && !returnRequested && !trips || repeat && (g.station.bodyPaused || !g.station.bodyApproved && !g.station.built) ||

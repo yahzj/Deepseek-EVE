@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { advanceGame } from '../../packages/core/src/engine'
+import { addLog } from '../../packages/core/src/state'
 import { ensureMarket } from '../../packages/core/src/market/initialize'
 import { associationMaterials } from '../../packages/core/src/playerStation/associationLogistics'
 import { stationCampaignView } from '../../packages/core/src/playerStation/campaign'
@@ -28,6 +29,7 @@ export function prepareHandover(rt: PlayerStationGameRuntime, now: number) {
     command('research', { kind: 'assign', cellIndex: 4, personIndex: 2, projectId })
     until(() => researchCompleted(g.research, projectId), '交班科研未完成 ' + projectId)
   }
+  addLog(state, 'system', '交班合成档 · 准备前。从成长纪事全满、尚不能交班的起点补充蓝图、作战技能、物资、弹药偏好及本地报价。')
   state.learnedRecipes.push('bp-repairkit-civ')
   rt.host.give({ 'min-tritanium': 100_000, 'min-pyerite': 100_000, 'ammo-kinetic-3': 100_000, 'repairkit-mil': 80 })
   for (const skill of ['gunnery', 'kinetic-gunnery', 'reload-drills', 'fire-control',
@@ -65,6 +67,7 @@ export function prepareHandover(rt: PlayerStationGameRuntime, now: number) {
   assert(view.life && view.production && view.association && view.guard && view.canDrill, JSON.stringify(view))
   assert(!view.defense && !view.proof && !g.campaign.independent && !g.campaign.handover)
   rt.validateContext()
+  addLog(state, 'system', '交班合成档 · 准备后。生产、协会交付与驻防已就绪，尚无守城证明。请先运行无损演练，再确认交班。')
 }
 
 export async function completeHandover(rt: PlayerStationGameRuntime) {
@@ -73,4 +76,5 @@ export async function completeHandover(rt: PlayerStationGameRuntime) {
   assert.equal(confirmDrill(rt, plan, result), 'passed', JSON.stringify(result))
   assert.deepEqual(rt.command('declare', {}), { ok: true })
   assert.equal(rt.g.campaign.handover?.transfer?.kind, 'drill')
+  addLog(rt.state, 'system', '交班合成档 · 已交班。已通过无损演练并确认交班，用于核对回执、片尾回放和继续建设。')
 }

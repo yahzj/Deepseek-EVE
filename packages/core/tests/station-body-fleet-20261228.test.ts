@@ -6,7 +6,7 @@ import { advanceGame } from '../src/engine'
 import { simulateOffline } from '../src/simulation'
 import { loadSaveFile, serializeSaveFile, SaveError } from '../src/save'
 import { PlayerStationGameRuntime } from '../src/playerStation/gameRuntime'
-import { PLAYER_STATION_BODY_BILL as bill, PLAYER_STATION_GALAXY_ID } from '../src/playerStation/rules'
+import { BODY_TRIP_LIMIT, PLAYER_STATION_BODY_BILL as bill, PLAYER_STATION_GALAXY_ID } from '../src/playerStation/rules'
 import { returnBodyFleet, startBodyFleet, stopBodyFleet } from '../src/playerStation/bodyFleet'
 import { commandBudgetOf } from '../src/combat/command/rules'
 import { applyActivityGate, gateMainActivityHandoff, haltCurrentActivity, mainActivityOf } from '../src/activityGate'
@@ -294,6 +294,7 @@ describe('主控建站存档与交付边界', () => {
       port: x => { delete x.stationSites['site-redring'] },
       duration: x => { x.transit.legMs++ },
       repeated: x => { flight(x).trips = -1 },
+      excessiveTrips: x => { flight(x).trips = BODY_TRIP_LIMIT + 1 },
       plan: x => { delete x.playerStation },
     }
     for (const [key, damage] of Object.entries(corrupt)) {

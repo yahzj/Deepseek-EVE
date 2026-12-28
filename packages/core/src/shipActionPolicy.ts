@@ -36,6 +36,10 @@ function physicalBusy(state: GameState, shipId: string, ctx?: SimContext): CoreB
   return null
 }
 
+export function idlePilotShipId(state: GameState, ctx: SimContext, sunk: readonly string[] = []): string | undefined {
+  return Object.keys(state.fleet).find(id => !sunk.includes(id) && shipOperationBlockReason(state, ctx, id, 'configure') === null)
+}
+
 export function shipActuallyDocked(state: GameState, ctx: SimContext, shipId = state.shipId): boolean {
   if (!state.fleet[shipId] || physicalBusy(state, shipId, ctx)) return false
   if (shipId !== state.shipId) return true

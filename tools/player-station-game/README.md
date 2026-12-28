@@ -117,6 +117,10 @@ node tools/player-station-game/residentReport.mjs
 
 ## 合成档
 
+运输和交班生成器默认沿用各自的输出目录。需隔离复测时，在当前进程把 `WHALE_STATION_FIXTURE_DIR` 设为独立临时目录的绝对路径。生成、扩展生成和运输 `--smoke` 都使用这个目录，浏览器脚本仍读原路径。
+
+用 `loadSaveFile` 读取生成文件，在 `state.logs` 中按 `kind === 'system'` 核对起点。建站运输档记录补给前后，停在僚舰装货、尚未派船。交班反例 `growth` 标明条件不足，`handover` 记录补齐技能、蓝图、物资和报价前后，保留手动演练与交班。仅 `completed` 追加正式演练并交班后的回放说明。网页正式保存及本地试玩注入仍清空日志，核对生成记录请直接查看合成文件。
+
 ```powershell
 node tools/player-station-game/generate.cjs
 ```

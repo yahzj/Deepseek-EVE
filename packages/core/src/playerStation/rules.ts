@@ -10,6 +10,7 @@ export const PLAYER_STATION_BODY_BILL: Readonly<Record<string, number>> = {
   'part-cable': 37_500, 'part-circuit': 37_500, 'part-coolant': 37_500,
   'part-gyro': 6_250, 'part-lens': 6_250,
 }
+export const BODY_TRIP_LIMIT = Object.values(PLAYER_STATION_BODY_BILL).reduce((a, b) => a + b, 0)
 export const STATION_OUTPUT = [0,26,40,70,106] as const
 export const STATION_BEDS = [0,7,11,26,53] as const
 export const STATION_LIFE_DRAW = [0,6,8,11,14] as const

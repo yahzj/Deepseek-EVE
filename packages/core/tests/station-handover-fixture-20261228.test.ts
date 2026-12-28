@@ -14,6 +14,13 @@ it('浏览器交班档在真实演练前保持待核对，演练、交班与重�
   const load = (file: string) => new PlayerStationGameRuntime(loadSaveFile(file).state, ctx)
   const rt = load(save)
   const { g, state } = rt
+  const notes = (file: string) => loadSaveFile(file).state.logs
+    .filter(log => log.kind === 'system' && log.text.startsWith('交班合成档')).map(log => log.text)
+  const start = notes(save)
+  expect(start).toEqual([
+    expect.stringMatching(/准备前.*蓝图.*技能.*物资.*报价/),
+    expect.stringMatching(/准备后.*尚无守城证明.*无损演练.*确认交班/),
+  ])
   expect(g.campaign.achieved).toEqual(STATION_STAGE_GOALS)
   expect(stationCampaignView(g.campaign, rt.campaignHost)).toMatchObject({
     prosperity: STATION_INDEPENDENCE_PROSPERITY, canDeclare: false,
@@ -36,7 +43,12 @@ it('浏览器交班档在真实演练前保持待核对，演练、交班与重�
   expect(receipt.deployed).toBeGreaterThanOrEqual(744)
   expect(receipt.destroyed).toBeGreaterThan(0)
   expect(receipt.ammo).toBeGreaterThan(0)
-  const restored = load(serializeSaveFile(state))
+  const completed = serializeSaveFile(state)
+  expect(notes(completed)).toEqual([...start, expect.stringMatching(/已交班.*片尾回放/)])
+  const restored = load(completed)
+  const web = load(serializeSaveFile({ ...state, logs: [] }))
+  expect(web.state.logs).toEqual([])
+  expect(web.g.campaign).toEqual(g.campaign)
   expect(restored.g.campaign).toEqual(g.campaign)
   expect(restored.command('declare', {})).toEqual({ ok: false, reason: 'completed' })
   expect(restored.g.campaign).toEqual(g.campaign)

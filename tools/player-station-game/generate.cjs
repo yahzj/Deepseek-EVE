@@ -11,10 +11,21 @@ const { PlayerStationGameRuntime } = require('../../packages/core/src/playerStat
 const assert = require('node:assert/strict')
 
 const expanded = process.argv.includes('--expanded')
-const output = path.resolve(__dirname, '../_ui-artifacts', expanded ? 'player-station-expanded-saves' : 'player-station-game-saves')
+const output = path.resolve(__dirname, process.env.WHALE_STATION_FIXTURE_DIR ||
+  '../_ui-artifacts/' + (expanded ? 'player-station-expanded-saves' : 'player-station-game-saves'))
 fs.mkdirSync(output, { recursive: true })
 function write(mode, save, date = '20261223') {
-  loadSaveFile(save)
+  const { state } = loadSaveFile(save)
+  if (mode === 'growth') {
+    assert(state.logs.some(log => log.kind === 'system' && log.text.startsWith('交班合成档 · 条件不足')), '成长档缺少交班反例说明')
+  }
+  if (mode === 'handover' || mode === 'completed') {
+    const phases = state.logs.filter(log => log.kind === 'system' && log.text.startsWith('交班合成档'))
+      .map(log => log.text.split('。')[0])
+    const expected = ['交班合成档 · 准备前', '交班合成档 · 准备后']
+    if (mode === 'completed') expected.push('交班合成档 · 已交班')
+    assert.deepEqual(phases, expected, mode + ' 合成档系统日志不完整')
+  }
   const file = path.join(output, `test-save-player-station-${mode}-${date}.json`)
   fs.writeFileSync(file, save, 'utf8')
   console.log(file)

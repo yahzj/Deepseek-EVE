@@ -6,7 +6,7 @@ import { loseShip } from '../../shipyard'
 import type { DroneLossReport } from '../state/report'
 import { addLog, DEFAULT_START_SHIP_ID } from '../../state'
 import { addShipToFleet } from '../../fleetBook'
-import { shipOperationBlockReason } from '../../shipActionPolicy'
+import { idlePilotShipId } from '../../shipActionPolicy'
 import { shipDisplayName } from '../../instances'
 import { droneRevivedOf } from '../../droneRevive'
 import { takeDroneUnit } from '../../equipment'
@@ -14,7 +14,7 @@ import { takeDroneUnit } from '../../equipment'
 export function prepareCommandPilotAfterLoss(state: GameState, ctx: SimContext, sunk: readonly string[], battle: BattleState | null): void {
   if (!sunk.includes(state.shipId)) return
   const survivor = battle?.myFleet?.find(row => !sunk.includes(row.shipId) && state.fleet[row.shipId])?.shipId
-  const idle = survivor ?? Object.keys(state.fleet).find(id => !sunk.includes(id) && shipOperationBlockReason(state, ctx, id, 'configure') === null)
+  const idle = survivor ?? idlePilotShipId(state, ctx, sunk)
   if (!survivor && state.combatEscort?.leaderShipId === state.shipId) {
     state.mining.active = false
     state.salvaging.active = false

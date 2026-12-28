@@ -32,7 +32,7 @@ export function validateBodyFleetContext(state: GameState, ctx: SimContext): voi
     !commandBudgetOf(state, ctx, run.loads.map(load => load.shipId)).ok) throw new Error('Invalid construction sortie')
 }
 
-function fleetDuration(state: GameState, ctx: SimContext, ids: readonly string[], origin: string): number {
+export function bodyFleetDurationMs(state: GameState, ctx: SimContext, ids: readonly string[], origin: string): number {
   const minutes = shortestTravelMinutes(ctx, origin, PLAYER_STATION_GALAXY_ID)
   if (!Number.isFinite(minutes)) return 0
   return Math.max(1, ...ids.map(id => travelLegMs(state, ctx, minutes, id)))
@@ -51,7 +51,7 @@ export function startBodyFleet(rt: PlayerStationGameRuntime, repeat: boolean): R
   if (!(state.fleet[state.shipId].durability > 0) || Object.hasOwn(g.siege.disabled, state.shipId) ||
     ids.some(id => id !== state.shipId && !rt.shipFree(id))) return { ok: false, reason: 'ship' }
   const origin = departureOrigin(state, ctx)
-  const legMs = fleetDuration(state, ctx, ids, origin.galaxy)
+  const legMs = bodyFleetDurationMs(state, ctx, ids, origin.galaxy)
   if (!legMs) return { ok: false, reason: 'ship' }
   const plan = planBodyLoad(rt, ids, true)
   if (!plan.ok) return plan
@@ -85,7 +85,7 @@ function returnLeg(state: GameState, ctx: SimContext, run: BodyFleetTransit) {
   const remaining = t.finishAtGameMs - state.gameMs
   const fraction = (returning ? remaining : t.legMs - remaining) / run.fullLegMs
   // 折返只跑已走过的路。战损后以幸存舰的最慢航速重新折算剩余距离。
-  const duration = fleetDuration(state, ctx, run.loads.map(load => load.shipId), run.originGalaxy) || run.fullLegMs
+  const duration = bodyFleetDurationMs(state, ctx, run.loads.map(load => load.shipId), run.originGalaxy) || run.fullLegMs
   if (undocking) cancelDeparture(state, 'siteDeliver')
   const legMs = Math.max(1, undocking ? undocking.progressMs : Math.round(duration * fraction))
   run.fullLegMs = undocking ? legMs : duration

@@ -1,8 +1,9 @@
 import { buildSimContext, ANNOUNCEMENTS } from '../../packages/data/src/index'
-import { createInitialState } from '../../packages/core/src/state'
+import { addLog, createInitialState } from '../../packages/core/src/state'
 import { addShipToFleet } from '../../packages/core/src/fleetBook'
 import { addModule, fitModule } from '../../packages/core/src/equipment'
 import { loadSaveFile, serializeSaveFile } from '../../packages/core/src/save'
+import { bodyLegRemainingMs } from '../../packages/core/src/playerStation/supply'
 import { createPlayerStationGame } from '../../packages/core/src/playerStation/gameSave'
 import { PlayerStationGameRuntime } from '../../packages/core/src/playerStation/gameRuntime'
 import { CREW_QUALIFICATION_MS, crewTickMs } from '../../packages/core/src/playerStation/crew'
@@ -29,6 +30,7 @@ export function gameFixture(mode: 'unexplored' | 'discovered' | 'ready' | 'sourc
   if (mode === 'growth' || mode === 'handover' || mode === 'wheel') {
     const now = Date.now()
     const { runtime, deliveries } = stationGrowthJourney(now, mode === 'wheel' ? 'power' : 'goals')
+    if (mode === 'growth') addLog(runtime.state, 'system', '交班合成档 · 条件不足。成长纪事已满，生产、协会往来和驻防尚未就绪，用于验证不能提前交班。')
     if (mode === 'handover') prepareHandover(runtime, now)
     return { ...checkpoint(runtime.state), deliveries, elapsedMs: runtime.g.station.clockMs }
   }
@@ -112,7 +114,7 @@ export function beforeArrival(save: string, event: 'delivery' | 'resident') {
   if (event === 'delivery') {
     const leg = game.bodyFlights?.[0]
     assert(leg && leg.shipId === state.stationSupply?.shipId)
-    const remaining = (leg.phase === 'outbound' ? 2 : 1) * leg.durationMs - leg.progressMs
+    const remaining = bodyLegRemainingMs(leg) + (leg.phase === 'outbound' ? leg.durationMs : 0)
     assert(remaining > ARRIVAL_WAIT_MS)
     advance(remaining - ARRIVAL_WAIT_MS)
     assert.equal(leg.phase, 'return')

@@ -13,7 +13,7 @@
 
 ## 统计
 
-- 非归档文档 **473** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6332** KB · **67309** 行
+- 非归档文档 **473** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6334** KB · **67325** 行
 - 状态分布：**未标注** 239 · **已确认/已实现** 150 · **进行中** 48 · **待裁定** 35 · **历史留档** 1
 - 孤儿文档（0 引用）**178** 份 · 状态未标注 **239** 份
 - 一、常用文档（按任务查阅）：**11** 份
@@ -38,7 +38,7 @@
 | `docs/glossary-en.md` | 英文术语与专名译名表（English Glossary & Naming Table） | 未标注（现行译名表） | — | 46 KB / 810 行 | 18 |
 | `docs/glossary.md` | 术语词典 | 未标注 | — | 33 KB / 246 行 | 67 |
 | `docs/roadmap.md` | 当前待办与实施边界 | 未标注 | — | 13 KB / 83 行 | 66 |
-| `docs/single-source.md` | 单点索引（谁有权算、谁只能读） | 未标注 | — | 49 KB / 329 行 | 22 |
+| `docs/single-source.md` | 单点索引（谁有权算、谁只能读） | 未标注 | — | 50 KB / 335 行 | 22 |
 
 ## 七、评审与体检（review） —— 6 份
 
@@ -57,7 +57,7 @@
 |---|---|---|---|---|---|
 | `docs/design/exchange-challenge-hall-20261228.md` | 夺股托管挑战大厅、长期战绩和股东身份 | 已确认/已实现（已实现） | 2026-12-28 | 6 KB / 37 行 | 1 |
 | `docs/design/issues-p01-20261228.md` | GitHub 反馈 P0 与 P1 修复 | 已确认/已实现（已实现） | 2026-12-28 | 22 KB / 142 行 | 1 |
-| `docs/design/station-construction-transport-20261228.md` | 建站材料：多副船并行与主控舰队运输 | 已确认/已实现（已实现） | 2026-12-28 | 11 KB / 92 行 | 2 |
+| `docs/design/station-construction-transport-20261228.md` | 建站材料：多副船并行与主控舰队运输 | 已确认/已实现（已实现建站运输与战沉接任） | 2026-12-28 | 12 KB / 102 行 | 2 |
 | `docs/design/station-defense-challenge-20261228.md` | 清剿后的空间站攻防与分阶段战力验证 | 未标注 | 2026-12-28 | 9 KB / 63 行 | 7 |
 | `docs/design/station-haul-20261228.md` | 五个副船位要不要拿一个做矿区接驳 | 未标注 | 2026-12-28 | 14 KB / 97 行 | 5 |
 | `docs/design/station-regional-benchmark-20261228.md` | 区域联防战斗强度、耗材与收益实测 | 未标注 | 2026-12-28 | 20 KB / 137 行 | 8 |
