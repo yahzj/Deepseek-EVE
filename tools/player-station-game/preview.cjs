@@ -11,6 +11,8 @@ const { sleep } = require('../wormhole-expedition-journey-shared.cjs')
 
 const KEY = 'whale:idle:station-preview'
 const TASKS = '.app-imp-quests'
+const FIRST_TASK_CARD = '.app-win-body .wh-first-task'
+const FIRST_TASK_REVIEW = '.app-win-body .wh-first-review'
 const ENTRY = '[data-station-task-entry]'
 const MAP = '[data-station-task-map]'
 const START = '[data-station-bulk="start"]'
@@ -418,6 +420,57 @@ async function runPreview({ layout, width, handoverOnly, supplyOnly, page, boot,
     await nav('ui.App.008')
     await page.text('.app-task-tabs', text('ui.Expedition.302'))
     await page.wait(`!!document.querySelector('${TASKS}')`)
+    await firstTaskLesson()
+  }
+
+  async function firstTaskLesson() {
+    const marker = 'whale:station-smoke:first-task-lesson'
+    if (await page.js(`sessionStorage.getItem(${JSON.stringify(marker)}) === '1'`)) return
+    const inlineCard = `${FIRST_TASK_CARD}:has(.wh-lesson-inline)`
+    const resumeCard = `${FIRST_TASK_CARD}:has(.wh-first-resume button)`
+    const taskId = await page.js(`document.querySelector(${JSON.stringify(inlineCard)})?.dataset.firstTask ?? document.querySelector(${JSON.stringify(resumeCard)})?.dataset.firstTask ?? ''`)
+    assert(taskId, '任务页没有可教学的第一次任务卡片')
+    const card = `${FIRST_TASK_CARD}[data-first-task=${JSON.stringify(taskId)}]`
+    const inline = `${card} .wh-lesson-inline`
+    const resume = `${card} .wh-first-resume button`
+    if (!await page.js(`!!document.querySelector(${JSON.stringify(inline)})`)) {
+      if (await page.js(`!!document.querySelector(${JSON.stringify(resume)})`)) await page.tap(resume)
+    }
+    await page.wait(`!!document.querySelector(${JSON.stringify(inline)})`)
+    const counter = () => page.js(`document.querySelector(${JSON.stringify(inline + ' .ex-ob-count')})?.textContent.trim() ?? ''`)
+    const first = await counter()
+    assert(/^1 \/ \d+$/.test(first), '新手教学没有从第一步开始 ' + first)
+    const total = Number(first.split('/')[1])
+    assert(total >= 2, '新手教学步骤不足 ' + first)
+    await page.tap(`${inline} .ex-ob-nav button.is-primary`)
+    await page.wait(`document.querySelector(${JSON.stringify(inline + ' .ex-ob-count')})?.textContent.trim()==='2 / ${total}'`)
+    await page.tap(`${inline} .ex-ob-nav .ex-ob-btn:not(.is-primary)`)
+    await page.wait(`document.querySelector(${JSON.stringify(inline + ' .ex-ob-count')})?.textContent.trim()==='1 / ${total}'`)
+    await page.tap(`${inline} .ex-ob-actions > .ex-ob-btn.is-quiet`)
+    await page.wait(`!document.querySelector(${JSON.stringify(inline)}) && !!document.querySelector(${JSON.stringify(resume)})`)
+    await page.tap(resume)
+    await page.wait(`document.querySelector(${JSON.stringify(inline + ' .ex-ob-count')})?.textContent.trim()==='1 / ${total}'`)
+    for (let step = 1; step < total; step++) {
+      await page.tap(`${inline} .ex-ob-nav button.is-primary`)
+      if (step + 1 < total) await page.wait(`document.querySelector(${JSON.stringify(inline + ' .ex-ob-count')})?.textContent.trim()==='${step + 1} / ${total}'`)
+    }
+    await page.tap(`${inline} .ex-ob-nav button.is-primary`)
+    await page.wait(`!document.querySelector(${JSON.stringify(inline)}) && !!document.querySelector(${JSON.stringify(resume)})`)
+    const review = FIRST_TASK_REVIEW
+    if (await page.js(`!!document.querySelector(${JSON.stringify(review)})`)) {
+      await page.tap(`${review} summary`)
+      const replay = `${review} > div button`
+      await page.wait(`!!document.querySelector(${JSON.stringify(replay)})`)
+      await page.tap(replay)
+      await page.wait(`!!document.querySelector('.wh-lesson-dialog[role="dialog"]')`)
+      assert(await page.js(`document.querySelector('.wh-lesson-dialog .ex-ob-count')?.textContent.trim()==='1 / 3'`), '已完成教学回看未从第一步开始')
+      for (const type of ['rawKeyDown', 'keyUp']) {
+        await page.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+      }
+      await page.wait(`!document.querySelector('.wh-lesson-dialog[role="dialog"]')`)
+    }
+    await page.js(`sessionStorage.setItem(${JSON.stringify(marker)}, '1')`)
+    report.cases.push({ case: `${layout}-${width}-first-task-lesson`, first, total, replay: !!await page.js(`!!document.querySelector(${JSON.stringify(review)})`) })
   }
 
   async function enterFromTasks() {
