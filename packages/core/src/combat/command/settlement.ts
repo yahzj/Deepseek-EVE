@@ -2,10 +2,9 @@ import type { GameState, BattleState } from '../../state'
 import type { SimContext } from '../../types'
 import { persistFleetHullDamage, settleDroneLosses } from '../losses'
 import { sunkShipIdsOfBattle } from '../combatReport'
-import { loseShip } from '../../shipyard'
+import { grantFallbackPilotShip, loseShip } from '../../shipyard'
 import type { DroneLossReport } from '../state/report'
-import { addLog, DEFAULT_START_SHIP_ID } from '../../state'
-import { addShipToFleet } from '../../fleetBook'
+import { addLog } from '../../state'
 import { idlePilotShipId } from '../../shipActionPolicy'
 import { shipDisplayName } from '../../instances'
 import { droneRevivedOf } from '../../droneRevive'
@@ -26,10 +25,13 @@ export function prepareCommandPilotAfterLoss(state: GameState, ctx: SimContext, 
     state.dockedSite = null
     delete state.combatEscort
   }
-  state.shipId = idle ?? addShipToFleet(state, DEFAULT_START_SHIP_ID)
+  if (!idle) {
+    grantFallbackPilotShip(state, sunk)
+    return
+  }
+  state.shipId = idle
   if (survivor && state.expedition.sortie) state.expedition.sortie.leaderShipId = survivor
-  if (idle) addLog(state, 'fleet', '', 'core.shipyard.023', { p1: shipDisplayName(state, ctx, idle) })
-  else addLog(state, 'fleet', '', 'core.shipyard.024')
+  addLog(state, 'fleet', '', 'core.shipyard.023', { p1: shipDisplayName(state, ctx, idle) })
 }
 
 export function settleCommandFleet(state: GameState, ctx: SimContext, battle: BattleState): string {

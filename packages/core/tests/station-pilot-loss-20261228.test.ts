@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildSimContext } from '@whale/data'
 import { createInitialState, DEFAULT_START_SHIP_ID, HOME_GALAXY_ID } from '../src/state'
 import { loseShip } from '../src/shipyard'
+import { prepareCommandPilotAfterLoss } from '../src/combat/command/settlement'
 import { addShipToFleet } from '../src/fleetBook'
 import { advanceGame } from '../src/engine'
 import { spawnIndustrialEncounter } from '../src/encounters/industrial'
@@ -48,6 +49,7 @@ describe('副船运料期间普通单舰遭遇战沉', () => {
     if (spare) expect(state.shipId).toBe(spare)
     else expect(state.fleet[state.shipId].defId).toBe(DEFAULT_START_SHIP_ID)
     expect(Object.keys(state.fleet)).toHaveLength(count + 1)
+    expect(state.logs.filter(log => log.textId === 'core.shipyard.055')).toHaveLength(spare ? 0 : 1)
     rt.validateContext()
     const saved = loadSaveFile(serializeSaveFile(state, 0)).state
     expect(saved.shipId).toBe(state.shipId)
@@ -86,4 +88,21 @@ it.each([true, false])('普通战沉不占用返航舰和 AI 执勤舰，有空�
   expect(Object.keys(state.fleet)).toHaveLength(3)
   expect(state.shipReturns).toEqual(returns)
   expect(state.aiAssignments).toEqual(assignments)
+})
+
+it.each([true, false])('指挥编队全灭时先排除待结算的战沉舰，另有返航舰 %s', hasReturn => {
+  const state = createInitialState({ nowWallMs: 0, seed: 20261228 })
+  state.fleet = {}
+  const leader = state.shipId = addShipToFleet(state, 'sh-shrike')
+  const wing = addShipToFleet(state, 'sh-flyingfish')
+  if (hasReturn) {
+    const returning = addShipToFleet(state, 'sh-falconet')
+    state.shipReturns[returning] = { beltId: null, legMs: 10_000, phaseAccMs: 0, reason: 'expedition' }
+  }
+  prepareCommandPilotAfterLoss(state, ctx, [leader, wing], null)
+  expect(state.shipId).toBe(DEFAULT_START_SHIP_ID)
+  expect(state.logs.at(-1)?.textId).toBe(hasReturn ? 'core.shipyard.055' : 'core.shipyard.024')
+  for (const id of [leader, wing]) loseShip(state, id, ctx, '指挥作战战沉')
+  expect(state.shipId).toBe(DEFAULT_START_SHIP_ID)
+  expect(Object.keys(state.fleet)).toHaveLength(hasReturn ? 2 : 1)
 })

@@ -323,11 +323,20 @@ export function reconcilePilotShip(state: GameState, ctx: SimContext): void {
     )
     return
   }
+  grantFallbackPilotShip(state)
+}
+
+export function grantFallbackPilotShip(state: GameState, sunk: readonly string[] = []): void {
+  const otherBusy = Object.keys(state.fleet).some(id => !sunk.includes(id) && !state.aiAssignments[id])
   state.shipId = addShipToFleet(state, DEFAULT_START_SHIP_ID)
+  if (otherBusy) {
+    addLog(state, 'fleet', '暂无空闲舰船接任主控，协会补助的磷虾级采矿艇已停靠机库。', 'core.shipyard.055')
+    return
+  }
   addLog(
     state,
     'fleet',
-    '暂无空闲舰船接任主控，协会已向机库补发一艘磷虾级采矿艇。',
+    '协会补助：一艘全新的磷虾级采矿艇已停靠机库（保底舰船；其余舰船正被 AI 执勤占用或已全损）。',
     'core.shipyard.024',
   )
 }

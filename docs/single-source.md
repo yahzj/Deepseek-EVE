@@ -56,7 +56,7 @@
 
 信号发射器：`invasionBeaconTypeOf`（`consumables.ts`）认物品与固定势力；`availableInvasionBeacons`从同表筛选有库存选项。使用命令、物品按钮与星图下拉共用，不在页面另造势力映射；护栏为专属发射器专项与F2/F3。
 
-战沉接任｜`shipActionPolicy.ts` 的 `idlePilotShipId` 复用 `shipOperationBlockReason`，只在没有同队幸存舰接任时选择未占用且未战沉的舰船。单舰接任和编队全灭共用。由战沉接任和主体运输专项验证。
+战沉接任｜`shipActionPolicy.ts` 的 `idlePilotShipId` 复用 `shipOperationBlockReason`，只在没有同队幸存舰接任时选择未占用且未战沉的舰船。单舰接任和编队全灭共用。没有可用舰时由 `shipyard.ts` 的 `grantFallbackPilotShip` 统一补发，并区分全损、仅余 AI 舰和其他任务占用的提示。由战沉接任和主体运输专项验证。
 
 主体运输｜`playerStation/rules.ts` 的 `BODY_TRIP_LIMIT` 统一累计趟数上限。`supply.ts` 的 `supplyPlans` 展开兼容计划，`bodyLegRemainingMs` 计算一段航时余量，`bodyFlights.ts` 的 `bodyArrivalMs` 取最近结算点。`bodyCargo.ts` 的 `bodyIncoming` 统计有效在途量，`planBodyLoad` 按舰分配实物。`bodyFleet.ts` 的 `bodyFleetDurationMs` 按最慢舰计算航程，`encounters/travelExposure.ts` 的 `constructionExposure` 定位航行风险，`saveBodyFleet.ts` 的 `restoreBodyFleet` 核验主控运输读档。由主体副船、主控及协作专项验证。
 

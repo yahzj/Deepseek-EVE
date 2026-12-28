@@ -213,6 +213,7 @@ const SINGLE_SOURCE: readonly { concept: string; symbol: string; file: string; e
   { concept: '目标舰操作许可', symbol: 'shipOperationBlockReason', file: 'packages/core/src/shipActionPolicy.ts', exported: true },
   { concept: '古代休眠站全星图发现判据', symbol: 'ancientStationDiscovered', file: 'packages/core/src/playerStation/discovery.ts', exported: true },
   { concept: '空间站当前星图核验', symbol: 'stationMapComplete', file: 'packages/core/src/playerStation/discovery.ts', exported: true },
+  { concept: '无可用舰船时补发主控舰', symbol: 'grantFallbackPilotShip', file: 'packages/core/src/shipyard.ts', exported: true },
   { concept: '战沉或失去主控后的空闲接任舰', symbol: 'idlePilotShipId', file: 'packages/core/src/shipActionPolicy.ts', exported: true },
   { concept: '主体运输累计趟数上限', symbol: 'BODY_TRIP_LIMIT', file: 'packages/core/src/playerStation/rules.ts', exported: true },
   { concept: '主体副船当前航段剩余时间', symbol: 'bodyLegRemainingMs', file: 'packages/core/src/playerStation/supply.ts', exported: true },

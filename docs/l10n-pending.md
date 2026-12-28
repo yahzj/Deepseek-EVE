@@ -6,6 +6,7 @@
 
 | ID | 内容 | 状态 |
 |---|---|---|
+| `core.shipyard.055` | 暂无空闲舰船接任主控，协会补助的磷虾级采矿艇已停靠机库。 | 待本地化 |
 | `ui.stationTransport.001` | 等待到货 | 待本地化 |
 | `ui.stationTransport.002` | 现场待交 | 待本地化 |
 | `ui.stationTransport.003` | 建材运输 | 待本地化 |
