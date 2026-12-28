@@ -4,6 +4,7 @@ import type { ToastFn } from '../pages/common'
 import { HintIcon } from '../ui/Hint'
 import { tr, cmdText } from '../i18n/locale'
 import { localeTag } from '../i18n/fmt'
+import { SaveRescueLink } from '../boot/SaveRescueLink'
 
 function fmtTime(wallMs: number): string {
   return new Date(wallMs).toLocaleString(localeTag(), { hour12: false })
@@ -167,7 +168,7 @@ export function SaveManager({
           </button>
         </div>
         <div className="app-modal-body">
-          <div className="app-save-actions">
+          <div className="app-save-actions" style={{ flexWrap: 'wrap' }}>
             <button className="app-btn is-primary is-small" onClick={() => void handleBackup()} disabled={busy}>
               {tr("ui.SaveManager.012")}
             </button>
@@ -177,6 +178,7 @@ export function SaveManager({
             <button className="app-btn is-small" onClick={() => void handleExportCurrent()} disabled={busy} title={tr("ui.SaveManager.015")}>
               {tr("ui.SaveManager.016")}
             </button>
+            <SaveRescueLink className="app-btn is-small" />
             {busy ? <span className="app-dim">{tr("ui.SaveManager.017")}</span> : null}
           </div>
           {/* 铁人模式（S4b）：状态/代次 ＋ 转换或关闭（两段确认）；福利走悬停说明 */}

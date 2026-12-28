@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <link rel="license" href="./copyright.html">
+  <title>大鲸鱼 · 存档救援 / Great Whale Idle · Save Recovery</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none; }
+    body {
+      margin: 0;
+      background: #060c11;
+      color: #e2ecee;
+      font: 15px/1.65 system-ui, sans-serif;
+      overflow-wrap: break-word;
+      color-scheme: dark;
+    }
+    main { max-width: 740px; margin: 0 auto; padding: 6vh 22px 36px; }
+    header, .bar, .record { display: flex; align-items: center; justify-content: space-between; }
+    header { padding-bottom: 15px; border-bottom: 1px solid #253941; }
+    .brand { display: flex; align-items: center; font-weight: 600; color: #9be8c5; }
+    svg { width: 25px; height: 25px; margin-right: 10px; }
+    h1 { margin: 20px 0 4px; font-size: 26px; line-height: 1.4; }
+    h2 { margin: 0; font-size: 17px; line-height: 1.5; }
+    .size { margin-left: 12px; color: #a4bbc5; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+    p { margin: 0; color: #bdcdd3; }
+    button, summary { cursor: pointer; font: inherit; }
+    button {
+      min-height: 44px;
+      padding: 8px 15px;
+      color: #b1efd5;
+      background: #11262a;
+      border: 1px solid #345950;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    button:hover { background: #1d393c; }
+    button:focus, summary:focus { outline: 2px solid #87e7ff; outline-offset: 3px; }
+    button:focus:not(:focus-visible), summary:focus:not(:focus-visible) { outline: none; }
+    .quiet { padding: 6px 10px; background: none; font-size: 14px; border-color: transparent; }
+    .bar { margin: 18px 0 6px; }
+    #site, .meta { color: #a4bbc5; font: 14px/1.65 ui-monospace, Consolas, monospace; }
+    #site { overflow-wrap: anywhere; word-break: break-all; }
+    #refresh { margin-left: 8px; flex: none; }
+    .record, details { border-radius: 8px; background: #0e1b24; border: 1px solid #273d49; }
+    .record { padding: 18px; flex-wrap: wrap; }
+    .primary { background: #0a201e; border-color: #326155; }
+    .primary button { background: #89e4bd; color: #07281b; border-color: #89e4bd; }
+    .primary button:hover { background: #aff3d6; }
+    .info { flex: 1; min-width: 185px; padding-right: 14px; }
+    .meta { margin-top: 4px; }
+    details { margin-top: 12px; }
+    summary { padding: 14px 18px; font-weight: 600; }
+    details .record { border: 0; border-top: 1px solid #273d49; border-radius: 0; }
+    details h2 { font-size: 15px; }
+    .warning { color: #ffd28c; }
+    .notice { color: #9be8c5; }
+    .record [role=status]:not(:empty) { width: 100%; margin-top: 10px; }
+    #status:not(:empty) { padding: 12px 0; }
+    footer { margin-top: 22px; padding-top: 15px; border-top: 1px solid #253941; font-size: 14px; }
+    footer p + p { margin-top: 7px; }
+    @media (max-width: 540px) {
+      main { padding: 16px; }
+      .info { min-width: 0; flex: 1 1 100%; padding-right: 0; }
+      .record { padding: 14px; }
+      .record button { width: 100%; margin-top: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2 21 6v6c0 4-5 8-9 10-4-2-9-6-9-10V6zM12 7v8m-3-3 3 3 3-3"/>
+        </svg>
+        <span id="brand">大鲸鱼 · 深空放置</span>
+      </div>
+      <button type="button" id="language" class="quiet" hidden>English</button>
+    </header>
+    <h1 id="title">存档救援 / Save Recovery</h1>
+    <p id="intro">若本页未能载入，请在原浏览器中重新打开，保留网站数据。<br>
+      <span lang="en">If this page fails to load, reopen it in the original browser. Keep your site data.</span>
+    </p>
+    <div class="bar" id="bar" hidden>
+      <span id="site"></span>
+      <button type="button" id="refresh" class="quiet"></button>
+    </div>
+    <p id="status" role="status" class="warning"></p>
+    <div id="records"></div>
+    <footer hidden id="help">
+      <p id="scope"></p>
+      <p id="import"></p>
+    </footer>
+  </main>
+  <script src="./rescue.js?v=2026122801"></script>
+</body>
+</html>
