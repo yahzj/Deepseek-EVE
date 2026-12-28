@@ -16,18 +16,25 @@ function gate(protocol: string, hostname: string, debug: string, test: string) {
   return scope.exports.planetaryEnabled!()
 }
 describe('星球本机门禁与界面双语', () => {
-  it('仅正式游戏站开放空间站与作业药，不依赖预览参数、调试设置或本地存储', () => {
+  it('自建站与官方 Pages 游戏路径都开放空间站与作业药，且不放开调试权限', () => {
     const source = readFileSync(resolve(ROOT, 'apps/desktop/src/renderer/src/game/debugFlag.ts'), 'utf8').replace(/^import.*$/gm, '')
     const location = new URL('https://game.bajibaji.party:7777/')
     const scope = { exports: {} as Record<string, () => boolean>, location, isLocalDebugOrigin, URLSearchParams }
     runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, scope)
     const api = scope.exports
-    for (const search of ['', '?station-preview=0', '?station-preview=1']) {
-      location.search = search
-      expect([api.initializeStationPreview(), api.stationPreviewEnabled()]).toEqual([true, true])
-      expect([api.debugAllowed(), api.debugEnabled(), api.planetaryEnabled(), api.futureWormholeEnabled()]).toEqual([false, false, false, false])
+    for (const url of ['https://game.bajibaji.party:7777/', 'https://yahzj.github.io/Deepseek-EVE/', 'https://yahzj.github.io/Deepseek-EVE/index.html']) {
+      location.href = url
+      for (const search of ['', '?station-preview=0', '?station-preview=1']) {
+        location.search = search
+        expect([api.initializeStationPreview(), api.stationPreviewEnabled()]).toEqual([true, true])
+        expect([api.debugAllowed(), api.debugEnabled(), api.planetaryEnabled(), api.futureWormholeEnabled()]).toEqual([false, false, false, false])
+      }
     }
-    for (const origin of ['http://game.bajibaji.party:7777', 'https://game.bajibaji.party:8443', 'https://yahzj.github.io', 'https://game.bajibaji.party.example:7777']) {
+    for (const origin of [
+      'http://game.bajibaji.party:7777', 'https://game.bajibaji.party:8443', 'https://game.bajibaji.party.example:7777',
+      'https://yahzj.github.io', 'https://yahzj.github.io/Deepseek-EVE-copy', 'https://example.github.io/Deepseek-EVE',
+      'http://yahzj.github.io/Deepseek-EVE', 'https://yahzj.github.io.example/Deepseek-EVE',
+    ]) {
       location.href = origin + '/?station-preview=1'
       expect([api.initializeStationPreview(), api.stationPreviewEnabled()]).toEqual([false, false])
     }

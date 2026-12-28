@@ -4,10 +4,12 @@ const DEBUG_KEY = 'whale-idle:debug'
 const STATION_KEY = 'whale:idle:station-preview'
 
 function stationReleased(): boolean {
-  return typeof location !== 'undefined' && location.origin === 'https://game.bajibaji.party:7777'
+  if (typeof location === 'undefined') return false
+  if (location.origin === 'https://game.bajibaji.party:7777') return true
+  return location.origin === 'https://yahzj.github.io' && location.pathname.startsWith('/Deepseek-EVE/')
 }
 
-/** 自建站正式开放。仅本机回环地址接受预览参数，调试权限保持独立。 */
+/** 两个正式入口开放。仅本机回环地址接受预览参数，调试权限保持独立。 */
 export function stationPreviewEnabled(): boolean {
   if (stationReleased()) return true
   if (!debugAllowed() || !['localhost', '127.0.0.1', '::1', '[::1]'].includes(location.hostname)) return false
