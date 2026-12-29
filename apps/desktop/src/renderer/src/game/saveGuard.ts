@@ -95,10 +95,10 @@ export function noteSaveWriteFailed(): void {
   emit(tr('ui.saveGuard.009'))
 }
 
-export function noteSaveFileWriteFailed(token = 0, reason: 'write' | 'timeout' | 'different' = 'write'): void {
+export function noteSaveFileWriteFailed(token = 0, reason: 'write' | 'timeout' | 'different' | 'write-timeout' = 'write'): void {
   if (warnedFileToken === token) return
   warnedFileToken = token
-  const message = tr(reason === 'timeout' ? 'ui.saveGuard.031' : 'ui.saveGuard.029')
+  const message = tr(reason === 'timeout' ? 'ui.saveGuard.031' : reason === 'write-timeout' ? 'ui.saveGuard.032' : 'ui.saveGuard.029')
   if (listeners.size === 0) pendingFileAlert = message
   else emit(message)
 }

@@ -10465,6 +10465,7 @@ export const L10N: Readonly<Record<string, L10nEntry>> = {
   "ui.saveGuard.029": { zh: "进度已保存在本浏览器中，本地文件未同步。请到『设置 → 存档』重新连接。", en: "Progress was saved in this browser, but the local file did not sync. Reconnect it under Settings → Saves." },
   "ui.saveGuard.030": { zh: "档案已在本浏览器中重置，本地文件未同步。请到『设置 → 存档』重新连接。", en: "The save was reset in this browser, but the local file did not sync. Reconnect it under Settings → Saves." },
   "ui.saveGuard.031": { zh: "读取本地存档文件超时，已暂停写入该文件。请到『设置 → 存档』重新连接并核对进度。", en: "Reading the local save timed out. Writes to that file are paused. Reconnect it under Settings → Saves and check your progress." },
+  "ui.saveGuard.032": { zh: "写入本地存档文件超时，已保留本浏览器进度并暂停该文件写入。请到『设置 → 存档』重新连接并核对进度。", en: "Writing the local save timed out. This browser kept its progress and paused writes to that file. Reconnect it under Settings → Saves and check your progress." },
   "ui.saveReconnect.001": { zh: "选择存档进度", en: "Choose save progress" },
   "ui.saveReconnect.002": { zh: "本地文件与当前进度不同。载入文件会替换当前进度；保留当前会覆盖文件。", en: "The local file differs from the current progress. Loading the file replaces the current progress; keeping the current progress overwrites the file." },
   "ui.saveReconnect.003": { zh: "当前进度", en: "Current progress" },

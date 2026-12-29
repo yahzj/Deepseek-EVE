@@ -132,9 +132,10 @@ function readWebLedger(): { ok: boolean; seq: number; rescues: number; error?: s
 }
 
 const BOUND_FILE_READ_MS = 4000
+const BOUND_FILE_WRITE_MS = 4000
 
 /** 绑定存档文件读取设上限：句柄失效或网络盘无响应时降级用浏览器主档，不把首屏拖死 */
-function withDeadline<T>(task: Promise<T>, ms: number, onTimeout: () => void): Promise<T | null> {
+function withDeadline<T>(task: Promise<T>, ms: number, onTimeout: () => void, timeoutNote: string): Promise<T | null> {
   return new Promise((resolve) => {
     let settled = false
     const finish = (value: T | null): void => {
@@ -146,8 +147,9 @@ function withDeadline<T>(task: Promise<T>, ms: number, onTimeout: () => void): P
     const timer = window.setTimeout(() => {
       if (settled) return
       settled = true
+      window.clearTimeout(timer)
       onTimeout()
-      console.warn('本地存档文件读取超时，本次改用浏览器主档。')
+      console.warn(timeoutNote)
       resolve(null)
     }, ms)
     task.then((value) => finish(value), () => finish(null))
@@ -164,7 +166,7 @@ const localStorageBridge: WhaleApi = {
         pauseBoundFile(writer, reason === 'timeout')
         if (writer) noteSaveFileWriteFailed(saveFileWriteToken(), reason)
       }
-      const fileText = await withDeadline(readFromBoundFile(canWriteSave()), BOUND_FILE_READ_MS, () => suspend('timeout'))
+      const fileText = await withDeadline(readFromBoundFile(canWriteSave()), BOUND_FILE_READ_MS, () => suspend('timeout'), '本地存档文件读取超时，本次改用浏览器主档。')
       const lsText = ls().getItem(SAVE_KEY)
       if (fileText !== null && lsText !== null && fileText !== lsText) {
         // 两份正常同步的快照完全相同。分叉时先保留两份，避免时间戳较新的一方自动覆盖另一方。
@@ -184,8 +186,14 @@ const localStorageBridge: WhaleApi = {
       if (!canWriteSave()) return false
       if (!setWithBudget(SAVE_KEY, data)) return false
       webBumpLedgerFromSave(data)
-      const fileRes = await writeToBoundFile(data, token).catch(() => false)
-      if (fileRes === false) noteSaveFileWriteFailed(saveFileWriteToken())
+      let writeTimedOut = false
+      const fileRes = await withDeadline(writeToBoundFile(data, token), BOUND_FILE_WRITE_MS, () => {
+        writeTimedOut = true
+        if (token !== saveFileWriteToken()) return
+        pauseBoundFile(true, true, true)
+        noteSaveFileWriteFailed(saveFileWriteToken(), 'write-timeout')
+      }, '本地存档文件写入超时，本次保留浏览器主档。').catch(() => false)
+      if (!writeTimedOut && fileRes !== true) noteSaveFileWriteFailed(saveFileWriteToken())
       return true
     })
   },

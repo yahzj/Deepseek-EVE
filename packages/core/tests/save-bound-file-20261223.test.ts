@@ -29,11 +29,19 @@ function browser() {
       entries.set(key, text)
     },
   }
-  let file = before, permitted = true, unavailable = false
+  let file = before, permitted = true, unavailable = false, blockWrite = false
+  let releaseWrite: (() => void) | null = null
   const read = vi.fn(async () => file)
   const createWritable = vi.fn(async () => {
     let staged = ''
-    return { write: async (text: string) => { staged = text }, close: async () => { file = staged }, abort: async () => {} }
+    return {
+      write: async (text: string) => {
+        staged = text
+        if (blockWrite) await new Promise<void>(resolve => { releaseWrite = resolve })
+      },
+      close: async () => { file = staged },
+      abort: async () => {},
+    }
   })
   const handle = { name: 'synthetic.json', queryPermission: async () => permitted ? 'granted' : 'denied',
     getFile: async () => ({ size: file.length, text: read }), createWritable }
@@ -60,6 +68,7 @@ function browser() {
   }
   return { entries, failures, open, read, createWritable, file: () => file,
     change: (value: string) => { file = value }, revoke: () => { permitted = false },
+    blockWrite: (blocked: boolean) => { blockWrite = blocked }, releaseWrite: () => { releaseWrite?.(); releaseWrite = null },
     blockDb: (blocked: boolean) => { unavailable = blocked } }
 }
 
@@ -115,6 +124,37 @@ describe('浏览器主档和绑定文件的提交边界', () => {
     expect(await load).toBe(before)
     await expect(saveBridge.save(next)).resolves.toBe(true)
     expect(b.entries.get(SAVE)).toBe(next)
+  })
+
+  it('同一文件在另一浏览器占用时，写入超时会释放云档下载并保留浏览器主档', async () => {
+    const b = browser(), { saveBridge, guard, expire } = b.open(), alert = vi.fn()
+    guard.subscribeSaveAlert(alert)
+    expect(await saveBridge.load()).toBe(before)
+    b.blockWrite(true)
+    const saving = saveBridge.save(next)
+    await flush()
+    expect(b.createWritable).toHaveBeenCalled()
+    expire()
+    await expect(saving).resolves.toBe(true)
+    expect(b.entries.get(SAVE)).toBe(next)
+    expect(b.file()).toBe(before)
+    expect(b.entries.get(PAUSED)).toBe('1')
+    expect(alert).toHaveBeenCalledWith('ui.saveGuard.032')
+    b.releaseWrite()
+    await flush()
+    expect(b.file()).toBe(before)
+  })
+
+  it('另一浏览器先改动同一文件时，写前校验拒绝覆盖并暂停文件写入', async () => {
+    const b = browser(), { saveBridge, guard } = b.open(), alert = vi.fn()
+    guard.subscribeSaveAlert(alert)
+    expect(await saveBridge.load()).toBe(before)
+    b.change(later)
+    await expect(saveBridge.save(next)).resolves.toBe(true)
+    expect(b.entries.get(SAVE)).toBe(next)
+    expect(b.file()).toBe(later)
+    expect(b.entries.get(PAUSED)).toBe('1')
+    expect(alert).toHaveBeenCalledWith('ui.saveGuard.029')
   })
 
   it('恢复文件句柄失败后先用浏览器，恢复访问时保留两份不同的进度', async () => {

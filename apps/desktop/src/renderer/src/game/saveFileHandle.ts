@@ -19,6 +19,8 @@ let generation = 0
 const PAUSED_KEY = 'whale:idle:file-paused'
 let fileOperations = createSaveQueue()
 const pendingOriginals = new WeakMap<FileSystemFileHandle, string>()
+const lastObserved = new WeakMap<FileSystemFileHandle, string>()
+const activeWriters = new WeakMap<FileSystemFileHandle, { writer: FileSystemWritableFileStream; canceled: boolean }>()
 
 function resetFileOperations(): void {
   fileOperations = createSaveQueue()
@@ -26,9 +28,16 @@ function resetFileOperations(): void {
 
 export function saveFileWriteToken(): number { return generation }
 export function boundFilePaused(): boolean { return paused && (handle !== null || restoring !== null) }
-export function pauseBoundFile(persist = true, resetQueue = false): void {
+export function pauseBoundFile(persist = true, resetQueue = false, cancelInFlight = false): void {
   writable = false
   paused = true
+  if (cancelInFlight && handle) {
+    const active = activeWriters.get(handle)
+    if (active) {
+      active.canceled = true
+      void active.writer.abort().catch(() => {})
+    }
+  }
   generation++
   if (resetQueue) resetFileOperations()
   if (!persist) return
@@ -226,21 +235,36 @@ export async function writeToBoundFile(text: string, token = generation): Promis
 }
 
 async function writeHandle(h: FileSystemFileHandle, text: string, token = generation): Promise<void> {
+  const expected = lastObserved.get(h)
+  if (expected !== undefined) {
+    const current = await readHandle(h, token)
+    if (current !== expected) throw new Error(tr('ui.saveReconnect.009'))
+  }
   const original = pendingOriginals.get(h)
   if (original && preserveWebStation(original) === false) throw new Error(tr('ui.storage.002'))
   const w = await h.createWritable()
+  const active = { writer: w, canceled: false }
+  activeWriters.set(h, active)
   if (token !== generation || h !== handle) {
     await w.abort().catch(() => {})
+    if (activeWriters.get(h) === active) activeWriters.delete(h)
     throw new Error(tr('ui.saveReconnect.009'))
   }
   try {
     await w.write(text)
-    if (h !== handle) throw new Error(tr('ui.saveReconnect.009'))
+    if (h !== handle || active.canceled) {
+      await w.abort().catch(() => {})
+      throw new Error(tr('ui.saveReconnect.009'))
+    }
     await w.close()
+    if (h !== handle || active.canceled) throw new Error(tr('ui.saveReconnect.009'))
+    lastObserved.set(h, text)
     rememberOriginal(h, text)
   } catch (err) {
     await w.abort().catch(() => {})
     throw err
+  } finally {
+    if (activeWriters.get(h) === active) activeWriters.delete(h)
   }
 }
 function rememberOriginal(h: FileSystemFileHandle, text: string) {
@@ -255,7 +279,9 @@ async function readHandle(h: FileSystemFileHandle, token = generation): Promise<
     ? new TextDecoder('utf-8', { ignoreBOM: true }).decode(await file.arrayBuffer()) : await file.text()
   if (token !== generation || h !== handle) throw new Error(tr('ui.saveReconnect.009'))
   rememberOriginal(h, raw)
-  return raw.replace(/^\uFEFF/, '')
+  const text = raw.replace(/^\uFEFF/, '')
+  lastObserved.set(h, text)
+  return text
 }
 
 export async function checkReconnectFile(token: number, expected: string, replacement?: string): Promise<SaveFileReconnectResult> {
