@@ -13,7 +13,7 @@
 
 ## 统计
 
-- 非归档文档 **475** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6348** KB · **67434** 行
+- 非归档文档 **475** 份（docs下排除archive目录及本索引，另含根AGENTS.md）· 合计 **6349** KB · **67441** 行
 - 状态分布：**未标注** 239 · **已确认/已实现** 152 · **进行中** 48 · **待裁定** 35 · **历史留档** 1
 - 孤儿文档（0 引用）**178** 份 · 状态未标注 **239** 份
 - 一、常用文档（按任务查阅）：**11** 份
@@ -34,7 +34,7 @@
 | `docs/content-workbench.md` | 内容工作台 | 未标注 | — | 2 KB / 35 行 | 2 |
 | `docs/data-editor.md` | 大鲸鱼数据编辑器 | 未标注 | — | 4 KB / 45 行 | 7 |
 | `docs/data-map.md` | 数据速查页 | 未标注 | — | 3 KB / 38 行 | 5 |
-| `docs/development-conventions.md` | 开发约定 | 未标注 | — | 27 KB / 176 行 | 29 |
+| `docs/development-conventions.md` | 开发约定 | 未标注 | — | 28 KB / 176 行 | 29 |
 | `docs/glossary-en.md` | 英文术语与专名译名表（English Glossary & Naming Table） | 未标注（现行译名表） | — | 46 KB / 810 行 | 18 |
 | `docs/glossary.md` | 术语词典 | 未标注 | — | 33 KB / 246 行 | 67 |
 | `docs/roadmap.md` | 当前待办与实施边界 | 未标注 | — | 13 KB / 83 行 | 66 |
@@ -67,7 +67,7 @@
 | `docs/design/station-siege-pause-20261228.md` | 暂停正式攻城，保留日常防卫和交班演练 | 未标注 | 2026-12-28 | 3 KB / 26 行 | 5 |
 | `docs/design/station-theater-20261228.md` | 大规模战斗改为战场指挥与居民自治 | 未标注 | 2026-12-28 | 10 KB / 77 行 | 5 |
 | `docs/design/station-war-preparation-20261228.md` | 大规模战争的战前准备与自动作战 | 未标注 | 2026-12-28 | 7 KB / 53 行 | 7 |
-| `docs/design/verification-workflow-20261228.md` | 工程验证分档与空间站浏览器并行 | 已确认/已实现（已实现） | 2026-12-28 | 3 KB / 31 行 | 1 |
+| `docs/design/verification-workflow-20261228.md` | 工程验证分档与空间站浏览器并行 | 已确认/已实现（已实现） | 2026-12-28 | 3 KB / 33 行 | 1 |
 | `docs/design/exchange-ai-stress-20261227.md` | 夺股战零手续费、同档撮合和 AI 补位压力测试 | 已确认/已实现（已实现） | 2026-12-27 | 9 KB / 69 行 | 1 |
 | `docs/design/station-domestic-work-20261227.md` | P2 续谈 · 居民先给自己的空间站干活 | 未标注 | 2026-12-27 | 12 KB / 83 行 | 5 |
 | `docs/design/station-fleet-research-boosts-20261227.md` | 舰队精研、研究员用药与临时增益 | 待裁定（待裁决） | 2026-12-27 | 16 KB / 114 行 | 9 |
@@ -507,7 +507,7 @@
 | 文档 | 标题 | 状态 | 日期 | 体量 | 被引（文档） |
 |---|---|---|---|---|---|
 | `docs/boot-codes.md` | 载入自检代号 | 未标注 | — | 7 KB / 52 行 | 5 |
-| `docs/development-conventions-changelog.md` | 开发约定维护记录 | 未标注 | — | 23 KB / 179 行 | 6 |
+| `docs/development-conventions-changelog.md` | 开发约定维护记录 | 未标注 | — | 23 KB / 184 行 | 6 |
 | `docs/l10n-pending.md` | 英文本地化记录 | 未标注 | — | 426 KB / 5796 行 | 55 |
 
 ## 五、专题：战斗数据（design/battle-data） —— 1 份
