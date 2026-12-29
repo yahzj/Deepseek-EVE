@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { changes, fingerprint } from '../../../tools/verification/changes'
@@ -136,6 +136,25 @@ it('只复用同输入的成功静态检查，强制重跑、失败、变更和�
   run.mockImplementationOnce(async () => { key = 'v3' })
   await expect(doIt()).rejects.toThrow('发生变化')
   expect((await doIt()).reused).toBe(0)
+})
+
+it('合入后兼容性回归保护实际工作区哈希，源码被改写时不写入通过缓存', async () => {
+  const { root, git, write } = repo()
+  const source = 'apps/desktop/src/renderer/src/features/combat/useBattleLifecycle.tsx'
+  write(source, 'before\n')
+  git('add', source)
+  git('commit', '-qm', 'compatibility source')
+  const key = fingerprint(root, changes(root, 'main'))
+  const cache = join(temp(), 'last.json')
+  const run = vi.fn(async (name: string) => {
+    expect(name).toBe('targeted')
+    write(source, 'after\n')
+  })
+
+  await expect(verify(['targeted'], cache, () => fingerprint(root, changes(root, 'main')), run, true, key))
+    .rejects.toThrow('工作区哈希发生变化')
+  expect(run).toHaveBeenCalledWith('targeted')
+  expect(JSON.parse(readFileSync(cache, 'utf8'))).toEqual({})
 })
 
 it('浏览器与整库独立运行，前置失败不能继续同一分支，等待另一分支收尾后才返回失败', async () => {

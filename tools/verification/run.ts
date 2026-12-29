@@ -14,9 +14,21 @@ export function previous(file: string, key?: string): string[] {
   } catch { return [] }
 }
 
-export async function execute(checks: string[], run: (name: string) => Promise<void>) {
+export function assertWorkspaceStable(snapshot: () => string | undefined, expected: string | undefined, phase: string) {
+  if (snapshot() !== expected) {
+    throw new Error(`验证期间工作区哈希发生变化（${phase}），请重新验证`)
+  }
+}
+
+export async function execute(checks: string[], run: (name: string) => Promise<void>,
+    guard?: (phase: string) => void) {
+  const checkedRun = async (name: string) => {
+    guard?.(`开始 ${name}`)
+    await run(name)
+    guard?.(`结束 ${name}`)
+  }
   const branch = async (list: string[]) => {
-    for (const name of list) await run(name)
+    for (const name of list) await checkedRun(name)
   }
   const late = (name: string) => name === 'core' || name === 'build' || name.startsWith('station:')
   await branch(checks.filter(name => !late(name)))
@@ -35,8 +47,10 @@ export async function verify(checks: string[], file: string, snapshot: () => str
   if (reused.length) console.log('本工作区同一版本已通过，复用 ' + reused.join('、'))
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, '{}')
-  await execute(pending, run)
-  if (snapshot() !== key) throw new Error('验证期间版本或文件发生变化，请重新验证')
+  const guard = (phase: string) => assertWorkspaceStable(snapshot, key, phase)
+  guard('整批开始')
+  await execute(pending, run, guard)
+  guard('整批结束')
   if (key) writeFileSync(file, JSON.stringify({ key, passed: [...new Set([...passed, ...pending.filter(name => reusable.has(name))])] }))
   return { executed: pending.length, reused: reused.length }
 }
