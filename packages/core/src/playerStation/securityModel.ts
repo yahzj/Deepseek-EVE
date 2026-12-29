@@ -33,6 +33,7 @@ export interface SecurityBattleOptions {
   owned: 'guard' | SecuritySlot
   reinforced: boolean
   supplyCut: boolean
+  routeGalaxyId?: string
   pirate?: { action: number; wave: number }
   stronghold?: boolean
   siege?: SiegeEncounter
@@ -57,6 +58,7 @@ export interface Deployment { teamIds: string[]; shipIds: string[]; paused: bool
 interface MissionDetails {
   interdict?: true
   route?: SecurityRoute
+  routeGalaxyId?: string
   jointId?: number
   stage?: SecurityStage
   drill?: boolean
@@ -101,6 +103,11 @@ export interface StationSecurityHost {
   warningCell?(): number | undefined
   factor?(cellIndex: number, work: StationWork): number
   jointReady?(): boolean
+  routeClearAvailable?(galaxyId: string): boolean
+  routeCleared?(galaxyId: string, result: StationSecurityResult): void
+  routePatrolAvailable?(galaxyId: string, shipIds?: readonly string[]): boolean
+  routePatrolled?(galaxyId: string, result: StationSecurityResult): void
+  routePatrolFailed?(galaxyId: string, reason: 'stock' | 'defeat' | 'stopped'): void
   budget?(shipIds: readonly string[], owned?: SecurityBattleOptions['owned']): CommandBudgetView
   guardSupplies?(shipIds: readonly string[]): { need: Record<string, number>; missing: Record<string, number>; damaged: string[] }
   team(id: string): { available: boolean; shipId: string; memberIds?: readonly number[] } | undefined
@@ -117,7 +124,8 @@ export const SECURITY_REASONS = ['invalid-action', 'busy', 'teams', 'source', 'c
   'paused', 'stopped', 'defeat', 'harassment', 'command-limit', 'command-standing', 'command-points', 'joint-locked'] as const
 export type StationSecurityReason = typeof SECURITY_REASONS[number]
 export type StationSecurityAction =
-  | { kind: 'start'; teamIds: string[]; sourceId?: string; missionKind: StationSecurityKind; interdict?: true; target?: SecuritySlot; route?: SecurityRoute }
+  | { kind: 'start'; teamIds: string[]; trainingShipIds?: string[]; sourceId?: string; routeGalaxyId?: string; missionKind: StationSecurityKind; interdict?: true; target?: SecuritySlot; route?: SecurityRoute }
+  | import('./miningRoutes').StationMiningRoutePatrolAction
   | { kind: 'joint'; teamIds: string[]; secondTeamIds: string[]; sourceId: string }
   | { kind: 'guard'; teamIds: string[] } | { kind: 'stop'; target?: SecuritySlot } | { kind: 'unguard' }
   | { kind: 'pause' | 'resume'; target?: SecuritySlot | 'guard' }

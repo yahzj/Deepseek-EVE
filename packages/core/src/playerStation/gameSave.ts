@@ -33,6 +33,7 @@ import { cleanStationAcademy, createStationAcademy } from './academy'
 import { cleanStationManufacturing, createStationManufacturing } from './manufacturing'
 import { cleanStationCrew, createStationCrew } from './crew'
 import { cleanStationSecurity, createStationSecurity } from './security'
+import { cleanStationMiningRoutes, createStationMiningRoutes } from './miningRoutes'
 import { stationGoalProved, cleanStationCampaign, createStationCampaign } from './campaign'
 import { PLAYER_STATION_BODY_BILL } from './rules'
 
@@ -75,7 +76,7 @@ export function createPlayerStationGame(): PlayerStationGame {
   return { version: 2, scienceVersion: 1, recoveryVersion: 1, workshopVersion: 1, discovered: false, active: false, station: createPlayerStation(), population: createStationPopulation(STATION_SOURCE_SIZE),
     training: createStationTraining(STATION_SOURCE_SIZE), refining: createStationRefining(), mining: createStationMining(), research: createStationResearch(),
     development: createStationDevelopment(), academy: createStationAcademy(), manufacturing: createStationManufacturing(),
-    crew: createStationCrew(), security: createStationSecurity(), frontier: newFrontier(), siege:newSiege(), campaign: createStationCampaign(), shipLocks: {},
+    crew: createStationCrew(), security: createStationSecurity(), miningRoutes: createStationMiningRoutes(), frontier: newFrontier(), siege:newSiege(), campaign: createStationCampaign(), shipLocks: {},
     rewardedReportId: 0, guardServiceMs: 0,
     history: { refiningPeak: 0, manufacturingPeak: 0, crewGrowthPeak: 0, escortsReturned: 0, defensesWon: 0 } }
 }
@@ -96,7 +97,7 @@ export function validatePlayerStationFleet(game: PlayerStationGame, fleet: Reado
 /** 缺字段保留旧档语义；字段存在时任一坏账拒绝整档，不清空已投入资产。 */
 export function cleanPlayerStationGame(value: unknown): PlayerStationGame | undefined {
   if (value === undefined) return undefined
-  const raw = fields(value, 'version discovered active station population training refining mining research development academy manufacturing crew security campaign shipLocks sourceShips stationShips delivery bodyFlights rewardedReportId guardServiceMs history plan trade dock association frontier siege workshopVersion workshop orders contract scienceVersion recoveryVersion field')
+  const raw = fields(value, 'version discovered active station population training refining mining research development academy manufacturing crew security miningRoutes campaign shipLocks sourceShips stationShips delivery bodyFlights rewardedReportId guardServiceMs history plan trade dock association frontier siege workshopVersion workshop orders contract scienceVersion recoveryVersion field')
   if (raw.recoveryVersion !== undefined && raw.recoveryVersion !== 1) return invalid('recovery version')
   if(raw.scienceVersion!==undefined && raw.scienceVersion!==1 || raw.field!==undefined && raw.scienceVersion!==1)return invalid('science version')
   if (raw.workshopVersion !== undefined && raw.workshopVersion !== 1
@@ -139,7 +140,7 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
     || !integer(raw.guardServiceMs, security.clockMs) || crew.clockMs !== security.clockMs || crew.clockMs > station.clockMs) return invalid('time/report ledger')
   const state: PlayerStationGame = { version: 2, scienceVersion: 1, recoveryVersion: 1, workshopVersion: 1, discovered: raw.discovered, active: raw.active, station, population, training, research, development,
     refining: cleanStationRefining(raw.refining), mining: cleanStationMining(raw.mining, count), academy,
-    manufacturing: cleanStationManufacturing(raw.manufacturing), crew, security, frontier: cleanFrontier(raw.frontier, security), siege:newSiege(), campaign: cleanStationCampaign(raw.campaign), shipLocks: {},
+    manufacturing: cleanStationManufacturing(raw.manufacturing), crew, security, miningRoutes: cleanStationMiningRoutes(raw.miningRoutes), frontier: cleanFrontier(raw.frontier, security), siege:newSiege(), campaign: cleanStationCampaign(raw.campaign), shipLocks: {},
     rewardedReportId: raw.rewardedReportId, guardServiceMs: raw.guardServiceMs,
     history: Object.fromEntries(historyKeys.map(key => [key, history[key]])) as PlayerStationGame['history'] }
 

@@ -28,6 +28,8 @@ export interface StationMiningHost {
   residents(): readonly number[]
   personAvailable(index: number): boolean
   ready(): boolean
+  /** 航路关闭时只阻止新一轮采矿，已在途任务由推进器安全返航。 */
+  routeOpen?(beltId: string): boolean
   ship(id: string): { available: boolean; auxiliary: boolean; home: boolean } | undefined
   params(shipId: string, beltId: string): { cycleMs: number; unitsPerCycle: number; capacityM3: number; departureMs: number } | undefined
   /** 原子占船并转交其全部原货物，失败不得改船或货物。 */
@@ -43,7 +45,7 @@ export type StationMiningAction = { kind: 'assign'; shipId: string; personIndex:
   | { kind: 'finish-trip'; shipId: string; replacement?: number }
   | { kind: 'continue'; shipId: string }
   | { kind: 'stop' | 'pause' | 'resume'; shipId: string }
-export type StationMiningReason = 'person' | 'ship' | 'belt' | 'facilities' | 'busy' | 'no-run' | 'paused' | 'invalid-action'
+export type StationMiningReason = 'person' | 'ship' | 'belt' | 'route' | 'facilities' | 'busy' | 'no-run' | 'paused' | 'invalid-action'
 
 export function createStationMining(): StationMining { return { version: 1, runs: [], sequence: 0 } }
 function returnHome(run: StationMiningRun, host: StationMiningHost) {
@@ -61,6 +63,7 @@ export function stationMiningBlock(run: StationMiningRun, host: StationMiningHos
   if (host.held?.(run.shipId)) return 'paused'
   // 停止后的安全返航不被暂停、站点停电或中心失能卡在野外。
   if (run.phase === 'returning') return undefined
+  if (host.routeOpen && !host.routeOpen(run.beltId)) return 'route'
   if (run.paused) return 'paused'
   if (!host.residents().includes(run.personIndex) || !host.personAvailable(run.personIndex)) return 'person'
   if (!host.ready()) return 'facilities'
@@ -122,6 +125,12 @@ export function advanceStationMining(state: StationMining, host: StationMiningHo
   if (!Number.isSafeInteger(deltaMs) || deltaMs < 0) throw new Error('Invalid mining elapsed time')
   let left = deltaMs
   while (left > 0) {
+    for (const run of state.runs) {
+      if (run.phase !== 'returning' && host.routeOpen && !host.routeOpen(run.beltId)) {
+        run.stopping = true
+        returnHome(run, host)
+      }
+    }
     const active = state.runs.filter(run => !stationMiningBlock(run, host))
     if (active.length === 0) break
     const step = Math.min(left, ...active.map(run => miningTime(run,host)))

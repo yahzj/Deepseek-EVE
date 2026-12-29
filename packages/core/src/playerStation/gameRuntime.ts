@@ -62,6 +62,8 @@ import { stationRefiningCommand, stationRefiningView, stationRefiningNextEventMs
 import type { StationRefiningHost, StationRefiningAction } from './refining'
 import { stationMiningCommand, stationMiningView, stationMiningNextEventMs, advanceStationMining } from './mining'
 import type { StationMiningHost, StationMiningAction } from './mining'
+import { advanceStationMiningRoutes, clearStationMiningRoute, configureStationMiningRoutePatrol, disableStationMiningRoutePatrol, ensureStationMiningRoutes, resumeStationMiningRoutePatrol, stationMiningRouteCanClear, stationMiningRouteKnown, stationMiningRouteOpen, stationMiningRoutePatrolFailed, stationMiningRoutePatrolled, stationMiningRoutesNextEventMs, stationMiningRoutesView } from './miningRoutes'
+import type { StationMiningRoutePatrolAction } from './miningRoutes'
 import { stationResearchCommand, stationResearchView, stationResearchNextEventMs, researchCompleted, type StationResearchHost, type StationResearchAction } from './research'
 import { advanceReportedResearch } from './scienceOffline'
 import { stationDevelopmentCommand, stationDevelopmentNextEventMs, advanceStationDevelopment, developmentPower, developmentSpec, developmentBill } from './development'
@@ -73,7 +75,7 @@ import type { StationManufacturingHost, StationManufacturingAction } from './man
 import { stationCrewCommand, stationCrewView, stationCrewSeatTeam, stationCrewNextEventMs, advanceStationCrew, crewBusyPeople, crewTeamBonuses, markCrewDuty, applyCrewReport } from './crew'
 import type { StationCrewHost, StationCrewAction } from './crew'
 import { crewDutyCommand, dutyBudget, dutyTeam } from './crewDuty'
-import { stationSecurityView, stationSecurityNextEventMs, advanceStationSecurity } from './security'
+import { stationSecurityView, stationSecurityNextEventMs, advanceStationSecurity, stationSecurityPreview } from './security'
 import type { StationSecurityHost, StationSecurityAction } from './security'
 import { stationGoalProved, reconcileStationCampaign, declareStationIndependence } from './campaign'
 import type { StationCampaignHost } from './campaign'
@@ -113,10 +115,13 @@ export class PlayerStationGameRuntime {
   private segmentWorking?: number[]
   private segmentDevelopment?: number
   private segmentReady?: boolean
+  private readonly offline: boolean
 
-  constructor(readonly state: GameState, readonly ctx: SimContext) {
+  constructor(readonly state: GameState, readonly ctx: SimContext, options: { offline?: boolean } = {}) {
+    this.offline = options.offline === true
     this.g = state.playerStation ?? createPlayerStationGame()
     if (!state.playerStation && ancientStationDiscovered(state, ctx)) this.g.discovered = true
+    this.g.miningRoutes = ensureStationMiningRoutes(this.g.miningRoutes, { belts: ctx.belts, galaxies: ctx.galaxies, galaxyEdges: ctx.galaxyEdges })
     const g = this.g
     const factor=(cell:number,work:StationWork)=>this.factor(cell,work)
     const slots=(cell:number)=>stationSlots(g.development,cell)
@@ -206,6 +211,7 @@ export class PlayerStationGameRuntime {
       residents: () => this.residents(), personAvailable: index => this.personFree(index, 'mining'), ready: () => this.ready(),
       ship: id => state.fleet[id] ? { available: this.shipFree(id), auxiliary: id !== state.shipId, home: stationShipAvailable(state, ctx, id, true) } : undefined,
       params: (id, belt) => miningParams(state, ctx, id, belt),
+      routeOpen: belt => stationMiningRouteOpen(g.miningRoutes!, { belts: ctx.belts, galaxies: ctx.galaxies, galaxyEdges: ctx.galaxyEdges }, belt, g.security.clockMs),
       claimShip: id => {
         if (!this.claimShip(id, 'mining')) return undefined
         const cargo = { ...state.fleet[id].cargo }; state.fleet[id].cargo = {}; return cargo
@@ -260,6 +266,11 @@ export class PlayerStationGameRuntime {
       teamAvailable: id => !g.security.guard?.teamIds.includes(id) && !g.security.mission?.teamIds.includes(id) && !g.security.mission2?.teamIds.includes(id),
     }
     this.securityHost = { factor,frontier:true,held:m=>missionHeld(g,m)||siegeAssignment(g,m),jointReady:()=>researchCompleted(g.research,'station-joint'),
+      routeClearAvailable: galaxyId => stationMiningRouteCanClear(g.miningRoutes!, { belts: ctx.belts, galaxies: ctx.galaxies, galaxyEdges: ctx.galaxyEdges }, galaxyId, g.security.clockMs),
+      routeCleared: galaxyId => { clearStationMiningRoute(g.miningRoutes!, galaxyId, g.security.clockMs) },
+      routePatrolAvailable: (galaxyId, shipIds) => this.routePatrolAvailable(galaxyId, shipIds),
+      routePatrolled: galaxyId => { stationMiningRoutePatrolled(g.miningRoutes!, galaxyId, g.security.clockMs) },
+      routePatrolFailed: (galaxyId, reason) => { stationMiningRoutePatrolFailed(g.miningRoutes!, galaxyId, reason === 'defeat' ? 'defeat' : reason === 'stopped' ? 'stopped' : 'stock') },
       garrisonLoss:(id,n)=>{
         const base=g.frontier.director.bases[g.security.sources.findIndex(s=>s.id===id)]
         if(!base||n>base.ships)throw new Error('Invalid garrison loss')
@@ -388,6 +399,78 @@ export class PlayerStationGameRuntime {
   trainingView() { return stationTrainingView(this.g.training, this.trainingHost) }
   refiningView() { return stationRefiningView(this.g.refining, this.refiningHost) }
   miningView() { return stationMiningView(this.g.mining, this.miningHost) }
+  miningRoutesView() { return stationMiningRoutesView(this.g.miningRoutes!, { belts: this.ctx.belts, galaxies: this.ctx.galaxies, galaxyEdges: this.ctx.galaxyEdges }, this.g.security.clockMs) }
+  private routePatrolAvailable(galaxyId: string, shipIds?: readonly string[]) {
+    const route = this.g.miningRoutes?.routes.find(entry => entry.galaxyId === galaxyId)
+    if (!route?.patrol || route.status !== 'contested' || route.patrol.pausedReason) return false
+    if (!shipIds) return true
+    try {
+      const plan = stationGuardSupplies(this.state, this.ctx, shipIds)
+      return !Object.entries(plan.need).some(([id, amount]) =>
+        (this.state.warehouse.items[id] ?? 0) - amount < (route.patrol!.minimumStock[id] ?? 0))
+    } catch { return false }
+  }
+  private routePatrolCommand(action: StationMiningRoutePatrolAction): Result {
+    const route = this.g.miningRoutes?.routes.find(entry => entry.galaxyId === action.galaxyId)
+    if (!route || route.status === 'locked' || route.status === 'open') return { ok: false, reason: 'source' }
+    const active = [this.g.security.mission, this.g.security.mission2].some(m => m?.routeGalaxyId === action.galaxyId && m.kind === 'patrol')
+    if (active && action.action !== 'resume') return { ok: false, reason: 'busy' }
+    if (action.action === 'disable') return disableStationMiningRoutePatrol(this.g.miningRoutes!, action.galaxyId)
+      ? { ok: true } : { ok: false, reason: 'unassigned' }
+    if (action.action === 'resume') {
+      const resumed = resumeStationMiningRoutePatrol(this.g.miningRoutes!, action.galaxyId)
+      if (resumed) {
+        const mission = [this.g.security.mission, this.g.security.mission2].find(m => m?.routeGalaxyId === action.galaxyId && m.kind === 'patrol')
+        if (mission?.paused && mission.reason === 'paused') {
+          mission.paused = false
+          delete mission.reason
+        }
+      }
+      return resumed ? { ok: true } : { ok: false, reason: 'unassigned' }
+    }
+    if (action.action !== 'enable') return { ok: false, reason: 'invalid-action' }
+    const preview = stationSecurityPreview(this.g.security, this.securityDutyHost(), action.teamIds)
+    if (!preview.ok) return preview
+    const reserveBatches = action.reserveBatches ?? 1
+    const plan = stationGuardSupplies(this.state, this.ctx, preview.entry.shipIds)
+    const minimumStock = Object.fromEntries(Object.entries(plan.need).map(([id, amount]) => [id, amount * reserveBatches]))
+    if (!configureStationMiningRoutePatrol(this.g.miningRoutes!, action.galaxyId, action.teamIds, minimumStock, reserveBatches)) {
+      return { ok: false, reason: 'invalid-action' }
+    }
+    return { ok: true }
+  }
+  private dispatchMiningRoutePatrols() {
+    if (!this.g.active) return
+    if (this.offline) {
+      for (const route of this.g.miningRoutes?.routes ?? []) {
+        if (!route.patrol) continue
+        const mission = [this.g.security.mission, this.g.security.mission2].find(m => m?.routeGalaxyId === route.galaxyId && m.kind === 'patrol')
+        if (mission && mission.phase !== 'returning') {
+          mission.paused = true
+          mission.reason = 'paused'
+          route.patrol.pausedReason = 'offline'
+        }
+      }
+      return
+    }
+    for (const route of this.g.miningRoutes?.routes ?? []) {
+      if (!route.patrol || route.status !== 'contested' || route.patrol.pausedReason
+        || [this.g.security.mission, this.g.security.mission2].some(m => m?.routeGalaxyId === route.galaxyId)) continue
+      const target = !this.g.security.mission ? 'mission' : !this.g.security.mission2 ? 'mission2' : undefined
+      if (!target) continue
+      const preview = stationSecurityPreview(this.g.security, this.securityDutyHost(), route.patrol.teamIds)
+      if (!preview.ok) { route.patrol.pausedReason = 'teams'; continue }
+      const plan = stationGuardSupplies(this.state, this.ctx, preview.entry.shipIds)
+      if (Object.entries(plan.need).some(([id, amount]) =>
+        (this.state.warehouse.items[id] ?? 0) - amount < (route.patrol!.minimumStock[id] ?? 0))) {
+        route.patrol.pausedReason = 'stock'
+        continue
+      }
+      const result = crewDutyCommand(this.g, this.securityDutyHost(), { kind: 'start', missionKind: 'patrol', target,
+        routeGalaxyId: route.galaxyId, teamIds: [...route.patrol.teamIds], trainingShipIds: [] })
+      if (!result.ok) route.patrol.pausedReason = result.reason === 'supplies' ? 'stock' : 'teams'
+    }
+  }
   researchView() { return stationResearchView(this.g.research, this.researchHost) }
   academyView() {
     return { ...stationAcademyView(this.g.academy,this.academyHost), blocked: stationAcademyBlock(this.g.academy, this.academyHost),
@@ -455,7 +538,9 @@ export class PlayerStationGameRuntime {
   }
   refiningItems() { return [...this.ctx.items.values()].flatMap(item => { const recipe = this.refiningHost.recipe(item.id); return recipe ? [{ id: item.id, name: item.name, ...recipe }] : [] }) }
   manufacturingItems() { return stationManufacturingItems(this.state,this.ctx) }
-  belts() { return [...this.ctx.belts.values()].filter(belt => belt.galaxyId === PLAYER_STATION_GALAXY_ID).map(belt => ({ id: belt.id, name: belt.name })) }
+  belts() { return [...this.ctx.belts.values()].filter(belt => belt.galaxyId !== undefined
+    && stationMiningRouteOpen(this.g.miningRoutes!, { belts: this.ctx.belts, galaxies: this.ctx.galaxies, galaxyEdges: this.ctx.galaxyEdges }, belt.id, this.g.security.clockMs))
+    .map(belt => ({ id: belt.id, name: belt.name })) }
 
   recallStationShip(shipId: string): Result {
     if (!this.g.stationShips?.includes(shipId)) return { ok: false, reason: 'station-ship' }
@@ -518,7 +603,9 @@ export class PlayerStationGameRuntime {
           : this.g.academy.active && this.seats(false).every(s=>s.academy) && ['create','promote','plan'].includes(String(action.kind))
             ? {ok:false,reason:'busy'} : stationCrewCommand(this.g.crew, this.crewHost, value as StationCrewAction); break
         case 'security':
-          result = crewDutyCommand(this.g, this.securityDutyHost(), value as StationSecurityAction)
+          result = action.kind === 'route-patrol'
+            ? this.routePatrolCommand(value as StationMiningRoutePatrolAction)
+            : crewDutyCommand(this.g, this.securityDutyHost(), value as StationSecurityAction)
           if (!result.ok) return result
           this.applyReports()
           break
@@ -593,7 +680,7 @@ export class PlayerStationGameRuntime {
     validatePlayerStationFleet(g, this.state.fleet, this.state.shipId, new Set())
     for (const id of Object.keys(g.shipLocks)) if (!this.state.fleet[id] || id === this.state.shipId || !stationShipAvailable(this.state, this.ctx, id, true)) throw new Error('Invalid station ship assignment')
     for (const run of g.mining.runs) {
-      if (!this.ctx.belts.has(run.beltId) || this.ctx.belts.get(run.beltId)?.galaxyId !== PLAYER_STATION_GALAXY_ID || !this.state.fleet[run.shipId]) throw new Error('Invalid station mining content')
+      if (!this.ctx.belts.has(run.beltId) || !stationMiningRouteKnown(g.miningRoutes!, { belts: this.ctx.belts, galaxies: this.ctx.galaxies, galaxyEdges: this.ctx.galaxyEdges }, run.beltId) || !this.state.fleet[run.shipId]) throw new Error('Invalid station mining content')
       this.bill(run.cargo)
     }
     for (const run of g.refining.runs) if (!validStationRefiningRun(this.ctx, run)) throw new Error('Invalid station refining content')
@@ -605,6 +692,20 @@ export class PlayerStationGameRuntime {
       if (!team.shipId) throw new Error('Unbound active station crew')
       const ship = stationCrewShip(this.state, this.ctx, team.shipId)
       if (!ship || ship.tier > team.tier || team.activity === 'training' && !ship.trainingTags.includes(team.course)) throw new Error('Invalid station crew content')
+    }
+    const patrolTeams = new Set<string>()
+    for (const route of g.miningRoutes?.routes ?? []) {
+      if (!route.patrol) continue
+      if (route.clearCount < 1 || route.status !== 'protected' && route.status !== 'contested') throw new Error('Invalid mining route patrol state')
+      const active = [g.security.mission, g.security.mission2].find(m => m?.routeGalaxyId === route.galaxyId && m.kind === 'patrol')
+      for (const id of route.patrol.teamIds) {
+        if (patrolTeams.has(id)) throw new Error('Duplicate mining route patrol team')
+        patrolTeams.add(id)
+        const team = g.crew.teams.find(entry => entry.id === id)
+        if (!team?.shipId || (active ? !active.teamIds.includes(id) || team.activity !== 'mission' : team.activity !== 'idle')) {
+          throw new Error('Invalid mining route patrol crew')
+        }
+      }
     }
   }
   private deliver(action: Record<string, unknown>): Result {
@@ -647,6 +748,7 @@ export class PlayerStationGameRuntime {
   }
   private reconcile() {
     const g = this.g
+    advanceStationMiningRoutes(g.miningRoutes!, g.security.clockMs)
     releaseWorkshop(g)
     releaseField(g)
     // An operator released by the last batch is available to queued manual work at this boundary.
@@ -680,6 +782,7 @@ export class PlayerStationGameRuntime {
     if (g.workshop || g.orders || g.contract) assignWorkshop(this)
     if(g.field)assignField(this)
     reconcileStationCampaign(g.campaign, this.campaignHost)
+    this.dispatchMiningRoutePatrols()
   }
   private freezePower() {
     const g = this.g
@@ -709,7 +812,7 @@ export class PlayerStationGameRuntime {
   }
   private eventDelay() {
     const g = this.g
-    return Math.min(bodyArrivalMs(g.bodyFlights),fieldNext(this),workshopNext(this), g.contract ? contractNext(this) : Infinity, siegeNext(this),frontierNext(g),flightHeld(g,'trade')?Infinity:tradeNext(this),g.frontier.disruption?.service==='berth'?Infinity:dockNext(this),playerStationNextEventMs(g.station, this.host),
+    return Math.min(bodyArrivalMs(g.bodyFlights),fieldNext(this),workshopNext(this), g.contract ? contractNext(this) : Infinity, siegeNext(this),frontierNext(g),flightHeld(g,'trade')?Infinity:tradeNext(this),g.frontier.disruption?.service==='berth'?Infinity:dockNext(this),playerStationNextEventMs(g.station, this.host), stationMiningRoutesNextEventMs(g.miningRoutes!, g.security.clockMs),
       flightHeld(g,'people')?Infinity:stationPopulationNextEventMs(g.population), stationTrainingNextEventMs(g.training, this.trainingHost),
       g.frontier.disruption?.service==='industry'?Infinity:stationRefiningNextEventMs(g.refining, this.refiningHost), stationMiningNextEventMs(g.mining, this.miningHost), stationResearchNextEventMs(g.research, this.researchHost),
       stationDevelopmentNextEventMs(g.development, this.developmentHost), stationAcademyNextEventMs(g.academy, this.academyHost), g.frontier.disruption?.service==='industry'?Infinity:stationManufacturingNextEventMs(g.manufacturing, this.manufacturingHost),
@@ -772,7 +875,7 @@ export class PlayerStationGameRuntime {
           advanceReportedResearch(g.research, this.researchHost, step)
           this.researchClock+=step
           if (this.segmentReady && !g.siege.closed && g.security.guard && !g.security.guard.paused) g.guardServiceMs += step
-          advanceStationCrew(g.crew, this.crewHost, step, true); advanceStationSecurity(g.security, this.securityHost, step); this.applyReports()
+          advanceStationCrew(g.crew, this.crewHost, step, true); advanceStationSecurity(g.security, this.securityHost, step); advanceStationMiningRoutes(g.miningRoutes!, g.security.clockMs); this.applyReports()
           advanceStationAcademy(g.academy, this.academyHost, step)
           advanceStationTraining(g.training, this.trainingHost, step, true)
           if(!flightHeld(g,'people'))advanceStationPopulation(g.population, this.populationHost, step, true)

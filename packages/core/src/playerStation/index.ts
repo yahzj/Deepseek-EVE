@@ -18,6 +18,9 @@ export { createStationRefining, stationRefiningCommand, stationRefiningView, sta
 export type { StationMining, StationMiningRun, StationMiningHost, StationMiningAction, StationMiningReason } from './mining'
 export { createStationMining, stationMiningCommand, stationMiningView, stationMiningBlock,
   advanceStationMining, stationMiningNextEventMs, cleanStationMining } from './mining'
+export type { StationMiningRoutes, StationMiningRoute, StationMiningRouteView } from './miningRoutes'
+export { STATION_MINING_ROUTE_PROTECTION_MS, createStationMiningRoutes, cleanStationMiningRoutes, advanceStationMiningRoutes,
+  stationMiningRoutesNextEventMs, stationMiningRoutesView, stationMiningRouteOpen, stationMiningRouteCanClear } from './miningRoutes'
 export type { StationResearch, StationResearchHost, StationResearchAction, StationResearchReason } from './research'
 export { STATION_FIRST_RESEARCH, createStationResearch, stationResearchCommand, stationResearchView, stationResearchBlock,
   advanceStationResearch, stationResearchNextEventMs, cleanStationResearch } from './research'

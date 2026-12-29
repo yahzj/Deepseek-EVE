@@ -114,7 +114,7 @@ export function advanceGame(
       normalizeTrainingProgress(state)
       if(state.boostAutoRenew)syncBoostRenew(state,ctx)
     }
-    const station = state.playerStation?.active ? new PlayerStationGameRuntime(state, ctx).prepareGameStep() : undefined
+    const station = state.playerStation?.active ? new PlayerStationGameRuntime(state, ctx, { offline: opts?.offline }).prepareGameStep() : undefined
     if (station) {
       step = Math.min(step, Math.max(1, station.until))
       const training = state.skills.queue[0], skill = training && ctx.skills.get(training.skillId)

@@ -42,6 +42,7 @@ export interface PlayerStationGame {
   manufacturing: StationManufacturing
   crew: StationCrew
   security: StationSecurity
+  miningRoutes?: import('./miningRoutes').StationMiningRoutes
   campaign: StationCampaign
   /** 真实副船任务锁；训练、人口运输、采矿、守备及外派不得重复占用。 */
   shipLocks: Record<string, 'population' | 'mining' | 'training' | 'security' | 'dock' | 'trade'>

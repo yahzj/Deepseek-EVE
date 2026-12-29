@@ -135,8 +135,13 @@ export function resultOf(value: unknown): StationSecurityResult {
 }
 
 function details(raw: Record<string, unknown>, missionId: number | undefined) {
-  const { stage, jointId, route, drill, supplyCut, reinforced } = raw
-  const result: Pick<StationSecurityMission, 'route' | 'stage' | 'jointId' | 'drill' | 'supplyCut' | 'reinforced' | 'interdict'> = {}
+  const { stage, jointId, route, routeGalaxyId, drill, supplyCut, reinforced } = raw
+  const result: Pick<StationSecurityMission, 'route' | 'routeGalaxyId' | 'stage' | 'jointId' | 'drill' | 'supplyCut' | 'reinforced' | 'interdict'> = {}
+  if (routeGalaxyId !== undefined) {
+    if (!identity(routeGalaxyId) || raw.kind !== 'clear' && raw.kind !== 'returned' || raw.sourceId !== undefined
+      || stage !== undefined || jointId !== undefined || route !== undefined || drill !== undefined || supplyCut !== undefined || reinforced !== undefined) return invalid()
+    result.routeGalaxyId = routeGalaxyId
+  }
   if (raw.interdict !== undefined) {
     if (raw.interdict !== true || raw.kind !== 'patrol' && raw.kind !== 'returned' || raw.sourceId !== 'ano-pirate-post'
       || raw.oldOrder || raw.result || route || stage || drill || reinforced || !missionId) return invalid()
@@ -262,11 +267,11 @@ export function cleanStationSecurity(value: unknown, host?: Pick<StationSecurity
   for (const slot of SECURITY_SLOTS) {
     const raw = value[slot]
     if (raw === undefined) continue
-    fields(raw, 'teamIds shipIds paused id sourceId kind phase progressMs durationMs stopped reason result completed cellIndex remainder elapsedMs route stage jointId drill supplyCut reinforced legacyHold onWatch oldOrder interdict')
+    fields(raw, 'teamIds shipIds paused id sourceId routeGalaxyId kind phase progressMs durationMs stopped reason result completed cellIndex remainder elapsedMs route stage jointId drill supplyCut reinforced legacyHold onWatch oldOrder interdict')
     if (!integer(raw.id, state.sequence) || raw.id < 1 || !missionKind(raw.kind) || !['outbound', 'operation', 'returning'].includes(String(raw.phase))
       || !integer(raw.durationMs, STATION_SECURITY_JOB_MS) || raw.durationMs < 1 || !integer(raw.progressMs, raw.durationMs - 1)
       || typeof raw.stopped !== 'boolean' || typeof raw.completed !== 'boolean' || (raw.reason !== undefined && !reasons.includes(String(raw.reason)))
-      || (raw.kind === 'escort' ? raw.sourceId !== undefined && (raw.sourceId !== 'ano-harbor-escort' || raw.route !== 'harbor') : !sourceId(raw.sourceId))) return invalid()
+      || (raw.kind === 'escort' ? raw.sourceId !== undefined && (raw.sourceId !== 'ano-harbor-escort' || raw.route !== 'harbor') : raw.routeGalaxyId === undefined && !sourceId(raw.sourceId))) return invalid()
     const phase = raw.phase as StationSecurityMission['phase']
     if ((raw.stopped || raw.completed) && phase !== 'returning') return invalid()
     if (raw.kind === 'escort' && raw.route && raw.completed && (raw.stopped || raw.reason !== undefined)) return invalid()
@@ -278,9 +283,9 @@ export function cleanStationSecurity(value: unknown, host?: Pick<StationSecurity
     if (phase === 'outbound' && (raw.durationMs !== STATION_SECURITY_TRAVEL_MS || raw.result !== undefined || raw.reinforced
       || raw.kind === 'escort' && raw.sourceId !== undefined)) return invalid()
     const result = raw.result === undefined ? undefined : resultOf(raw.result)
-    if (result?.missing || phase === 'operation' && ((!!raw.sourceId&&!raw.onWatch) !== !!result || raw.durationMs !== (raw.kind === 'clear' || result?.outcome === 'defeat'
+    if (result?.missing || phase === 'operation' && (((!!raw.sourceId || !!raw.routeGalaxyId) && !raw.onWatch) !== !!result || raw.durationMs !== (raw.kind === 'clear' || result?.outcome === 'defeat'
       ? result!.durationMs : SECURITY_WORK_MS))) return invalid()
-    if (raw.kind !== 'escort' && phase !== 'returning' && !raw.drill && state.sources.find(source => source.id === raw.sourceId)!.cleared) return invalid()
+    if (raw.kind !== 'escort' && phase !== 'returning' && !raw.drill && raw.sourceId !== undefined && state.sources.find(source => source.id === raw.sourceId)!.cleared) return invalid()
     if (raw.drill && state.sources.some(s => !s.cleared)) return invalid()
     if (raw.cellIndex !== undefined && (!integer(raw.cellIndex, STATION_MAX_CELLS - 1) || raw.kind === 'clear')) return invalid()
     if (!validRemainder(raw.remainder) || (raw.remainder !== undefined && raw.elapsedMs === undefined)) return invalid()
@@ -324,7 +329,7 @@ export function cleanStationSecurity(value: unknown, host?: Pick<StationSecurity
   let previous = 0, previousClock = 0
   const clearedReports = new Set<string>()
   state.reports = value.reports.map(raw => {
-    fields(raw, 'id clockMs kind missionId sourceId teamIds outcome durationMs ammoUsed reward experience materialRisk reason shipIds crewEvents battleMs missing route jointId stage drill supplyCut reinforced interdict')
+    fields(raw, 'id clockMs kind missionId sourceId teamIds outcome durationMs ammoUsed reward experience materialRisk reason shipIds crewEvents battleMs missing route routeGalaxyId jointId stage drill supplyCut reinforced interdict')
     if (!integer(raw.id, state.sequence) || raw.id <= previous || raw.id === a?.id || raw.id === b?.id || !integer(raw.clockMs, state.clockMs) || raw.clockMs < previousClock
       || !['patrol', 'clear', 'escort', 'raid', 'harassment', 'returned'].includes(String(raw.kind)) || !Array.isArray(raw.teamIds)
       || raw.teamIds.length > COMBAT_MAX_SHIPS || !Array.from(raw.teamIds).every(identity) || new Set(raw.teamIds).size !== raw.teamIds.length
@@ -335,7 +340,8 @@ export function cleanStationSecurity(value: unknown, host?: Pick<StationSecurity
     const extra = details(raw, raw.missionId as number | undefined)
     const shipIds = raw.shipIds === undefined ? undefined : list(raw.shipIds)
     if (shipIds && shipIds.length !== raw.teamIds.length) return invalid()
-    if (raw.battleMs !== undefined && (!shipIds || !raw.outcome || !sourceId(raw.sourceId) || !integer(raw.battleMs, raw.durationMs) || raw.battleMs < 1)) return invalid()
+    if (raw.battleMs !== undefined && (!shipIds || !raw.outcome || raw.sourceId !== undefined && !sourceId(raw.sourceId)
+      || raw.sourceId === undefined && raw.routeGalaxyId === undefined || !integer(raw.battleMs, raw.durationMs) || raw.battleMs < 1)) return invalid()
     const crewEvents = raw.crewEvents === undefined ? undefined : events(raw.crewEvents, raw.battleMs as number)
     if (crewEvents) {
       if (!shipIds || !raw.battleMs) return invalid()
@@ -352,7 +358,7 @@ export function cleanStationSecurity(value: unknown, host?: Pick<StationSecurity
         if (!sourceId(raw.sourceId) || raw.missionId !== undefined || !raw.outcome || Object.keys(reward).length
           || raw.experience !== (raw.outcome === 'victory' ? 10 : 3)) return invalid()
       } else {
-        if (raw.missionId === undefined || (raw.kind === 'escort' ? raw.sourceId !== undefined && (raw.sourceId !== 'ano-harbor-escort' || raw.route !== 'harbor') : raw.kind !== 'returned' && !sourceId(raw.sourceId))) return invalid()
+        if (raw.missionId === undefined || (raw.kind === 'escort' ? raw.sourceId !== undefined && (raw.sourceId !== 'ano-harbor-escort' || raw.route !== 'harbor') : raw.kind !== 'returned' && raw.sourceId === undefined && raw.routeGalaxyId === undefined)) return invalid()
         if (raw.kind === 'returned') {
           if (raw.outcome !== undefined || raw.experience !== 0 || Object.keys(reward).length || Object.keys(ammoUsed).length) return invalid()
         } else if (raw.reason && raw.reason !== 'defeat') {
@@ -361,7 +367,7 @@ export function cleanStationSecurity(value: unknown, host?: Pick<StationSecurity
           || (raw.outcome === 'defeat' && Object.keys(reward).length)) return invalid()
       }
     }
-    if (raw.kind === 'clear' && raw.outcome === 'victory' && extra.stage !== 'cutoff' && !extra.drill) {
+    if (raw.kind === 'clear' && raw.outcome === 'victory' && extra.stage !== 'cutoff' && !extra.drill && raw.routeGalaxyId === undefined) {
       if (clearedReports.has(String(raw.sourceId)) || !state.sources.find(source => source.id === raw.sourceId)!.cleared) return invalid()
       clearedReports.add(String(raw.sourceId))
     }

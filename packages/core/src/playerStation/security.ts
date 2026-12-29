@@ -18,7 +18,7 @@ const success = { ok: true } as const
 const active = (state: StationSecurity, id: StationSecuritySourceId) => state.sources.some(s => s.id === id && !s.cleared)
 const reserved = (state: StationSecurity, id: string) => SECURITY_SLOTS.some(slot => {
   const m = state[slot]
-  return m && m.kind !== 'escort' && m.sourceId === id && m.phase !== 'returning'
+  return m && m.kind !== 'escort' && (m.sourceId === id || m.routeGalaxyId === id) && m.phase !== 'returning'
 })
 export function report(state: StationSecurity, entry: Omit<StationSecurityReport, 'id' | 'clockMs'>): void {
   state.reports.push({ ...entry, id: ++state.sequence, clockMs: state.clockMs })
@@ -77,13 +77,15 @@ function returnHome(mission: StationSecurityMission, reason?: StationSecurityRea
   if (reason) { mission.stopped = true; mission.reason = reason }
 }
 function launch(state: StationSecurity, entry: Deployment, kind: StationSecurityMission['kind'],
-  source?: StationSecuritySourceId): StationSecurityMission {
+  source?: StationSecuritySourceId, routeGalaxyId?: string): StationSecurityMission {
   return { ...entry, id: ++state.sequence, kind, ...(source ? { sourceId: source } : {}),
+    ...(routeGalaxyId ? { routeGalaxyId } : {}),
     phase: 'outbound', progressMs: 0, durationMs: STATION_SECURITY_TRAVEL_MS, stopped: false, completed: false }
 }
 function missionInfo(m: StationSecurityMission) {
   return { missionId: m.id, ...(m.interdict && { interdict:true as const }), teamIds: [...m.teamIds], shipIds: [...m.shipIds],
     ...(m.sourceId ? { sourceId: m.sourceId } : {}), ...(m.route ? { route: m.route } : {}),
+    ...(m.routeGalaxyId ? { routeGalaxyId: m.routeGalaxyId } : {}),
     ...(m.stage ? { stage: m.stage, jointId: m.jointId } : {}), ...(m.drill ? { drill: true } : {}),
     ...(m.supplyCut !== undefined ? { supplyCut: m.supplyCut } : {}), ...(m.reinforced ? { reinforced: true } : {}) }
 }
@@ -142,17 +144,26 @@ export function stationSecurityCommand(state: StationSecurity, host: StationSecu
     let selected: StationSecuritySourceId | undefined
     if (action.kind === 'start') {
       if (!missionKind(action.missionKind)) return fail('invalid-action')
+      if (action.routeGalaxyId !== undefined) {
+        const routeMission = action.missionKind === 'clear' || action.missionKind === 'patrol'
+        if (!routeMission || action.sourceId !== undefined || !identity(action.routeGalaxyId)
+          || (action.missionKind === 'clear' ? !host.routeClearAvailable?.(action.routeGalaxyId) : !host.routePatrolAvailable?.(action.routeGalaxyId))
+          || reserved(state, action.routeGalaxyId)) return fail('source')
+        if (action.interdict || action.route !== undefined) return fail('invalid-action')
+      }
       if (action.interdict !== undefined && (action.interdict !== true || !host.frontier || action.missionKind !== 'patrol'
         || action.sourceId !== 'ano-pirate-post' || !state.sources[1].surveyed)) return fail('source')
       if (action.missionKind === 'escort') {
-        if (action.sourceId !== undefined || (action.route !== undefined && !['local', 'harbor'].includes(action.route))) return fail('source')
+        if (action.sourceId !== undefined || action.routeGalaxyId !== undefined || (action.route !== undefined && !['local', 'harbor'].includes(action.route))) return fail('source')
       } else {
         if (action.route !== undefined) return fail('invalid-action')
-        selected = action.sourceId === undefined && action.missionKind === 'patrol' ? state.sources.find(s => !s.cleared && !reserved(state, s.id))?.id
-          : sourceId(action.sourceId) ? action.sourceId : undefined
-        if (!selected) return fail('source')
-        if (!active(state, selected)) return fail('cleared')
-        if (reserved(state, selected)) return fail('busy')
+        if (action.routeGalaxyId === undefined) {
+          selected = action.sourceId === undefined && action.missionKind === 'patrol' ? state.sources.find(s => !s.cleared && !reserved(state, s.id))?.id
+            : sourceId(action.sourceId) ? action.sourceId : undefined
+          if (!selected) return fail('source')
+          if (!active(state, selected)) return fail('cleared')
+          if (reserved(state, selected)) return fail('busy')
+        }
       }
     }
     const preview = stationSecurityPreview(state, host, action.teamIds)
@@ -165,7 +176,7 @@ export function stationSecurityCommand(state: StationSecurity, host: StationSecu
     if (cost && !host.take(cost)) { host.releaseTeams(assigned.teamIds); return fail('supplies') }
     if (action.kind === 'guard') state.guard = assigned
     else {
-      const mission = launch(state, assigned, action.missionKind, selected)
+      const mission = launch(state, assigned, action.missionKind, selected, action.routeGalaxyId)
       if (action.interdict) mission.interdict = true
       if (action.missionKind === 'escort') mission.route = action.route ?? 'local'
       if (cellIndex !== undefined) mission.cellIndex = cellIndex
@@ -190,6 +201,7 @@ export function stationSecurityCommand(state: StationSecurity, host: StationSecu
     const mission = state[slot]!
     // 旧战果已经付过弹药，必须沿原作业结清，不能用中止覆盖。
     if (mission.legacyHold && mission.result) return fail('busy')
+    if (mission.routeGalaxyId && mission.kind === 'patrol') host.routePatrolFailed?.(mission.routeGalaxyId, 'stopped')
     if (waiting(mission) && state.mission?.id === mission.jointId && state.mission) abort(state, host, state.mission, 'stopped')
     else abort(state, host, mission, 'stopped')
     return success
@@ -252,16 +264,25 @@ function missingStock(host: StationSecurityHost, cost: Record<string, number>) {
 function arrive(state: StationSecurity, host: StationSecurityHost, slot: SecuritySlot, m: StationSecurityMission) {
   const reason = checkDuty(state, host, slot)
   if (reason) return abort(state, host, m, reason)
-  if (host.frontier && !m.oldOrder && m.kind !== 'clear') m.onWatch = true
+  if (host.frontier && !m.oldOrder && m.kind !== 'clear' && !m.routeGalaxyId) m.onWatch = true
   else if (m.route === 'harbor' && active(state, 'ano-harbor-escort')) m.sourceId = 'ano-harbor-escort'
-  if (m.sourceId && !m.onWatch) {
-    if (!m.drill && !active(state, m.sourceId)) return abort(state, host, m, 'cleared')
-    if (!m.supplyCut && reinforced(state, m.sourceId)) m.reinforced = true
-    const result = resultOf(host.resolve([...m.teamIds], m.sourceId,
+  const combatSource = m.routeGalaxyId ? 'ano-pirate-post' as const : m.sourceId
+  if (combatSource && !m.onWatch) {
+    if (!m.routeGalaxyId && !m.drill && !active(state, combatSource)) return abort(state, host, m, 'cleared')
+    if (m.routeGalaxyId) {
+      const available = m.kind === 'patrol' ? host.routePatrolAvailable?.(m.routeGalaxyId, m.shipIds) : host.routeClearAvailable?.(m.routeGalaxyId)
+      if (!available) {
+        if (m.kind === 'patrol') host.routePatrolFailed?.(m.routeGalaxyId, 'stock')
+        return abort(state, host, m, m.kind === 'patrol' ? 'supplies' : 'source')
+      }
+    }
+    if (!m.routeGalaxyId && !m.supplyCut && reinforced(state, combatSource)) m.reinforced = true
+    const result = resultOf(host.resolve([...m.teamIds], combatSource,
       { owned: slot, reinforced: !!m.reinforced, supplyCut: !!m.supplyCut,
+        ...(m.routeGalaxyId ? { routeGalaxyId: m.routeGalaxyId } : {}),
         ...(host.frontier && m.kind === 'clear' && !m.drill ? { stronghold: true } : {}) }))
     if (result.missing || !host.take(result.ammoUsed!)) return abort(state, host, m, 'supplies', result.missing ?? missingStock(host, result.ammoUsed!))
-    if(m.kind==='clear'&&!m.drill&&result.destroyed)host.garrisonLoss?.(m.sourceId,result.destroyed)
+    if(m.kind==='clear'&&!m.drill&&!m.routeGalaxyId&&result.destroyed)host.garrisonLoss?.(combatSource,result.destroyed)
     m.result = result
   }
   m.phase = 'operation'; m.progressMs = 0
@@ -288,6 +309,10 @@ function complete(state: StationSecurity, host: StationSecurityHost, m: StationS
     if (m.kind === 'patrol') target.surveyed = true
     if (m.kind === 'clear' && !cutoff) target.cleared = true
   }
+  if (victory && m.routeGalaxyId && !m.drill) {
+    if (m.kind === 'patrol') host.routePatrolled?.(m.routeGalaxyId, result!)
+    else host.routeCleared?.(m.routeGalaxyId, result!)
+  } else if (!victory && m.routeGalaxyId && m.kind === 'patrol' && !m.drill) host.routePatrolFailed?.(m.routeGalaxyId, 'defeat')
   if (cutoff && state.mission2?.jointId === m.id && waiting(state.mission2)) state.mission2.supplyCut = victory
   report(state, { ...missionInfo(m), kind: m.kind, outcome: victory ? 'victory' : 'defeat',
     durationMs: m.elapsedMs ?? m.durationMs, ammoUsed: spent(m, host), reward, experience: m.drill ? 0 : victory ? 20 : 5,
