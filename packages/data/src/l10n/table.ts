@@ -6231,6 +6231,8 @@ export const L10N: Readonly<Record<string, L10nEntry>> = {
   "core.shipyard.053": { zh: "该船有自定义名——入仓会清掉它。", en: "That ship has a custom name — moving it into storage clears the name." },
   "core.shipyard.054": { zh: "这艘船不能入仓。", en: "That ship cannot be moved into storage." },
   "core.shipyard.060": { zh: "{p1} 已转入空间站，等待舰员团队使用。", en: "{p1} was transferred to the station for a crew team." },
+  "core.shipyard.061": { zh: "空间站尚未建成。", en: "The station is not built yet." },
+  "core.shipyard.062": { zh: "空间站舰船库存已满。", en: "The station ship stock is full." },
   "core.shipyard.021": { zh: "主控在虫洞里战沉——已由同队的 {p1} 在洞内接任主控。", en: "The command ship was lost inside the wormhole — {p1} from the same team takes over as command." },
   "core.shipyard.022": { zh: "驾驶中的舰船正被 AI 执勤占用——已自动改派驾驶 {p1}。", en: "The piloted ship is tied up by an AI task — {p1} was assigned to pilot instead." },
   "core.shipyard.023": { zh: "舰队里找不到正在驾驶的舰船——已自动改派驾驶 {p1}。", en: "The piloted ship could not be found in the fleet — {p1} was assigned to pilot instead." },

@@ -21,6 +21,7 @@ import { countWare, removeWare } from './inventory'
 import { quickRepairFactor } from './repair'
 import { noteOfflineRepairKits } from './offlineCombatStats'
 import { plugBlockReasonOf } from './plugs'
+import { PLAYER_STATION_SHIP_STOCK_MAX } from './playerStation/gameTypes'
 import {
   noteShipWreck,
   reinforceChanceOfFitted,
@@ -789,7 +790,8 @@ export function unstoreShip(state: GameState, defId: string, ctx: SimContext): C
 
 export function transferStoredShipToStation(state: GameState, defId: string, ctx: SimContext): CommandResult {
   const station = state.playerStation
-  if (!station?.active || !station.station.built) return { ok: false, error: '空间站尚未建成。', errorId: 'core.shipyard.060' }
+  if (!station?.active || !station.station.built) return { ok: false, error: '空间站尚未建成。', errorId: 'core.shipyard.061' }
+  if ((station.stationShips?.length ?? 0) >= PLAYER_STATION_SHIP_STOCK_MAX) return { ok: false, error: '空间站舰船库存已满。', errorId: 'core.shipyard.062' }
   const n = shipStoredCount(state, defId)
   if (n <= 0) return { ok: false, error: '舰船仓库里没有这一型。', errorId: 'core.shipyard.011' }
   const def = ctx.ships.get(defId)

@@ -84,6 +84,18 @@ describe('舰船仓库（2026-09-14 船长）', () => {
     expect(runtime.recallStationShip(stationed[0]!)).toEqual({ ok: true })
     expect(state.playerStation!.stationShips).toEqual([])
   })
+  it('空间站转入会拒绝未建成空间站和超出库存上限', () => {
+    const beforeBuild = world()
+    beforeBuild.state.playerStation = createPlayerStationGame()
+    expect(transferStoredShipToStation(beforeBuild.state, 'big', beforeBuild.ctx)).toMatchObject({ ok: false, errorId: 'core.shipyard.061' })
+
+    const full = world()
+    const station = createPlayerStationGame()
+    station.active = station.discovered = station.station.built = true
+    station.stationShips = Array.from({ length: 64 }, (_, index) => `station-${index}`)
+    full.state.playerStation = station
+    expect(transferStoredShipToStation(full.state, 'big', full.ctx)).toMatchObject({ ok: false, errorId: 'core.shipyard.062' })
+  })
   it('空间站召回会阻断主控、任务锁和在役舰员队伍占用', () => {
     const { state, ctx } = world()
     const station = createPlayerStationGame()
@@ -99,6 +111,9 @@ describe('舰船仓库（2026-09-14 船长）', () => {
     station.shipLocks[stationed] = 'dock'
     expect(runtime.recallStationShip(stationed)).toEqual({ ok: false, reason: 'busy' })
     delete station.shipLocks[stationed]
+    station.population.plan = { shipId: stationed, remaining: 1, stopped: false }
+    expect(runtime.recallStationShip(stationed)).toEqual({ ok: false, reason: 'busy' })
+    delete station.population.plan
     station.crew.teams.push({ shipId: stationed } as typeof station.crew.teams[number])
     expect(runtime.recallStationShip(stationed)).toEqual({ ok: false, reason: 'crew' })
   })

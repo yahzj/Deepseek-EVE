@@ -460,7 +460,8 @@ export class PlayerStationGameRuntime {
   recallStationShip(shipId: string): Result {
     if (!this.g.stationShips?.includes(shipId)) return { ok: false, reason: 'station-ship' }
     if (shipId === this.state.shipId || this.g.shipLocks[shipId]) return { ok: false, reason: 'busy' }
-    if (this.g.crew.teams.some(team => !team.archived && team.shipId === shipId)) return { ok: false, reason: 'crew' }
+    if (this.g.population.plan?.shipId === shipId) return { ok: false, reason: 'busy' }
+    if (this.g.crew.teams.some(team => team.shipId === shipId)) return { ok: false, reason: 'crew' }
     this.g.stationShips = this.g.stationShips.filter(id => id !== shipId)
     return { ok: true }
   }

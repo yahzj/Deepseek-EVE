@@ -18,7 +18,7 @@ import { stationCourseLoad } from './training'
 import { validateStationJobs } from './residentJobs'
 import { STATION_SECURITY_MIN_ESCORT_MS } from './security'
 import { STATION_ADVANCED_RESEARCH } from './research'
-import type { PlayerStationGame } from './gameTypes'
+import { PLAYER_STATION_SHIP_STOCK_MAX, type PlayerStationGame } from './gameTypes'
 import type { PlayerFacilityKind } from './types'
 import { createPlayerStation } from './runtime'
 import { cleanPlayerStation } from './save'
@@ -260,7 +260,7 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
     })
   }
   if (raw.stationShips !== undefined) {
-    if (!Array.isArray(raw.stationShips) || raw.stationShips.length > 64 || !state.active || !station.built
+    if (!Array.isArray(raw.stationShips) || raw.stationShips.length > PLAYER_STATION_SHIP_STOCK_MAX || !state.active || !station.built
       || new Set(raw.stationShips).size !== raw.stationShips.length) return invalid('station ships')
     state.stationShips = raw.stationShips.map(id => {
       if (!identity(id)) return invalid('station ship identity')

@@ -11,6 +11,8 @@ import type { StationCrew } from './crew'
 import type { StationSecurity } from './security'
 import type { StationCampaign } from './campaign'
 
+export const PLAYER_STATION_SHIP_STOCK_MAX = 64
+
 /** 正式第二阶段只存运行账，库存/真实舰船仍在GameState原位置。 */
 export interface PlayerStationGame {
   version: 1 | 2

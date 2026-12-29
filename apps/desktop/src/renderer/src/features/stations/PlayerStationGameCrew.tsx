@@ -457,7 +457,7 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
       <h4 className="app-player-station-label">{text('ui.playerStationGame.crew.stationShips')}</h4>
       {stationedShips.map(ship => <div className="app-player-station-actions" key={ship.id}>
         <span>{ship.name}</span>
-        <button type="button" className="app-btn" disabled={!!view.teams.some(team => team.shipId === ship.id) || !!runtime.g.shipLocks[ship.id]}
+        <button type="button" className="app-btn" disabled={!!view.teams.some(team => team.shipId === ship.id) || !!runtime.g.shipLocks[ship.id] || runtime.g.population.plan?.shipId === ship.id}
           onClick={() => onCommand('crew', { kind: 'recall-ship', shipId: ship.id })}>{text('ui.playerStationGame.crew.recallShip')}</button>
       </div>)}
     </section>}
