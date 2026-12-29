@@ -113,6 +113,10 @@ export function PlayerStationPopulationPanel(props: StationPopulationPanelProps)
   const units = plan ? Math.max(0, (plan.stopped ? 0 : pending) - view.reserved) : validCount ? Math.max(0, count - view.protected) : 0
   const materials = plan ? view.revivalBill : receptionPreview(view.revivalBill, draft)
   const supplied = receptionSupply(materials, draft.goal === undefined ? view.dormant : units).total
+  const revivalRows = materials.map(row => ({
+    ...row,
+    missing: Math.max(0, units * row.need - Math.max(0, row.available - row.floor) - row.sourceAvailable - row.inTransit),
+  }))
   return <section className="app-player-station app-player-station-population" aria-label={text('ui.playerStation.populationTitle')}>
     <header className="app-player-station-head">
       <h3 className="app-player-station-title"><Users size={17} aria-hidden="true" />{text('ui.playerStation.populationTitle')}</h3>
@@ -135,6 +139,16 @@ export function PlayerStationPopulationPanel(props: StationPopulationPanelProps)
       <strong>{text('ui.stationPopulationPlan.009', { p1: score.total, p2: score.threshold, p3: score.base, p4: score.target })}</strong>
       {view.missing.length > 0 && <span className="is-missing">{text('ui.stationPopulationPlan.010', { p1: view.missing.length })}</span>}
     </div>}
+    {remaining > 0 && <table className="app-player-station-bill app-player-station-revival-bill" data-revival-materials="">
+      <caption>{text('ui.playerStation.revivalBill')} · {text('ui.playerStationGame.residents.batch', { p1: units })}</caption>
+      <thead><tr><th scope="col">{text('ui.playerStation.material')}</th><th scope="col">{text('ui.playerStation.need')}</th>
+        <th scope="col">{text('ui.playerStation.missing')}</th></tr></thead>
+      <tbody>{revivalRows.map(row => <tr key={row.itemId}>
+        <th scope="row">{row.itemName}</th>
+        <td>{NUMBER.format(row.need)}</td>
+        <td className={row.missing > 0 ? 'is-missing' : undefined}>{text('ui.playerStation.missing')} {NUMBER.format(row.missing)}</td>
+      </tr>)}</tbody>
+    </table>}
     {!plan && !remaining ? <span className="app-dim">{text('ui.playerStationGame.residents.empty')}</span> : !plan ? <>
     <div className="app-player-station-actions">
       {score && <label className="app-player-station-field">{text('ui.stationPopulationPlan.011')}
@@ -235,14 +249,5 @@ export function PlayerStationPopulationPanel(props: StationPopulationPanelProps)
     {view.jobs && <PlayerStationResidentJobs jobs={view.jobs} text={text} onCommand={onCommand} size={view.people.length}
       construction={props.construction} additionalOccupations={props.additionalOccupations} />}
     {(view.residents > 0 || view.reserved > 0) && <Roster {...props} />}
-    <table className="app-player-station-bill app-player-station-revival-bill">
-      <caption>{text('ui.playerStation.revivalBill')} · {text('ui.playerStationGame.residents.batch', { p1: units })}</caption>
-      <thead><tr><th scope="col">{text('ui.playerStation.material')}</th><th scope="col">{text('ui.playerStationGame.residents.cost')}</th>
-        <th scope="col">{text('ui.playerStation.available')}</th><th scope="col">{text('ui.playerStation.sourceMaterials')}</th>
-        <th scope="col">{text('ui.playerStationGame.residents.missing')}</th></tr></thead>
-      <tbody>{materials.map(row => <tr key={row.itemId}><th scope="row">{row.itemName}</th><td>{NUMBER.format(row.need)}</td>
-        <td>{NUMBER.format(Math.max(0, row.available - row.floor))}</td><td>{NUMBER.format(row.sourceAvailable)}</td>
-        <td>{NUMBER.format(Math.max(0, units * row.need - Math.max(0, row.available - row.floor) - row.sourceAvailable - row.inTransit))}</td></tr>)}</tbody>
-    </table>
   </section>
 }
