@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { BedDouble, BookOpen, ChevronRight, ClipboardList, Clock, FlaskConical, GraduationCap, Hammer, HeartPulse,
   Pickaxe, Route, Shield, Ship, Truck, Users, UsersRound, Zap } from 'lucide-react'
-import type { PlayerStationGameRuntime as Runtime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import { LessonCard } from '../../ui/LessonCard'
 import { sessionPick, setSessionPick } from '../../ui/sessionView'
 import { stationText as text } from './PlayerStationGameSupport'
 import { sectionLabel, type SectionOf, type StationSection } from './StationSections'
 import { stationRequirement, type StationMilestones } from './stationMilestones'
 import type { StationTab } from './PlayerStationGamePage'
+import { stationLessonGoal } from './stationLessonGoal'
+export { stationLessonGoal } from './stationLessonGoal'
 
 type Destination = { [T in StationTab]: { tab: T; section: SectionOf<T> } }[StationTab]
 type Lesson = { id: string; Icon: typeof Route; title: string; body: string } & (Destination | { tab?: never; section?: never })
@@ -29,48 +30,6 @@ const lessons: Lesson[] = [
   { id: 'defend', Icon: Shield, title: 'ui.stationLesson.029', body: 'ui.stationLesson.109', tab: 'security', section: 'defense' },
   { id: 'watch', Icon: ClipboardList, title: 'ui.stationLesson.031', body: 'ui.stationLesson.110', tab: 'construction', section: 'watch' },
 ]
-
-interface Progress {
-  runtime: Runtime
-  milestones: StationMilestones
-  view: ReturnType<Runtime['view']>
-  summary: ReturnType<Runtime['supplyView']>
-  population: ReturnType<Runtime['populationView']>
-  training: ReturnType<Runtime['trainingView']>
-}
-
-export function stationLessonGoal({ runtime, milestones, view, summary, population, training }: Progress) {
-  const { g } = runtime
-  const goal = (id: string, note?: string) => ({ id, note })
-  if (!g.active) return goal('start')
-  if (!view.built) {
-    if (view.bodyPaused || view.project?.paused) return goal('frame', text('ui.stationLesson.049'))
-    if (!view.bodyApproved) return goal('frame')
-    if (view.project) return goal('plan', text('ui.stationLesson.052'))
-    if (summary.waiting) return goal('haul', text('ui.stationLesson.051'))
-    if (summary.missing.length) return goal('stock', text('ui.stationLesson.050', { p1: summary.missing.length }))
-    return goal('haul')
-  }
-  if (milestones.alert) return goal('defend')
-  for (const [kind, id] of [['power', 'power'], ['life-support', 'life'], ['service', 'service']] as const) {
-    if (milestones.facilities.has(kind)) continue
-    if (g.plan?.queue.some(job => job.facility === kind)) return goal('plan', text('ui.stationLesson.054'))
-    const project = view.projects.find(job => job.kind === kind)
-    return goal(id, project && text('ui.stationLesson.053', { p1: text(view.facilityOptions[kind].nameId) }))
-  }
-  if (!view.receptionReady) return goal('service', text('ui.stationLesson.111'))
-  if (!population.residents) return population.plan || population.trip || population.reserved
-    ? goal('arrival', text('ui.stationLesson.057')) : goal('receive')
-  if (milestones.full) return goal('watch')
-  if (!training.engineers || !training.researchers) {
-    if (!training.ordinary && !training.active && !population.plan && population.freeBeds > 0) return goal('receive', text('ui.stationLesson.058'))
-    return goal('staff')
-  }
-  if (!milestones.scienceStarted) return goal('lab', !milestones.facilities.has('research') ? text('ui.stationLesson.061') : undefined)
-  if (!g.mining.runs.length && !g.history.refiningPeak && !g.history.manufacturingPeak) return goal('industry')
-  if (milestones.allows('crew') && !g.crew.teams.length) return goal('crew')
-  return goal('watch')
-}
 
 type Props = {
   milestones: StationMilestones
