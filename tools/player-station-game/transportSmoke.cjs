@@ -16,8 +16,10 @@ async function transportSmoke({ layout, width, page, boot, dismiss, text, report
   const activity = '[data-station-fleet="activity"]'
   const open = async () => {
     await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
+    await dismiss(page)
     await page.tap('[data-station-section="logistics"]')
     await page.wait('!!document.querySelector(\'[data-station-panel="logistics"]\')')
+    await dismiss(page)
   }
   await boot('transport', layout, width, true, true, {
     announcement: ANNOUNCEMENTS[0]?.id ?? '', save: serializeSaveFile(state, Date.now()),

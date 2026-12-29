@@ -34,7 +34,7 @@ function matrix(suite) {
     const id = `${layout}-${width}`
     const names = []
     if (preview && suite !== 'supply') names.push('preview-growth')
-    if (preview && suite !== 'handover' && suite !== 'supply') names.push('first-task-lesson')
+    if (preview && suite !== 'handover' && suite !== 'supply') names.push('first-task-lesson', 'station-lesson')
     if (preview && suite !== 'handover') names.push('scan', 'switch', 'supply')
     if (preview && suite !== 'handover' && suite !== 'supply') names.push('resident')
     if (debug && width === 1366) names.push('unexplored-debug', 'discovered-debug')

@@ -16,7 +16,7 @@ const base = { suite: 'all', jobs: 2, target: resolve('web'), output: resolve('s
 const layouts = ['classic-1366', 'classic-390', 'modern-1366', 'modern-390']
 const handover = ['preview-growth']
 const supply = ['scan', 'switch', 'supply']
-const preview = [...handover, ...supply, 'resident']
+const preview = [...handover, 'first-task-lesson', 'station-lesson', ...supply, 'resident']
 const debug = ['ready-debug', 'wheel-debug', 'handover-debug', 'crew-debug', 'source-debug', 'discovered-normal']
 const transport = ['transport']
 
@@ -42,9 +42,9 @@ it('保留默认两套、指定构建优先级、运输合成档目录及互斥�
 })
 
 for (const [suite, names, total] of [
-  ['handover', handover, 4], ['supply', supply, 12], ['preview', preview, 20],
-  ['debug', debug, 28], ['transport', transport, 4], ['both', [...preview, ...debug], 48],
-  ['all', [...preview, ...debug, ...transport], 52],
+  ['handover', handover, 4], ['supply', supply, 12], ['preview', preview, 28],
+  ['debug', debug, 28], ['transport', transport, 4], ['both', [...preview, ...debug], 56],
+  ['all', [...preview, ...debug, ...transport], 60],
 ] as const) {
   it(`${suite} 精确覆盖 ${total} 组，保留桌面专属项且同一视口只执行一次`, () => {
     const plan: Shard[] = matrix(suite)
@@ -79,7 +79,7 @@ it.each([1, 2, 3, 4])('全局最多同时运行 %i 片，独立输出并按计�
   expect(active).toBe(0)
   expect(saved.size).toBe(4)
   expect(report).toMatchObject({ ...base, jobs, success: true, coverage: { complete: true }, failures: [], ownedPid: 1, url: 'test-classic-1366' })
-  expect(report.cases).toHaveLength(52)
+  expect(report.cases).toHaveLength(60)
   expect(report.screenshots).toEqual(layouts.map(id => join(base.output, id, 'film.png')))
   expect(report.saveTouches).toEqual(layouts.map(name => ({ name })))
   expect(report.shards.map((s: { report: string }) => s.report)).toEqual(layouts.map(id => join(base.output, id, 'report.json')))
@@ -94,9 +94,9 @@ it('总数正确仍拒绝重复、遗漏、未知用例以及分片间互换', a
     }
   })
   expect(bad.success).toBe(false)
-  expect(bad.cases).toHaveLength(52)
-  expect(bad.coverage).toMatchObject({ complete: false, missing: ['classic-1366-preview-growth', 'classic-1366-switch'],
-    duplicates: ['classic-1366-scan'], unexpected: ['unknown'] })
+  expect(bad.cases).toHaveLength(60)
+  expect(bad.coverage).toMatchObject({ complete: false, missing: ['classic-1366-preview-growth', 'classic-1366-station-lesson'],
+    duplicates: ['classic-1366-first-task-lesson'], unexpected: ['unknown'] })
   const swapped = await runMatrix({ ...base, suite: 'transport' }, (shard: Shard, part: Report) => {
     pass(shard, part)
     part.cases[0].case = layouts[3 - layouts.indexOf(shard.id)] + '-transport'

@@ -414,6 +414,7 @@ async function runPreview({ layout, width, handoverOnly, supplyOnly, page, boot,
     })()`)
     assert(found, '导航缺失 ' + label)
     await page.tap('[data-wh-journey-action]')
+    await page.wait(`document.querySelector('[data-wh-journey-action]')?.classList.contains('is-active')`)
   }
 
   async function tasks() {
@@ -473,11 +474,33 @@ async function runPreview({ layout, width, handoverOnly, supplyOnly, page, boot,
     report.cases.push({ case: `${layout}-${width}-first-task-lesson`, first, total, replay: !!await page.js(`!!document.querySelector(${JSON.stringify(review)})`) })
   }
 
+  async function stationLesson() {
+    const marker = 'whale:station-smoke:station-lesson'
+    if (await page.js(`sessionStorage.getItem(${JSON.stringify(marker)}) === '1'`)) return
+    const dialog = '.wh-lesson-dialog[role="dialog"]'
+    const trigger = '[data-station-lesson]'
+    await waitFor(trigger)
+    if (!await page.js(`!!document.querySelector(${JSON.stringify(dialog)})`)) await page.tap(trigger)
+    await page.wait(`!!document.querySelector(${JSON.stringify(dialog)})`)
+    const first = await page.js(`document.querySelector(${JSON.stringify(dialog + ' .ex-ob-count')})?.textContent.trim() ?? ''`)
+    assert.equal(first, '1 / 1', '空间站教程没有按当前目标分卡')
+    await page.tap(`${dialog} .ex-ob-actions > .ex-ob-btn.is-quiet`)
+    await page.wait(`!document.querySelector(${JSON.stringify(dialog)})`)
+    await page.tap(trigger)
+    await page.wait(`!!document.querySelector(${JSON.stringify(dialog)})`)
+    assert.equal(await page.js(`document.querySelector(${JSON.stringify(dialog + ' .ex-ob-count')})?.textContent.trim()`), '1 / 1', '空间站教程无法重看当前卡')
+    await page.tap(`${dialog} .ex-ob-actions > .ex-ob-btn.is-quiet`)
+    await page.wait(`!document.querySelector(${JSON.stringify(dialog)})`)
+    await page.js(`sessionStorage.setItem(${JSON.stringify(marker)}, '1')`)
+    report.cases.push({ case: `${layout}-${width}-station-lesson`, first, steps: 1, replay: true })
+  }
+
   async function enterFromTasks() {
     await tasks()
     await page.tap(ENTRY)
     await waitFor(PANEL)
     await isolation(true)
+    if (!supplyOnly) await stationLesson()
   }
 
   async function enterFromCard() {
@@ -507,6 +530,7 @@ async function runPreview({ layout, width, handoverOnly, supplyOnly, page, boot,
   }
 
   async function progress(status, trips) {
+    await dismiss(page)
     await page.tap('[data-station-section="logistics"]')
     await includes(PROGRESS, text(status === 'stopping' ? 'ui.stationTransport.017' : `ui.playerStationGame.supply.${status}`))
     await includes(PROGRESS + ' strong', text('ui.stationTransport.026').replace('{p1}', '').replace('{p2}', String(trips)).trim())
@@ -577,9 +601,20 @@ async function runPreview({ layout, width, handoverOnly, supplyOnly, page, boot,
   }
 
   async function supply(layout, width, discovered) {
-    await page.text(CONTENT, text('ui.playerStationGame.activate'))
+    await dismiss(page)
+    const lessonDialog = '.wh-lesson-dialog[role="dialog"]'
+    if (await page.js(`!!document.querySelector(${JSON.stringify(lessonDialog)})`)) {
+      await page.tap(`${lessonDialog} .ex-ob-actions > .ex-ob-btn.is-quiet`)
+      await page.wait(`!document.querySelector(${JSON.stringify(lessonDialog)})`)
+    }
+    const activateLabel = text('ui.playerStationGame.activate')
+    await page.wait(`!![...document.querySelectorAll(${JSON.stringify(CONTENT + ' button')})].find(button=>button.textContent.trim()===${JSON.stringify(activateLabel)})`)
+    await page.js(`(()=>{document.querySelector('[data-wh-journey-action]')?.removeAttribute('data-wh-journey-action');const el=[...document.querySelectorAll(${JSON.stringify(CONTENT + ' button')})].find(button=>button.textContent.trim()===${JSON.stringify(activateLabel)});if(!el)throw Error('按钮不存在');el.setAttribute('data-wh-journey-action','1')})()`)
+    await page.tap('[data-wh-journey-action]')
     await waitFor(PANEL)
+    await dismiss(page)
     await page.text(PANEL, text('ui.playerStation.approve'))
+    await dismiss(page)
     await page.tap('[data-station-section="logistics"]')
     const choice = '[data-station-dispatch="ships"] input[value="whale-king"]'
     assert.equal(await count(START + ':disabled'), 1)

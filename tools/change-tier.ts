@@ -43,7 +43,7 @@ async function main() {
   const file = join(root, 'tools/_ui-artifacts/verify/last.json')
   const snapshot = () => fingerprint(root, collect())
   console.log('计划 ' + (checks.join('、') || '无需自动检查'))
-  if (checks.includes('station:browser')) console.log('浏览器全套 52 组，最多 ' + jobs + ' 路，已包含交班和单船续运')
+  if (checks.includes('station:browser')) console.log('浏览器全套 60 组，最多 ' + jobs + ' 路，已包含教程分卡、交班和单船续运')
   if (result.tests.length) console.log('专项 ' + result.tests.join('、'))
   if (!values.final && !result.tests.length && (tier === 'T1' || tier === 'T2'))
     console.log('受影响专项可用 --test 指定。最终验收和发布前用 --final 执行整库与构建。')

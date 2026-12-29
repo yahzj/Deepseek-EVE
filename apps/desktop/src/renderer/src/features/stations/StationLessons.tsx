@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BedDouble, BookOpen, ChevronRight, ClipboardList, Clock, FlaskConical, GraduationCap, Hammer, HeartPulse,
   Pickaxe, Route, Shield, Ship, Truck, Users, UsersRound, Zap } from 'lucide-react'
 import type { PlayerStationGameRuntime as Runtime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import { LessonCard } from '../../ui/LessonCard'
+import { sessionPick, setSessionPick } from '../../ui/sessionView'
 import { stationText as text } from './PlayerStationGameSupport'
 import { sectionLabel, type SectionOf, type StationSection } from './StationSections'
 import { stationRequirement, type StationMilestones } from './stationMilestones'
@@ -79,35 +80,47 @@ type Props = {
 }
 
 export function StationLessons({ milestones, built, goal, go }: Props) {
-  const [start, setStart] = useState<number | null>(null)
+  const [open, setOpen] = useState(false)
+  const prompted = useRef<string>()
   const current = lessons.findIndex(item => item.id === goal.id)
   const label = text('ui.lesson.008')
-  const title = text(lessons[current].title)
-  const close = () => setStart(null)
-  const early = !milestones.resident || milestones.alert
+  const lesson = lessons[current] ?? lessons[0]
+  const title = text(lesson.title)
+  const lessonKey = `station.lesson.${lesson.id}`
+  const close = () => {
+    setOpen(false)
+    setSessionPick(lessonKey, 'seen')
+  }
+  useEffect(() => {
+    if (!go || prompted.current === lesson.id) return
+    const initial = prompted.current === undefined
+    prompted.current = lesson.id
+    if (initial && lesson.id === 'watch') {
+      setSessionPick(lessonKey, 'seen')
+      return
+    }
+    if (sessionPick(lessonKey) !== 'seen') {
+      setSessionPick(lessonKey, 'seen')
+      setOpen(true)
+    }
+  }, [go, lesson.id, lessonKey])
+  const available = lesson.tab && go && milestones.allows(lesson.tab, lesson.section)
+  const need = !go ? 'ui.stationLesson.059'
+    : lesson.tab && !available ? stationRequirement(lesson.tab, lesson.section, built) : undefined
   return <>
     <button type="button" className="app-btn is-small wh-station-lesson" data-station-lesson={goal.id}
-      aria-haspopup="dialog" onClick={() => setStart(current)} title={goal.note ?? title}>
-      <BookOpen size={15} aria-hidden />{go && early ? text('ui.stationLesson.048', { p1: title }) : label}
+      aria-haspopup="dialog" onClick={() => setOpen(true)} title={goal.note ?? title}>
+      <BookOpen size={15} aria-hidden />{text('ui.stationLesson.048', { p1: title })}
     </button>
-    {start !== null && <LessonCard label={label} initialStep={start}
-      onClose={close} steps={lessons.map(({ title, body, Icon, tab, section }, i) => {
-        const available = tab && go && milestones.allows(tab, section)
-        const need = !go ? 'ui.stationLesson.059' : tab && !available ? stationRequirement(tab, section, built) : undefined
-        return {
-          title: text(title), body: text(body), Icon,
-          extra: move => <>
-            {i === current && <strong className="ex-ob-wallet">{goal.note ?? text('ui.lesson.009')}</strong>}
-            {available && <button type="button" className="ex-ob-link" onClick={() => { close(); go(tab, section) }}>
-              {text('ui.FirstTasks.029', { p1: sectionLabel(tab, section, built) })}<ChevronRight size={14} aria-hidden />
-            </button>}
-            {need && i > 0 && <p className="app-dim">{text('ui.lesson.010')} · {text(need)}</p>}
-            <div className="wh-lesson-shortcuts">
-              {i > 0 && <button className="ex-ob-link" type="button" onClick={() => move(0)}>{text('ui.lesson.007')}</button>}
-              {i !== current && <button className="ex-ob-link" type="button" onClick={() => move(current)}>{text('ui.stationLesson.060')}</button>}
-            </div>
-          </>,
-        }
-      })} />}
+    {open && <LessonCard label={label} onClose={close} steps={[{
+      title: text(lesson.title), body: text(lesson.body), Icon: lesson.Icon,
+      extra: <>
+        <strong className="ex-ob-wallet">{goal.note ?? text('ui.lesson.009')}</strong>
+        {available && <button type="button" className="ex-ob-link" onClick={() => { close(); go(lesson.tab, lesson.section) }}>
+          {text('ui.FirstTasks.029', { p1: sectionLabel(lesson.tab, lesson.section, built) })}<ChevronRight size={14} aria-hidden />
+        </button>}
+        {need && <p className="app-dim">{text('ui.lesson.010')} · {text(need)}</p>}
+      </>,
+    }]} />}
   </>
 }

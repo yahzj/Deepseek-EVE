@@ -53,7 +53,8 @@ async function screenshot(page, name) {
 async function dismiss(page) {
   const flagship = '.app-modal-mask .app-modal-head:has(.app-report-title) > button'
   const log = '.app-log-side:not(.is-collapsed) .app-log-head-right button'
-  const popups = [flagship, '.app-comm-pop .app-comms-eave-extra button', '.app-comm-mask .app-comm-foot button', '.app-modal-mask .app-comms-eave-extra button']
+  const popups = [flagship, '.wh-lesson-dialog .ex-ob-actions > .ex-ob-btn.is-quiet',
+    '.app-comm-pop .app-comms-eave-extra button', '.app-comm-mask .app-comm-foot button', '.app-modal-mask .app-comms-eave-extra button']
   const deadline = Date.now() + 20_000
   let quiet = 0
   while (Date.now() < deadline) {
@@ -321,6 +322,7 @@ async function main() {
       assert.equal(before.playerStation?.active ?? false, false)
       await page.text(CONTENT, text('ui.playerStationGame.activate'))
       await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
+      await dismiss(page)
       const activated = await page.snapshot()
       assert.equal(activated.playerStation.active, true)
       assert.equal(await page.js(`!!document.querySelector(${JSON.stringify(CHRONICLE)})`), false, '未建成主体不显示养成目标')
@@ -329,6 +331,7 @@ async function main() {
       assert(activated.playerStation.population.people.every(person => person.status === 'dormant'), '激活凭空复苏人口')
       await page.text(PANEL, text('ui.playerStation.approve'))
       await page.wait('window.__whExpeditionTest.snapshot().playerStation.station.bodyApproved')
+      await dismiss(page)
       const approved = await page.snapshot()
       assert.deepEqual(assets(approved), assets(activated), '批准主体提前扣料或发放资产')
       await page.tap('[data-station-section="logistics"]')
@@ -370,6 +373,7 @@ async function main() {
       const openStation = async () => {
         await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
         await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
+        await dismiss(page)
       }
       await boot('ready', layout, width)
       await openStation()
@@ -521,6 +525,7 @@ async function main() {
       await fs.writeFile(path.join(OUTPUT, `${layout}-${width}-source-save.json`), sourceFixture.save)
       await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
       await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
+      await dismiss(page)
       await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.population'))
       await page.wait(`!!document.querySelector(${JSON.stringify(PANEL + ' .app-player-station-population')})`)
       await checkRawIds(page)
