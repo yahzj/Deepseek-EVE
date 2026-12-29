@@ -447,7 +447,7 @@ export class PlayerStationGameRuntime {
   shipsView() {
     return Object.keys(this.state.fleet).map(id => {
       const ship = stationCrewShip(this.state, this.ctx, id)
-      return { id, name: shipDisplayName(this.state, this.ctx, id), flagship:ship?.flagship,crewAvailable:ship?.crewAvailable, available: this.g.sourceShips?.includes(id) || this.shipFree(id), auxiliary: id !== this.state.shipId,
+      return { id, name: shipDisplayName(this.state, this.ctx, id), flagship:ship?.flagship, stationed: this.g.stationShips?.includes(id) ?? false, crewAvailable:ship?.crewAvailable, available: this.g.sourceShips?.includes(id) || this.shipFree(id), auxiliary: id !== this.state.shipId,
         freeM3: Math.max(0, cargoCapacityM3Of(this.state, this.ctx, id) - cargoUsedM3Of(this.state, this.ctx, id)),
         location: this.g.sourceShips?.includes(id) ? 'source' as const : this.g.shipLocks[id] || !ship?.home ? 'elsewhere' as const : 'home' as const,
         tier: ship?.tier ?? 1, trainingTags: ship?.trainingTags ?? [] }
@@ -456,6 +456,14 @@ export class PlayerStationGameRuntime {
   refiningItems() { return [...this.ctx.items.values()].flatMap(item => { const recipe = this.refiningHost.recipe(item.id); return recipe ? [{ id: item.id, name: item.name, ...recipe }] : [] }) }
   manufacturingItems() { return stationManufacturingItems(this.state,this.ctx) }
   belts() { return [...this.ctx.belts.values()].filter(belt => belt.galaxyId === PLAYER_STATION_GALAXY_ID).map(belt => ({ id: belt.id, name: belt.name })) }
+
+  recallStationShip(shipId: string): Result {
+    if (!this.g.stationShips?.includes(shipId)) return { ok: false, reason: 'station-ship' }
+    if (shipId === this.state.shipId || this.g.shipLocks[shipId]) return { ok: false, reason: 'busy' }
+    if (this.g.crew.teams.some(team => !team.archived && team.shipId === shipId)) return { ok: false, reason: 'crew' }
+    this.g.stationShips = this.g.stationShips.filter(id => id !== shipId)
+    return { ok: true }
+  }
 
   command(domain: string, value: unknown): Result {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, reason: 'invalid-action' }
@@ -504,8 +512,10 @@ export class PlayerStationGameRuntime {
         case 'academy': result = action.kind === 'assign' && (this.crewSeatBusy() || this.coursePlansFull()) ? { ok: false, reason: 'busy' }
           : stationAcademyCommand(this.g.academy, this.academyHost, value as StationAcademyAction); break
         case 'manufacturing': result = stationManufacturingCommand(this.g.manufacturing, this.manufacturingHost, value as StationManufacturingAction, true); break
-        case 'crew': result = this.g.academy.active && this.seats(false).every(s=>s.academy) && ['create','promote','plan'].includes(String(action.kind))
-          ? {ok:false,reason:'busy'} : stationCrewCommand(this.g.crew, this.crewHost, value as StationCrewAction); break
+        case 'crew': result = action.kind === 'recall-ship' && typeof action.shipId === 'string'
+          ? this.recallStationShip(action.shipId)
+          : this.g.academy.active && this.seats(false).every(s=>s.academy) && ['create','promote','plan'].includes(String(action.kind))
+            ? {ok:false,reason:'busy'} : stationCrewCommand(this.g.crew, this.crewHost, value as StationCrewAction); break
         case 'security':
           result = crewDutyCommand(this.g, this.securityDutyHost(), value as StationSecurityAction)
           if (!result.ok) return result

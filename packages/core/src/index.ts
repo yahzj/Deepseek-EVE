@@ -582,6 +582,7 @@ export {
   shipStorable,
   storeShip,
   unstoreShip,
+  transferStoredShipToStation,
 } from './shipyard'
 export type { FleetRepairPlan, FleetRepairResult } from './shipyard'
 

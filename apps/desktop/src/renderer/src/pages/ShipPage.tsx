@@ -587,6 +587,11 @@ export function ShipPage({
     if (!r.ok) onToast(cmdText(r) || tr('ui.ShipPage.193'), true)
     else onToast(tr("ui.ShipPage.155"))
   }
+  function doStationTransfer(defId: string): void {
+    const r = engine.transferStoredShipToStationAt(defId)
+    if (!r.ok) onToast(cmdText(r) || tr('ui.ShipPage.193'), true)
+    else onToast(tr('ui.ShipPage.202'))
+  }
   function doSellStored(defId: string): void {
     const r = engine.sellStoredShipAt(defId)
     setStoreSellId(null)
@@ -1198,6 +1203,12 @@ export function ShipPage({
                             >
                               {tr("ui.ShipPage.048")}
                             </button>
+                            {state.playerStation?.active && state.playerStation.station.built ? <button
+                              className="app-btn is-small"
+                              disabled={stored <= 0}
+                              title={stored > 0 ? tr('ui.ShipPage.203') : tr("ui.ShipPage.047")}
+                              onClick={() => doStationTransfer(def.id)}
+                            >{tr('ui.ShipPage.204')}</button> : null}
                             <button
                               className="app-btn is-small"
                               disabled={stored <= 0}

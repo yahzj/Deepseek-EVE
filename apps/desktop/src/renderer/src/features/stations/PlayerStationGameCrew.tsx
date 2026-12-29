@@ -315,6 +315,7 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
   const [query, setQuery] = useState(''), [filter, setFilter] = useState<Filter>('all')
   const [selectedId, setSelectedId] = useState('')
   const ships = runtime.shipsView(), raw = runtime.crewView()
+  const stationedShips = ships.filter(ship => ship.stationed)
   const display = crewForDisplay(text, runtime.g.crew)
   const view = { ...raw, teams: raw.teams.map(display),
     retraining: { ...raw.retraining, history: raw.retraining.history.map(display) } }
@@ -452,6 +453,14 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
       </li>)}</ol>}</CrewPages>
     </details>}
     </div>
+    {!!stationedShips.length && <section className="app-player-station-actions">
+      <h4 className="app-player-station-label">{text('ui.playerStationGame.crew.stationShips')}</h4>
+      {stationedShips.map(ship => <div className="app-player-station-actions" key={ship.id}>
+        <span>{ship.name}</span>
+        <button type="button" className="app-btn" disabled={!!view.teams.some(team => team.shipId === ship.id) || !!runtime.g.shipLocks[ship.id]}
+          onClick={() => onCommand('crew', { kind: 'recall-ship', shipId: ship.id })}>{text('ui.playerStationGame.crew.recallShip')}</button>
+      </div>)}
+    </section>}
     <section hidden={!show('create')}>
       <h4 className="app-player-station-label">{text('ui.playerStationGame.crew.create')}</h4>
       <div className="app-player-station-actions">

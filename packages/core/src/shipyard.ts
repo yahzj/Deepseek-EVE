@@ -786,3 +786,18 @@ export function unstoreShip(state: GameState, defId: string, ctx: SimContext): C
   })
   return { ok: true }
 }
+
+export function transferStoredShipToStation(state: GameState, defId: string, ctx: SimContext): CommandResult {
+  const station = state.playerStation
+  if (!station?.active || !station.station.built) return { ok: false, error: '空间站尚未建成。', errorId: 'core.shipyard.060' }
+  const n = shipStoredCount(state, defId)
+  if (n <= 0) return { ok: false, error: '舰船仓库里没有这一型。', errorId: 'core.shipyard.011' }
+  const def = ctx.ships.get(defId)
+  if (!def) return { ok: false, error: `未知舰船：${defId}。`, errorId: 'core.shipyard.012', errorParams: { p1: defId } }
+  state.shipStore![defId] = n - 1
+  if (state.shipStore![defId] <= 0) delete state.shipStore![defId]
+  const uid = addShipToFleet(state, defId)
+  station.stationShips = [...new Set([...(station.stationShips ?? []), uid])]
+  addLog(state, 'fleet', `${shipDisplayName(state, ctx, uid)} 已转入空间站，等待舰员团队使用。`, 'core.shipyard.060', { p1: shipDisplayName(state, ctx, uid) })
+  return { ok: true }
+}

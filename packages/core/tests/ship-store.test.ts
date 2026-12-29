@@ -34,8 +34,11 @@ import {
   shipStorable,
   shipStoredCount,
   storeShip,
+  transferStoredShipToStation,
   unstoreShip,
 } from '../src/shipyard'
+import { createPlayerStationGame } from '../src/playerStation/gameSave'
+import { PlayerStationGameRuntime } from '../src/playerStation/gameRuntime'
 import {
   cancelOrder,
   listSellHolding,
@@ -65,6 +68,40 @@ function world(): { state: GameState; ctx: SimContext } {
 }
 
 describe('舰船仓库（2026-09-14 船长）', () => {
+  it('空间站库存转移与召回：真实舰船 UID 可存档往返，召回释放驻站标记', () => {
+    const { state, ctx } = world()
+    const station = createPlayerStationGame()
+    station.active = station.discovered = station.station.built = true
+    state.playerStation = station
+    const uid = addShipToFleet(state, 'big')
+    expect(storeShip(state, uid, ctx).ok).toBe(true)
+    expect(transferStoredShipToStation(state, 'big', ctx).ok).toBe(true)
+    const stationed = state.playerStation!.stationShips!
+    expect(stationed).toHaveLength(1)
+    expect(state.fleet[stationed[0]!]).toBeDefined()
+    expect(loadSaveFile(serializeSaveFile(state, 0)).state.playerStation?.stationShips).toEqual(stationed)
+    const runtime = new PlayerStationGameRuntime(state, ctx)
+    expect(runtime.recallStationShip(stationed[0]!)).toEqual({ ok: true })
+    expect(state.playerStation!.stationShips).toEqual([])
+  })
+  it('空间站召回会阻断主控、任务锁和在役舰员队伍占用', () => {
+    const { state, ctx } = world()
+    const station = createPlayerStationGame()
+    station.active = station.discovered = station.station.built = true
+    state.playerStation = station
+    const stationed = addShipToFleet(state, 'big')
+    station.stationShips = [stationed]
+    const runtime = new PlayerStationGameRuntime(state, ctx)
+
+    station.stationShips = [state.shipId]
+    expect(runtime.recallStationShip(state.shipId)).toEqual({ ok: false, reason: 'busy' })
+    station.stationShips = [stationed]
+    station.shipLocks[stationed] = 'dock'
+    expect(runtime.recallStationShip(stationed)).toEqual({ ok: false, reason: 'busy' })
+    delete station.shipLocks[stationed]
+    station.crew.teams.push({ shipId: stationed } as typeof station.crew.teams[number])
+    expect(runtime.recallStationShip(stationed)).toEqual({ ok: false, reason: 'crew' })
+  })
   it('① 入仓：舰队 -1、仓库 +1，同型堆叠计数（不建新键）', () => {
     const { state, ctx } = world()
     expect(state.fleet['sh-falconet']).toBeDefined()

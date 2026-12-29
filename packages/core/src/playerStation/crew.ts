@@ -106,6 +106,7 @@ type CrewBulkAction =
   | { kind: 'bulk'; operation: 'create'; tier: CrewTier; ships: { shipId: string; name?: string }[] }
   | { kind: 'bulk'; operation: 'restore'; bindings: { teamId: string; shipId: string }[] }
 export type StationCrewAction = RetrainingAction | CrewBulkAction | { kind: 'create'; shipId: string; name?: string; tier?: CrewTier; members?: number[] }
+  | { kind: 'recall-ship'; shipId: string }
   | CareerAction
   | ({ kind: 'batch'; teamIds: string[] } & CrewPlan)
   | { kind: 'restore'; teamId: string; shipId: string; members?: number[] }

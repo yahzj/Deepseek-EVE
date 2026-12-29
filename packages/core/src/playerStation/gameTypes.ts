@@ -48,6 +48,8 @@ export interface PlayerStationGame {
   delivery?: { shipId: string; target: 'body' | 'source' | 'recovery' | 'return'; cargo: Record<string, number>; progressMs: number; durationMs: number }
   /** 保护返送后停在来源站的实际副船，仍占船，真实空返或人口接续后离开。 */
   sourceShips?: string[]
+  /** 从舰船仓库转入、供空间站舰员使用的真实副船。 */
+  stationShips?: string[]
   rewardedReportId: number
   guardServiceMs: number
   history: { refiningPeak: number; manufacturingPeak: number; crewGrowthPeak: number; escortsReturned: number; defensesWon: number }

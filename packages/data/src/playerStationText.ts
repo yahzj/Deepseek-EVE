@@ -94,6 +94,8 @@ export const PLAYER_STATION_TEXT_IDS: Readonly<Record<string, string>> = {
   "ui.playerStationGame.crew.targetShip": "ui.playerStation.092",
   "ui.playerStationGame.crew.shipTier": "ui.playerStation.093",
   "ui.playerStationGame.crew.create": "ui.playerStation.094",
+  "ui.playerStationGame.crew.stationShips": "ui.playerStation.640",
+  "ui.playerStationGame.crew.recallShip": "ui.playerStation.641",
   "ui.playerStationGame.crew.empty": "ui.playerStation.095",
   "ui.playerStationGame.crew.blocked.training": "ui.playerStation.096",
   "ui.playerStationGame.crew.blocked.seat": "ui.playerStation.097",

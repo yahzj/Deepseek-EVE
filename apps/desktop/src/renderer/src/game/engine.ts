@@ -120,6 +120,7 @@ import {
   shipDisplayName,
   storeShip,
   unstoreShip,
+  transferStoredShipToStation,
   setBattleDesire,
   pendingBattleRangeView,
   confirmBattleRange,
@@ -2175,6 +2176,12 @@ export class GameEngine {
       void this.persist()
       this.notify()
     }
+    return res
+  }
+
+  transferStoredShipToStationAt(defId: string): CommandResult {
+    const res = transferStoredShipToStation(this.state, defId, this.ctx)
+    if (res.ok) { void this.persist(); this.notify() }
     return res
   }
 

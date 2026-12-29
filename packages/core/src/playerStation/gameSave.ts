@@ -83,7 +83,7 @@ export function createPlayerStationGame(): PlayerStationGame {
 /** 无内容上下文的真实舰队交叉检查；不创建替身船，也不修剪冲突任务。 */
 export function validatePlayerStationFleet(game: PlayerStationGame, fleet: Readonly<Record<string, unknown>>, mainId: string, foreignBusyIds: ReadonlySet<string>): void {
   checkRefitFleet(game, fleet, mainId, foreignBusyIds)
-  const ids = new Set([...Object.keys(game.shipLocks), ...game.crew.teams.flatMap(team => team.shipId ? [team.shipId] : []), ...game.mining.runs.map(run => run.shipId),
+  const ids = new Set([...Object.keys(game.shipLocks), ...(game.stationShips ?? []), ...game.crew.teams.flatMap(team => team.shipId ? [team.shipId] : []), ...game.mining.runs.map(run => run.shipId),
     ...(game.population.plan ? [game.population.plan.shipId] : []), ...(game.population.trip ? [game.population.trip.shipId] : []),
     ...(game.delivery ? [game.delivery.shipId] : []), ...(game.security.guard?.shipIds ?? []), ...(game.security.mission?.shipIds ?? []),...(game.security.mission2?.shipIds ?? [])])
   for (const id of ids) {
@@ -96,7 +96,7 @@ export function validatePlayerStationFleet(game: PlayerStationGame, fleet: Reado
 /** 缺字段保留旧档语义；字段存在时任一坏账拒绝整档，不清空已投入资产。 */
 export function cleanPlayerStationGame(value: unknown): PlayerStationGame | undefined {
   if (value === undefined) return undefined
-  const raw = fields(value, 'version discovered active station population training refining mining research development academy manufacturing crew security campaign shipLocks sourceShips delivery bodyFlights rewardedReportId guardServiceMs history plan trade dock association frontier siege workshopVersion workshop orders contract scienceVersion recoveryVersion field')
+  const raw = fields(value, 'version discovered active station population training refining mining research development academy manufacturing crew security campaign shipLocks sourceShips stationShips delivery bodyFlights rewardedReportId guardServiceMs history plan trade dock association frontier siege workshopVersion workshop orders contract scienceVersion recoveryVersion field')
   if (raw.recoveryVersion !== undefined && raw.recoveryVersion !== 1) return invalid('recovery version')
   if(raw.scienceVersion!==undefined && raw.scienceVersion!==1 || raw.field!==undefined && raw.scienceVersion!==1)return invalid('science version')
   if (raw.workshopVersion !== undefined && raw.workshopVersion !== 1
@@ -257,6 +257,14 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
     state.sourceShips = raw.sourceShips.map(id => {
       if (!identity(id)) return invalid('source ship identity')
       claim(id, 'population'); return id
+    })
+  }
+  if (raw.stationShips !== undefined) {
+    if (!Array.isArray(raw.stationShips) || raw.stationShips.length > 64 || !state.active || !station.built
+      || new Set(raw.stationShips).size !== raw.stationShips.length) return invalid('station ships')
+    state.stationShips = raw.stationShips.map(id => {
+      if (!identity(id)) return invalid('station ship identity')
+      return id
     })
   }
   if (population.trip) claim(population.trip.shipId, 'population')
