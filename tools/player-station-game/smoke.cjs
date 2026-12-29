@@ -375,6 +375,40 @@ async function main() {
         await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
         await dismiss(page)
       }
+      const populationSelects = async () => {
+        await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.population'))
+        await page.tap('[data-station-section="reception"]')
+        await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="reception"] .app-player-station-population')`)
+        const marked = await page.js(`(()=>{const selects=[...document.querySelectorAll(${JSON.stringify(`${PANEL}[data-station-panel="reception"] .app-player-station-population select`)})];if(selects.length<2)return false;selects[0].setAttribute('data-station-select-probe','mode');selects[1].setAttribute('data-station-select-probe','ship');return selects.map(select=>({value:select.value,options:select.options.length}))})()`)
+        assert(marked && marked.length >= 2, '接手居民下拉框缺失')
+        const change = async (selector, label) => {
+          const state = await page.js(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});return {value:el?.value,values:[...el?.options??[]].filter(option=>!option.disabled).map(option=>option.value)}})()`)
+          assert(state.value && state.values.length > 1, `${label} 没有可切换选项`)
+          const next = state.values.find(value => value !== state.value)
+          assert(next, `${label} 没有其他选项`)
+          const index = state.values.indexOf(next)
+          if (page.touch) {
+            await page.tap(selector)
+            await page.wait('!!document.querySelector(".app-mob-sel")')
+            await page.tap(`.app-mob-sel .app-mob-sel-opt:nth-child(${index + 1})`)
+          } else {
+            await page.js(`document.querySelector(${JSON.stringify(selector)}).focus()`)
+            const press = async (key, windowsVirtualKeyCode) => {
+              for (const type of ['rawKeyDown', 'keyUp']) {
+                await page.send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode })
+              }
+            }
+            await press('Home', 36)
+            for (let i = 0; i < index; i++) await press('ArrowDown', 40)
+          }
+          await page.wait(`document.querySelector(${JSON.stringify(selector)})?.value===${JSON.stringify(next)}`)
+          return { from: state.value, to: next }
+        }
+        const mode = await change('[data-station-select-probe="mode"]', '接手方式')
+        const ship = await change('[data-station-select-probe="ship"]', '转运副船')
+        await checkRawIds(page)
+        return { mode, ship, touch: page.touch }
+      }
       await boot('ready', layout, width)
       await openStation()
       const hudLabels = await page.js(`[...document.querySelectorAll('.app-player-station-hud dt')].map(dt=>dt.textContent.trim())`)
@@ -401,7 +435,8 @@ async function main() {
         document.querySelector('${CONTENT} [role="tab"][data-station-tab][aria-selected="true"]')?.textContent.trim()===${JSON.stringify(productionLabel)}`)
       assert.equal(await page.js(`document.querySelector(${JSON.stringify(PANEL)}).scrollTop`), 0, '从发展目标跳转后保留了上一页的滚动位置')
       const tabs = await checkTabs(layout, width)
-      report.cases.push({ case: currentCase, tabs, earlyDeclarationDisabled: true, goalLinkFocusAndScroll: true })
+      const populationSelection = await populationSelects()
+      report.cases.push({ case: currentCase, tabs, earlyDeclarationDisabled: true, goalLinkFocusAndScroll: true, populationSelection })
 
       await boot('wheel', layout, width)
       await openStation()

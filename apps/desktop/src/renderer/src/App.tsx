@@ -126,6 +126,14 @@ const MOB_SIZE_DEAD_PX = 8
 const MOB_BIG_CHANGE_PX = 96
 const MOB_RESIZE_SETTLE_MS = 300
 
+function commitMobileSelectValue(select: HTMLSelectElement, value: string): void {
+  const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
+  if (setter) setter.call(select, value)
+  else select.value = value
+  select.dispatchEvent(new Event('input', { bubbles: true }))
+  select.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 export function App({ engine, embeddedMobileViewport = false }: { engine: GameEngine; embeddedMobileViewport?: boolean }) {
   useMarketRelay(engine)
   useThemeBootstrap()
@@ -1634,10 +1642,9 @@ async function applyLayoutAndReload(): Promise<void> {
                 className={`app-mob-sel-opt${o.value === mobSel.sel ? ' is-sel' : ''}`}
                 onClick={() => {
                   const cur = mobSel
-                  setMobSel(null)
                   if (!cur || !cur.el.isConnected) return
-                  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set?.call(cur.el, o.value)
-                  cur.el.dispatchEvent(new Event('change', { bubbles: true }))
+                  commitMobileSelectValue(cur.el, o.value)
+                  setMobSel(null)
                 }}
               >
                 {o.label}
