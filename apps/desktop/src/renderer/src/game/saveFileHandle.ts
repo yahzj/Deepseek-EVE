@@ -17,15 +17,20 @@ let writable = false
 let paused = false
 let generation = 0
 const PAUSED_KEY = 'whale:idle:file-paused'
-const fileOperations = createSaveQueue()
+let fileOperations = createSaveQueue()
 const pendingOriginals = new WeakMap<FileSystemFileHandle, string>()
+
+function resetFileOperations(): void {
+  fileOperations = createSaveQueue()
+}
 
 export function saveFileWriteToken(): number { return generation }
 export function boundFilePaused(): boolean { return paused && (handle !== null || restoring !== null) }
-export function pauseBoundFile(persist = true): void {
+export function pauseBoundFile(persist = true, resetQueue = false): void {
   writable = false
   paused = true
   generation++
+  if (resetQueue) resetFileOperations()
   if (!persist) return
   try { window.localStorage.setItem(PAUSED_KEY, '1') }
   catch (err) { console.warn('本次文件写入已暂停，未能记录暂停状态。', err) }
@@ -158,7 +163,7 @@ export async function bindSaveFile(currentSave: string | null): Promise<{ ok: bo
     }
     await fileOperations(async () => {
       if (token !== generation || picked !== handle) throw new Error(tr('ui.saveReconnect.009'))
-      await readHandle(picked)
+      await readHandle(picked, token)
       if (token !== generation || picked !== handle) throw new Error(tr('ui.saveReconnect.009'))
       if (currentSave !== null) await writeHandle(picked, currentSave)
       if (token !== generation || picked !== handle) throw new Error(tr('ui.saveReconnect.009'))
@@ -181,7 +186,7 @@ export async function reconnectSaveFile(): Promise<SaveFileReconnectResult> {
       const state = await h.requestPermission({ mode: 'readwrite' })
       if (state !== 'granted') return { ok: false, error: tr('ui.saveGuard.019') }
     }
-    const text = await fileOperations(() => readHandle(h))
+    const text = await fileOperations(() => readHandle(h, token))
     if (token !== generation || h !== handle) return { ok: false }
     return { ok: true, name: h.name, text, token }
   } catch (err) {
@@ -193,6 +198,7 @@ export async function unbindSaveFile(): Promise<{ ok: boolean; error?: string }>
   writable = false
   paused = false
   generation++
+  resetFileOperations()
   handle = null
   restored = true
   try {
@@ -241,11 +247,13 @@ function rememberOriginal(h: FileSystemFileHandle, text: string) {
   if (stationBackupStamp(text) === undefined) pendingOriginals.delete(h)
   else pendingOriginals.set(h, text)
 }
-async function readHandle(h: FileSystemFileHandle): Promise<string> {
+async function readHandle(h: FileSystemFileHandle, token = generation): Promise<string> {
   const file = await h.getFile()
+  if (token !== generation || h !== handle) throw new Error(tr('ui.saveReconnect.009'))
   if (file.size > 10 * 1024 * 1024) throw new Error(tr('ui.storage.006'))
   const raw = typeof file.arrayBuffer === 'function'
     ? new TextDecoder('utf-8', { ignoreBOM: true }).decode(await file.arrayBuffer()) : await file.text()
+  if (token !== generation || h !== handle) throw new Error(tr('ui.saveReconnect.009'))
   rememberOriginal(h, raw)
   return raw.replace(/^\uFEFF/, '')
 }
@@ -256,7 +264,7 @@ export async function checkReconnectFile(token: number, expected: string, replac
     const target = handle
     try {
       if (!(await queryPermission(target))) return { ok: false, error: tr('ui.saveGuard.019') }
-      const text = await readHandle(target)
+      const text = await readHandle(target, token)
       if (token !== generation || target !== handle) return { ok: false, error: tr('ui.saveReconnect.009') }
       if (text !== expected) return { ok: false, changed: true, text, token, name: target.name }
       const original = pendingOriginals.get(target)
@@ -276,7 +284,7 @@ export async function resumeEquivalentFile(token: number, expected: string): Pro
     const target = handle
     try {
       if (!(await queryPermission(target))) return { ok: false, error: tr('ui.saveGuard.019') }
-      const text = await readHandle(target)
+      const text = await readHandle(target, token)
       if (token !== generation || target !== handle) return { ok: false, error: tr('ui.saveReconnect.009') }
       if (text !== expected) return { ok: false, changed: true, text, token, name: target.name }
       const original = pendingOriginals.get(target)
@@ -299,7 +307,7 @@ export async function readFromBoundFile(persistPause = true): Promise<string | n
   if (token !== generation || h !== handle) return null
   if (!permitted) { pauseBoundFile(persistPause); return null }
   try {
-    const text = await fileOperations(() => readHandle(h))
+    const text = await fileOperations(() => readHandle(h, token))
     if (token !== generation || h !== handle) return null
     writable = true
     return text.length > 0 ? pendingOriginals.get(h) ?? text : null

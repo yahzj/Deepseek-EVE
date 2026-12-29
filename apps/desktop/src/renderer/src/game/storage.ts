@@ -161,7 +161,7 @@ const localStorageBridge: WhaleApi = {
       const suspend = (reason: 'timeout' | 'different') => {
         if (token !== saveFileWriteToken()) return
         const writer = canWriteSave()
-        pauseBoundFile(writer)
+        pauseBoundFile(writer, reason === 'timeout')
         if (writer) noteSaveFileWriteFailed(saveFileWriteToken(), reason)
       }
       const fileText = await withDeadline(readFromBoundFile(canWriteSave()), BOUND_FILE_READ_MS, () => suspend('timeout'))

@@ -106,6 +106,17 @@ describe('浏览器主档和绑定文件的提交边界', () => {
     expect((await reopened.saveFile.status()).connected).toBe(false)
   })
 
+  it('同一文件在另一浏览器占用时，读取超时不会永久堵住云档写入', async () => {
+    const b = browser(), { saveBridge, expire } = b.open()
+    b.read.mockImplementationOnce(async () => await new Promise<string>(() => {}))
+    const load = saveBridge.load()
+    await flush()
+    expire()
+    expect(await load).toBe(before)
+    await expect(saveBridge.save(next)).resolves.toBe(true)
+    expect(b.entries.get(SAVE)).toBe(next)
+  })
+
   it('恢复文件句柄失败后先用浏览器，恢复访问时保留两份不同的进度', async () => {
     const b = browser()
     b.change(later)
