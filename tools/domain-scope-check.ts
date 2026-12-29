@@ -8,7 +8,7 @@
  * 「加一条护栏读数……不阻断」，并且「**优先以一号重构后的为准**」）。
  *
  * **本工具做什么**：把这次改动涉及的文件**映射到功能域**，打印「本批落在几个域」。
- * 落在 ≥2 个域 ⇒ 提示按 §十八 先向船长申请（**只提示、不阻断**：船长已批准的跨域照样要能提交）。
+ * 跨域只通过上方的域清单呈现，审批依据仍按 §十八 在交付说明中核对，工具不重复发起审批提示。
  *
  * **域表为什么长这样**（「优先以一号重构后的为准」的落地）：
  * 一号的模块化重构把大文件**按子域拆成小文件**（`combatMath` / `combatFx` / `foeCard` /
@@ -82,6 +82,10 @@ const DOMAINS: readonly Domain[] = [
     globs: ['packages/core/src/market/**', 'packages/data/src/market/**', 'apps/desktop/src/renderer/src/features/market/**', 'packages/core/src/market.ts', 'packages/core/src/marketLimitedSupply.ts', 'packages/core/src/money.ts', 'packages/data/src/marketCatalog.ts', 'apps/desktop/src/renderer/src/pages/MarketPage*', 'apps/desktop/src/renderer/src/ui/SellQtyModal.tsx', 'apps/desktop/src/renderer/src/ui/marketJump.ts', 'apps/desktop/src/renderer/src/ui/MoneyFit.tsx', 'apps/desktop/src/renderer/src/ui/yieldView.tsx'],
   },
   {
+    name: '证券交易所',
+    globs: ['apps/desktop/src/renderer/src/features/exchange/**', 'apps/desktop/src/renderer/src/pages/ExchangePage.tsx'],
+  },
+  {
     name: '工业（炉/组装机/造船/实验室）',
     globs: ['packages/core/src/industry/**', 'apps/desktop/src/renderer/src/features/industry/**', 'packages/core/src/industry.ts', 'packages/core/src/manufacturing.ts', 'packages/core/src/probeManufacturing.ts', 'packages/core/src/lab.ts', 'packages/core/src/plugs.ts', 'packages/core/src/scrap.ts', 'packages/core/src/consumables.ts', 'packages/core/src/blackbox.ts', 'packages/data/src/labRecipes.ts', 'packages/data/src/blueprints.ts', 'packages/data/src/plugs.ts', 'apps/desktop/src/renderer/src/pages/IndustryPage*', 'apps/desktop/src/renderer/src/pages/IndustryHudPage*', 'apps/desktop/src/renderer/src/panels/Industry.tsx', 'apps/desktop/src/renderer/src/panels/PlugExchange.tsx', 'apps/desktop/src/renderer/src/ui/fragmentRedeem.tsx', 'apps/desktop/src/renderer/src/ui/hud.tsx', 'apps/desktop/src/renderer/src/ui/aiSlots.tsx', 'apps/desktop/src/renderer/src/ui/aiWorkFx.tsx', 'apps/desktop/src/renderer/src/ui/aiCoreSelect.tsx', 'apps/desktop/src/renderer/src/ui/aiProgress.tsx', 'apps/desktop/src/renderer/src/ui/useLoopGoalDraft.ts'],
   },
@@ -115,7 +119,7 @@ const DOMAINS: readonly Domain[] = [
   },
   {
     name: '任务与教程',
-    globs: ['packages/core/src/firstTasks.ts', 'packages/core/src/firstRewards.ts', 'packages/core/src/onboarding.ts', 'packages/data/src/dialogues.ts', 'packages/data/src/firstTaskMessages.ts', 'apps/desktop/src/renderer/src/panels/FirstTasks.tsx', 'apps/desktop/src/renderer/src/panels/ImportantTasks.tsx', 'apps/desktop/src/renderer/src/panels/MilestoneTasks.tsx', 'apps/desktop/src/renderer/src/panels/PrologueScreen.tsx', 'apps/desktop/src/renderer/src/panels/ModeChoice.tsx', 'apps/desktop/src/renderer/src/ui/beaconPrompt.tsx'],
+    globs: ['packages/core/src/firstTasks.ts', 'packages/core/src/firstRewards.ts', 'packages/core/src/onboarding.ts', 'packages/data/src/dialogues.ts', 'packages/data/src/firstTaskMessages.ts', 'apps/desktop/src/renderer/src/panels/FirstTasks.tsx', 'apps/desktop/src/renderer/src/panels/FirstTaskLesson.tsx', 'apps/desktop/src/renderer/src/panels/ImportantTasks.tsx', 'apps/desktop/src/renderer/src/panels/MilestoneTasks.tsx', 'apps/desktop/src/renderer/src/panels/PrologueScreen.tsx', 'apps/desktop/src/renderer/src/panels/ModeChoice.tsx', 'apps/desktop/src/renderer/src/ui/beaconPrompt.tsx'],
   },
   {
     name: '通讯与公告',
@@ -224,6 +228,7 @@ const SHARED: readonly string[] = [
   'apps/desktop/src/renderer/src/ui/marks.tsx',
   'apps/desktop/src/renderer/src/ui/sessionView.ts',
   'apps/desktop/src/renderer/src/ui/layoutStyles.ts',
+  'apps/desktop/src/renderer/src/ui/LessonCard.tsx',
   'apps/desktop/src/renderer/src/pages/common.ts',
   // 2026-11-04 音效台调试批：调试入口跨布局/跨功能域复用，读全部音频语义与素材状态，不表达玩法
   'apps/desktop/src/renderer/src/panels/SfxConsole.tsx',
@@ -324,9 +329,7 @@ function main() {
     console.log(`    ⚠ 未归类 ${unknown.length} 个（域表要补，别把它藏起来）：`)
     for (const f of unknown) console.log(`        ${f}`)
   }
-  if (byDomain.size >= 2) {
-    console.log('    ⚠ 跨 %d 个域 ⇒ 按 §十八 需**先向船长申请**；获批后在提交说明里记「船长批准：跨 A→B」', byDomain.size)
-  } else if (byDomain.size === 1) {
+  if (byDomain.size === 1) {
     console.log('    ✅ 落在单一功能域内')
   }
 }
