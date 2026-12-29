@@ -155,7 +155,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
   const warningStatus = !warning.online ? 'ui.playerStationGame.warning.offline'
     : playerStationArrivals(runtime).length ? 'ui.playerStationGame.warning.detected' : 'ui.playerStationGame.warning.empty'
   const summary = runtime.supplyView(view, population)
-  const lesson = stationLessonGoal({ runtime, milestones, view, population, training, summary })
+  const lesson = stationLessonGoal({ runtime, milestones, view, population, training, summary, text })
   const bodyStatus = bodyStatusId(view, summary.waiting)
   const fleetDelivery = engine.state.transit.delivery?.construction
   const pendingReplies = game.crew.teams.filter(team => team.pending).length
