@@ -28,6 +28,82 @@ export type BootCodeId =
   | 'SG-09'
   | 'SG-FF'
 
+export interface BootDownloadSnapshot {
+  /** 已收到的引擎包字节数。浏览器无法提供实时字节数时保持为 0。 */
+  readonly loadedBytes: number
+  /** 引擎包总字节数，服务器未提供 Content-Length 时为空。 */
+  readonly totalBytes: number | null
+  /** 当前可观测到的资源请求数。 */
+  readonly resourceCount: number
+  /** 已完成的资源请求数。 */
+  readonly completedResources: number
+  /** 是否仍在等待资源下载或大小探测。 */
+  readonly active: boolean
+}
+
+const EMPTY_DOWNLOAD: BootDownloadSnapshot = {
+  loadedBytes: 0,
+  totalBytes: null,
+  resourceCount: 0,
+  completedResources: 0,
+  active: false,
+}
+
+function normalizeDownload(input: unknown): BootDownloadSnapshot | null {
+  if (input === null || typeof input !== 'object') return null
+  const value = input as Partial<BootDownloadSnapshot>
+  const loadedBytes = Number(value.loadedBytes)
+  const totalBytes = value.totalBytes === null || value.totalBytes === undefined ? null : Number(value.totalBytes)
+  const resourceCount = Number(value.resourceCount)
+  const completedResources = Number(value.completedResources)
+  if (!Number.isFinite(loadedBytes) || !Number.isFinite(resourceCount) || !Number.isFinite(completedResources)) return null
+  return {
+    loadedBytes: Math.max(0, Math.floor(loadedBytes)),
+    totalBytes: totalBytes !== null && Number.isFinite(totalBytes) ? Math.max(0, Math.floor(totalBytes)) : null,
+    resourceCount: Math.max(0, Math.floor(resourceCount)),
+    completedResources: Math.max(0, Math.floor(completedResources)),
+    active: value.active === true,
+  }
+}
+
+/**
+ * 读取预置启动脚本记录的下载统计，桌面端则回退到 Performance Resource Timing。
+ * 资源计时只会在请求完成后出现，因此未知总量时由界面显示活动状态，避免伪造百分比。
+ */
+export function bootDownloadSnapshot(): BootDownloadSnapshot {
+  if (typeof window === 'undefined') return EMPTY_DOWNLOAD
+
+  const bridge = (window as Window & {
+    __WHALE_BOOT__?: { download?: unknown; entrySrc?: string }
+  }).__WHALE_BOOT__
+  const explicit = normalizeDownload(bridge?.download)
+  if (explicit !== null) return explicit
+
+  if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return EMPTY_DOWNLOAD
+  const entries = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+  const entrySrc = bridge?.entrySrc
+  const target = entrySrc
+    ? entries.filter((entry) => entry.name === entrySrc && entry.initiatorType === 'script')
+    : entries.filter((entry) => entry.initiatorType === 'script')
+  const usable = target.length > 0 ? target : entries
+  let loadedBytes = 0
+  let completedResources = 0
+  for (const entry of usable) {
+    const bodyBytes = Number(entry.encodedBodySize) || 0
+    const transferBytes = Number(entry.transferSize) || 0
+    loadedBytes += Math.max(bodyBytes, transferBytes)
+    if (entry.responseEnd > 0) completedResources += 1
+  }
+  if (usable.length === 0) return EMPTY_DOWNLOAD
+  return {
+    loadedBytes: Math.max(0, Math.floor(loadedBytes)),
+    totalBytes: loadedBytes > 0 ? Math.max(0, Math.floor(loadedBytes)) : null,
+    resourceCount: usable.length,
+    completedResources,
+    active: completedResources < usable.length,
+  }
+}
+
 export interface BootStageDef {
   readonly id: BootStageId
   readonly labelKey: string

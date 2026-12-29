@@ -90,6 +90,26 @@
   background: linear-gradient(90deg, #34d399, #6ee7a8);
   transition: width 0.3s ease;
 }
+.boot-splash__download {
+  margin-top: 12px;
+}
+.boot-splash__download-head {
+  display: flex;
+  justify-content: space-between;
+  color: #8be8be;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.boot-splash__download-track {
+  margin-top: 4px;
+  height: 5px;
+}
+.boot-splash__download-fill {
+  background: linear-gradient(90deg, #38bdf8, #6ee7a8);
+}
+.boot-splash__download-track.is-indeterminate .boot-splash__download-fill {
+  animation: boot-download 1.3s ease-in-out infinite;
+}
 .boot-splash.is-failed .boot-splash__line {
   display: none;
 }
@@ -159,6 +179,14 @@
     opacity: 0;
   }
 }
+@keyframes boot-download {
+  0% {
+    transform: translateX(-80%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
 @media (max-width: 480px) {
   .boot-splash {
     font-size: 11px;
@@ -174,5 +202,8 @@
   }
   .boot-splash__track-fill {
     transition: none;
+  }
+  .boot-splash__download-track.is-indeterminate .boot-splash__download-fill {
+    animation: none;
   }
 }

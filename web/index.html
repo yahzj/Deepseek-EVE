@@ -134,6 +134,26 @@
         background: linear-gradient(90deg, #34d399, #6ee7a8);
         transition: width 0.3s ease;
       }
+      .boot-splash__download {
+        margin-top: 12px;
+      }
+      .boot-splash__download-head {
+        display: flex;
+        justify-content: space-between;
+        color: #8be8be;
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .boot-splash__download-track {
+        margin-top: 4px;
+        height: 5px;
+      }
+      .boot-splash__download-fill {
+        background: linear-gradient(90deg, #38bdf8, #6ee7a8);
+      }
+      .boot-splash__download-track.is-indeterminate .boot-splash__download-fill {
+        animation: boot-download 1.3s ease-in-out infinite;
+      }
       /* 失败面板：保留开机自检的外形，但切到故障播报 */
       .boot-splash.is-failed .boot-splash__line {
         display: none;
@@ -240,6 +260,10 @@
           opacity: 0;
         }
       }
+      @keyframes boot-download {
+        0% { transform: translateX(-80%); }
+        100% { transform: translateX(260%); }
+      }
       @media (max-width: 480px) {
         .boot-splash {
           font-size: 11px;
@@ -255,6 +279,9 @@
         }
         .boot-splash__track-fill {
           transition: none;
+        }
+        .boot-splash__download-track.is-indeterminate .boot-splash__download-fill {
+          animation: none;
         }
       }
     </style>
@@ -282,6 +309,12 @@
           <div class="boot-splash__line" style="--d: 1.2s"><span data-boot-en="Stargate sync link ..........">星门同步链路 .................</span> <span class="boot-splash__ok">OK</span></div>
           <div class="boot-splash__line boot-splash__boot" style="--d: 1.35s"><span id="boot-status-text" data-boot-en="Starting the Stargate engine">正在启动星门引擎</span><span class="boot-splash__cursor"></span></div>
           <div class="boot-splash__track" aria-hidden="true"><div class="boot-splash__track-fill" id="boot-track-fill"></div></div>
+          <div class="boot-splash__download">
+            <div class="boot-splash__download-head"><span data-boot-en="Engine package download">引擎包总下载</span><span id="boot-download-value">…</span></div>
+            <div class="boot-splash__track boot-splash__download-track is-indeterminate" id="boot-download-track" role="progressbar" aria-label="引擎包总下载" aria-valuemin="0" aria-valuemax="100"><div class="boot-splash__track-fill boot-splash__download-fill" id="boot-download-fill"></div></div>
+            <div class="boot-splash__line boot-splash__meta" id="boot-download-bytes" data-boot-en="Measuring total download…">正在测量下载总量…</div>
+            <div class="boot-splash__line boot-splash__meta" id="boot-download-resources" data-boot-en="Resources complete 0 / 0">已完成资源 0 / 0</div>
+          </div>
           <div class="boot-splash__slow" id="boot-slow-hint" hidden>
             <a href="./rescue.html" target="_blank" rel="noopener noreferrer" data-boot-en="Save Recovery">存档救援</a> ·
             <a id="boot-slow-fallback" target="_blank" rel="noopener noreferrer" aria-describedby="boot-switch-note" data-boot-en="Open Backup Stargate in a New Tab">在新标签页打开备用入口</a>

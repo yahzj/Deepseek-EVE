@@ -7,15 +7,18 @@ import {
   BOOT_CODES,
   BOOT_STAGES,
   bootCompletedPercentOf,
+  bootDownloadSnapshot,
   bootStageDefOf,
   formatBootDiagnostics,
   type BootCodeId,
+  type BootDownloadSnapshot,
   type BootStageId,
 } from '../game/bootProgress'
 
 export interface PreBundleBootBridge {
   startedAt?: number
   unsupported?: boolean
+  download?: BootDownloadSnapshot
   bundleReady?: () => void
   handover?: () => void
   fail?: (code: string, detail?: string) => void
@@ -34,10 +37,11 @@ interface BootView {
   code: BootCodeId | null
   detail: string
   slow: boolean
+  download: BootDownloadSnapshot
 }
 
 const listeners = new Set<() => void>()
-let view: BootView = { stage: 'sync', stageElapsedMs: 0, totalElapsedMs: 0, code: null, detail: '', slow: false }
+let view: BootView = { stage: 'sync', stageElapsedMs: 0, totalElapsedMs: 0, code: null, detail: '', slow: false, download: bootDownloadSnapshot() }
 let stageStartedAt = 0
 let originMs = 0
 let ticker: number | null = null
@@ -73,7 +77,7 @@ function clearTimers(): void {
 
 function tick(): void {
   const now = performance.now()
-  view = { ...view, stageElapsedMs: now - stageStartedAt, totalElapsedMs: now - origin() }
+  view = { ...view, stageElapsedMs: now - stageStartedAt, totalElapsedMs: now - origin(), download: bootDownloadSnapshot() }
   emit()
 }
 
@@ -81,7 +85,7 @@ export function bootReportStage(stage: BootStageId): void {
   clearTimers()
   const def = bootStageDefOf(stage)
   stageStartedAt = performance.now()
-  view = { ...view, stage, stageElapsedMs: 0, totalElapsedMs: stageStartedAt - origin(), code: null, detail: '', slow: false }
+  view = { ...view, stage, stageElapsedMs: 0, totalElapsedMs: stageStartedAt - origin(), code: null, detail: '', slow: false, download: bootDownloadSnapshot() }
   emit()
   ticker = window.setInterval(tick, 250)
   if (def.slowMs > 0) {
@@ -101,14 +105,14 @@ export function bootReportStage(stage: BootStageId): void {
 export function bootFail(code: BootCodeId, detail = ''): void {
   clearTimers()
   const now = performance.now()
-  view = { ...view, code, detail: detail || view.detail, slow: false, stageElapsedMs: now - stageStartedAt, totalElapsedMs: now - origin() }
+  view = { ...view, code, detail: detail || view.detail, slow: false, stageElapsedMs: now - stageStartedAt, totalElapsedMs: now - origin(), download: bootDownloadSnapshot() }
   emit()
   window.__WHALE_BOOT__?.fail?.(code, detail)
 }
 
 /** 记录当前工序内的细分位置；超时判失败时写入诊断「详情」，用于定位卡点 */
 export function bootNote(detail: string): void {
-  view = { ...view, detail }
+  view = { ...view, detail, download: bootDownloadSnapshot() }
   emit()
 }
 
@@ -191,6 +195,20 @@ export function BootGate(): ReactElement {
   const stageSeconds = (current.stageElapsedMs / 1000).toFixed(1)
   const totalSeconds = (current.totalElapsedMs / 1000).toFixed(0)
   const fallback = code === 'SG-02' ? null : fallbackEntry()
+  const downloadPercent = current.download.totalBytes !== null && current.download.totalBytes > 0
+    ? Math.min(100, Math.round((current.download.loadedBytes / current.download.totalBytes) * 100))
+    : null
+  const downloadFill = downloadPercent === null ? 34 : downloadPercent
+  const formatBytes = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes >= 10 * 1024 ? 0 : 1)} KB`
+    return `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MB`
+  }
+  const downloadValue = current.download.totalBytes !== null
+    ? tr('ui.boot.230', { p1: formatBytes(current.download.loadedBytes), p2: formatBytes(current.download.totalBytes) })
+    : current.download.loadedBytes > 0
+      ? formatBytes(current.download.loadedBytes)
+      : tr('ui.boot.231')
 
   const onCopy = (): void => {
     if (code === null) return
@@ -218,6 +236,25 @@ export function BootGate(): ReactElement {
             </div>
             <div className="boot-splash__line boot-splash__meta">
               {tr('ui.boot.209', { p1: String(percent) })} · {tr('ui.boot.206', { p1: stageSeconds })} · {tr('ui.boot.207', { p1: totalSeconds })}
+            </div>
+            <div className="boot-splash__download">
+              <div className="boot-splash__download-head">
+                <span>{tr('ui.boot.229')}</span>
+                <span>{downloadPercent === null ? '…' : `${downloadPercent}%`}</span>
+              </div>
+              <div
+                className={`boot-splash__track boot-splash__download-track${downloadPercent === null || current.download.active ? ' is-indeterminate' : ''}`}
+                role="progressbar"
+                aria-label={tr('ui.boot.229')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={downloadPercent ?? undefined}
+              >
+                <div className="boot-splash__track-fill boot-splash__download-fill" style={{ width: downloadFill + '%' }} />
+              </div>
+              <div className="boot-splash__line boot-splash__meta">
+                {downloadValue} · {tr('ui.boot.232', { p1: String(current.download.completedResources), p2: String(current.download.resourceCount) })}
+              </div>
             </div>
             {current.slow ? <div className="boot-splash__line boot-splash__warn">{tr('ui.boot.210')}</div> : null}
             <div className="boot-splash__line boot-splash__dim">{tr('ui.boot.211')}</div>

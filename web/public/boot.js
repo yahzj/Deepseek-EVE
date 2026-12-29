@@ -86,8 +86,11 @@
   var failed = false
   var tickTimer = 0
   var probeTimer = 0
+  var downloadTimer = 0
   var slowMode = false
   var waiting = false
+  var downloadExpectedBytes = null
+  var downloadMeasuredSrc = ''
 
   function byId(id) {
     return document.getElementById(id)
@@ -116,9 +119,105 @@
     if (el) el.style.width = percent + '%'
   }
 
+  function formatDownloadBytes(value) {
+    if (!value || value < 1024) return Math.max(0, Math.round(value || 0)) + ' B'
+    if (value < 1024 * 1024) return (value / 1024).toFixed(value >= 10 * 1024 ? 0 : 1) + ' KB'
+    return (value / (1024 * 1024)).toFixed(value >= 10 * 1024 * 1024 ? 0 : 1) + ' MB'
+  }
+
+  function setDownloadStats(loadedBytes, totalBytes, resourceCount, completedResources, active) {
+    var loaded = Math.max(0, Math.floor(loadedBytes || 0))
+    var total = typeof totalBytes === 'number' && isFinite(totalBytes) ? Math.max(0, Math.floor(totalBytes)) : null
+    var count = Math.max(0, Math.floor(resourceCount || 0))
+    var completed = Math.max(0, Math.floor(completedResources || 0))
+    var percent = total !== null && total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : null
+    if (window.__WHALE_BOOT__) {
+      window.__WHALE_BOOT__.download = {
+        loadedBytes: loaded,
+        totalBytes: total,
+        resourceCount: count,
+        completedResources: completed,
+        active: !!active
+      }
+    }
+    var fill = byId('boot-download-fill')
+    var track = byId('boot-download-track')
+    if (fill) fill.style.width = (percent === null ? 34 : percent) + '%'
+    if (track) {
+      track.className = 'boot-splash__track boot-splash__download-track' + (percent === null || active ? ' is-indeterminate' : '')
+      if (percent === null) {
+        if (typeof track.removeAttribute === 'function') track.removeAttribute('aria-valuenow')
+      } else if (typeof track.setAttribute === 'function') {
+        track.setAttribute('aria-valuenow', String(percent))
+      }
+    }
+    setText('boot-download-value', percent === null ? '…' : percent + '%')
+    setText('boot-download-bytes', total !== null
+      ? pick('已下载 ' + formatDownloadBytes(loaded) + ' / ' + formatDownloadBytes(total), 'Downloaded ' + formatDownloadBytes(loaded) + ' / ' + formatDownloadBytes(total))
+      : loaded > 0
+        ? pick('已收到 ' + formatDownloadBytes(loaded), 'Received ' + formatDownloadBytes(loaded))
+        : pick('正在测量下载总量…', 'Measuring total download…'))
+    setText('boot-download-resources', pick('已完成资源 ' + completed + ' / ' + count, 'Resources complete ' + completed + ' / ' + count))
+  }
+
+  function sameResourceUrl(left, right) {
+    if (!left || !right) return false
+    try {
+      var a = new URL(left, document.baseURI)
+      var b = new URL(right, document.baseURI)
+      a.hash = ''
+      b.hash = ''
+      return a.href === b.href
+    } catch (err) {
+      return left.split('#')[0] === right.split('#')[0]
+    }
+  }
+
+  function entryScriptUrl() {
+    var entry = document.querySelector('script[type="module"]')
+    return entry && (entry.src || entry.getAttribute('src')) ? (entry.src || entry.getAttribute('src')) : ''
+  }
+
+  function syncDownloadStatus() {
+    var src = entryScriptUrl()
+    if (!src || typeof performance === 'undefined' || !performance.getEntriesByType) {
+      setDownloadStats(0, downloadExpectedBytes, 0, 0, true)
+      return
+    }
+    if (window.__WHALE_BOOT__) window.__WHALE_BOOT__.entrySrc = src
+    if (downloadMeasuredSrc !== src) {
+      downloadMeasuredSrc = src
+      if (typeof fetch === 'function') {
+        try {
+          fetch(src, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin', redirect: 'error' }).then(function (res) {
+            var length = res.headers && res.headers.get ? res.headers.get('content-length') : null
+            var parsed = Number(length)
+            if (res.ok && isFinite(parsed) && parsed > 0) downloadExpectedBytes = parsed
+            syncDownloadStatus()
+          }, function () {})
+        } catch (err) {}
+      }
+    }
+    var entries = performance.getEntriesByType('resource')
+    var candidate = null
+    for (var i = entries.length - 1; i >= 0; i -= 1) {
+      if (sameResourceUrl(entries[i].name, src)) {
+        candidate = entries[i]
+        break
+      }
+    }
+    var loaded = candidate ? Math.max(Number(candidate.encodedBodySize) || 0, Number(candidate.transferSize) || 0) : 0
+    var total = downloadExpectedBytes
+    if (total === null && candidate && Number(candidate.encodedBodySize) > 0 && candidate.responseEnd > 0) total = Number(candidate.encodedBodySize)
+    if (total !== null && loaded > total) loaded = total
+    var complete = !!candidate && candidate.responseEnd > 0
+    setDownloadStats(loaded, total, candidate ? 1 : 0, complete ? 1 : 0, !complete)
+  }
+
   function clearTimers() {
     if (tickTimer) { clearInterval(tickTimer); tickTimer = 0 }
     if (probeTimer) { clearTimeout(probeTimer); probeTimer = 0 }
+    if (downloadTimer) { clearInterval(downloadTimer); downloadTimer = 0 }
     document.removeEventListener('visibilitychange', syncStatus)
   }
 
@@ -296,6 +395,7 @@
 
   function bundleReady() {
     if (handedOver || received || unsupported) return
+    syncDownloadStatus()
     received = true
     failed = false
     clearTimers()
@@ -409,6 +509,8 @@
   }
 
   showSplash()
+  syncDownloadStatus()
+  downloadTimer = setInterval(syncDownloadStatus, 250)
   if (unsupported) {
     fail(!supportsModules ? 'modules' : typeof structuredClone !== 'function' ? 'clone' : 'browser-api',
       pick('浏览器缺少必要功能', 'Required browser features are unavailable'))
