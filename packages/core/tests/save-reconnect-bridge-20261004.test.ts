@@ -20,10 +20,12 @@ function shell(fileResult: Result = { ok: true }, writer = true) {
     setItem: (key: string, value: string) => { if (quota) throw new Error('quota'); entries.set(key, value) },
     removeItem: (key: string) => { entries.delete(key) } }
   const { saveBridge } = runSaveModule<{ saveBridge: Bridge }>('apps/desktop/src/renderer/src/game/storage.ts', {
-    '../i18n/locale': { tr: (id: string) => id }, './saveGuard': { noteSaveWriteFailed: vi.fn() },
+    '../i18n/locale': { tr: (id: string) => id }, './saveGuard': {
+      noteSaveWriteFailed: vi.fn(), noteSaveFileWriteFailed: vi.fn(),
+    },
     './saveWriter': { canWriteSave: () => writer }, './saveFileHandle': { checkReconnectFile: check,
       writeToBoundFile: write, saveFileWriteToken: () => token, pauseBoundFile: pause },
-  }, { window: { localStorage: storage }, TextEncoder })
+  }, { window: { localStorage: storage, setTimeout, clearTimeout }, TextEncoder })
   return { bridge: saveBridge, entries, check, pause, write, quota: () => { quota = true }, nextToken: () => { token++ } }
 }
 describe('重连保存桥双介质事务', () => {

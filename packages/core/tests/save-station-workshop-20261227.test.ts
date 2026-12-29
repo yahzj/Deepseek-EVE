@@ -104,7 +104,9 @@ function web(entries: Map<string, string>, full = false) {
     },
   }
   return runSaveModule<{ saveBridge: Bridge }>('apps/desktop/src/renderer/src/game/storage.ts', {
-    '../i18n/locale': { tr: (id: string) => id }, './saveWriter': { canWriteSave: () => true }, './saveGuard': {},
+    '../i18n/locale': { tr: (id: string) => id }, './saveWriter': { canWriteSave: () => true }, './saveGuard': {
+      noteSaveFileWriteFailed: () => {},
+    },
   }, { window: { localStorage, setTimeout, clearTimeout }, TextEncoder }).saveBridge
 }
 

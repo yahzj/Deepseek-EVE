@@ -256,7 +256,7 @@ function stationFinale({ page, text, checkRawIds, screenshot, report }) {
 }
 
 // 旋转布局下，祖先的 overflow 轴与屏幕轴并不一致。只按视口取候选点，由浏览器实际命中判定裁切和遮挡。
-async function rotatedTap(page, selector, { timeout = 20_000, trace } = {}) {
+async function rotatedTap(page, selector, { timeout = 20_000, trace, mouse = false } = {}) {
   const end = Date.now() + timeout
   let result
   do {
@@ -300,9 +300,15 @@ async function rotatedTap(page, selector, { timeout = 20_000, trace } = {}) {
     })()`)
     if (result.point) {
       if (trace) Object.assign(trace, result)
-      await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [result.point] })
-      await sleep(60)
-      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      if (mouse) {
+        await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...result.point })
+        await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...result.point, button: 'left', clickCount: 1 })
+        await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...result.point, button: 'left', clickCount: 1 })
+      } else {
+        await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [result.point] })
+        await sleep(60)
+        await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      }
       await sleep(120)
       return
     }
@@ -318,7 +324,9 @@ async function previewSmoke(options) {
   const own = Object.hasOwn(page, 'tap')
   page.tap = async (selector, settings) => {
     if (page.touch && await page.js("!!document.querySelector('.app-root.is-mobile-rot')")) {
-      return rotatedTap(page, selector, settings)
+      // 任务页入口在旋转层内，Chrome 触屏模拟会出现元素命中检查通过但触摸事件没有落到按钮。保持真实 DOM 点击链，改用同坐标的鼠标输入。
+      const adjusted = selector === ENTRY ? { ...(settings ?? {}), mouse: true } : settings
+      return rotatedTap(page, selector, adjusted)
     }
     return original.call(page, selector, settings)
   }

@@ -84,10 +84,12 @@ function webShell(write: (text: string) => Promise<boolean | null>) {
     removeItem: (key: string) => { entries.delete(key) },
   }
   const { saveBridge } = runSaveModule<{ saveBridge: WebBridge }>('apps/desktop/src/renderer/src/game/storage.ts', {
-    '../i18n/locale': { tr: (id: string) => id }, './saveGuard': { noteSaveWriteFailed: vi.fn() },
+    '../i18n/locale': { tr: (id: string) => id }, './saveGuard': {
+      noteSaveWriteFailed: vi.fn(), noteSaveFileWriteFailed: vi.fn(),
+    },
     './saveFileHandle': { writeToBoundFile: write, saveFileWriteToken: () => 0 },
     './saveWriter': { canWriteSave: () => true },
-  }, { window: { localStorage: storage }, TextEncoder })
+  }, { window: { localStorage: storage, setTimeout, clearTimeout }, TextEncoder })
   return { entries, saveBridge, storage }
 }
 
