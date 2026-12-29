@@ -52,13 +52,13 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
   const {g}=runtime
   const [list,setList]=useState(false)
   const [pick,setPick]=useState<FacilityKind>()
-  const [replace,setReplace]=useState(false)
+  const [editMode,setEditMode]=useState<'replace'|'remove'|false>(false)
   const [moving,setMoving]=useState(false)
   const [to,setTo]=useState<number>()
   const [origin, setOrigin] = useState(active)
   if (origin !== active) {
     setOrigin(active)
-    setReplace(false)
+    setEditMode(false)
     setMoving(false)
     setTo(undefined)
     setPick(undefined)
@@ -93,8 +93,8 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
     return k==='power'?l('supply',c.operational?STATION_OUTPUT[c.level]:0):l('usage',!c.operational?0:k==='life-support'?STATION_LIFE_DRAW[c.level]:jobs?o.workPower*jobs:o.runPower)
   }
   const stopMove=()=>{setMoving(false);setTo(undefined)}
-  function focus(i:number){onPick(i);setReplace(false);setPick(undefined);stopMove()}
-  const build=(!selected||replace)&&!project&&!moving
+  function focus(i:number){onPick(i);setEditMode(false);setPick(undefined);stopMove()}
+  const build=(!selected||editMode)&&!project&&!moving
   const stalledCells=new Set([...runtime.refiningView().runs,...runtime.manufacturingView().runs]
     .filter(run=>run.blocked==='materials').map(run=>run.cellIndex))
   const short = (k:FacilityKind)=>['training','selection','refinery','manufacturing','research'].includes(k)?l(k):name(k)
@@ -125,10 +125,10 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
       </div>
       {view.projects.map(p=><button type="button" key={p.cellIndex} className="app-btn is-small" onClick={()=>focus(p.cellIndex!)}>{cellName(p.cellIndex!)} · {text(projectStatus(p))} · {text('ui.playerStation.minutes',{p1:remaining(p)})}</button>)}
     </div>
-    <aside className="wh-inspector" aria-live="polite" data-installed={!!selected && !moving && !project && !replace || undefined}>
+    <aside className="wh-inspector" aria-live="polite" data-installed={!!selected && !moving && !project && !editMode || undefined}>
       <div className="wh-actions wh-deck-head">
         <strong>{cellName(index)} · {selected?name(selected.kind):project&&project.kind!=='body'?name(project.kind):text('ui.playerStation.empty')}</strong>
-        {selected&&!project&&!moving&&<button type="button" className="app-btn is-small" onClick={()=>{setMoving(true);setReplace(false)}}><ArrowLeftRight size={13}/>{l('move')}</button>}
+        {selected&&!project&&!moving&&<button type="button" className="app-btn is-small" onClick={()=>{setMoving(true);setEditMode(false)}}><ArrowLeftRight size={13}/>{l('move')}</button>}
       </div>
       {moving&&<>
         <p>{l('moveHint')}</p>
@@ -143,7 +143,7 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
         {project.replace&&<p>{l('replaced',name(project.replace))}</p>}
         <ProjectDetails project={project} name={name(project.kind)} text={text} onCommand={a=>command('station',a)}/>
       </>}
-      {selected&&!moving&&!project&&!replace&&<>
+      {selected&&!moving&&!project&&!editMode&&<>
         <div className="wh-actions"><span>{l('current',selected.level)}</span><span>{work(selected)}</span>
           {selected.kind==='life-support'?<span>{l('beds',selected.populationCapacity??0)}</span>:['research','training','refinery','manufacturing'].includes(selected.kind)&&<span>{l('slots',selected.level)}</span>}
           <label className="app-player-station-toggle"><input type="checkbox" role="switch" checked={selected.enabled} aria-label={text('ui.playerStation.toggle',{p1:name(selected.kind)})}
@@ -172,25 +172,38 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
         </section>
         <details><summary>{l('replace')}</summary>
           <p>{l('lock')}</p>
-          <button type="button" className="app-btn" disabled={selected.enabled||!runtime.host.canReplace?.(index)} onClick={()=>setReplace(true)}>{l('replace')}</button></details>
+          <div className="wh-actions">
+            <button type="button" className="app-btn" disabled={selected.enabled||!runtime.host.canReplace?.(index)} onClick={()=>setEditMode('replace')}>{l('replace')}</button>
+            <button type="button" className="app-btn" disabled={selected.enabled||!runtime.host.canRemove?.(index)} onClick={()=>setEditMode('remove')}>{l('removeFacility')}</button>
+          </div>
+        </details>
       </>}
       {build&&<>
-        {replace&&<p>{l('replaceNote')}</p>}
-        <div className="wh-actions"><select aria-label={l('select')} value={choice} onChange={e=>setPick(e.target.value as FacilityKind)}>
-          {choices.map(k=><option key={k} value={k}>{name(k)}</option>)}</select>
-          <button type="button" className="app-btn is-primary" disabled={!def.canBuild||replace&&!runtime.host.canReplace?.(index)}
-            data-station-build={choice} onClick={()=>{if(command('station',{kind:replace?'replace':'build',facility:choice,cellIndex:index}).ok)setReplace(false)}}>
-            {replace?l('confirm'):text('ui.playerStation.buildFacility',{p1:name(choice)})}</button>
-          {replace&&<button type="button" className="app-btn" onClick={()=>setReplace(false)}>{text('ui.playerStation.cancel')}</button>}
-        </div>
-        {!fits?<span className="is-missing">{l('selectionSize')}</span>:def.reason&&<span className="is-missing">{trReason('station',def.reason)}</span>}
-        {fits&&<>
-          <PowerForecast runtime={runtime} action={{kind:'build',cellIndex:index,facility:choice,level:1}}/>
-          <BuildingPreview {...preview} build={choice}/>
+        {editMode==='replace'&&<p>{l('replaceNote')}</p>}
+        {editMode==='remove'?<>
+          <p>{l('removeNote',name(selected!.kind))}</p>
+          <div className="wh-actions">
+            <button type="button" className="app-btn is-primary" disabled={!runtime.host.canRemove?.(index)}
+              onClick={()=>{if(command('station',{kind:'remove',cellIndex:index}).ok)setEditMode(false)}}>{l('removeConfirm')}</button>
+            <button type="button" className="app-btn" onClick={()=>setEditMode(false)}>{text('ui.playerStation.cancel')}</button>
+          </div>
+        </>:<>
+          <div className="wh-actions"><select aria-label={l('select')} value={choice} onChange={e=>setPick(e.target.value as FacilityKind)}>
+            {choices.map(k=><option key={k} value={k}>{name(k)}</option>)}</select>
+            <button type="button" className="app-btn is-primary" disabled={!def.canBuild||editMode==='replace'&&!runtime.host.canReplace?.(index)}
+              data-station-build={choice} onClick={()=>{if(command('station',{kind:editMode==='replace'?'replace':'build',facility:choice,cellIndex:index}).ok)setEditMode(false)}}>
+              {editMode==='replace'?l('confirm'):text('ui.playerStation.buildFacility',{p1:name(choice)})}</button>
+            {editMode==='replace'&&<button type="button" className="app-btn" onClick={()=>setEditMode(false)}>{text('ui.playerStation.cancel')}</button>}
+          </div>
+          {!fits?<span className="is-missing">{l('selectionSize')}</span>:def.reason&&<span className="is-missing">{trReason('station',def.reason)}</span>}
+          {fits&&<>
+            <PowerForecast runtime={runtime} action={{kind:'build',cellIndex:index,facility:choice,level:1}}/>
+            <BuildingPreview {...preview} build={choice}/>
+          </>}
+          <details><summary>{text('ui.playerStation.facilityMaterials')}</summary>
+            <FacilityDetails view={view} kind={choice} text={text}/>
+          </details>
         </>}
-        <details><summary>{text('ui.playerStation.facilityMaterials')}</summary>
-          <FacilityDetails view={view} kind={choice} text={text}/>
-        </details>
       </>}
     </aside>
     <div className="wh-actions wh-foot">

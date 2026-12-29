@@ -145,12 +145,25 @@ export class PlayerStationGameRuntime {
       adjacency: () => ({ active: this.segmentDispatch ?? researchCompleted(g.research,'station-dispatch'), layout:g.development.layout }),
       canReplace:cell=>![...g.refining.runs, ...g.manufacturing.runs].some(run => run.cellIndex === cell && run.waitingFor !== undefined)
         && replaceable(g,cell) && (!g.population.people.some(p=>p.status!=='dormant') || this.ready() && !g.population.trip),
+      canRemove:cell=>{
+        if (![...g.refining.runs, ...g.manufacturing.runs].every(run => run.cellIndex !== cell || run.waitingFor === undefined)) return false
+        if (!replaceable(g,cell) || g.population.trip) return false
+        const count = g.population.people.filter(person => person.status !== 'dormant').length
+        if (count === 0) return true
+        if (!this.ready()) return false
+        const remaining = { ...g.station, cells: g.station.cells.filter(entry => entry.cellIndex !== cell) }
+        const power = playerStationPower(remaining, remaining.projects, this.host)
+        return power.receptionReady && power.populationCapacity >= count
+      },
       replacementFinished:cell=>{
         delete g.development.levels[cell]
         delete g.development.batteries?.[cell]
         g.refining.runs=g.refining.runs.filter(run=>run.cellIndex!==cell)
         g.manufacturing.runs=g.manufacturing.runs.filter(run=>run.cellIndex!==cell)
-        if(g.plan)g.plan.priority=g.plan.priority.filter(id=>id!==cell)
+        if(g.plan){
+          g.plan.priority=g.plan.priority.filter(id=>id!==cell)
+          if(g.plan.works)g.plan.works=g.plan.works.filter(work=>work.cellIndex!==cell)
+        }
       },
       priority:()=>g.plan?.priority??[],
       unlocked: kind => !['manufacturing', 'training', 'warning','shipyard','berth'].includes(kind) || researchCompleted(g.research, `station-${kind}`),

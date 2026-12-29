@@ -73,6 +73,7 @@ export function replaceable(g:PlayerStationGame,cell:number){
     g.training.active?.cellIndex===cell||academyJobs(g.academy).some(j=>j.cellIndex===cell)||
     g.crew.teams.some(t=>t.seat?.cellIndex===cell)||
     g.research.assignment?.cellIndex===cell||g.research.parallel?.cellIndex===cell||
+    g.plan?.works?.some(w=>w.cellIndex===cell)||
     [...g.refining.runs,...g.manufacturing.runs].some(run=>run.cellIndex===cell&&(run.personIndex!==undefined||run.waitingFor!==undefined)))return false
   const kind=g.station.cells.find(c=>c.cellIndex===cell)?.kind
   if((kind==='power'||kind==='life-support')&&stationSlots(d,cell)>1&&

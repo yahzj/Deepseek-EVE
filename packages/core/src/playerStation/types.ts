@@ -15,6 +15,8 @@ export interface PlayerStationHost {
   /** 已安排且具备人员/材料条件的设施作业请求；供电仍由站点单点分配。 */
   priority?(): readonly number[]
   canReplace?(cellIndex: number): boolean
+  /** 已停用且没有关联工作时，是否允许原子拆除设施地块。 */
+  canRemove?(cellIndex: number): boolean
   replacementFinished?(cellIndex: number): void
   workingCells?(): readonly number[]
   fieldPower?(): number
@@ -55,6 +57,7 @@ export type PlayerStationAction = { kind: 'approve' }
   | { kind: 'pause' | 'resume' | 'cancel'; cellIndex?: number }
   | { kind: 'build'; facility: PlayerFacilityKind; cellIndex: number }
   | { kind: 'replace'; facility: PlayerFacilityKind; cellIndex: number }
+  | { kind: 'remove'; cellIndex: number }
   | { kind: 'toggle'; cellIndex: number }
 
 export type PlayerStationReason = 'invalid-state' | 'invalid-action' | 'busy' | 'body-required'

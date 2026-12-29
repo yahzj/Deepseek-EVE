@@ -273,6 +273,15 @@ export function playerStationCommand(state: PlayerStationState, host: PlayerStat
     cell.enabled = !cell.enabled
     return { ok: true }
   }
+  if (action.kind === 'remove') {
+    const cell = state.cells.find(c => c.cellIndex === action.cellIndex)
+    // 拆除不建立新的工程记录。验证通过后一次性移除，避免离线期间保存出半拆设施。
+    if (!cell || cell.enabled || state.projects.some(p => p.cellIndex === action.cellIndex) || !host.canRemove?.(action.cellIndex))
+      return failure('busy')
+    state.cells = state.cells.filter(c => c.cellIndex !== action.cellIndex)
+    host.replacementFinished?.(action.cellIndex)
+    return { ok: true }
+  }
   if (action.kind !== 'build' && action.kind !== 'replace' || !isFacility(action.facility)) return failure('invalid-action')
   const old = state.cells.find(c=>c.cellIndex===action.cellIndex)
   if (action.kind === 'replace' && (!old || old.enabled || old.kind === action.facility || !host.canReplace?.(action.cellIndex))) return failure('busy')
