@@ -50,6 +50,14 @@ describe('重型空间站离线结算', () => {
     expect(worker.terminate).toHaveBeenCalledTimes(1)
     expect(state.gameMs).toBe(input.state.gameMs + 1)
   })
+  it('导入长时间离线档时允许强制走后台线程', async () => {
+    const { input, worker, handlers } = setup()
+    input.state.playerStation!.siege.closed = true
+    const settled = settleStationInBackground(input, ctx, () => worker, true)
+    expect(worker.postMessage).toHaveBeenCalledWith(input)
+    handlers.message?.({ data: { state: structuredClone(input.state), stats: newSettleStats(), events: [] } })
+    expect(await settled).not.toBeNull()
+  })
   it.each(['create', 'clone', 'error', 'invalid', 'timeout'])('异常 %s 不提交部分结算，延迟回包无效', async cause => {
     vi.useFakeTimers()
     const { input, worker, handlers } = setup(), before = structuredClone(input)

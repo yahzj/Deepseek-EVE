@@ -3,6 +3,13 @@ import { CloudDownload, CloudUpload, Copy, LogIn, LogOut, RefreshCw, Save, X } f
 import type { GameEngine } from '../../game/engine'
 import { useL10n } from '../../i18n/locale'
 import { useCloudAccount } from './useCloudAccount'
+import { readCloudPreferences } from './preferences'
+import {
+  AUTO_BACKUP_INTERVALS,
+  useCloudAutoBackupSettings,
+  useCloudAutoBackupState,
+  writeCloudAutoBackupSettings,
+} from './cloudAutoBackup'
 import './cloud.css'
 
 function timeLabel(value: number): string {
@@ -12,8 +19,10 @@ function timeLabel(value: number): string {
 export function CloudSavePanel({ engine, onApplyingChange }: { engine: GameEngine; onApplyingChange?: (on: boolean) => void }) {
   const { t } = useL10n()
   const cloud = useCloudAccount(engine)
-  const [confirmRecoveryClose, setConfirmRecoveryClose] = useState(false)
   const profile = cloud.profile
+  const autoBackup = useCloudAutoBackupSettings()
+  const autoState = useCloudAutoBackupState(readCloudPreferences().server, profile?.playerId)
+  const [confirmRecoveryClose, setConfirmRecoveryClose] = useState(false)
   const blocked = cloud.busy || cloud.coolingDown
   const notice = <div className="app-cloud-status" role="status" aria-live="polite">{cloud.applying ? t('ui.cloud.130') : cloud.status ? t(cloud.status.id, cloud.status.params) : ''}</div>
   useEffect(() => { onApplyingChange?.(cloud.applying) }, [cloud.applying, onApplyingChange])
@@ -129,6 +138,41 @@ export function CloudSavePanel({ engine, onApplyingChange }: { engine: GameEngin
             </div>
           ) : null}
           {cloud.savePaused ? <span className="app-cloud-error">{t('ui.cloud.044')}</span> : null}
+          <div className="app-cloud-auto">
+            <label className="app-cloud-field">
+              <span>{t('ui.cloud.140')}</span>
+              <span className="app-cloud-toggle">
+                <input
+                  type="checkbox"
+                  checked={autoBackup.enabled}
+                  disabled={blocked || !profile}
+                  onChange={event => writeCloudAutoBackupSettings({ ...autoBackup, enabled: event.target.checked })}
+                />
+                {t('ui.cloud.141')}
+              </span>
+            </label>
+            <p className="app-cloud-muted">{t('ui.cloud.142')}</p>
+            {autoBackup.enabled ? <>
+              <label className="app-cloud-field">
+                <span>{t('ui.cloud.143')}</span>
+                <select
+                  value={autoBackup.intervalMs}
+                  disabled={blocked || !profile}
+                  onChange={event => writeCloudAutoBackupSettings({ ...autoBackup, intervalMs: Number(event.target.value) })}
+                >
+                  {AUTO_BACKUP_INTERVALS.map(option => <option key={option.ms} value={option.ms}>{t(option.labelId)}</option>)}
+                </select>
+              </label>
+              {!profile ? <span className="app-cloud-muted">{t('ui.cloud.158')}</span> : autoState.status === 'success' && autoState.lastSuccessVersion !== undefined
+                ? <span className="app-cloud-ok">{t('ui.cloud.156', { p1: autoState.lastSuccessVersion, p2: timeLabel(autoState.lastSuccessAt ?? 0) })}</span>
+                : autoState.status === 'manual' ? <span className="app-cloud-error">{t('ui.cloud.149')}</span>
+                  : autoState.status === 'conflict' ? <span className="app-cloud-error">{t('ui.cloud.150')}</span>
+                    : autoState.status === 'paused' ? <span className="app-cloud-error">{t('ui.cloud.155')}</span>
+                      : autoState.status === 'error' ? <span className="app-cloud-error">{t('ui.cloud.151')}</span>
+                        : autoState.status === 'login' ? <span className="app-cloud-error">{t('ui.cloud.158')}</span>
+                          : <span className="app-cloud-muted">{t('ui.cloud.152')}</span>}
+            </> : <span className="app-cloud-muted">{t('ui.cloud.153')}</span>}
+          </div>
         </> : <span className="app-cloud-muted">{t('ui.cloud.045')}</span>}
         {profile ? notice : null}
       </div>

@@ -54,7 +54,7 @@ describe('cloud settings controls', () => {
 
   it('registers every literal cloud ID in both languages with matching parameters and distinct status meanings', () => {
     const slots = (value: string) => (value.match(/\{[^{}]+\}/g) ?? []).sort()
-    const files = ['CloudSavePanel.tsx', 'useCloudAccount.ts', 'cloudState.ts']
+    const files = ['CloudSavePanel.tsx', 'useCloudAccount.ts', 'cloudState.ts', 'cloudAutoBackup.ts']
     for (const file of files) {
       for (const [, id] of source(feature + file).matchAll(/['"](ui\.cloud\.\d+)['"]/g)) {
         const row = L10N[id!]!

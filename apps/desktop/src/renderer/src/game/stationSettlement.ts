@@ -33,9 +33,9 @@ export interface SettlementWorker {
 
 // 浏览器负责复制消息。失败时主线程从原始状态结算一次，绝不把半成品写回。
 export function settleStationInBackground(input: SettlementInput, ctx: SimContext,
-  create: () => SettlementWorker,
+  create: () => SettlementWorker, force = false,
 ): Promise<SettlementResult | null> {
-  if (!needsStationWorker(input, ctx)) return Promise.resolve(null)
+  if (!force && !needsStationWorker(input, ctx)) return Promise.resolve(null)
   return new Promise(resolve => {
     let worker: SettlementWorker | undefined, timeout: ReturnType<typeof setTimeout> | undefined
     let finished = false

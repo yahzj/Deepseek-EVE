@@ -1526,7 +1526,7 @@ export class GameEngine {
       if (!gate.ok) return { ok: false, error: gate.error }
       if (parsed.state.playerStation && !(await preserveImportedStation(read.text))) return { ok: false, error: tr('ui.engine.027') }
       await this.syncIronmanHead(parsed.state)
-      const report = this.prepareImportedState(parsed.state, parsed.savedAtWallMs)
+      const report = await this.prepareImportedState(parsed.state, parsed.savedAtWallMs)
       return await this.commitLoadedSave(parsed.state, report, gate.rescue)
         ? { ok: true } : { ok: false, error: tr('ui.engine.027') }
     } catch (err) {
@@ -1597,7 +1597,7 @@ export class GameEngine {
         rescue = gate.rescue
         candidate = parsed.state
         await this.syncIronmanHead(candidate)
-        report = this.prepareImportedState(candidate, parsed.savedAtWallMs)
+        report = await this.prepareImportedState(candidate, parsed.savedAtWallMs)
       } else {
         candidate = structuredClone(this.state)
       }
@@ -1636,7 +1636,7 @@ export class GameEngine {
     finally { this.reconnectResolving = false; this.loadResolving = false }
   }
 
-  private prepareImportedState(imported: GameState, wallFrom: number): OfflineReport | null {
+  private async prepareImportedState(imported: GameState, wallFrom: number): Promise<OfflineReport | null> {
     repairDeprecatedModules(imported, this.ctx)
     migrateDeprecatedAmmo(imported)
     wormholeNormalizeLegacyTemp(imported, this.ctx)
@@ -1648,7 +1648,18 @@ export class GameEngine {
     const before = snapshotBasics(imported)
     const stats = newSettleStats()
     const { overflowMs } = offlineSplit(now - wallFrom, offlineCapMsOf(imported))
-    simulateOffline(imported, wallFrom, now, this.ctx, undefined, { stats })
+    const importStationWorker = this.ctx.stationPreview
+      && imported.playerStation?.active === true
+      && now - wallFrom >= 30 * 60_000
+    const workerResult = importStationWorker
+      ? await settleStationInBackground({ state: imported, from: wallFrom, until: now, locale: this.locale }, this.ctx, createStationWorker, true)
+      : null
+    if (workerResult) {
+      Object.assign(imported, workerResult.state)
+      Object.assign(stats, workerResult.stats)
+    } else {
+      simulateOffline(imported, wallFrom, now, this.ctx, undefined, { stats })
+    }
     const report = buildOfflineReport(before, imported, this.ctx, now - wallFrom, overflowMs, stats)
     if (report !== null) addLog(imported, 'system', offlineReportLogText(report))
     return report
@@ -1720,7 +1731,7 @@ export class GameEngine {
     if (parsed.state.playerStation && !(await preserveImportedStation(original))) return { ok: false, error: tr('ui.engine.027') }
     const imported = parsed.state
     await this.syncIronmanHead(imported)
-    const report = this.prepareImportedState(imported, parsed.savedAtWallMs)
+    const report = await this.prepareImportedState(imported, parsed.savedAtWallMs)
     return await this.commitLoadedSave(imported, report, gate.rescue)
       ? { ok: true } : { ok: false, error: tr('ui.engine.027') }
   }

@@ -7,6 +7,7 @@ import type { CloudPreferences } from './preferences'
 import type { GameEngine } from '../../game/engine'
 import { CloudRequestScope, cloudDownloadPreview, cloudErrorNotice, cloudRetryDelay, matchesCloudTarget, normalizeRecoveryInput, pendingRecoveryCode, rememberRecoveryCode } from './cloudState'
 import type { CloudNotice, DownloadPreview, PendingRecovery, UploadPreview } from './cloudState'
+import { recordCloudAutoBackupBaseline, releaseCloudSaveOperation, tryAcquireCloudSaveOperation } from './cloudAutoBackup'
 
 type AuthMode = 'login' | 'signup' | 'recovery'
 type Verification = Pick<CloudAuthResponse, 'token' | 'playerId'> & { source: AuthMode | 'stored' }
@@ -269,15 +270,20 @@ export function useCloudAccount(engine: GameEngine) {
   const confirmUpload = useCallback(() => {
     const confirmation = uploadConfirm
     if (!confirmation || !profile || !matchesCloudTarget(confirmation, server, profile.playerId) || engine.saveWriteState() !== 'ok') return
+    if (busyRef.current || cooldownUntil > Date.now() || !tryAcquireCloudSaveOperation()) {
+      setStatus({ id: 'ui.cloud.157' })
+      return
+    }
     setUploadConfirm(null)
     void run(async (api, ticket) => {
-      const snapshot = await engine.exportCloudSave()
-      if (!ticket.current() || !mounted.current || engine.saveWriteState() !== 'ok') return
-      if (!snapshot.ok || snapshot.text === undefined) { setStatus({ id: 'ui.cloud.124' }); return }
       try {
+        const snapshot = await engine.exportCloudSave()
+        if (!ticket.current() || !mounted.current || engine.saveWriteState() !== 'ok') return
+        if (!snapshot.ok || snapshot.text === undefined) { setStatus({ id: 'ui.cloud.124' }); return }
         const uploaded = await api.uploadSave(snapshot.text, confirmation.baseVersion, ticket.signal)
         if (!ticket.current() || !mounted.current) return
         setLatest({ version: uploaded.version, size: uploaded.size })
+        recordCloudAutoBackupBaseline(server, profile.playerId, uploaded.version)
         setStatus({ id: 'ui.cloud.125', params: { p1: uploaded.version } })
       } catch (error) {
         if (!ticket.current() || !mounted.current) return
@@ -285,9 +291,11 @@ export function useCloudAccount(engine: GameEngine) {
           setStatus({ id: 'ui.cloud.112' }); await readMetadata(api, ticket); return
         }
         throw error
+      } finally {
+        releaseCloudSaveOperation()
       }
     }, true)
-  }, [engine, profile, readMetadata, run, server, uploadConfirm])
+  }, [cooldownUntil, engine, profile, readMetadata, run, server, uploadConfirm])
   const previewDownload = useCallback(() => {
     if (!profile) return
     setDownloadCandidate(null); setUploadConfirm(null)
@@ -300,15 +308,20 @@ export function useCloudAccount(engine: GameEngine) {
   const confirmDownload = useCallback(() => {
     const candidate = downloadCandidate
     if (!candidate || !profile || !matchesCloudTarget(candidate, server, profile.playerId) || engine.saveWriteState() !== 'ok') return
+    if (busyRef.current || cooldownUntil > Date.now() || !tryAcquireCloudSaveOperation()) {
+      setStatus({ id: 'ui.cloud.157' })
+      return
+    }
     setDownloadCandidate(null)
     void run(async (api, ticket) => {
-      const verified = await api.profile(ticket.signal)
-      if (!ticket.current() || !mounted.current || !matchesCloudTarget(candidate, server, verified.playerId) || engine.saveWriteState() !== 'ok') return
-      applyingRef.current = true
-      setApplying(true)
       try {
+        const verified = await api.profile(ticket.signal)
+        if (!ticket.current() || !mounted.current || !matchesCloudTarget(candidate, server, verified.playerId) || engine.saveWriteState() !== 'ok') return
+        applyingRef.current = true
+        setApplying(true)
         const result = await engine.importCloudSave(candidate.text)
         if (!ticket.current() || !mounted.current) return
+        if (result.ok) recordCloudAutoBackupBaseline(server, profile.playerId, candidate.version)
         setStatus(result.ok ? { id: 'ui.cloud.126' } : { id: 'ui.cloud.127', params: { p1: result.error ?? '' } })
       } finally {
         applyingRef.current = false
@@ -316,9 +329,10 @@ export function useCloudAccount(engine: GameEngine) {
           setApplying(false)
           setSavePaused(engine.saveWriteState() !== 'ok')
         }
+        releaseCloudSaveOperation()
       }
     })
-  }, [downloadCandidate, engine, profile, run, server])
+  }, [cooldownUntil, downloadCandidate, engine, profile, run, server])
   const copyRecovery = useCallback(async () => {
     if (!freshRecoveryCode) return
     const ticket = scope.current.begin()

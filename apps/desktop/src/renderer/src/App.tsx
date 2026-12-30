@@ -79,6 +79,7 @@ import { fmtDuration } from './i18n/fmt'
 import { gameClock, kindOf, LOG_KINDS, KIND_LABEL, KIND_DESC, KIND_DOT, PREFS_KEY, readLogPrefs, SettingsPanel, PerfListener, PerfHud } from './panels/appSettings'
 import type { LogFilter } from './panels/appSettings'
 import { CLASSIC_LOG_FADE_MS, useClassicLogVisibility } from './ui/classicSidebars'
+import { CloudAutoBackupController } from './features/cloud/cloudAutoBackup'
 
 const NAV_ITEMS: Array<{ key: PageKey; label: string; icon: string }> = [
   { key: 'map', label: 'ui.App.001', icon: 'nav-map' },
@@ -125,6 +126,15 @@ const MOB_SEL_MOVE_TOLERANCE_PX = 24
 const MOB_SIZE_DEAD_PX = 8
 const MOB_BIG_CHANGE_PX = 96
 const MOB_RESIZE_SETTLE_MS = 300
+
+function CloudAutoBackupRuntime({ engine }: { engine: GameEngine }): null {
+  useEffect(() => {
+    const controller = new CloudAutoBackupController(engine)
+    controller.start()
+    return () => controller.stop()
+  }, [engine])
+  return null
+}
 
 function commitMobileSelectValue(select: HTMLSelectElement, value: string): void {
   const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
@@ -923,6 +933,7 @@ async function applyLayoutAndReload(): Promise<void> {
 
   return (
     <div ref={rootRef} className={`app-root${mobileRot ? ' is-mobile-rot' : ''}${mobileLand ? ' is-mobile-land' : ''}${mobileLayout ? ' is-mobile-layout' : ''} is-layout-${layoutKind}`}>
+      <CloudAutoBackupRuntime engine={engine} />
       {/* 引擎订阅：正常异步渲染；性能监测激活时改 flushSync 同步刷新并实测整树提交耗时 */}
       <PerfListener engine={engine} force={force} />
       {/* ───── 顶栏 ───── */}
