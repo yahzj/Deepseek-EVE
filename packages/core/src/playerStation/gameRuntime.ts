@@ -30,7 +30,7 @@ import { handoverTransfer, recordWatch, interruptWatch } from './handover'
 import { maxLevel,stationSlots } from './development'
 import { stationJobFactor } from './facilityEfficiency'
 import { stationAcademyView,academyJobs } from './academy'
-import { stationCourseLoad } from './training'
+import { stationCourseLoad, stationTrainingJobs } from './training'
 import { stationCrewSeats,reconcileStationCrew,crewRecruitmentLimit } from './crew'
 import { stationSecurityBudget,validateStationSecurityFleets } from './gameShips'
 import { stationManufacturingInventory,stationManufacturingItems,validStationRefiningRun,validStationManufacturingRun } from './gameRecipes'
@@ -194,6 +194,7 @@ export class PlayerStationGameRuntime {
     }
     this.trainingHost = { residents: () => this.residents(), available: index => this.personFree(index, 'training'), ready: () => this.ready(),
       serviceCell:()=>g.station.cells.find(c=>c.kind==='service'&&this.operational(c.cellIndex))?.cellIndex,
+      serviceCells:()=>g.station.cells.filter(c=>c.kind==='service'&&this.operational(c.cellIndex)).map(c=>({cellIndex:c.cellIndex,slots:stationSlots(g.development,c.cellIndex)})),
       online:cell=>this.operational(cell),factor,reserved:()=>academyJobs(g.academy).length+crewBusyPeople(g.crew).length,targets:()=>g.population.staffing }
     const shiftHost = (work: 'refining' | 'manufacturing') => ({
       damageHeld:(cell:number,slot:number)=>damageHeld(g,cell,slot),
@@ -406,13 +407,13 @@ export class PlayerStationGameRuntime {
       && (domain === 'workshop' || !g.workshop?.lanes.some(l => l.seat?.personIndex === index))
       && (domain === 'construction' || !g.station.projects.some(project => project.engineerIndex === index))
       && (domain === 'development' || !g.development.projects.some(project => project.engineerIndices.includes(index)))
-      && (domain === 'training' || g.training.active?.personIndex !== index)
+       && (domain === 'training' || !stationTrainingJobs(g.training).some(job => job.personIndex === index))
       && (domain === 'academy' || !academyJobs(g.academy).some(a=>a.personIndex===index))
       && (domain === 'refining' || !g.refining.runs.some(run => run.personIndex === index))
       && (domain === 'manufacturing' || !g.manufacturing.runs.some(run => run.personIndex === index))
       && (domain === 'mining' || !g.mining.runs.some(run => run.personIndex === index))
       && (domain === 'field'||!g.field?.posts.some(p=>p.personIndex===index))
-      && (domain === 'research' || g.research.assignment?.personIndex !== index && g.research.parallel?.personIndex !== index)
+       && (domain === 'research' || g.research.assignment?.personIndex !== index && ![g.research.parallel, ...(g.research.parallels ?? [])].some(job => job?.personIndex === index))
       && (domain === 'crew' || !crewBusyPeople(g.crew).includes(index))
       && (domain === 'dock' || !dockWorking(g).includes(index))
   }
@@ -421,9 +422,13 @@ export class PlayerStationGameRuntime {
     cells.push(...dockRequests(g))
     for (const lane of g.workshop?.lanes ?? []) if (lane.seat) cells.push(lane.seat.cellIndex)
     cells.push(...stationRefiningRequests(g.refining,this.refiningHost),...stationManufacturingRequests(g.manufacturing,this.manufacturingHost))
-    for(const [slot,a] of [g.research.assignment,g.research.parallel].entries())
-      if(a&&!a.paused&&!damageHeld(g,a.cellIndex,slot)
-        &&!(g.field?.atlas?.paused&&(slot?g.research.parallel?.projectId:g.research.projectId)?.startsWith('atlas-')))cells.push(a.cellIndex)
+    const researchLines = [
+      ...(g.research.assignment ? [{ ...g.research.assignment, projectId: g.research.projectId, slot: 0 }] : []),
+      ...[g.research.parallel, ...(g.research.parallels ?? [])].filter(Boolean).map((line, index) => ({ ...line!, slot: line!.slot ?? index + 1 })),
+    ]
+    for (const line of researchLines)
+      if(!line.paused&&!damageHeld(g,line.cellIndex,line.slot)
+        &&!(g.field?.atlas?.paused&&line.projectId.startsWith('atlas-')))cells.push(line.cellIndex)
     for(const job of academyJobs(g.academy))
       if(!job.paused&&!damageHeld(g,job.cellIndex,job.seatIndex))cells.push(job.cellIndex)
     for(const seat of this.seats(false)) if(seat.team&&!seat.team.paused&&!damageHeld(g,seat.cellIndex,seat.slot))cells.push(seat.cellIndex)

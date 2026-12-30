@@ -4,6 +4,8 @@ import { playerStationCommand } from './runtime'
 import type { PlayerStationHost, PlayerStationState } from './types'
 import type { PlayerStationGame } from './gameTypes'
 import { stationSlots } from './development'
+import { stationTrainingJobs } from './training'
+import { researchParallelLines } from './research'
 import { academyJobs } from './academy'
 import { researchCompleted } from './research'
 
@@ -70,9 +72,9 @@ export function replaceable(g:PlayerStationGame,cell:number){
   const d=g.development
   if(dockCells(g).includes(cell)||d.damaged.includes(cell)||g.siege?.damage.light.some(d=>d.cellIndex===cell)||d.projects.some(p=>p.cellIndex===cell)||
     g.population.handovers?.some(p=>p.cellIndex===cell)||
-    g.training.active?.cellIndex===cell||academyJobs(g.academy).some(j=>j.cellIndex===cell)||
+    stationTrainingJobs(g.training).some(job=>job.cellIndex===cell)||academyJobs(g.academy).some(j=>j.cellIndex===cell)||
     g.crew.teams.some(t=>t.seat?.cellIndex===cell)||
-    g.research.assignment?.cellIndex===cell||g.research.parallel?.cellIndex===cell||
+    g.research.assignment?.cellIndex===cell||researchParallelLines(g.research).some(job=>job.cellIndex===cell)||
     g.plan?.works?.some(w=>w.cellIndex===cell)||
     [...g.refining.runs,...g.manufacturing.runs].some(run=>run.cellIndex===cell&&(run.personIndex!==undefined||run.waitingFor!==undefined)))return false
   const kind=g.station.cells.find(c=>c.cellIndex===cell)?.kind

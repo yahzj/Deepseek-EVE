@@ -16,6 +16,7 @@ export function PlayerStationTrainingPanel({ view, text, onCommand }: TrainingPa
   const [count, setCount] = useState('1')
   const [person, setPerson] = useState(-1)
   const active = view.active
+  const lines = view.lines.length ? view.lines : active ? [active] : []
   const index = view.qualified.includes(person) ? person : view.qualified[0]
   const from = view.qualifications[index]
   const changeTo = from === 'engineer' ? 'researcher' : 'engineer'
@@ -29,7 +30,6 @@ export function PlayerStationTrainingPanel({ view, text, onCommand }: TrainingPa
     if (previous?.kind === kind) previous.count++
     else groups.push({ kind, index: i, count: 1 })
   })
-  const status = active?.paused ? 'ui.playerStation.paused' : active?.blocked ? `ui.playerStation.training.wait.${active.blocked}` : 'ui.playerStation.training.running'
   return <section className="app-player-station app-player-station-training" aria-label={text('ui.playerStation.training.title')}>
     <header className="app-player-station-head">
       <h3 className="app-player-station-title"><GraduationCap size={17} aria-hidden="true" />{text('ui.playerStation.training.title')}</h3>
@@ -55,38 +55,41 @@ export function PlayerStationTrainingPanel({ view, text, onCommand }: TrainingPa
     {!valid && <span role="status" className="is-missing">{view.slots
       ? <>{text('ui.playerStationGame.residents.courseCount')} · 1–{view.slots}</> : text('ui.playerStation.training.error.queue-full')}</span>}
     {view.residents === 1 && !active && <span className="app-dim">{text('ui.playerStationGame.residents.courseDelay')}</span>}
-    {active && <div className="app-player-station-project" data-training-person={active.personIndex}>
-      <div className="app-player-station-project-head">
-        <h4 className="app-player-station-label">{active.course === null ? text('ui.playerStationGame.residents.returning') : active.from
-          ? text('ui.playerStationGame.residents.convert', { p1: text(`ui.playerStationGame.residents.${active.course}`) })
-          : text(`ui.playerStation.training.course.${active.course}`)}</h4>
-        <span className={active.blocked ? 'is-missing' : 'app-dim'} data-training-status>{text(status)}</span>
+    {lines.map((line, lineIndex) => {
+      const lineStatus = line.paused ? 'ui.playerStation.paused' : line.blocked ? `ui.playerStation.training.wait.${line.blocked}` : 'ui.playerStation.training.running'
+      return <div key={`${line.personIndex}.${line.cellIndex ?? -1}.${line.slot ?? 0}`} className="app-player-station-project" data-training-person={line.personIndex}>
+        <div className="app-player-station-project-head">
+          <h4 className="app-player-station-label">{line.course === null ? text('ui.playerStationGame.residents.returning') : line.from
+            ? text('ui.playerStationGame.residents.convert', { p1: text(`ui.playerStationGame.residents.${line.course}`) })
+            : text(`ui.playerStation.training.course.${line.course}`)}</h4>
+          <span className={line.blocked ? 'is-missing' : 'app-dim'} data-training-status>{text(lineStatus)}</span>
+        </div>
+        <div className="app-player-station-project-head">
+          <span>{text('ui.playerStation.populationNumber', { p1: line.personIndex + 1 })}</span>
+          <span>{text('ui.playerStation.progressValue', { p1: NUMBER.format(line.progressMs / 60_000), p2: NUMBER.format(view.durationMs / 60_000) })}</span>
+        </div>
+        <progress value={line.progressMs} max={view.durationMs} aria-label={text('ui.playerStation.training.progress')} />
+        <div className="app-player-station-project-head">
+          {line.cellIndex !== undefined && <span className="app-dim">{text('ui.playerStationGame.residents.service', { p1: line.cellIndex + 1 })}</span>}
+          <span>{text('ui.playerStationGame.residents.time', { p1: NUMBER.format(line.remainingMs / 60_000) })}</span>
+        </div>
+        <div className="app-player-station-actions">
+          <button type="button" className="app-btn" onClick={() => onCommand({ kind: line.paused ? 'resume' : 'pause', lineIndex })}>
+            {line.paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+            {text(line.paused ? 'ui.playerStation.resume' : 'ui.playerStation.pause')}
+          </button>
+          <button type="button" className="app-btn is-warn" onClick={() => onCommand({ kind: 'cancel', lineIndex })}>
+            <X size={14} aria-hidden="true" />{text('ui.playerStationGame.residents.cancel')}
+          </button>
+        </div>
       </div>
-      <div className="app-player-station-project-head">
-        <span>{text('ui.playerStation.populationNumber', { p1: active.personIndex + 1 })}</span>
-        <span>{text('ui.playerStation.progressValue', { p1: NUMBER.format(active.progressMs / 60_000), p2: NUMBER.format(view.durationMs / 60_000) })}</span>
-      </div>
-      <progress value={active.progressMs} max={view.durationMs} aria-label={text('ui.playerStation.training.progress')} />
-      <div className="app-player-station-project-head">
-        {active.cellIndex !== undefined && <span className="app-dim">{text('ui.playerStationGame.residents.service', { p1: active.cellIndex + 1 })}</span>}
-        <span>{text('ui.playerStationGame.residents.time', { p1: NUMBER.format(active.remainingMs / 60_000) })}</span>
-      </div>
-      <div className="app-player-station-actions">
-        <button type="button" className="app-btn" onClick={() => onCommand({ kind: active.paused ? 'resume' : 'pause' })}>
-          {active.paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
-          {text(active.paused ? 'ui.playerStation.resume' : 'ui.playerStation.pause')}
-        </button>
-        <button type="button" className="app-btn is-warn" onClick={() => onCommand({ kind: 'cancel' })}>
-          <X size={14} aria-hidden="true" />{text('ui.playerStationGame.residents.cancel')}
-        </button>
-      </div>
-    </div>}
+    })}
     {view.residents > 0 && <div className="app-player-station-project">
       <div className="app-player-station-project-head">
         <h4 className="app-player-station-label">{text('ui.playerStationGame.residents.retrain')}</h4>
         <span className="app-dim">{text('ui.playerStationGame.residents.retrainEta', { p1: NUMBER.format(view.durationMs * view.retrainFactor / 60_000) })}</span>
       </div>
-      {active || !from || !view.ready ? <span className="app-dim">{text(active ? 'ui.playerStationGame.residents.shared'
+      {lines.length || !from || !view.ready ? <span className="app-dim">{text(lines.length ? 'ui.playerStationGame.residents.shared'
         : !view.ready ? 'ui.playerStation.training.wait.facilities' : 'ui.playerStationGame.residents.unavailable')}</span> : <>
         <label className="app-player-station-field">{text('ui.playerStationGame.residents.trainee')}
           <select value={index} onChange={event => setPerson(Number(event.target.value))}>

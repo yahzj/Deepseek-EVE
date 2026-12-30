@@ -1,5 +1,6 @@
 import { dockWorkerSlot } from './dockModel'
-import { researchCompleted } from './research'
+import { researchCompleted, researchParallelLines } from './research'
+import { stationTrainingJobs } from './training'
 import { academyJobs } from './academy'
 import type { PlayerStationGame } from './gameTypes'
 import { integer, SECURITY_SLOTS } from './securityModel'
@@ -32,8 +33,8 @@ export function cleanRescue(raw: unknown, g: PlayerStationGame): StationRescue {
     ...g.mining.runs.map(r => r.personIndex), ...g.crew.teams.flatMap(t => t.members),
     ...g.station.projects.map(p => p.engineerIndex), ...g.development.projects.flatMap(p => p.engineerIndices),
     ...g.manufacturing.runs.map(r => r.personIndex), ...g.refining.runs.map(r => r.personIndex),
-    ...academyJobs(g.academy).map(job => job.personIndex), g.training.active?.personIndex,
-    g.research.assignment?.personIndex, g.research.parallel?.personIndex,
+    ...academyJobs(g.academy).map(job => job.personIndex), ...stationTrainingJobs(g.training).map(job => job.personIndex),
+    g.research.assignment?.personIndex, ...researchParallelLines(g.research).map(line => line.personIndex),
   ])
   const people = new Set<number>(), posts = new Set<string>()
   const cells = new Map<number, { work: RescueWorker['work']; count: number }>()

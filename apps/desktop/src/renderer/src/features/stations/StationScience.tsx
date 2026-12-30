@@ -3,7 +3,7 @@ import { FlaskConical, Play } from 'lucide-react'
 import { offlineCapMsOf } from '../../../../../../../packages/core/src/offlineCap'
 import type { PlayerStationGameRuntime as Runtime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import { HOUR, MASTERY_GAINS, MASTERY_HOURS, masteryGain, masteryStage } from '../../../../../../../packages/core/src/playerStation/masteryRate'
-import { researchProgress, researchSequence, scienceTiming, type StationResearchAction, type StationResearchProjectId as Id } from '../../../../../../../packages/core/src/playerStation/research'
+import { researchParallelLines, researchProgress, researchSequence, scienceTiming, type StationResearchAction, type StationResearchProjectId as Id } from '../../../../../../../packages/core/src/playerStation/research'
 import { MASTERY_RESEARCH, experiment, isMastery } from '../../../../../../../packages/core/src/playerStation/scienceCatalog'
 import type { SupplyPolicy } from '../../../../../../../packages/core/src/playerStation/sciencePlan'
 import { remainingSkills } from '../../../../../../../packages/core/src/playerStation/scienceSupport'
@@ -54,8 +54,9 @@ export function StudyControls({ runtime:r, text:t, onCommand, ids, cellIndex, pe
   const requests=[...new Set(ids.flatMap(id=>researchSequence(s,id)))]
 
   const first=ids[0], now=researchProgress(s,first).progressMs, group=experiment(first,now)
-  const duplicate=ids.some(id=>s.parallel?.projectId===id)
-  const free = h.researchers().find(i=>(h.personAvailable(i)||r.personFree(i,'field'))&&i!==host?.personIndex&&i!==s.parallel?.personIndex)
+  const parallelLines=researchParallelLines(s)
+  const duplicate=ids.some(id=>parallelLines.some(line=>line.projectId===id))
+  const free = h.researchers().find(i=>(h.personAvailable(i)||r.personFree(i,'field'))&&i!==host?.personIndex&&!parallelLines.some(line=>line.personIndex===i))
   const vacant=personIndex??free
   const site=cellIndex??r.g.station.cells.find(c=>c.kind==='research'&&r.operational(c.cellIndex))?.cellIndex
   const chosen=host?.cellIndex??site
@@ -64,8 +65,9 @@ export function StudyControls({ runtime:r, text:t, onCommand, ids, cellIndex, pe
   const invalid=Object.values(keep).some(n=>!valid(n))
   const can=!!host||site!==undefined&&vacant!==undefined
   const blocked=invalid||!can||duplicate||!requests.length
-  const second=!s.parallel&&!!host&&vacant!==undefined&&requests.length===1&&requests[0]===first&&first!==s.projectId&&!s.queue.includes(first)
-    &&site!==undefined&&(h.slots?.(site)??1)>1
+  const usedSlots = site===undefined ? 0 : Number(host?.cellIndex===site) + parallelLines.filter(line=>line.cellIndex===site).length
+  const second=!!host&&vacant!==undefined&&requests.length===1&&requests[0]===first&&first!==s.projectId&&!s.queue.includes(first)
+    &&site!==undefined&&usedSlots < (h.slots?.(site)??1)
   function submit(insert:boolean,parallel=false) {
     onCommand({kind:'plan',projects:ids,level,supply,cover,insert,second:parallel,
       ...(!host||parallel?{cellIndex:site,personIndex:vacant}:{})})

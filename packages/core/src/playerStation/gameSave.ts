@@ -14,7 +14,7 @@ import { STATION_SOURCE_SIZE } from './stationLimits'
 import { cleanBuildingPlan,installedSeats,replaceable,researchGate } from './buildingPlan'
 import { stationSlots } from './development'
 import { academyJobs } from './academy'
-import { stationCourseLoad } from './training'
+import { stationCourseLoad, stationTrainingJobs } from './training'
 import { validateStationJobs } from './residentJobs'
 import { STATION_SECURITY_MIN_ESCORT_MS } from './security'
 import { STATION_ADVANCED_RESEARCH } from './research'
@@ -27,7 +27,7 @@ import { cleanStationPopulation } from './populationSave'
 import { cleanStationTraining, createStationTraining } from './training'
 import { cleanStationRefining, createStationRefining } from './refining'
 import { cleanStationMining, createStationMining } from './mining'
-import { cleanStationResearch, createStationResearch, repairResearchOrder, researchCompleted, STATION_RESEARCH_CATALOG } from './research'
+import { cleanStationResearch, createStationResearch, repairResearchOrder, researchCompleted, researchParallelLines, STATION_RESEARCH_CATALOG } from './research'
 import { cleanStationDevelopment, createStationDevelopment } from './development'
 import { cleanStationAcademy, createStationAcademy } from './academy'
 import { cleanStationManufacturing, createStationManufacturing } from './manufacturing'
@@ -197,20 +197,27 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
   function cell(index: number, kind: PlayerFacilityKind): void {
     if (facility(index) !== kind) return invalid('facility assignment')
   }
-  person(training.active?.personIndex,training.active?.from??null)
+  for (const job of stationTrainingJobs(training)) person(job.personIndex,job.from??null)
   for(const i of dockWorking(state))person(i)
-  if(training.active?.cellIndex!==undefined) cell(training.active.cellIndex,'service')
+  const trainingSeats = new Set<string>()
+  for (const job of stationTrainingJobs(training)) if(job.cellIndex!==undefined) {
+    cell(job.cellIndex,'service')
+    if((job.slot ?? 0) >= stationSlots(development,job.cellIndex) || trainingSeats.has(`${job.cellIndex}.${job.slot ?? 0}`)) return invalid('training seat')
+    trainingSeats.add(`${job.cellIndex}.${job.slot ?? 0}`)
+  }
   for (const project of station.projects) person(project.engineerIndex, 'engineer')
   for (const project of development.projects) for (const index of project.engineerIndices) person(index, 'engineer')
   for (const run of state.refining.runs) { cell(run.cellIndex, 'refinery'); person(run.personIndex); if((run.slot??0)>=stationSlots(development,run.cellIndex)) return invalid('slot') }
   for (const run of state.manufacturing.runs) { cell(run.cellIndex, 'manufacturing'); person(run.personIndex); if((run.slot??0)>=stationSlots(development,run.cellIndex)) return invalid('slot') }
   for (const run of state.mining.runs) person(run.personIndex)
   if (research.assignment) { cell(research.assignment.cellIndex, 'research'); person(research.assignment.personIndex, 'researcher') }
-  if(research.parallel){
-    const task=research.parallel
+  const researchSeats = new Set<string>()
+  if (research.assignment) researchSeats.add(`${research.assignment.cellIndex}.0`)
+  for(const task of researchParallelLines(research)){
     cell(task.cellIndex,'research')
     person(task.personIndex,'researcher')
-    if(stationSlots(development,task.cellIndex)<2)return invalid('research seat')
+    if((task.slot ?? 1)>=stationSlots(development,task.cellIndex) || researchSeats.has(`${task.cellIndex}.${task.slot ?? 1}`))return invalid('research seat')
+    researchSeats.add(`${task.cellIndex}.${task.slot ?? 1}`)
   }
   for(const job of academyJobs(academy)){
     cell(job.cellIndex,'training');person(job.personIndex,null)
@@ -232,7 +239,7 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
   }
   for(const p of STATION_ADVANCED_RESEARCH){
     const progress=p.id===research.projectId?research:research.archives[p.id]
-    if((progress?.progressMs||progress?.remainder||research.parallel?.projectId===p.id)&&!researchGate(state,p.id))return invalid('research milestones')
+    if((progress?.progressMs||progress?.remainder||researchParallelLines(research).some(line=>line.projectId===p.id))&&!researchGate(state,p.id))return invalid('research milestones')
   }
 
   for (const entry of [...station.cells, ...station.projects]) {

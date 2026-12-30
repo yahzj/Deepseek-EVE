@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PlayerStationGameRuntime as Runtime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
-import { researchCompleted, type StationResearchAction } from '../../../../../../../packages/core/src/playerStation/research'
+import { researchCompleted, researchParallelLines, type StationResearchAction } from '../../../../../../../packages/core/src/playerStation/research'
 import { ATLAS_COUNT, ATLAS_FEE, ATLAS_MS, atlasOffer, atlasPage, atlasRemaining, atlasStart, atlasRotation, fieldPlan, reviewReady } from '../../../../../../../packages/core/src/playerStation/fieldService'
 import { ATLAS_INTERVALS, rotationRemaining } from '../../../../../../../packages/core/src/playerStation/sciencePlan'
 import { calibrationFee, calibrationMs, contractSchedule, fieldTech } from '../../../../../../../packages/core/src/playerStation/contractModel'
@@ -78,17 +78,22 @@ function Atlas(props: Props) {
       {(['atlas-a', 'atlas-b'] as const).map((id, index) => {
         if (a.last && a.last !== id) return null
         const borrowed=rotating&&id==='atlas-a'
-        const second = !a.waiting && (s.parallel?.projectId === id || !!s.assignment && s.projectId !== id)
-        const seat = borrowed ? s.assignment : s.parallel?.projectId === id ? s.parallel : s.projectId === id ? s.assignment : undefined
-        const cell = labs.find(c => (!second || (host.slots?.(c.cellIndex) ?? 1) >= 2)
-          && !host.damageHeld?.(c.cellIndex, second ? 1 : 0))
+        const parallel = researchParallelLines(s).find(line => line.projectId === id)
+        const second = !a.waiting && (!!parallel || !!s.assignment && s.projectId !== id)
+        const seat = borrowed ? s.assignment : parallel ?? (s.projectId === id ? s.assignment : undefined)
+        const cell = labs.find(c => {
+          const used = Number(s.assignment?.cellIndex === c.cellIndex) + researchParallelLines(s).filter(line => line.cellIndex === c.cellIndex).length
+          const slot = second ? used : 0
+          return slot < (host.slots?.(c.cellIndex) ?? 1) && !host.damageHeld?.(c.cellIndex, slot)
+        })
         const page = atlasPage(g, id)!
         const label = text('ui.fieldService.012', { p1: second ? 2 : 1, p2: number.format(page.progressMs / 60000), p3: ATLAS_MS / 60000 })
-        const unavailable = !seat && (a.waiting || second && (s.parallel || s.projectId === id || s.queue.includes(id))
+        const unavailable = !seat && (a.waiting || second && (parallel || s.projectId === id || s.queue.includes(id))
           || !a.last && index !== Number(second))
         if (unavailable && !page.progressMs) return null
+        const slot = parallel?.slot
         const blocked = seat && (seat.paused || !host.powered(seat.cellIndex) || !host.personAvailable(seat.personIndex)
-          || !host.facilityAvailable(seat.cellIndex) || host.damageHeld?.(seat.cellIndex, second ? 1 : 0))
+          || !host.facilityAvailable(seat.cellIndex) || host.damageHeld?.(seat.cellIndex, slot ?? (second ? 1 : 0)))
         return <div key={id} className="app-player-station-project">
           <span>{label}</span>
           <progress aria-label={label} max={ATLAS_MS} value={page.progressMs} />
@@ -96,10 +101,10 @@ function Atlas(props: Props) {
             <span>{text('ui.fieldService.013', { p1: seat.personIndex + 1, p2: seat.cellIndex + 1 })}</span>
             {a.paused || blocked ? <span className="is-missing">{text(a.paused || seat.paused ? 'ui.fieldService.014' : 'ui.fieldService.015')}</span>
               : <span>{text('ui.fieldService.016', { p1: Math.ceil(atlasRemaining(g, id, runtime.factor(seat.cellIndex,'research')) / 60000) })}</span>}
-            {seat.paused && !a.paused && <button type="button" className="app-btn" onClick={() => onResearch({ kind: second ? 'parallel-resume' : 'resume' })}>
+            {seat.paused && !a.paused && <button type="button" className="app-btn" onClick={() => onResearch({ kind: second ? 'parallel-resume' : 'resume', ...(second ? { projectId: id } : {}) })}>
               {text('ui.playerStation.resume')}
             </button>}
-            {!borrowed && <button type="button" className="app-btn" onClick={() => onResearch({ kind: second ? 'parallel-release' : 'release' })}>
+            {!borrowed && <button type="button" className="app-btn" onClick={() => onResearch({ kind: second ? 'parallel-release' : 'release', ...(second ? { projectId: id } : {}) })}>
               {text('ui.playerStation.science.release')}
             </button>}
           </div> : !unavailable && reviewReady(g, id) && (cell && people.length ?

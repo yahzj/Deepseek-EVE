@@ -41,8 +41,9 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
   const name = (id: string) => scienceText(text,id)
   const host = runtime?.researchHost
   const slots = (index: number) => host?.slots?.(index) ?? 1
+  const parallels = view.parallel ? [view.parallel, ...(view.parallels ?? [])] : (view.parallels ?? [])
   const doubleLab = facilities.find(index => slots(index) > 1)
-  const free = people.filter(p => p.available && p.index !== view.assignment?.personIndex && p.index !== view.parallel?.personIndex)
+  const free = people.filter(p => p.available && p.index !== view.assignment?.personIndex && !parallels.some(line => line.personIndex === p.index))
   const selectedCell = cell !== undefined && facilities.includes(cell) ? cell
     : (view.assignment && doubleLab !== undefined ? doubleLab : facilities[0])
   const selectedPerson = free.find(p => p.index === person)?.index ?? free[0]?.index
@@ -53,9 +54,10 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
   const sequence=runtime?researchSequence(runtime.g.research,projectId):[]
   const prior=view.assignment && !sequence.includes(view.projectId)
   const queued = view.queue.includes(projectId)
-  const parallel = view.parallel?.projectId === projectId
+  const parallel = parallels.some(line => line.projectId === projectId)
   const canWork = !selected.completed && !parallel && !needs(selected).length && selectedCell !== undefined && selectedPerson !== undefined
-  const canParallel = canWork && !view.parallel && !queued && projectId !== view.projectId && selectedCell !== undefined && slots(selectedCell) > 1
+  const usedSlots = (index: number) => Number(view.assignment?.cellIndex === index) + parallels.filter(line => line.cellIndex === index).length
+  const canParallel = canWork && !queued && projectId !== view.projectId && selectedCell !== undefined && usedSlots(selectedCell) < slots(selectedCell)
   const dock = projectId === 'station-refit' || (projectId === 'station-shipyard' || projectId === 'station-berth') &&
     runtime?.g.station.cells.some(c => 'station-' + c.kind === projectId)
   const destination = dock ? 'production' : researchDestination(projectId)
@@ -78,14 +80,14 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
     <span className="app-dim">{text('ui.playerStation.science.minutes', { p1: NUMBER.format(p.progressMs / 60_000), p2: total(p) / 60_000 })}
       {!p.completed && <> · {remaining(p,index)}</>}</span>
   </>
-  function workbench(p: Project, second = false) {
-    const assignment = second ? view.parallel : view.assignment
+  function workbench(p: Project, assignment: NonNullable<ResearchView['assignment'] | ResearchView['parallel']>, second = false) {
     if (!assignment) return null
     const { personIndex, cellIndex, paused } = assignment
-    const row=seats.find(task=>task.second===second&&!task.alternate)
+    const slot = 'slot' in assignment ? assignment.slot : undefined
+    const row=seats.find(task=>task.second===second&&task.id===p.id&&!task.alternate)
     const substitute=seats.find(task=>task.second===second&&task.alternate)
     const blocked = row?.rotation ? row.block : !second ? view.blocked : paused ? 'paused' : needs(p).length ? 'project'
-      : host && (!host.facilityAvailable(cellIndex) || slots(cellIndex) < 2) ? 'facility'
+      : host && (!host.facilityAvailable(cellIndex) || (slot ?? (second ? 1 : 0)) >= slots(cellIndex)) ? 'facility'
       : host && (!host.personAvailable(personIndex) || !host.researchers().includes(personIndex)) ? 'person'
       : host && !host.powered(cellIndex) ? 'power' : undefined
     return <div className="app-player-station-project">
@@ -100,10 +102,10 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
       <div className="app-player-station-project-head">
         <span>{text('ui.playerStation.cell', { p1: cellIndex + 1 })} · {text('ui.playerStation.populationNumber', { p1: personIndex + 1 })}</span>
         <div className="app-player-station-actions">
-          <button type="button" className="app-btn" onClick={() => onCommand({ kind: second ? paused ? 'parallel-resume' : 'parallel-pause' : paused ? 'resume' : 'pause' })}>
+          <button type="button" className="app-btn" onClick={() => onCommand({ kind: second ? paused ? 'parallel-resume' : 'parallel-pause' : paused ? 'resume' : 'pause', ...(second ? { projectId: p.id } : {}) })}>
             {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}{text(paused ? 'ui.playerStation.resume' : 'ui.playerStation.pause')}
           </button>
-          <button type="button" className="app-btn is-warn" onClick={() => onCommand({ kind: second ? 'parallel-release' : 'release' })}>
+          <button type="button" className="app-btn is-warn" onClick={() => onCommand({ kind: second ? 'parallel-release' : 'release', ...(second ? { projectId: p.id } : {}) })}>
             <UserMinus size={14} aria-hidden="true" />{text('ui.playerStation.science.release')}
           </button>
         </div>
@@ -111,7 +113,7 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
     </div>
   }
   const status = (p: Project) => p.completed ? text('ui.playerStation.science.status.completed')
-    : view.parallel?.projectId === p.id ? text('ui.playerStationGame.science.second') : view.assignment && view.projectId === p.id
+    : parallels.some(line => line.projectId === p.id) ? text('ui.playerStationGame.science.second') : view.assignment && view.projectId === p.id
       ? text('ui.playerStationGame.science.first') : view.queue.includes(p.id) ? text('ui.playerStationGame.science.queued')
         : needs(p).length ? text('ui.playerStationGame.science.locked') : text('ui.playerStation.minutes', { p1: p.durationMs / 60_000 })
   const categories = [
@@ -126,8 +128,8 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
       <span className="app-dim">{text('ui.playerStationGame.science.summary', { p1: view.catalog.filter(p => p.completed).length, p2: view.catalog.length,
         p3: advanced.filter(p => p.completed).length, p4: advanced.length })}</span>
     </header>
-    {workbench(project(seats.find(row=>row.rotation)?.id??view.projectId))}
-    {view.parallel && workbench(project(view.parallel.projectId),true)}
+    {view.assignment && workbench(project(seats.find(row=>row.rotation)?.id??view.projectId), view.assignment)}
+    {parallels.map(line => workbench(project(line.projectId), line, true))}
     <div className="app-player-station-project">
       <div className="app-player-station-actions">
         <label className="app-player-station-field">{text('ui.playerStation.science.target')}
@@ -164,7 +166,7 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
     </div>
     {runtime&&paid&&!selected.completed&&<StudyControls key={projectId} ids={[projectId]} runtime={runtime} cellIndex={selectedCell}
       personIndex={selectedPerson} text={text} onCommand={onCommand}/>}
-    {(!view.assignment || !view.parallel) && <div className="app-player-station-project">
+    <div className="app-player-station-project">
       <div className="app-player-station-actions">
         <label className="app-player-station-field">{text('ui.playerStation.science.facility')}
           <select aria-label={text('ui.playerStation.science.facility')} value={selectedCell ?? ''} onChange={event => setCell(Number(event.target.value))}>
@@ -185,15 +187,15 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
           onClick={() => selectedCell !== undefined && selectedPerson !== undefined && onCommand({ kind: 'assign', cellIndex: selectedCell, personIndex: selectedPerson, projectId })}>
           <Play size={14} aria-hidden="true" />{text('ui.playerStation.science.assign')}
         </button>}
-        {!paid && !view.parallel && <button type="button" className="app-btn" disabled={!canParallel}
+        {!paid && <button type="button" className="app-btn" disabled={!canParallel}
           onClick={() => selectedCell !== undefined && selectedPerson !== undefined && onCommand({ kind: 'parallel', cellIndex: selectedCell, personIndex: selectedPerson, projectId })}>
           <Play size={14} aria-hidden="true" />{text('ui.playerStationGame.science.parallel')}
         </button>}
       </div>
       {!!runtime?.g.field?.posts.length&&<span className="app-dim">{text('ui.stationScience.131')}</span>}
-      {!view.parallel && <span className="app-dim">{text(doubleLab === undefined ? 'ui.playerStationGame.science.install'
+      {!parallels.length && <span className="app-dim">{text(doubleLab === undefined ? 'ui.playerStationGame.science.install'
         : 'ui.playerStationGame.science.parallelHelp')}</span>}
-    </div>}
+    </div>
     {view.queue.length > 0 && <>
       <strong>{text('ui.playerStationGame.science.queue')}</strong>
       <ol>{view.queue.map((id, index) => <li key={id} className="app-player-station-project-head">

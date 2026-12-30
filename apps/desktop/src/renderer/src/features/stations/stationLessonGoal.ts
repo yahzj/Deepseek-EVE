@@ -37,7 +37,7 @@ export function stationLessonGoal({ runtime, milestones, view, summary, populati
     ? goal('arrival', text('ui.stationLesson.057')) : goal('receive')
   if (milestones.full) return goal('watch')
   if (!training.engineers && !training.researchers) {
-    if (!training.ordinary && !training.active && !population.plan && population.freeBeds > 0) return goal('receive', text('ui.stationLesson.058'))
+    if (!training.ordinary && !training.lines.length && !population.plan && population.freeBeds > 0) return goal('receive', text('ui.stationLesson.058'))
     return goal('staff')
   }
   // 首门课程完成后按已经具备的资格继续引导。生产路线可以先采矿，科研路线

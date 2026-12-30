@@ -11,7 +11,7 @@ import { PLAYER_FACILITIES } from './rules'
 import { playerStationPower } from './runtime'
 import { damageHeld } from './siegeDamageModel'
 import { missingPeople } from './siegeRescueModel'
-import { stationTrainingNextEventMs } from './training'
+import { stationTrainingJobs, stationTrainingNextEventMs } from './training'
 import { workshopHolds } from './workshopReserve'
 import { populationWorkUnits } from './populationLedger'
 
@@ -61,10 +61,11 @@ export function populationWork(rt: Runtime) {
   for (const p of g.station.projects) if (p.engineerIndex !== undefined && power.powered.has(p)) mark(construction, p.engineerIndex)
   for (const i of developmentPower(g.development, rt.developmentHost).running)
     for (const id of g.development.projects[i].engineerIndices) mark(construction, id)
-  if (g.training.active && Number.isFinite(stationTrainingNextEventMs(g.training, rt.trainingHost))) mark(training, g.training.active.personIndex)
+  if (Number.isFinite(stationTrainingNextEventMs(g.training, rt.trainingHost)))
+    for (const job of stationTrainingJobs(g.training)) if (!job.paused) mark(training, job.personIndex)
   for (const job of academyJobs(g.academy)) if (!stationAcademyBlock(g.academy, rt.academyHost, job)) mark(training, job.personIndex)
   for (const post of g.field?.posts ?? []) mark(research, post.personIndex)
-  if (g.research.assignment || g.research.parallel) {
+  if (g.research.assignment || g.research.parallel || g.research.parallels?.length) {
     for (const row of scienceTiming(g.research, rt.researchHost).seats) if (!row.block) mark(research, row.seat.personIndex)
   }
   for (const run of g.dock?.runs ?? []) {

@@ -4,6 +4,7 @@ import type { CrewActivity, CrewTeam } from './crew'
 import type { PlayerStationGameRuntime } from './gameRuntime'
 import type { PlayerStationGame } from './gameTypes'
 import type { PlayerFacilityKind, PlayerStationBill } from './types'
+import { stationTrainingJobs } from './training'
 
 export const STATION_GOAL_RESEARCH = ['station-expansion-1', 'station-power-2', 'station-life-2', 'station-manufacturing', 'station-training', 'station-warning'] as const
 export const STATION_GOAL_SOURCES = ['ano-harbor-escort', 'ano-pirate-post', 'ano-abandoned-platform'] as const
@@ -114,7 +115,7 @@ function boundary(g: PlayerStationGame) {
   const pendingDelivery = !g.history.refiningPeak && !g.history.manufacturingPeak
   return {
     powered: g.station.cells.some(cell => cell.kind === 'power' && cell.enabled && !g.development.damaged.includes(cell.cellIndex)),
-    training: g.training.active,
+    training: stationTrainingJobs(g.training).map(job => ({ ...job })),
     receiving: trip?.phase === 'receiving' && trip.active !== undefined ? trip.people.slice() : undefined,
     expanded: g.station.cells.filter(cell => cell.kind === 'life-support').length > 1
       || g.station.cells.some(cell => cell.kind === 'life-support' && (g.development.levels[cell.cellIndex] ?? 1) > 1),
@@ -155,10 +156,9 @@ export function createStationChronicle(runtime: PlayerStationGameRuntime): Stati
       const after = boundary(g)
       if (!before.powered && after.powered) record(g, { kind: 'power' })
       receive(g, before)
-      const course = before.training
-      if (course?.course && !course.from && course !== after.training && g.training.qualifications[course.personIndex] === course.course) {
-        record(g, { kind: 'course', course: course.course })
-      }
+      for (const course of before.training) if (course.course && !course.from
+        && !after.training.some(job => job.personIndex === course.personIndex)
+        && g.training.qualifications[course.personIndex] === course.course) record(g, { kind: 'course', course: course.course })
       for (const { run, trips, cargo } of before.mining) {
         if (run.tripsDone <= trips) continue
         const goods = firstGoods(cargo), ship = vessel(runtime, run.shipId)

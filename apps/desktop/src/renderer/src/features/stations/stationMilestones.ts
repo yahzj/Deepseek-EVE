@@ -26,7 +26,7 @@ export function stationMilestones(game: PlayerStationGame) {
   const receiving = !!(staffed || population.trip || population.plan || game.sourceShips?.length ||
     population.people.some(person => person.status !== 'dormant') ||
     facilities.has('life-support') && facilities.has('service'))
-  const scienceStarted = !!(research.assignment || research.parallel || research.progressMs || research.completed ||
+  const scienceStarted = !!(research.assignment || research.parallel || research.parallels?.length || research.progressMs || research.completed ||
     research.queue.length || Object.keys(research.archives).length || game.field?.posts.length)
   const lab = facilities.has('research') || scienceStarted
   const teams = !!crew.teams.length || history.crewGrowthPeak > 0
@@ -45,7 +45,7 @@ export function stationMilestones(game: PlayerStationGame) {
     },
     population: {
       reception: receiving, staffing: staffed || !!population.staffing, residents: receiving && (staffed || !!population.trip),
-      training: staffed || !!game.training.active || !!game.training.queue.length, academy: training,
+      training: staffed || !!game.training.active || !!game.training.additional?.length || !!game.training.queue.length, academy: training,
     },
     production: {
       refinery: facilities.has('refinery') || !!game.refining.runs.length || history.refiningPeak > 0,

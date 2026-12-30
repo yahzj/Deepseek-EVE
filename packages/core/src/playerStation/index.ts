@@ -11,7 +11,7 @@ export { createStationPopulation, stationPopulationCommand, stationPopulationVie
 export { cleanStationPopulation } from './populationSave'
 export type { StationQualification, StationTraining, StationTrainingHost, StationTrainingAction, StationTrainingReason } from './training'
 export { STATION_COURSE_MS, createStationTraining, reconcileStationTraining, advanceStationTraining, stationTrainingCommand,
-  stationTrainingView, stationTrainingNextEventMs, cleanStationTraining } from './training'
+  stationTrainingView, stationTrainingNextEventMs, cleanStationTraining, stationTrainingJobs } from './training'
 export type { StationRefining, StationRefineryRun, StationRefiningHost, StationRefiningAction, StationRefiningReason } from './refining'
 export { createStationRefining, stationRefiningCommand, stationRefiningView, stationRefiningBlock,
   advanceStationRefining, stationRefiningNextEventMs, cleanStationRefining } from './refining'
@@ -23,7 +23,7 @@ export { STATION_MINING_ROUTE_PROTECTION_MS, createStationMiningRoutes, cleanSta
   stationMiningRoutesNextEventMs, stationMiningRoutesView, stationMiningRouteOpen, stationMiningRouteCanClear } from './miningRoutes'
 export type { StationResearch, StationResearchHost, StationResearchAction, StationResearchReason } from './research'
 export { STATION_FIRST_RESEARCH, createStationResearch, stationResearchCommand, stationResearchView, stationResearchBlock,
-  advanceStationResearch, stationResearchNextEventMs, cleanStationResearch } from './research'
+  advanceStationResearch, stationResearchNextEventMs, cleanStationResearch, researchParallelLines } from './research'
 export { STATION_RESEARCH_CATALOG, researchCompleted } from './research'
 export type { StationManufacturing, StationManufacturingHost, StationManufacturingAction } from './manufacturing'
 export { createStationManufacturing, stationManufacturingCommand, stationManufacturingView, stationManufacturingNextEventMs, advanceStationManufacturing, cleanStationManufacturing } from './manufacturing'

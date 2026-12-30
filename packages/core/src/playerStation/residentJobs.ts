@@ -4,10 +4,11 @@ import { academyJobs } from './academy'
 import { installedSeats } from './buildingPlan'
 import { crewBusyPeople } from './crew'
 import { stationSlots } from './development'
-import { researchCompleted } from './research'
+import { researchCompleted, researchParallelLines } from './research'
 import { industryCapacity, industryComplete, type IndustryRun } from './industryLines'
 import { STATION_MAX_CELLS } from './stationLimits'
 import { validRemainder } from './adjacency'
+import { stationTrainingJobs } from './training'
 import { missingPeople, type RescueWorker } from './siegeRescueModel'
 
 export interface StationStaffing { engineer: number; researcher: number; ordinary: number }
@@ -84,8 +85,7 @@ export function stationStaffing(state: PlayerStationPopulation, host: Population
   if (g) for (const i of missingPeople(g)) current[g.training.qualifications[i] ?? 'ordinary']--
   const crew = g ? crewBusyPeople(g.crew).length : 0
   if (g) {
-    const active = g.training.active
-    if (active) {
+    for (const active of stationTrainingJobs(g.training)) {
       planned[active.from ?? 'ordinary']--
       planned[active.course ?? 'ordinary']++
     }
@@ -123,7 +123,7 @@ export function stationJobView(state: PlayerStationPopulation, host: PopulationH
         const count = host.workstations?.(cell.cellIndex) ?? stationSlots(g.development, cell.cellIndex)
         return n + (kind === 'refinery' || kind === 'manufacturing' ? count * count : count)
       }, 0)
-    const assigned = kind === 'research' ? Number(!!g.research.assignment) + Number(!!g.research.parallel)
+    const assigned = kind === 'research' ? Number(!!g.research.assignment) + researchParallelLines(g.research).length
       : kind === 'training' ? academyJobs(g.academy).length + g.crew.teams.filter(team => team.seat).length
       : (kind === 'refinery' ? g.refining : g.manufacturing).runs.filter(run => run.personIndex !== undefined).length
         + (g.workshop?.lanes.filter(l => l.seat && (l.work === 'refine') === (kind === 'refinery')).length ?? 0)
@@ -199,7 +199,7 @@ export function stationJobCommand(state: PlayerStationPopulation, host: Populati
   if (action.kind === 'train-plan') {
     const { courses, planned, crew } = stationStaffing(state, host)
     const count = courses.engineer + courses.researcher
-    if (!count || planned.engineer + planned.researcher + count + crew + Number(g.training.active?.course === null) > state.people.length) return 'requirements'
+    if (!count || planned.engineer + planned.researcher + count + crew + stationTrainingJobs(g.training).filter(job => job.course === null).length > state.people.length) return 'requirements'
     for (const key of ['engineer', 'researcher'] as const) {
       for (let i = 0; i < courses[key]; i++) g.training.queue.push(key)
     }
@@ -266,7 +266,7 @@ export function validateStationJobs(g: PlayerStationGame) {
   }
   if (g.mining.runs.some(run => run.replacement !== undefined && g.population.people[run.replacement]?.status !== 'resident')
     || (g.population.plan?.byGap || g.population.plan?.keepFree) && !researchCompleted(g.research, 'station-habitat')
-    || g.training.active?.cellIndex !== undefined && !g.station.cells.some(c => c.kind === 'service' && c.cellIndex === g.training.active?.cellIndex))
+    || stationTrainingJobs(g.training).some(job => job.cellIndex !== undefined && !g.station.cells.some(c => c.kind === 'service' && c.cellIndex === job.cellIndex)))
     throw new Error('Invalid station resident assignment')
   for (const p of g.population.handovers ?? []) {
     const run = line(g, p)

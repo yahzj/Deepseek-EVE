@@ -4,7 +4,7 @@ import { assistedRepairMs, batteryView } from './stationBattery'
 import { protectedStock } from './associationLogistics'
 import { developmentPower, developmentSpec, essentialFacility, stationDevelopmentCommand, stationSlots } from './development'
 import { refitConflict } from './dockRefit'
-import { stationResearchBlock } from './research'
+import { researchParallelLines, stationResearchBlock } from './research'
 import type { PlayerStationGameRuntime as Runtime } from './gameRuntime'
 import type { PlayerStationGame } from './gameTypes'
 import type { PlayerFacilityKind, PlayerStationBill } from './types'
@@ -35,7 +35,8 @@ function activeSlot(rt: Runtime, cell: number, kind: PlayerFacilityKind) {
   }
   if (kind === 'research') {
     if (g.research.assignment?.cellIndex === cell && !stationResearchBlock(g.research, rt.researchHost)) return 0
-    if (g.research.parallel?.cellIndex === cell && !g.research.parallel.paused) return 1
+    const parallel = researchParallelLines(g.research).find(line => line.cellIndex === cell && !line.paused)
+    if (parallel) return parallel.slot ?? 1
   }
   if (kind === 'training') {
     const job = academyJobs(g.academy).find(j => j.cellIndex === cell && !stationAcademyBlock(g.academy, rt.academyHost, j))

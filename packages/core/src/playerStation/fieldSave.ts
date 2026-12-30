@@ -7,7 +7,7 @@ import { ATLAS_COUNT, ATLAS_MS, atlasPage, validAtlasHours } from './fieldAtlas'
 import { rotationRemaining } from './sciencePlan'
 import { isReview } from './scienceCatalog'
 import { industryRecord } from './industryLines'
-import { researchCompleted } from './research'
+import { researchCompleted, researchParallelLines } from './research'
 import { integer } from './securityModel'
 import { damageHeld } from './siegeDamageModel'
 import { missingPeople } from './siegeRescueModel'
@@ -29,7 +29,7 @@ export function validateFieldLinks(g: PlayerStationGame, f = g.field, recovery =
   let progress = 0
   for (const id of ['atlas-a', 'atlas-b'] as const) {
     const job = atlasPage(g, id)!
-    const assigned = g.research.assignment && g.research.projectId === id || g.research.parallel?.projectId === id
+    const assigned = g.research.assignment && g.research.projectId === id || researchParallelLines(g.research).some(line => line.projectId === id)
     if (job.completed || (assigned || job.progressMs || job.remainder)
       && (!a || a.done === ATLAS_COUNT || a.last && a.last !== id)) invalid()
     progress += job.progressMs
@@ -49,7 +49,7 @@ export function validateFieldLinks(g: PlayerStationGame, f = g.field, recovery =
       || !integer(a.period) || !a.period || !integer(a.observedAt, g.station.clockMs)
       || !integer(a.done, ATLAS_COUNT) || typeof a.paused !== 'boolean' || a.paused && a.done === ATLAS_COUNT
       || a.waiting !== undefined && (a.waiting !== true || a.done===ATLAS_COUNT || !recovery && (a.done || progress)
-        || g.research.assignment && isReview(g.research.projectId) || g.research.parallel && isReview(g.research.parallel.projectId))
+        || g.research.assignment && isReview(g.research.projectId) || researchParallelLines(g.research).some(line => isReview(line.projectId)))
       || (a.done === ATLAS_COUNT - 1 ? a.last !== 'atlas-a' && a.last !== 'atlas-b' : a.last !== undefined)
       || (a.period - 1) * ATLAS_COUNT * ATLAS_MS > 4 * a.observedAt
       || a.done * ATLAS_MS + progress > 4 * (g.station.clockMs - a.observedAt - (a.rotation?.workedMs??0))) invalid()
@@ -95,7 +95,7 @@ export function cleanField(raw: unknown, g: PlayerStationGame, recovery = g.reco
       || f.posts.length > fieldCapacity(g, p.lab) || p.lab !== f.posts[0].lab || !integer(p.personIndex)
       || people.has(p.personIndex) || g.population.people[p.personIndex]?.status !== 'resident'
       || g.training.qualifications[p.personIndex] !== 'researcher' || p.personIndex === g.research.assignment?.personIndex
-      || p.personIndex === g.research.parallel?.personIndex) invalid()
+      || researchParallelLines(g.research).some(line => p.personIndex === line.personIndex)) invalid()
     people.add(p.personIndex)
     if (p.kind === 'tutor') {
       const team = g.crew.teams.find(t => t.id === p.teamId)

@@ -32,7 +32,7 @@ export function scienceChanges(before:ReturnType<typeof scienceSnapshot>,game:Pl
   const waits=increase(after.waits,before.waits)
   const idle=stats && waits.map(({id,amount})=>({id,amount:amount-(stats.covered[id]??0)})).filter(row=>row.amount>0)
   const alternate=stats && increase(stats.alternate,{})
-  const supply=runtime && (game.research.assignment || game.research.parallel) ? researchSupplyView(runtime) : undefined
+  const supply=runtime && (game.research.assignment || game.research.parallel || game.research.parallels?.length) ? researchSupplyView(runtime) : undefined
   const gap=supply?.studies.some(row=>row.missing) ? supply : undefined
   const doses=Math.max(0,after.used-before.used)
   const batches=Math.max(0,after.batches-before.batches)

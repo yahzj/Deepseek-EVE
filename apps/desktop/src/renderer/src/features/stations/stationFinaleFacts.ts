@@ -6,6 +6,7 @@ import { STATION_SECURITY_JOB_MS } from '../../../../../../../packages/core/src/
 import { CREW_SKILLS } from '../../../../../../../packages/core/src/playerStation/crewContent'
 import { scienceText } from './StationResearchGuide'
 import { crewForDisplay, crewLabel } from './stationCrewNames'
+import { stationTrainingJobs } from '../../../../../../../packages/core/src/playerStation/training'
 
 type PlayerStationText = (id: string, params?: Record<string, string | number>) => string
 type Tab = 'population' | 'production' | 'research' | 'construction' | 'crew' | 'security'
@@ -115,6 +116,8 @@ export function stationChecklist(runtime: PlayerStationGameRuntime, text: Player
   const { g } = runtime
   const view = runtime.view(), pop = runtime.populationView(), science = runtime.researchView()
   const security = runtime.securityView(), history = g.history
+  const scienceLines = [science.parallel, ...(science.parallels ?? [])]
+    .filter((line): line is NonNullable<typeof science.parallel> => !!line)
   const crews = runtime.crewView().teams.filter(t => !t.archived).map(crewForDisplay(text, g.crew))
   const refiners = runtime.refiningView().runs, factories = runtime.manufacturingView().runs
   const job = (label: string, value: string) => text('ui.playerStationGame.finale.wait', { p1: label, p2: value })
@@ -144,7 +147,7 @@ export function stationChecklist(runtime: PlayerStationGameRuntime, text: Player
   if (science.assignment && science.blocked) warn('research', job(scienceText(text, science.projectId),
     text(science.blocked === 'project' ? 'ui.playerStationGame.science.locked' : 'ui.playerStation.science.status.' + science.blocked)),
     science.assignment.cellIndex)
-  if (g.training.active?.paused) warn('population', job(text('ui.playerStation.training.title'), state('paused')))
+  if (stationTrainingJobs(g.training).some(line => line.paused)) warn('population', job(text('ui.playerStation.training.title'), state('paused')))
   if (g.academy.active?.paused || g.academy.additional?.some(course => course.paused)) warn('crew', job(text('ui.playerStationGame.finale.academy'), state('paused')))
   if (pop.wait) warn('population', job(text('ui.playerStationGame.tab.population'), state(pop.wait)))
   if (g.mining.runs.some(run => run.paused)) warn('production', job(text('ui.playerStationGame.finale.mining'), state('paused')))
@@ -182,7 +185,7 @@ export function stationChecklist(runtime: PlayerStationGameRuntime, text: Player
         return item({ tab: 'research', projectId: next?.id }, text('ui.playerStationGame.finale.basic', {
           p1: science.catalog.filter(p => p.completed).length, p2: STATION_GOAL_RESEARCH.length,
           p3: runtime.researchHost.researchers().filter(i => runtime.researchHost.personAvailable(i)
-            && science.assignment?.personIndex !== i && science.parallel?.personIndex !== i).length,
+            && science.assignment?.personIndex !== i && !scienceLines.some(line => line.personIndex === i)).length,
         }), next ? text('ui.playerStationGame.finale.nextResearch', { p1: scienceText(text, next.id) }) : '')
       case 'expansion':
         return item({ tab: 'construction', section: 'development', cellIndex: view.cells.find(cell => cell.kind === need)?.cellIndex },
@@ -215,8 +218,8 @@ export function stationChecklist(runtime: PlayerStationGameRuntime, text: Player
           : job(duty, text('ui.playerStationGame.finale.defend')))
     }
   })
-  if (science.parallel?.paused) problems.push({ label: job(scienceText(text, science.parallel.projectId), state('paused')),
-    target: { tab: 'research', projectId: science.parallel.projectId, cellIndex: science.parallel.cellIndex } })
+  for (const line of scienceLines) if (line.paused) problems.push({ label: job(scienceText(text, line.projectId), state('paused')),
+    target: { tab: 'research', projectId: line.projectId, cellIndex: line.cellIndex } })
   for (const run of g.dock?.runs ?? []) if (run.paused) warn('production', job(text('ui.playerStationGame.dock.title'), state('paused')), run.cellIndex)
   if (g.trade?.status === 'waiting' && g.trade.reason) warn('security', job(text('ui.playerStationGame.trade.title'),
     text('ui.playerStationGame.trade.reason.' + g.trade.reason)))

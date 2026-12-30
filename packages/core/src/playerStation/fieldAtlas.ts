@@ -2,7 +2,7 @@ import type { PlayerStationGameRuntime as Runtime } from './gameRuntime'
 import type { PlayerStationGame } from './gameTypes'
 import { workRemaining } from './adjacency'
 import { REVIEW_RESEARCH, isReview, isMastery } from './scienceCatalog'
-import { researchCompleted, researchProgress, stationResearchCommand, yieldIdleReview } from './research'
+import { researchCompleted, researchParallelLines, researchProgress, stationResearchCommand, yieldIdleReview } from './research'
 import { stationMapComplete } from './discovery'
 import { playerStationPower } from './runtime'
 import { PLAYER_FACILITIES } from './rules'
@@ -45,7 +45,7 @@ export function newAtlas(period: number, observedAt: number, hours:0|ReviewRotat
 
 function dedicated(g:PlayerStationGame) {
   const s=g.research
-  return s.assignment && isReview(s.projectId) || s.parallel && isReview(s.parallel.projectId) || s.queue.some(isReview)
+  return s.assignment && isReview(s.projectId) || researchParallelLines(s).some(line => isReview(line.projectId)) || s.queue.some(isReview)
 }
 
 export function atlasRotation(g:PlayerStationGame) {
@@ -141,7 +141,7 @@ export function reviewComplete(rt: Runtime, slot: Slot) {
   if(a.done===ATLAS_COUNT)stopAtlasSchedule(a)
   if (a.done === ATLAS_COUNT - 1) {
     const other = id === 'atlas-a' ? 'atlas-b' : 'atlas-a'
-    const busy = g.research.assignment && g.research.projectId === other || g.research.parallel?.projectId === other
+    const busy = g.research.assignment && g.research.projectId === other || researchParallelLines(g.research).some(line => line.projectId === other)
     a.last = busy ? other : id
     if (!busy) {
       const rest = researchProgress(g.research, other)

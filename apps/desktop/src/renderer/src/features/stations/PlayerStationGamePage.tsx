@@ -37,6 +37,7 @@ import { outsideBlocked } from '../../../../../../../packages/core/src/playerSta
 import { StationFinale } from './StationFinale'
 import type { StationGoalLocation } from './stationFinaleFacts'
 import { academyJobs } from '../../../../../../../packages/core/src/playerStation/academy'
+import { researchParallelLines } from '../../../../../../../packages/core/src/playerStation/research'
 import { PlayerStationGameSecurity } from './PlayerStationGameSecurity'
 import { stationMilestones, stationRequirement } from './stationMilestones'
 import { StationLessons, stationLessonGoal } from './StationLessons'
@@ -208,7 +209,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
     ...(game.field?.posts.map(p=>({personIndex:p.personIndex,label:text('ui.fieldService.002')}))??[]),
     ...game.development.projects.flatMap(project => project.engineerIndices.map(personIndex => ({ personIndex, label: text('ui.playerStationGame.occupation.development') }))),
     ...academyJobs(game.academy).map(job=>({personIndex:job.personIndex,label:text('ui.playerStationGame.occupation.academy')})),
-    ...(game.research.parallel?[{personIndex:game.research.parallel.personIndex,label:text('ui.playerStation.research')}]:[]),
+    ...researchParallelLines(game.research).map(line => ({personIndex:line.personIndex,label:text('ui.playerStation.research')})),
     ...(game.dock?.runs.flatMap(run=>run.people.map(personIndex=>({personIndex,label:text(run.kind==='ship'?'ui.playerStation.shipyard':'ui.playerStation.berth')})))??[]),
     ...game.manufacturing.runs.flatMap(run => run.personIndex === undefined ? [] : [{ personIndex: run.personIndex, label: text('ui.playerStationGame.occupation.manufacturing') }]),
     ...game.crew.teams.map(crewForDisplay(text, game.crew)).flatMap(team => {

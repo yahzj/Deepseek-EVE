@@ -65,7 +65,9 @@ export interface StationResearch extends StationResearchProgress {
   /** 仅保存非当前项目；未开始的项目无需记录。 */
   archives: Partial<Record<StationResearchProjectId, StationResearchProgress>>
   queue: StationResearchProjectId[]
-  parallel?: { cellIndex:number; personIndex:number; paused:boolean; projectId:StationResearchProjectId }
+  parallel?: { cellIndex:number; personIndex:number; paused:boolean; projectId:StationResearchProjectId; slot?:number }
+  /** 第三条及之后的研究线。旧档的 parallel 作为第二条线继续保留。 */
+  parallels?: { cellIndex:number; personIndex:number; paused:boolean; projectId:StationResearchProjectId; slot?:number }[]
   assignment?: { cellIndex: number; personIndex: number; paused: boolean }
 }
 export interface StationResearchHost {
@@ -84,8 +86,8 @@ export interface StationResearchHost {
 export type StationResearchAction = { kind: 'assign'; cellIndex: number; personIndex: number; projectId?: string }
   | { kind:'plan'; projects:string[]; level:number; supply:SupplyPolicy; cover?:boolean; insert?:boolean; second?:boolean; cellIndex?:number; personIndex?:number }
   | { kind:'dose'; user:string; left:number; keep:number }
-  | { kind:'parallel'; projectId:string; cellIndex:number; personIndex:number }
-  | { kind:'parallel-pause'|'parallel-resume'|'parallel-release' }
+  | { kind:'parallel'; projectId:string; cellIndex:number; personIndex:number; slot?:number }
+  | { kind:'parallel-pause'|'parallel-resume'|'parallel-release'; projectId?:string }
   | { kind: 'enqueue'; projectId: string }
   | { kind: 'sequence'; projectId: string }
   | { kind: 'remove'; index: number }
@@ -96,6 +98,9 @@ export type StationResearchReason = 'person' | 'facility' | 'power' | 'paused' |
 
 export function createStationResearch(): StationResearch {
   return { version: 2, projectId: STATION_FIRST_RESEARCH.id, progressMs: 0, completed: false, archives: {}, queue: [] }
+}
+export function researchParallelLines(state: StationResearch) {
+  return [state.parallel, ...(state.parallels ?? [])].filter((line): line is NonNullable<StationResearch['parallel']> => !!line)
 }
 function researchProject(id: unknown) {
   return RESEARCH_OPTIONS.find(project => project.id === id)
@@ -122,6 +127,28 @@ function nextResearch(state: StationResearch): void {
   if (next) selectResearch(state, next)
   else delete state.assignment
 }
+function removeParallel(state: StationResearch, projectId: string): void {
+  if (state.parallel?.projectId === projectId) {
+    const [next, ...rest] = state.parallels ?? []
+    if (next) state.parallel = next
+    else delete state.parallel
+    if (rest.length) state.parallels = rest
+    else delete state.parallels
+    return
+  }
+  if (state.parallels?.some(line => line.projectId === projectId)) {
+    state.parallels = state.parallels.filter(line => line.projectId !== projectId)
+    if (!state.parallels.length) delete state.parallels
+  }
+}
+function lineSlot(state: StationResearch, cellIndex: number, requested?: number): number | undefined {
+  const used = new Set<number>()
+  if (state.assignment?.cellIndex === cellIndex) used.add(0)
+  for (const line of researchParallelLines(state)) if (line.cellIndex === cellIndex) used.add(line.slot ?? 1)
+  if (requested !== undefined) return used.has(requested) ? undefined : requested
+  for (let slot = 0; slot < 4; slot++) if (!used.has(slot)) return slot
+  return undefined
+}
 export function yieldIdleReview(state:StationResearch) {
   if(state.projectId==='atlas-a' && state.queue.length)nextResearch(state)
   if(state.queue.includes('atlas-a'))state.queue=state.queue.filter(id=>id!=='atlas-a')
@@ -145,7 +172,7 @@ export function researchSequence(state:StationResearch,id:string) {
   const seen=new Set<string>()
   const visit=(key:string)=>{
     const def=researchProject(key)
-    if (!def || seen.has(key) || state.parallel?.projectId===key || researchCompleted(state,key)) return
+     if (!def || seen.has(key) || researchParallelLines(state).some(line=>line.projectId===key) || researchCompleted(state,key)) return
     seen.add(key)
     if ('requirements' in def) def.requirements.forEach(visit)
     ordered.push(def.id)
@@ -157,7 +184,7 @@ export function researchSequence(state:StationResearch,id:string) {
 function orderResearch(s:StationResearch, projects=[s.projectId,...s.queue]) {
   if(projects.length===1&&projects[0]===s.projectId&&!s.queue.length)return
   const pending=new Set(projects)
-  if(s.assignment && isReview(s.projectId) && s.parallel && isReview(s.parallel.projectId)
+  if(s.assignment && isReview(s.projectId) && researchParallelLines(s).some(line=>isReview(line.projectId))
     && projects.some(id=>!isReview(id)))pending.delete(s.projectId)
   const ordered:StationResearchProjectId[]=[]
   for(const id of projects)if(pending.has(id)){
@@ -193,20 +220,24 @@ export function stationResearchCommand(state: StationResearch, host: StationRese
     orderResearch(state)
     return {ok:true}
   }
-  const parallel = state.parallel
   if(action.kind==='parallel'){
     const p=researchProject(action.projectId)
-    if(!p || p.id===state.projectId || researchCompleted(state,p.id) || state.queue.includes(p.id) || researchNeeds(state,p.id,host).length) return {ok:false,reason:'project'}
-    if(parallel) return {ok:false,reason:'busy'}
-    if((host.slots?.(action.cellIndex)??1)<2 || !host.facilityAvailable(action.cellIndex)) return {ok:false,reason:'facility'}
-    if(action.personIndex===state.assignment?.personIndex || !host.researchers().includes(action.personIndex) || !host.personAvailable(action.personIndex)) return {ok:false,reason:'person'}
+    if(!p || p.id===state.projectId || researchParallelLines(state).some(line=>line.projectId===p.id) || researchCompleted(state,p.id) || state.queue.includes(p.id) || researchNeeds(state,p.id,host).length) return {ok:false,reason:'project'}
+    if(!host.facilityAvailable(action.cellIndex)) return {ok:false,reason:'facility'}
+    const slot = lineSlot(state, action.cellIndex, action.slot)
+    if(slot === undefined || slot >= (host.slots?.(action.cellIndex) ?? 1)) return {ok:false,reason:'facility'}
+    if(action.personIndex===state.assignment?.personIndex || researchParallelLines(state).some(line=>line.personIndex===action.personIndex)
+      || !host.researchers().includes(action.personIndex) || !host.personAvailable(action.personIndex)) return {ok:false,reason:'person'}
     state.archives[p.id] ??= {progressMs:0,completed:false}
-    state.parallel={cellIndex:action.cellIndex, personIndex:action.personIndex,paused:false,projectId:p.id}
+    const line = {cellIndex:action.cellIndex, personIndex:action.personIndex,paused:false,projectId:p.id, slot}
+    if (!state.parallel) state.parallel=line
+    else (state.parallels ??= []).push(line)
     return {ok:true}
   }
   if(action.kind==='parallel-pause'||action.kind==='parallel-resume'||action.kind==='parallel-release'){
+    const parallel = action.projectId ? researchParallelLines(state).find(line=>line.projectId===action.projectId) : state.parallel
     if(!parallel) return {ok:false,reason:'unassigned'}
-    if(action.kind==='parallel-release') delete state.parallel
+    if(action.kind==='parallel-release') removeParallel(state,parallel.projectId)
     else parallel.paused=action.kind==='parallel-pause'
     return {ok:true}
   }
@@ -214,7 +245,7 @@ export function stationResearchCommand(state: StationResearch, host: StationRese
     const project = researchProject(action.projectId === undefined ? state.projectId : action.projectId)
     if (!project) return { ok: false, reason: 'project' }
     if (researchCompleted(state, project.id)) return { ok: false, reason: 'completed' }
-    if (state.assignment || parallel && (parallel.projectId===project.id || parallel.personIndex===action.personIndex)) return { ok: false, reason: 'busy' }
+    if (state.assignment || researchParallelLines(state).some(line => line.projectId===project.id || line.personIndex===action.personIndex)) return { ok: false, reason: 'busy' }
     if(researchNeeds(state,project.id,host).length) return {ok:false,reason:'project'}
     if (!Number.isInteger(action.cellIndex) || action.cellIndex < 0 || action.cellIndex >= STATION_MAX_CELLS || !host.facilityAvailable(action.cellIndex)) return { ok: false, reason: 'facility' }
     if (!Number.isInteger(action.personIndex) || action.personIndex < 0 || action.personIndex >= STATION_MAX_PEOPLE
@@ -226,7 +257,7 @@ export function stationResearchCommand(state: StationResearch, host: StationRese
     const project = researchProject(action.projectId)
     if (!project) return { ok: false, reason: 'project' }
     if (researchCompleted(state, project.id)) return { ok: false, reason: 'completed' }
-    if (parallel?.projectId===project.id || project.id === state.projectId) return { ok: false, reason: 'busy' }
+    if (researchParallelLines(state).some(line=>line.projectId===project.id) || project.id === state.projectId) return { ok: false, reason: 'busy' }
     if (state.queue.includes(project.id)) return { ok: false, reason: 'queued' }
     state.queue.push(project.id)
     if (state.completed) nextResearch(state)
@@ -254,21 +285,24 @@ export function stationResearchCommand(state: StationResearch, host: StationRese
 function factorFor(host:StationResearchHost, cell:number, project:string){
   return host.factor?.(cell,stationResearchCategory(project)==='defense'?'defenseResearch':'research')??1
 }
-function parallelReady(s:StationResearch,h:StationResearchHost){
-  const p=s.parallel
-  return p && !p.paused && !h.damageHeld?.(p.cellIndex, 1) && h.facilityAvailable(p.cellIndex) && h.powered(p.cellIndex) && h.personAvailable(p.personIndex)
-    && h.researchers().includes(p.personIndex) && (h.slots?.(p.cellIndex)??1)>1 && !researchNeeds(s,p.projectId,h).length ? p:undefined
+function parallelReady(s:StationResearch,h:StationResearchHost, p:NonNullable<StationResearch['parallel']>){
+  const slot=p.slot ?? 1
+  return !p.paused && !h.damageHeld?.(p.cellIndex, slot) && h.facilityAvailable(p.cellIndex) && h.powered(p.cellIndex) && h.personAvailable(p.personIndex)
+    && h.researchers().includes(p.personIndex) && slot < (h.slots?.(p.cellIndex)??1) && !researchNeeds(s,p.projectId,h).length ? p:undefined
 }
 export function stationResearchNextEventMs(state: StationResearch, host: StationResearchHost) {
   if(host.science)return scienceTiming(state,host).next
-  const p=parallelReady(state,host)
-  return Math.min(stationResearchBlock(state,host) ? Infinity : workRemaining(state,researchProject(state.projectId)!.durationMs,factorFor(host,state.assignment!.cellIndex,state.projectId)),
-    p ? workRemaining(state.archives[p.projectId]!, researchProject(p.projectId)!.durationMs, factorFor(host,p.cellIndex,p.projectId)):Infinity)
+  const times = [stationResearchBlock(state,host) ? Infinity : workRemaining(state,researchProject(state.projectId)!.durationMs,factorFor(host,state.assignment!.cellIndex,state.projectId))]
+  for (const line of researchParallelLines(state)) {
+    const ready=parallelReady(state,host,line)
+    if(ready)times.push(workRemaining(state.archives[ready.projectId]!, researchProject(ready.projectId)!.durationMs, factorFor(host,ready.cellIndex,ready.projectId)))
+  }
+  return Math.min(...times)
 }
 export function advanceStationResearch(state: StationResearch, host: StationResearchHost, deltaMs: number, _deferBoundary = false): void {
   if (!Number.isSafeInteger(deltaMs) || deltaMs < 0) throw new Error('Invalid research elapsed time')
   if(host.science){if(deltaMs>0)advanceScience(state,host,deltaMs);return}
-  const p=parallelReady(state,host), first=!stationResearchBlock(state,host)
+  const lines=researchParallelLines(state), first=!stationResearchBlock(state,host)
   function tick(job: StationResearchProgress,id: StationResearchProjectId,cell:number){
     const limit=researchProject(id)!.durationMs, f=factorFor(host,cell,id)
     advanceWork(job, Math.min(deltaMs,workRemaining(job,limit,f)),f)
@@ -276,18 +310,24 @@ export function advanceStationResearch(state: StationResearch, host: StationRese
     return job.completed
   }
   if (first && tick(state,state.projectId,state.assignment!.cellIndex)) nextResearch(state)
-  if(p && tick(state.archives[p.projectId]!,p.projectId,p.cellIndex)) delete state.parallel
+  for (const line of lines) {
+    const ready=parallelReady(state,host,line)
+    if(ready && tick(state.archives[ready.projectId]!,ready.projectId,ready.cellIndex)) removeParallel(state,ready.projectId)
+  }
 }
 export function stationResearchView(state: StationResearch, host: StationResearchHost) {
   const durationMs = researchProject(state.projectId)!.durationMs
   const factor = state.assignment ? factorFor(host, state.assignment.cellIndex, state.projectId) : 1
   const parallel = state.parallel
+  const parallels = researchParallelLines(state)
   return { projectId: state.projectId, progressMs: state.progressMs, completed: state.completed,
     assignment: state.assignment ? { ...state.assignment } : undefined,
     durationMs, remainingMs: workRemaining(state, durationMs, factor), blocked: stationResearchBlock(state, host),
     advanced: [...STATION_ADVANCED_RESEARCH,...(host.science ? SCIENCE_CATALOG : [])].map(p=>({...p,needs:researchNeeds(state,p.id,host),progressMs:researchProgress(state,p.id).progressMs,completed:researchCompleted(state,p.id)})),
     parallel: parallel && { ...parallel, remainingMs: workRemaining(researchProgress(state, parallel.projectId),
       researchProject(parallel.projectId)!.durationMs, factorFor(host, parallel.cellIndex, parallel.projectId)) },
+    parallels: parallels.slice(1).map(line => ({ ...line, remainingMs: workRemaining(researchProgress(state, line.projectId),
+      researchProject(line.projectId)!.durationMs, factorFor(host, line.cellIndex, line.projectId)) })),
     catalog: STATION_RESEARCH_CATALOG.map(project => {
       const progress = researchProgress(state, project.id)
       return { ...project, progressMs: progress.progressMs, completed: progress.completed }
@@ -331,14 +371,23 @@ export function cleanStationResearch(value: unknown, deferOrder = false): Statio
       || typeof assignment.paused !== 'boolean') return invalid()
     state.assignment = { cellIndex: assignment.cellIndex, personIndex: assignment.personIndex, paused: assignment.paused }
   }
-  if(raw.parallel!==undefined){
-    const p=raw.parallel
+  if(raw.parallels!==undefined && (!Array.isArray(raw.parallels) || raw.parallels.length > 15 || !raw.parallel))return invalid()
+  const rawLines = raw.parallel === undefined ? [] : [raw.parallel, ...(Array.isArray(raw.parallels) ? raw.parallels : [])]
+  const usedProjects = new Set<string>(), usedPeople = new Set<number>(), usedSeats = new Set<string>()
+  for (const rawLine of rawLines) {
+    const p=rawLine
     if(!record(p)||typeof p.cellIndex!=='number'||!Number.isInteger(p.cellIndex)||p.cellIndex<0||p.cellIndex>=STATION_MAX_CELLS
       ||typeof p.personIndex!=='number'||!Number.isInteger(p.personIndex)||p.personIndex<0||p.personIndex>=STATION_MAX_PEOPLE
       ||p.personIndex===state.assignment?.personIndex||typeof p.paused!=='boolean')return invalid()
+    const slot = p.slot === undefined ? 1 : Number(p.slot)
+    if(!Number.isInteger(slot)||slot<0||slot>3)return invalid()
     const def=researchProject(p.projectId)
-    if(!def||!state.archives[def.id]||state.queue.includes(def.id)||researchCompleted(state,def.id))return invalid()
-    state.parallel={cellIndex:p.cellIndex,personIndex:p.personIndex,projectId:def.id,paused:p.paused}
+    if(!def||!state.archives[def.id]||state.queue.includes(def.id)||researchCompleted(state,def.id)
+      || usedProjects.has(def.id) || usedPeople.has(p.personIndex) || usedSeats.has(`${p.cellIndex}.${slot}`))return invalid()
+    usedProjects.add(def.id); usedPeople.add(p.personIndex); usedSeats.add(`${p.cellIndex}.${slot}`)
+    const line={cellIndex:p.cellIndex,personIndex:p.personIndex,projectId:def.id,paused:p.paused,slot}
+    if (!state.parallel) state.parallel=line
+    else (state.parallels ??= []).push(line)
   }
   if(raw.program!==undefined)state.program=cleanProgram(raw.program)
   for(const [key,goal] of Object.entries(state.program?.goals??{})){
@@ -369,18 +418,18 @@ function planResearch(s:StationResearch,h:StationResearchHost,a:Extract<StationR
       || !h.science.expanded() && (!isMastery(id) || a.level>1)
       || isReview(id)&&!h.science.reviewReady(id))return fail('project')
     if(researchCompleted(s,p.id)||isMastery(id)&&masteryStage(researchProgress(s,p.id).progressMs)>=a.level)return fail('completed')
-    if(s.parallel?.projectId===p.id)return fail('busy')
+    if(researchParallelLines(s).some(line=>line.projectId===p.id))return fail('busy')
     selected.push(p.id)
   }
   const ids=[...new Set(selected.flatMap(id=>researchSequence(s,id)))]
   if(!ids.length)return fail('completed')
-  if(s.parallel&&ids.includes(s.parallel.projectId))return fail('busy')
+  if(researchParallelLines(s).some(line=>ids.includes(line.projectId)))return fail('busy')
   const {cellIndex,personIndex}=a
   const assigned=!!s.assignment
   if(a.second){
-    if(s.parallel||ids.length!==1||ids[0]===s.projectId||s.queue.includes(ids[0]))return fail('busy')
-    if(cellIndex===undefined||personIndex===undefined)return fail('person')
-    const result=stationResearchCommand(s,h,{kind:'parallel',cellIndex,personIndex,projectId:ids[0]})
+    if(ids.length!==1||ids[0]===s.projectId||s.queue.includes(ids[0]))return fail('busy')
+      if(cellIndex===undefined||personIndex===undefined)return fail('person')
+      const result=stationResearchCommand(s,h,{kind:'parallel',cellIndex,personIndex,projectId:ids[0]})
     if(!result.ok)return result
   } else {
     if(!s.assignment && (personIndex!==undefined || cellIndex!==undefined)) {
@@ -419,7 +468,7 @@ function studySeats(s:StationResearch,h:StationResearchHost,rotate:boolean) {
   const seats:Study[]=[]
   const stock:ScienceBill={}
   const reserve:ScienceBill={}
-  for(const id of [s.assignment&&s.projectId,s.parallel?.projectId])if(id){
+  for(const id of [s.assignment&&s.projectId,...researchParallelLines(s).map(line=>line.projectId)])if(id){
     for(const [k,n] of Object.entries(s.program?.goals[id]?.supply.reserve??{}))reserve[k]=Math.max(n,reserve[k]??0)
   }
   const add=(seat:Assignment,id:StationResearchProjectId,second:boolean,block?:StationResearchReason,alternate=false)=>{
@@ -453,9 +502,8 @@ function studySeats(s:StationResearch,h:StationResearchHost,rotate:boolean) {
     add(s.assignment,id,false,stationResearchBlock(s,h,id))
     if(rotate)seats[0].rotation=true
   }
-  const p=s.parallel
-  if(p)add(p,p.projectId,true,parallelReady(s,h)?undefined:p.paused?'paused':researchNeeds(s,p.projectId,h).length?'project':
-    h.damageHeld?.(p.cellIndex,1)||!h.facilityAvailable(p.cellIndex)?'facility':!h.personAvailable(p.personIndex)?'person':'power')
+  for (const p of researchParallelLines(s)) add(p,p.projectId,true,parallelReady(s,h,p)?undefined:p.paused?'paused':researchNeeds(s,p.projectId,h).length?'project':
+    h.damageHeld?.(p.cellIndex,p.slot ?? 1)||!h.facilityAvailable(p.cellIndex)?'facility':!h.personAvailable(p.personIndex)?'person':'power')
   const main=seats[0], seat=s.assignment
   if(seat&&!seat.paused&&['project','material'].includes(main.block??'')&&!isReview(main.id)
     &&h.researchers().includes(seat.personIndex)&&h.personAvailable(seat.personIndex)
@@ -523,7 +571,7 @@ function completeStudy(s:StationResearch,h:StationResearchHost,row:Study) {
   }
   if(goal)delete s.program!.goals[id]
   if(row.alternate)s.queue=s.queue.filter(key=>key!==id)
-  else if(second)delete s.parallel
+  else if(second)removeParallel(s,id)
   else nextResearch(s)
 }
 function advanceScience(s:StationResearch,h:StationResearchHost,elapsed:number) {
