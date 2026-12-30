@@ -10556,6 +10556,7 @@ export const L10N: Readonly<Record<string, L10nEntry>> = {
   "ui.saveGuard.030": { zh: "档案已在浏览器里重置，但没有写入本地文件。请到「设置 → 账户」重新连接文件，并确认要使用哪份进度。", en: "The save was reset in this browser, but the local file was not updated. Reconnect it under Settings → Account and choose which progress to keep." },
   "ui.saveGuard.031": { zh: "读取本地存档文件超时了。当前进度仍在浏览器里，暂时不会再写入这个文件。请到「设置 → 账户」重新连接，并确认要使用哪份进度。", en: "The local save file took too long to read. Your current progress is still in this browser, and the file will not be updated for now. Reconnect it under Settings → Account and choose which progress to keep." },
   "ui.saveGuard.032": { zh: "本地存档文件写入超时了。当前进度已保存在浏览器里，暂时不会再写入这个文件。请到「设置 → 账户」重新连接文件，并确认要使用哪份进度。", en: "The local save file took too long to write. Your current progress was kept in this browser, and the file will not be updated for now. Reconnect it under Settings → Account and choose which progress to keep." },
+  "ui.saveGuard.033": { zh: "主存档读取失败，已载入上上次的自动备份。写入已暂停，请先检查进度，再到「设置 → 存档」允许写入。", en: "The main save could not be read, so the older automatic rescue save was loaded. Writing is paused. Check the progress, then allow saving in Settings → Save." },
   "ui.saveReconnect.001": { zh: "选择存档进度", en: "Choose save progress" },
   "ui.saveReconnect.002": { zh: "本地文件与当前进度不同。载入文件会替换当前进度；保留当前会覆盖文件。", en: "The local file differs from the current progress. Loading the file replaces the current progress; keeping the current progress overwrites the file." },
   "ui.saveReconnect.003": { zh: "当前进度", en: "Current progress" },

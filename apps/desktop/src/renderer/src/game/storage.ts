@@ -38,6 +38,9 @@ const electronBridge: WhaleApi = {
   listBackups: () => window.whale.listBackups(),
   readBackup: (name) => window.whale.readBackup(name),
   restore: (name) => window.whale.restore(name),
+  rotateSaveRescue: (snapshot) => window.whale.rotateSaveRescue(snapshot),
+  listSaveRescues: () => window.whale.listSaveRescues(),
+  readSaveRescue: (name) => window.whale.readSaveRescue(name),
   pickImportSave: () => window.whale.pickImportSave(),
   exportSaveToFile: (text) => window.whale.exportSaveToFile(text),
   deleteBackup: (name) => window.whale.deleteBackup(name),
@@ -48,6 +51,10 @@ const electronBridge: WhaleApi = {
 
 const SAVE_KEY = 'whale:idle:save'
 const BP_PREFIX = 'whale:idle:backup:'
+const RESCUE_PREFIX = 'whale:idle:save-rescue:'
+const RESCUE_META_KEY = 'whale:idle:save-rescue-meta'
+const RESCUE_NAME_RE = /^save-rescue-[01]\.json$/
+const RESCUE_SLOTS = [0, 1] as const
 const LEDGER_KEY = 'whale:idle:ironman-ledger'
 const BP_CAP = 30
 const webOperations = createSaveQueue()
@@ -98,6 +105,31 @@ function collectBackups(): Array<{ name: string; text: string; wall: number }> {
       const text = ls().getItem(k)
       if (text !== null) out.push({ name: k.slice(BP_PREFIX.length), text, wall: wallMsOf(k.slice(BP_PREFIX.length)) })
     }
+  }
+  return out
+}
+
+function rescueNameOf(slot: number): string { return `save-rescue-${slot}.json` }
+
+function rescueSlotOf(name: string): number | null {
+  if (!RESCUE_NAME_RE.test(name)) return null
+  const slot = Number(name.slice('save-rescue-'.length, -'.json'.length))
+  return RESCUE_SLOTS.includes(slot as 0 | 1) ? slot : null
+}
+
+function collectRescues(): Array<{ name: string; text: string; wall: number }> {
+  let meta: Record<string, number> = {}
+  try {
+    const raw = ls().getItem(RESCUE_META_KEY)
+    if (raw) meta = JSON.parse(raw) as Record<string, number>
+  } catch {
+    meta = {}
+  }
+  const out: Array<{ name: string; text: string; wall: number }> = []
+  for (const slot of RESCUE_SLOTS) {
+    const name = rescueNameOf(slot)
+    const text = ls().getItem(RESCUE_PREFIX + name)
+    if (text !== null) out.push({ name, text, wall: Number.isFinite(meta[name]) ? meta[name]! : 0 })
   }
   return out
 }
@@ -214,6 +246,41 @@ const localStorageBridge: WhaleApi = {
       const backups = collectBackups().sort((a, b) => b.wall - a.wall)
       for (const b of backups.slice(BP_CAP)) ls().removeItem(BP_PREFIX + b.name)
       return { ok: true, name }
+    })
+  },
+  async rotateSaveRescue(snapshot: string): Promise<{ ok: boolean; name?: string; error?: string }> {
+    return webOperations(async () => {
+      if (!canWriteSave()) return { ok: false }
+      if (snapshot.length > 10 * 1024 * 1024) return { ok: false, error: tr('ui.storage.002') }
+      const rows = collectRescues()
+      const target = RESCUE_SLOTS.map(rescueNameOf).find(name => !rows.some(row => row.name === name))
+        ?? rows.sort((a, b) => a.wall - b.wall)[0]?.name
+      if (!target) return { ok: false, error: tr('ui.storage.002') }
+      try {
+        ls().setItem(RESCUE_PREFIX + target, snapshot)
+        const meta: Record<string, number> = {}
+        for (const row of rows) meta[row.name] = row.wall
+        meta[target] = Date.now()
+        ls().setItem(RESCUE_META_KEY, JSON.stringify(meta))
+        return { ok: true, name: target }
+      } catch (err) {
+        return { ok: false, error: String(err) }
+      }
+    })
+  },
+  async listSaveRescues(): Promise<{ ok: boolean; rescues: SaveRescueInfo[]; error?: string }> {
+    return webOperations(async () => ({
+      ok: true,
+      rescues: collectRescues()
+        .sort((a, b) => a.wall - b.wall)
+        .map((row) => ({ name: row.name, size: new TextEncoder().encode(row.text).length, wallMs: row.wall || Date.now() })),
+    }))
+  },
+  async readSaveRescue(name: string): Promise<{ ok: boolean; text?: string; error?: string }> {
+    return webOperations(async () => {
+      if (rescueSlotOf(name) === null) return { ok: false, error: tr('ui.storage.005') }
+      const text = ls().getItem(RESCUE_PREFIX + name)
+      return text === null ? { ok: false, error: tr('ui.storage.003') } : { ok: true, text }
     })
   },
   async listBackups(): Promise<{ ok: boolean; backups: SaveBackupInfo[]; error?: string }> {

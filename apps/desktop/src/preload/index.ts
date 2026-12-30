@@ -8,6 +8,10 @@ contextBridge.exposeInMainWorld('whale', {
     ipcRenderer.invoke('save:list-backups'),
   readBackup: (name: string): Promise<{ ok: boolean; text?: string; error?: string }> => ipcRenderer.invoke('save:read-backup', name),
   restore: (name: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('save:restore', name),
+  rotateSaveRescue: (snapshot: string): Promise<{ ok: boolean; name?: string; error?: string }> => ipcRenderer.invoke('save:rotate-rescue', snapshot),
+  listSaveRescues: (): Promise<{ ok: boolean; rescues: Array<{ name: string; size: number; wallMs: number }>; error?: string }> =>
+    ipcRenderer.invoke('save:list-rescues'),
+  readSaveRescue: (name: string): Promise<{ ok: boolean; text?: string; error?: string }> => ipcRenderer.invoke('save:read-rescue', name),
   ironmanLedger: (): Promise<{ ok: boolean; seq: number; rescues: number; error?: string }> => ipcRenderer.invoke('ironman:ledger'),
   ironmanNoteRescue: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('ironman:note-rescue'),
   deleteBackup: (name: string): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('save:delete-backup', name),

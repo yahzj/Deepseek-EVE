@@ -9,7 +9,6 @@ import {
   MAX_SKILL_LEVEL,
   preparationSquadOf,
   notePreparationSquad,
-  SaveError,
   addLog,
   advanceAutoLoopBounty,
   advanceGame,
@@ -363,6 +362,17 @@ import { fmtDuration } from '../i18n/fmt'
 
 type Listener = () => void
 
+/** 启动阶段的存档读取失败必须阻止进入新档，避免把玩家误导成“存档消失”。 */
+export class StartupSaveLoadError extends Error {
+  readonly cause: unknown
+
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause))
+    this.name = 'StartupSaveLoadError'
+    this.cause = cause
+  }
+}
+
 
 interface OfflineSnapshot {
   selecting: ReturnType<typeof selectionSnapshot>
@@ -697,6 +707,8 @@ export class GameEngine {
   private saveIntervalId: number | null = null
   private saveUnavailable = false
   private savePaused = false
+  /** 从自动救援副本启动时先暂停写回，等玩家检查进度后明确放行。 */
+  saveRecoveryLoaded = false
   private reconnectChoice: ReconnectChoice | null = null
   private reconnectResolving = false
   private loadResolving = false
@@ -953,14 +965,18 @@ export class GameEngine {
     const onNote = options?.onNote
     this.stopped = false
     this.winCache.reset()
+    this.saveRecoveryLoaded = false
+    this.lastPersistedText = null
     let lastSavedWall: number | null = null
     let rescued = false
     const guard = saveStorageProbe()
     this.saveUnavailable = guard !== null && !guard.ok
     onStage?.('read')
+    let primaryError: unknown = null
+    let raw: string | null = null
     try {
       onNote?.(tr('ui.releasePanel.008'))
-      const raw = await saveBridge.load()
+      raw = await saveBridge.load()
       if (raw !== null) {
         onNote?.(tr('ui.releasePanel.009'))
         const parsed = loadSaveFile(raw)
@@ -968,7 +984,7 @@ export class GameEngine {
         const gate = await this.ironmanLoadCheck(raw, parsed.savedAtWallMs, false)
         if (!gate.ok) {
           this.savePaused = true
-          addLog(this.state, 'warn', gate.error)
+          throw new StartupSaveLoadError(new Error(gate.error))
         } else {
           if (ironmanOn(parsed.state)) await this.syncIronmanHead(parsed.state)
           this.state = parsed.state
@@ -976,21 +992,33 @@ export class GameEngine {
           wormholeNormalizeLegacyTemp(this.state, this.ctx)
           lastSavedWall = parsed.savedAtWallMs
           rescued = gate.rescue
+          this.lastPersistedText = raw
         }
       }
     } catch (err) {
+      primaryError = err
       console.error(tr("ui.engine.019"), err)
-      this.state = createInitialState({ prologue: true })
-      const why =
-        err instanceof SaveError
-          ? err.code === 'PARSE'
-            ? tr("ui.engine.020")
-            : err.code === 'FORMAT'
-              ? tr("ui.engine.021")
-              : tr("ui.engine.022")
-          : tr("ui.engine.023")
-      addLog(this.state, 'warn', tr("ui.engine.024", { why: why }))
-      if (!this.saveUnavailable) this.savePaused = true
+    }
+    if (primaryError !== null || raw === null) {
+      const rescue = await this.loadSaveRescueCandidate()
+      if (rescue !== null) {
+        this.state = rescue.parsed.state
+        migrateDeprecatedAmmo(this.state)
+        wormholeNormalizeLegacyTemp(this.state, this.ctx)
+        lastSavedWall = rescue.parsed.savedAtWallMs
+        rescued = rescue.rescue
+        this.savePaused = true
+        this.saveRecoveryLoaded = true
+        this.lastPersistedText = null
+        addLog(this.state, 'system', tr('ui.saveGuard.033'), 'ui.saveGuard.033')
+        onNote?.(tr('ui.saveGuard.033'))
+      } else if (primaryError !== null) {
+        if (!this.saveUnavailable) this.savePaused = true
+        // 旧实现会创建一个新档继续启动。即使 persist 被暂停，玩家仍会看到
+        // 新手界面，容易把“读取失败”误判成“进度被清空”。原始主档和救援副本保持不动，
+        // 交给 main.tsx 进入 SG-06 救援页。
+        throw new StartupSaveLoadError(primaryError)
+      }
     }
 
     onStage?.('verify')
@@ -1120,7 +1148,9 @@ export class GameEngine {
   async allowSaveAfterLoadError(): Promise<boolean> {
     this.savePaused = false
     this.ensureSaveInterval()
-    return await this.persist()
+    const ok = await this.persist()
+    if (ok) this.saveRecoveryLoaded = false
+    return ok
   }
 
   private wallNowOf(): number {
@@ -1253,6 +1283,38 @@ export class GameEngine {
   }
 
   private saveSequence = 0
+  private lastPersistedText: string | null = null
+
+  private async loadSaveRescueCandidate(): Promise<{
+    parsed: ReturnType<typeof loadSaveFile>
+    text: string
+    rescue: boolean
+    name: string
+  } | null> {
+    if (typeof saveBridge.listSaveRescues !== 'function' || typeof saveBridge.readSaveRescue !== 'function') return null
+    try {
+      const listed = await saveBridge.listSaveRescues()
+      if (!listed.ok || listed.rescues.length === 0) return null
+      // 两个槽位中优先读取更旧的一份，符合“上上次存档”的救援策略。
+      const candidates = [...listed.rescues].sort((a, b) => a.wallMs - b.wallMs)
+      for (const candidate of candidates) {
+        const read = await saveBridge.readSaveRescue(candidate.name)
+        if (!read.ok || read.text === undefined) continue
+        const text = read.text.replace(/^\uFEFF/, '')
+        try {
+          const parsed = loadSaveFile(text)
+          const gate = await this.ironmanLoadCheck(text, parsed.savedAtWallMs, false)
+          if (!gate.ok) continue
+          return { parsed, text, rescue: gate.rescue, name: candidate.name }
+        } catch (err) {
+          console.warn('自动救援副本不可读取，继续尝试下一份。', candidate.name, err)
+        }
+      }
+    } catch (err) {
+      console.warn('自动救援副本列表不可读取。', err)
+    }
+    return null
+  }
 
   private createSaveSnapshot(state: GameState = this.state): { state: GameState; text: string; seq: number } {
     const out = { ...state, logs: [], ...(state.ironman ? { ironman: { ...state.ironman } } : {}) }
@@ -1268,8 +1330,18 @@ export class GameEngine {
     try {
       const prepared = snapshot ?? this.createSaveSnapshot()
       const { text, state, seq } = prepared
+      const previous = this.lastPersistedText
       const ok = await saveBridge.save(text)
       if (ok) {
+        this.lastPersistedText = text
+        if (previous !== null && typeof saveBridge.rotateSaveRescue === 'function') {
+          try {
+            await saveBridge.rotateSaveRescue(previous)
+          } catch (err) {
+            // 救援副本属于附加保护。空间不足或文件权限异常时保留主档成功结果。
+            console.warn('自动救援副本写入失败，主档仍已保存。', err)
+          }
+        }
         if (state.ironman?.on) state.ironman.seq = Math.max(state.ironman.seq, seq)
         void requestPersistentStorage()
       }

@@ -38,8 +38,13 @@ function backupStamp(): string {
 }
 
 const BACKUP_FILE_RE = /^save-\d{8}-\d{6}(-\d+)?\.json$/
+const RESCUE_FILE_RE = /^save-rescue-[01]\.json$/
+const RESCUE_FILE_NAMES = ['save-rescue-0.json', 'save-rescue-1.json'] as const
 function backupName(name: unknown): name is string {
   return typeof name === 'string' && (BACKUP_FILE_RE.test(name) || stationBackupTime(name) !== undefined)
+}
+function rescueName(name: unknown): name is (typeof RESCUE_FILE_NAMES)[number] {
+  return typeof name === 'string' && RESCUE_FILE_RE.test(name)
 }
 
 async function writePrimarySave(text: string) {
@@ -171,6 +176,59 @@ function registerSaveHandlers(): void {
       try {
         await fs.unlink(join(app.getPath('userData'), name))
         return { ok: true }
+      } catch (err) {
+        return { ok: false, error: String(err) }
+      }
+    })
+  })
+
+  ipcMain.handle('save:rotate-rescue', async (_event, snapshot: unknown) => {
+    if (typeof snapshot !== 'string' || snapshot.length > 10 * 1024 * 1024) return { ok: false, error: t('ui.main.007') }
+    return saveOperations(async () => {
+      try {
+        const dir = app.getPath('userData')
+        const rows: Array<{ name: (typeof RESCUE_FILE_NAMES)[number]; wallMs: number }> = []
+        for (const name of RESCUE_FILE_NAMES) {
+          try {
+            rows.push({ name, wallMs: (await fs.stat(join(dir, name))).mtimeMs })
+          } catch (err) {
+            if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+          }
+        }
+        const target = RESCUE_FILE_NAMES.find(name => !rows.some(row => row.name === name))
+          ?? rows.sort((a, b) => a.wallMs - b.wallMs)[0]!.name
+        await atomicSaveWrite(join(dir, target), snapshot)
+        return { ok: true, name: target }
+      } catch (err) {
+        return { ok: false, error: String(err) }
+      }
+    })
+  })
+
+  ipcMain.handle('save:list-rescues', () => saveOperations(async () => {
+    try {
+      const dir = app.getPath('userData')
+      const rescues: Array<{ name: string; size: number; wallMs: number }> = []
+      for (const name of RESCUE_FILE_NAMES) {
+        try {
+          const st = await fs.stat(join(dir, name))
+          rescues.push({ name, size: st.size, wallMs: st.mtimeMs })
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+        }
+      }
+      rescues.sort((a, b) => a.wallMs - b.wallMs)
+      return { ok: true, rescues }
+    } catch (err) {
+      return { ok: false, rescues: [], error: String(err) }
+    }
+  }))
+
+  ipcMain.handle('save:read-rescue', async (_event, name: unknown) => {
+    if (!rescueName(name)) return { ok: false, error: t('ui.main.011') }
+    return saveOperations(async () => {
+      try {
+        return { ok: true, text: await fs.readFile(join(app.getPath('userData'), name), 'utf8') }
       } catch (err) {
         return { ok: false, error: String(err) }
       }

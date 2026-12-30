@@ -500,7 +500,7 @@ async function applyLayoutAndReload(): Promise<void> {
     const st = engine.saveWriteState()
     setSaveState(st)
     if (st === 'unavailable') showToast(tr('ui.saveGuard.008'), true)
-    else if (st === 'paused') showToast(tr('ui.saveGuard.010'), true)
+    else if (st === 'paused') showToast(engine.saveRecoveryLoaded ? tr('ui.saveGuard.033') : tr('ui.saveGuard.010'), true)
     return subscribeSaveAlert((msg) => {
       refreshSaveFile()
       showToast(msg, true)

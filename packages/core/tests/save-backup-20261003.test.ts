@@ -71,6 +71,9 @@ interface WebBridge {
   save(text: string): Promise<boolean>
   backup(text?: string): Promise<{ ok: boolean; name: string }>
   restore(name: string): Promise<{ ok: boolean }>
+  rotateSaveRescue(text: string): Promise<{ ok: boolean; name?: string }>
+  listSaveRescues(): Promise<{ ok: boolean; rescues: Array<{ name: string; size: number; wallMs: number }> }>
+  readSaveRescue(name: string): Promise<{ ok: boolean; text?: string }>
   ironmanNoteRescue(): Promise<{ ok: boolean }>
   ironmanLedger(): Promise<{ seq: number; rescues: number }>
 }
@@ -94,6 +97,20 @@ function webShell(write: (text: string) => Promise<boolean | null>) {
 }
 
 describe('C01/C08 网页生产桥', () => {
+  it('自动救援只保留两个槽位，每次替换最旧副本', async () => {
+    const { entries, saveBridge } = webShell(async () => null)
+    expect(await saveBridge.rotateSaveRescue('S1')).toMatchObject({ ok: true, name: 'save-rescue-0.json' })
+    expect(await saveBridge.rotateSaveRescue('S2')).toMatchObject({ ok: true, name: 'save-rescue-1.json' })
+    // runInNewContext 使用独立的 Date 构造器，直接固定元数据来验证“最旧”槽位。
+    entries.set('whale:idle:save-rescue-meta', JSON.stringify({ 'save-rescue-0.json': 1000, 'save-rescue-1.json': 2000 }))
+    expect(await saveBridge.rotateSaveRescue('S3')).toMatchObject({ ok: true, name: 'save-rescue-0.json' })
+    const list = await saveBridge.listSaveRescues()
+    expect(list.rescues.map(row => row.name)).toEqual(['save-rescue-1.json', 'save-rescue-0.json'])
+    expect(await saveBridge.readSaveRescue(list.rescues[0]!.name)).toMatchObject({ ok: true, text: 'S2' })
+    expect(await saveBridge.readSaveRescue(list.rescues[1]!.name)).toMatchObject({ ok: true, text: 'S3' })
+    expect([...entries.keys()].filter(key => key.startsWith('whale:idle:save-rescue:'))).toHaveLength(2)
+  })
+
   it('慢绑定文件写入串行，不允许 B 先写浏览器存储，再被 A 回退', async () => {
     const entered = gate(), hold = gate()
     const aText = '{"value":"A"}', bText = '{"value":"B"}'

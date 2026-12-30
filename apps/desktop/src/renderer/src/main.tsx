@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { GameEngine } from './game/engine'
+import { GameEngine, StartupSaveLoadError } from './game/engine'
 import { prebootRenderer, startGameEngine } from './game/boot'
 import { runAutoPerf } from './game/autoPerf'
 import { L10nProvider, tr } from './i18n/locale'
@@ -49,5 +49,5 @@ startGameEngine(engine, { onStage: bootReportStage, onNote: bootNote })
   })
   .catch((err: unknown) => {
     console.error(tr("ui.main.004"), err)
-    bootFail('SG-FF', err instanceof Error ? err.message : String(err))
+    bootFail(err instanceof StartupSaveLoadError ? 'SG-06' : 'SG-FF', err instanceof Error ? err.message : String(err))
   })

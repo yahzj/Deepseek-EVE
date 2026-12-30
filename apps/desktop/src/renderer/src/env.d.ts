@@ -17,6 +17,12 @@ declare global {
     savedAtWallMs?: number
   }
 
+  interface SaveRescueInfo {
+    name: string
+    size: number
+    wallMs: number
+  }
+
   interface SaveFileStatus {
     supported: boolean
     bound: boolean
@@ -62,6 +68,9 @@ declare global {
     listBackups(): Promise<{ ok: boolean; backups: SaveBackupInfo[]; error?: string }>
     readBackup(name: string): Promise<{ ok: boolean; text?: string; error?: string }>
     restore(name: string): Promise<{ ok: boolean; error?: string }>
+    rotateSaveRescue(snapshot: string): Promise<{ ok: boolean; name?: string; error?: string }>
+    listSaveRescues(): Promise<{ ok: boolean; rescues: SaveRescueInfo[]; error?: string }>
+    readSaveRescue(name: string): Promise<{ ok: boolean; text?: string; error?: string }>
   ironmanLedger(): Promise<{ ok: boolean; seq: number; rescues: number; error?: string }>
   ironmanNoteRescue(): Promise<{ ok: boolean; error?: string }>
     deleteBackup(name: string): Promise<{ ok: boolean; error?: string }>
