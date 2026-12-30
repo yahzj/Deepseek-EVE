@@ -1,9 +1,10 @@
 import { POPULATION_REVIVAL_BILL, prosperityGoal, receptionMaterials, receptionQuantity, receptionSupply, validReceptionOptions } from './populationGoal'
 import type { PlayerStationPopulation, PopulationAction, PopulationHost, PopulationReason, PopulationTrip } from './populationTypes'
 import { stationShape } from './adjacency'
-import { missingPeople } from './siegeRescueModel'
+import { missingPeople, rescuePopulationUnits } from './siegeRescueModel'
 import { POPULATION_SOURCE_COUNT, stationSourceSize } from './residentCapacity'
 import { dispatchAvailable, reconcileStationJobs, stationJobCommand, stationJobView, stationStaffing } from './residentJobs'
+import { populationUnitSummary } from './populationLedger'
 
 export { POPULATION_SOURCE_COUNT, POPULATION_REVIVAL_BILL }
 export const POPULATION_UNIT_M3 = 100
@@ -293,6 +294,7 @@ export function stationPopulationCommand(state: PlayerStationPopulation, host: P
 export function stationPopulationView(state: PlayerStationPopulation, host: PopulationHost) {
   const population = counts(state)
   const game = host.game?.()
+  const missing = game ? missingPeople(game) : []
   const room = reception(host, population)
   const materials = receptionMaterials(state, host, true)
   const { local, total } = receptionSupply(materials, population.dormant)
@@ -300,8 +302,9 @@ export function stationPopulationView(state: PlayerStationPopulation, host: Popu
   const prosperity = prosperityGoal(host)
   const outstanding = state.plan?.goal === 'prosperity' && prosperity
     ? Math.max(state.trip?.people.length ?? 0, prosperity.target - population.residents) : state.plan?.remaining ?? 0
-  return { ...population, sourceKnown: host.sourceKnown(), built: host.game?.().station.built ?? true,
-    ...room, receptionReady: room.lanes > 0, departureBlocked: host.canDepart?.() === false, missing: game ? missingPeople(game) : [],
+  return { ...population, unitSummary: populationUnitSummary(state, missing), sourceKnown: host.sourceKnown(), built: host.game?.().station.built ?? true,
+    ...room, receptionReady: room.lanes > 0, departureBlocked: host.canDepart?.() === false, missing,
+    rescue: game ? rescuePopulationUnits(game) : undefined,
     unitM3: POPULATION_UNIT_M3, supplied: total, sourceSupplied: local,
     prosperity, outstanding, dispatchUnlocked: dispatchAvailable(host), jobs: stationJobView(state, host),
     revivalBill: materials.map(row => ({ ...row, itemName: host.itemName?.(row.itemId) ?? row.itemId })),

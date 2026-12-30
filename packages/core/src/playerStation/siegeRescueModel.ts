@@ -34,10 +34,33 @@ export interface StationRescue {
   last?: { at: number; kind: RescueTrip['kind'] | 'guild' | 'clear'; count: number }
 }
 
+export interface RescuePopulationUnits {
+  missing: number
+  sheltered: number
+  aboard: number
+  guild: number
+  clear: number
+  atSource: number
+}
+
 export function newRescue(): StationRescue { return {} }
 
 export function missingPeople(g: PlayerStationGame): number[] {
   return g.siege?.rescue?.batch?.workers.map(w => w.id) ?? []
+}
+
+/** 按人口单位汇总营救状态，旧记录仍以索引保存，界面与统计不再逐人展开。 */
+export function rescuePopulationUnits(g: PlayerStationGame): RescuePopulationUnits {
+  const batch = g.siege?.rescue?.batch
+  if (!batch) return { missing: 0, sheltered: 0, aboard: 0, guild: 0, clear: 0, atSource: 0 }
+  return {
+    missing: batch.workers.length,
+    sheltered: batch.sheltered.length,
+    aboard: batch.trip?.aboard.length ?? 0,
+    guild: batch.guild?.people.length ?? 0,
+    clear: batch.clear?.people.length ?? 0,
+    atSource: atSource(batch).length,
+  }
 }
 
 export function rescueResidents(g: PlayerStationGame): number {

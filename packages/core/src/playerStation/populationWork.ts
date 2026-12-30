@@ -13,6 +13,7 @@ import { damageHeld } from './siegeDamageModel'
 import { missingPeople } from './siegeRescueModel'
 import { stationTrainingNextEventMs } from './training'
 import { workshopHolds } from './workshopReserve'
+import { populationWorkUnits } from './populationLedger'
 
 export function populationServices(rt: Runtime) {
   return {
@@ -54,31 +55,34 @@ export function populationWork(rt: Runtime) {
   const power = playerStationPower(g.station, g.station.projects, rt.host)
   const crew = new Set(crewBusyPeople(g.crew)), absent = new Set(missingPeople(g))
   const active = new Set<number>(), rotation = new Set<number>()
-  for (const p of g.station.projects) if (p.engineerIndex !== undefined && power.powered.has(p)) active.add(p.engineerIndex)
+  const training = new Set<number>(), construction = new Set<number>(), research = new Set<number>()
+  const production = new Set<number>(), mining = new Set<number>()
+  const mark = (set: Set<number>, index: number) => { set.add(index); active.add(index) }
+  for (const p of g.station.projects) if (p.engineerIndex !== undefined && power.powered.has(p)) mark(construction, p.engineerIndex)
   for (const i of developmentPower(g.development, rt.developmentHost).running)
-    for (const id of g.development.projects[i].engineerIndices) active.add(id)
-  if (g.training.active && Number.isFinite(stationTrainingNextEventMs(g.training, rt.trainingHost))) active.add(g.training.active.personIndex)
-  for (const job of academyJobs(g.academy)) if (!stationAcademyBlock(g.academy, rt.academyHost, job)) active.add(job.personIndex)
-  for (const post of g.field?.posts ?? []) active.add(post.personIndex)
+    for (const id of g.development.projects[i].engineerIndices) mark(construction, id)
+  if (g.training.active && Number.isFinite(stationTrainingNextEventMs(g.training, rt.trainingHost))) mark(training, g.training.active.personIndex)
+  for (const job of academyJobs(g.academy)) if (!stationAcademyBlock(g.academy, rt.academyHost, job)) mark(training, job.personIndex)
+  for (const post of g.field?.posts ?? []) mark(research, post.personIndex)
   if (g.research.assignment || g.research.parallel) {
-    for (const row of scienceTiming(g.research, rt.researchHost).seats) if (!row.block) active.add(row.seat.personIndex)
+    for (const row of scienceTiming(g.research, rt.researchHost).seats) if (!row.block) mark(research, row.seat.personIndex)
   }
   for (const run of g.dock?.runs ?? []) {
     if (run.paused || g.frontier.disruption?.service === 'berth' || !rt.ready() || !power.onlineCells.has(run.cellIndex)
       || damageHeld(g, run.cellIndex, run.slot) || run.kind === 'refit' && refitConflict(rt, run)
       || run.people.some(id => !rt.personFree(id, 'dock'))) continue
-    for (const id of run.people) active.add(id)
+    for (const id of run.people) mark(production, id)
   }
   for (const run of g.mining.runs) {
-    if (!stationMiningBlock(run, rt.miningHost)) active.add(run.personIndex)
+    if (!stationMiningBlock(run, rt.miningHost)) mark(mining, run.personIndex)
     if (run.replacement !== undefined) rotation.add(run.replacement)
   }
   for (const p of g.population.handovers ?? []) rotation.add(p.personIndex)
   for (const run of [...rt.refiningView().runs, ...rt.manufacturingView().runs]) {
     if (run.waitingFor !== undefined) rotation.add(run.waitingFor)
-    if (!run.blocked && run.personIndex !== undefined && g.frontier.disruption?.service !== 'industry') active.add(run.personIndex)
+    if (!run.blocked && run.personIndex !== undefined && g.frontier.disruption?.service !== 'industry') mark(production, run.personIndex)
   }
-  for (const lane of g.workshop?.lanes ?? []) if (lane.seat) active.add(lane.seat.personIndex)
+  for (const lane of g.workshop?.lanes ?? []) if (lane.seat) mark(production, lane.seat.personIndex)
   const counts = { working: 0, crew: 0, standby: 0, rotation: 0, unused: 0, held: 0 }
   g.population.people.forEach((person, i) => {
     if (person.status !== 'resident' || absent.has(i)) return
@@ -89,5 +93,9 @@ export function populationWork(rt: Runtime) {
     else if (g.training.qualifications[i] === 'engineer') counts.standby++
     else counts.unused++
   })
-  return { counts, factories: factoryCapacity(rt, power) }
+  const units = populationWorkUnits(g.population, g.training.qualifications, {
+    crew, training, construction, research, production, mining, rotation,
+    held: new Set([...g.population.people.keys()].filter(index => !active.has(index) && !rotation.has(index) && !rt.personFree(index, 'jobs'))),
+  }, absent)
+  return { counts, factories: factoryCapacity(rt, power), units }
 }

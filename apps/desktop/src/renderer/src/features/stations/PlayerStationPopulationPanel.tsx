@@ -24,51 +24,45 @@ export interface StationPopulationPanelProps {
   onCommand(action: PopulationAction): void
 }
 
-const PAGE_SIZE = 10
-function Roster({ view, training, construction = [], refining = [], mining = [], research, additionalOccupations = [], text }: StationPopulationPanelProps) {
-  const [filter, setFilter] = useState('all')
-  const [page, setPage] = useState(0)
-  const jobs = new Map<number, string>()
-  if (training?.active) jobs.set(training.active.personIndex, text(training.active.paused ? 'ui.playerStation.training.personPaused' : 'ui.playerStation.training.personBusy'))
-  for (const run of refining) if (run.personIndex !== undefined) jobs.set(run.personIndex, text('ui.playerStation.refining.personOccupied', { p1: run.cellIndex + 1 }))
-  for (const run of mining) jobs.set(run.personIndex, text(run.phase === 'returning' ? 'ui.playerStation.mining.personReturning' : 'ui.playerStation.mining.personOccupied'))
-  for (const project of construction) if (project.engineerIndex !== undefined) jobs.set(project.engineerIndex,
-    text('ui.playerStation.constructionOccupied', { p1: (project.cellIndex ?? 0) + 1 }))
-  if (research) jobs.set(research.personIndex, text('ui.playerStation.science.personOccupied', { p1: research.cellIndex + 1 }))
-  for (const entry of additionalOccupations) jobs.set(entry.personIndex, entry.label)
-  const rows = view.people.flatMap((person, index) => {
-    if (person.status === 'dormant') return []
-    const qualification = training?.qualifications[index] ?? 'ordinary'
-    const resident = person.status === 'resident'
-    if (filter === 'transit' ? resident : !resident || (filter !== 'all' && filter !== qualification && filter !== (jobs.has(index) ? 'working' : 'idle'))) return []
-    return [{ index, status: person.status, qualification, resident }]
-  })
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE)), current = Math.min(page, pages - 1)
+function WorkforceSummary({ view, text }: Pick<StationPopulationPanelProps, 'view' | 'text'>) {
+  const workforce = view.jobs?.workforce?.units
+  if (!workforce || !view.residents && !view.reserved) return null
+  const labels: Record<keyof typeof workforce.groups, string> = {
+    rescue: 'ui.playerStationGame.residents.missing',
+    transit: 'ui.playerStationGame.residents.transit',
+    crew: 'ui.playerStationGame.tab.crew',
+    training: 'ui.playerStationGame.residents.training',
+    construction: 'ui.playerStationGame.occupation.development',
+    research: 'ui.playerStationGame.residents.research',
+    production: 'ui.playerStationGame.occupation.manufacturing',
+    mining: 'ui.playerStation.mining.title',
+    held: 'ui.playerStationGame.residents.working',
+    rotation: 'ui.playerStationGame.residents.working',
+    standby: 'ui.playerStationGame.residents.idle',
+    idle: 'ui.playerStationGame.residents.idle',
+  }
+  const order: (keyof typeof workforce.groups)[] = [
+    'production', 'research', 'training', 'construction', 'mining', 'crew',
+    'rotation', 'held', 'standby', 'idle', 'transit', 'rescue',
+  ]
   return <details className="app-player-station-project">
-    <summary>{text('ui.playerStationGame.residents.detail')} · {text('ui.playerStationGame.residents.roster', { p1: view.residents - jobs.size, p2: jobs.size })}</summary>
-    <div className="app-player-station-actions">
-      <label className="app-player-station-field">{text('ui.playerStationGame.residents.filter')}
-        <select value={filter} onChange={e => { setFilter(e.target.value); setPage(0) }}>
-          {['all','idle','working','ordinary','engineer','researcher','transit'].map(k => <option key={k} value={k}>{text(`ui.playerStationGame.residents.${k}`)}</option>)}
-        </select>
-      </label>
-      {pages > 1 && <>
-        <button type="button" className="app-btn" disabled={current === 0} onClick={() => setPage(current - 1)}>{text('ui.playerStationGame.residents.prev')}</button>
-        <span>{text('ui.playerStationGame.residents.page', { p1: current + 1, p2: pages })}</span>
-        <button type="button" className="app-btn" disabled={current === pages - 1} onClick={() => setPage(current + 1)}>{text('ui.playerStationGame.residents.next')}</button>
-      </>}
-    </div>
-    {rows.length === 0 ? <p className="app-dim">{text('ui.playerStationGame.residents.emptyFilter')}</p> : <table className="app-player-station-bill">
-      <thead><tr><th scope="col">{text('ui.playerStation.populationUnit')}</th><th scope="col">{text('ui.playerStationGame.residents.skill')}</th>
-        <th scope="col">{text('ui.playerStation.populationStatus')}</th></tr></thead>
-      <tbody>{rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map(({ index, status, qualification, resident }) => <tr key={index}>
-        <th scope="row">{text('ui.playerStation.populationNumber', { p1: index + 1 })}</th>
-        <td>{resident && text(`ui.playerStationGame.residents.${qualification}`)}</td>
-        <td data-person-status={status} data-person-qualification={training?.qualifications[index] ?? undefined}>
-          {jobs.get(index) ?? text(`ui.playerStation.personStatus.${status}`)}
-        </td>
+    <summary>{text('ui.playerStationGame.residents.detail')} · {text('ui.playerStationGame.populationTotal', { p1: workforce.total })}
+      {` · `}{text('ui.playerStationGame.residents.roster', { p1: workforce.available, p2: workforce.occupied })}</summary>
+    <dl className="app-player-station-stats">
+      <div><dt>{text('ui.playerStation.population.residents')}</dt><dd>{workforce.residents}</dd></div>
+      <div><dt>{text('ui.playerStationGame.residents.idle')}</dt><dd>{workforce.available}</dd></div>
+      <div><dt>{text('ui.playerStationGame.residents.working')}</dt><dd>{workforce.occupied}</dd></div>
+      <div><dt>{text('ui.playerStationGame.residents.missing')}</dt><dd>{workforce.absent}</dd></div>
+      <div><dt>{text('ui.playerStationGame.residents.engineer')}</dt><dd>{workforce.qualifications.engineer}</dd></div>
+      <div><dt>{text('ui.playerStationGame.residents.researcher')}</dt><dd>{workforce.qualifications.researcher}</dd></div>
+      <div><dt>{text('ui.playerStationGame.residents.ordinary')}</dt><dd>{workforce.qualifications.ordinary}</dd></div>
+    </dl>
+    <table className="app-player-station-bill" data-population-workforce="batch">
+      <thead><tr><th scope="col">{text('ui.playerStation.populationStatus')}</th><th scope="col">{text('ui.playerStation.populationUnit')}</th></tr></thead>
+      <tbody>{order.filter(group => workforce.groups[group] > 0).map(group => <tr key={group} data-population-group={group}>
+        <th scope="row">{text(labels[group])}</th><td>{workforce.groups[group]}</td>
       </tr>)}</tbody>
-    </table>}
+    </table>
   </details>
 }
 
@@ -248,6 +242,6 @@ export function PlayerStationPopulationPanel(props: StationPopulationPanelProps)
     {view.receptionReady && !view.freeBeds && !view.protected && remaining > 0 && <span className="is-missing">{text('ui.playerStationGame.residents.full')}</span>}
     {view.jobs && <PlayerStationResidentJobs jobs={view.jobs} text={text} onCommand={onCommand} size={view.people.length}
       construction={props.construction} additionalOccupations={props.additionalOccupations} />}
-    {(view.residents > 0 || view.reserved > 0) && <Roster {...props} />}
+    <WorkforceSummary view={view} text={text} />
   </section>
 }

@@ -251,23 +251,23 @@ interface HandGroup {
 function handEntryHits(e: HandEntry, q: string): number {
   if (q === '') return 1
   if (e.title.toLowerCase().includes(q)) return e.paras.length
-  return e.paras.filter(([, t]) => t.toLowerCase().includes(q)).length
+  return e.paras.filter(([label, t]) => label.toLowerCase().includes(q) || t.toLowerCase().includes(q)).length
 }
 
-function stationParagraphs(engine: GameEngine): HandEntry['paras'] {
+function stationParagraphs(engine: GameEngine): { discovered: boolean; paras: HandEntry['paras'] } {
   const { enabled, discovered, hint } = stationGuide(engine.state, engine.ctx)
   const paras: HandEntry['paras'] = [
     [tr('ui.Handbook.244'), discovered ? tr('ui.Handbook.245') : tr('ui.stationGuide.012')],
     [tr('ui.Handbook.180'), hint],
   ]
-  if (!discovered) return paras
+  if (!discovered) return { discovered, paras }
   if (enabled) paras.push(
     [tr('ui.playerStation.004'), tr('ui.Handbook.105')],
     [tr('ui.stationSections.033'), tr('ui.stationGuide.007')],
     [tr('ui.stationSections.005'), tr('ui.stationGuide.011')],
   )
   paras.push([tr('ui.playerStation.002'), tr('ui.stationGuide.008')])
-  return paras
+  return { discovered, paras }
 }
 
 function guideGroupsOf(station: HandEntry['paras'] = []): HandGroup[] { return [
@@ -558,7 +558,7 @@ const guideNotesOf = (): string[] => [
 ]
 
 
-const ruleGroupsOf = (station: HandEntry['paras'] = []): HandGroup[] => [
+const ruleGroupsOf = (station: HandEntry['paras'] = [], stationDiscovered = false): HandGroup[] => [
   {
     get title() { return tr("ui.Handbook.064") },
     entries: [
@@ -756,6 +756,74 @@ const ruleGroupsOf = (station: HandEntry['paras'] = []): HandGroup[] => [
           ...station,
         ],
       },
+      ...(stationDiscovered ? [{
+        get title() { return tr("ui.stationGuide.013") },
+        paras: [
+          [tr("ui.stationGuide.014"), tr("ui.stationGuide.015")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.016") },
+        paras: [
+          [tr("ui.stationGuide.017"), tr("ui.stationGuide.018")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.019") },
+        paras: [
+          [tr("ui.stationGuide.020"), tr("ui.stationGuide.021")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.022") },
+        paras: [
+          [tr("ui.stationGuide.023"), tr("ui.stationGuide.024")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.025") },
+        paras: [
+          [tr("ui.stationGuide.026"), tr("ui.stationGuide.027")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.028") },
+        paras: [
+          [tr("ui.stationGuide.029"), tr("ui.stationGuide.030")],
+          [tr("ui.stationGuide.031"), tr("ui.stationGuide.032")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.033") },
+        paras: [
+          [tr("ui.stationGuide.034"), tr("ui.stationGuide.035")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.036") },
+        paras: [
+          [tr("ui.stationGuide.037"), tr("ui.stationGuide.038")],
+          [tr("ui.stationGuide.039"), tr("ui.stationGuide.040")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.041") },
+        paras: [
+          [tr("ui.stationGuide.042"), tr("ui.stationGuide.043")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.044") },
+        paras: [
+          [tr("ui.stationGuide.045"), tr("ui.stationGuide.046")],
+        ],
+      },
+      {
+        get title() { return tr("ui.stationGuide.047") },
+        paras: [
+          [tr("ui.stationGuide.048"), tr("ui.stationGuide.049")],
+        ],
+      }] as HandEntry[] : []),
     ],
   },
 ]
@@ -964,8 +1032,8 @@ export function Handbook({
     c.sub.toLowerCase().includes(q) ||
     String(c.raw.description ?? '').toLowerCase().includes(q)
   const station = stationParagraphs(engine)
-  const guideGroups = guideGroupsOf(station)
-  const RULE_SECTS = ruleGroupsOf(station)
+  const guideGroups = guideGroupsOf(station.paras)
+  const RULE_SECTS = ruleGroupsOf(station.paras, station.discovered)
   const EXCHANGE_SECTS = exchangeGroupsOf()
   const guideNotes = guideNotesOf()
   const sects: HandGroup[] =

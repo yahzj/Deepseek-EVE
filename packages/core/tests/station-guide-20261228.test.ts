@@ -191,4 +191,23 @@ describe('古代休眠站的发现和接收指引', () => {
     expect(tasks()).toContain('第一位居民已安置')
     expect(tasks()).toContain('data-station-task-entry')
   })
+
+  it.each(['zh', 'en'] as const)('空间站经营操作可以按关键词在手册中检索 · %s', lang => {
+    language = lang
+    const { handbook } = world()
+    const queries = lang === 'zh'
+      ? [
+        ['人口页', 'ui.stationGuide.015'],
+        ['第二条研究线', 'ui.stationGuide.027'],
+        ['重复建设', 'ui.stationGuide.032'],
+        ['批量推进', 'ui.stationGuide.043'],
+      ] as const
+      : [
+        ['Population panel', 'ui.stationGuide.015'],
+        ['Second research line', 'ui.stationGuide.027'],
+        ['Duplicate buildings', 'ui.stationGuide.032'],
+        ['advances them in batches', 'ui.stationGuide.043'],
+      ] as const
+    for (const [query, id] of queries) expect(handbook('rules', query)).toContain(L10N[id]![lang])
+  })
 })
