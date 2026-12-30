@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CloudApiError, createCloudApi } from './api'
 import { CLOUD_SESSION_CHANGE_EVENT, readCloudPreferences } from './preferences'
-import type { GameEngine } from '../../game/engine'
 
 export const CLOUD_AUTO_BACKUP_CHANGE_EVENT = 'whale-cloud-auto-backup-change'
 export const CLOUD_AUTO_BACKUP_STATE_EVENT = 'whale-cloud-auto-backup-state'
@@ -34,6 +33,15 @@ export interface CloudAutoBackupState {
   lastSuccessVersion?: number
   status: CloudAutoBackupStatus
   updatedAt: number
+}
+
+// Keep this feature boundary independent from the desktop game module. The
+// controller only needs these three engine operations, and importing the full
+// engine type makes the core test project type-check the renderer graph.
+interface CloudAutoBackupEngine {
+  subscribe(listener: () => void): () => void
+  saveWriteState(): string
+  exportCloudSave(): Promise<{ ok: boolean; text?: string }>
 }
 
 interface StorageLike {
@@ -183,7 +191,7 @@ export class CloudAutoBackupController {
   private readonly unsubscribeEngine: () => void
   private readonly refresh = () => this.schedule()
 
-  constructor(private readonly engine: GameEngine) {
+  constructor(private readonly engine: CloudAutoBackupEngine) {
     this.unsubscribeEngine = engine.subscribe(() => {
       this.dirty = true
       this.generation += 1
