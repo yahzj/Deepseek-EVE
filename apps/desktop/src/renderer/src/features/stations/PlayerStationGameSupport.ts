@@ -39,6 +39,7 @@ export function stationGameLabel(text: PlayerStationText, key: string): string {
 
 export function stationGameFailure(text: PlayerStationText, domain: string, reason?: string, fleet = false): string {
   if (!reason) return text('ui.playerStationGame.commandFailed')
+  if (reason === 'supply-warning') return text('ui.playerStationGame.deck.supplyWarning')
   if (domain === 'delivery' && reason === 'waiting') return text('ui.stationTransport.004')
   if (domain === 'delivery' && fleet && reason === 'ship') return text('ui.stationTransport.005')
   if (domain === 'delivery' && fleet && reason === 'busy') return text('ui.stationTransport.006')

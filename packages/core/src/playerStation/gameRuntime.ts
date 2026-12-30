@@ -144,17 +144,12 @@ export class PlayerStationGameRuntime {
       cellCount: () => stationShape(g.development),
       adjacency: () => ({ active: this.segmentDispatch ?? researchCompleted(g.research,'station-dispatch'), layout:g.development.layout }),
       canReplace:cell=>![...g.refining.runs, ...g.manufacturing.runs].some(run => run.cellIndex === cell && run.waitingFor !== undefined)
-        && replaceable(g,cell) && (!g.population.people.some(p=>p.status!=='dormant') || this.ready() && !g.population.trip),
+        && replaceable(g,cell),
       canRemove:cell=>{
         if (![...g.refining.runs, ...g.manufacturing.runs].every(run => run.cellIndex !== cell || run.waitingFor === undefined)) return false
-        if (!replaceable(g,cell) || g.population.trip) return false
-        const count = g.population.people.filter(person => person.status !== 'dormant').length
-        if (count === 0) return true
-        if (!this.ready()) return false
-        const remaining = { ...g.station, cells: g.station.cells.filter(entry => entry.cellIndex !== cell) }
-        const power = playerStationPower(remaining, remaining.projects, this.host)
-        return power.receptionReady && power.populationCapacity >= count
+        return replaceable(g,cell) && !g.population.trip
       },
+      facilitySupplyWarning: action => this.stationSupplyWarning(action),
       replacementFinished:cell=>{
         delete g.development.levels[cell]
         delete g.development.batteries?.[cell]
@@ -246,6 +241,7 @@ export class PlayerStationGameRuntime {
       ready: () => playerStationPower(g.station, g.station.projects, { ...this.host, externalConstructionPower: undefined }).receptionReady,
       availablePower: () => playerStationPower(g.station, g.station.projects, { ...this.host, externalConstructionPower: undefined }).availableForDevelopment,
       engineeringLevel: this.host.engineeringLevel, available: this.host.available, take: this.host.take, give: this.host.give,
+      supplyWarning: action => this.layoutSupplyWarning(action.order),
     }
     this.academyHost = { factor,
       seats:()=>this.seats(false).filter(s=>!s.team).map(s=>({cellIndex:s.cellIndex,seatIndex:s.slot})),
@@ -367,6 +363,32 @@ export class PlayerStationGameRuntime {
     if (this.segmentReady !== undefined) return this.segmentReady
     const power = playerStationPower(this.g.station, this.g.station.projects, this.host), count = this.g.population.people.filter(person => person.status !== 'dormant').length
     return power.receptionReady && power.populationCapacity >= count
+  }
+  private stationSupplyWarning(action: Extract<PlayerStationAction, { kind: 'replace' | 'remove' }>): boolean {
+    const count = this.g.population.people.filter(person => person.status !== 'dormant').length
+    if (count === 0) return false
+    const cells = action.kind === 'remove'
+      ? this.g.station.cells.filter(cell => cell.cellIndex !== action.cellIndex)
+      : this.g.station.cells.map(cell => cell.cellIndex === action.cellIndex
+        ? { ...cell, kind: action.facility, enabled: true }
+        : cell)
+    const station = { ...this.g.station, cells }
+    const host = action.kind === 'replace'
+      ? { ...this.host, facilityState: (index: number) => index === action.cellIndex
+          ? { level: 1, damaged: false }
+          : this.host.facilityState!(index) }
+      : this.host
+    const power = playerStationPower(station, station.projects, host)
+    return !power.receptionReady || power.populationCapacity < count
+  }
+  private layoutSupplyWarning(order: readonly number[]): boolean {
+    const count = this.g.population.people.filter(person => person.status !== 'dormant').length
+    if (count === 0) return false
+    const power = playerStationPower(this.g.station, this.g.station.projects, {
+      ...this.host,
+      adjacency: () => ({ active: this.segmentDispatch ?? researchCompleted(this.g.research, 'station-dispatch'), layout: order }),
+    })
+    return !power.receptionReady || power.populationCapacity < count
   }
   shipFree(id: string) { return !Object.hasOwn(this.g.siege.disabled,id) && !this.g.shipLocks[id] && stationShipAvailable(this.state, this.ctx, id, true) }
   private claimShip(id: string, kind: PlayerStationGame['shipLocks'][string]) {

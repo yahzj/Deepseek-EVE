@@ -276,15 +276,17 @@ export function playerStationCommand(state: PlayerStationState, host: PlayerStat
   if (action.kind === 'remove') {
     const cell = state.cells.find(c => c.cellIndex === action.cellIndex)
     // 拆除不建立新的工程记录。验证通过后一次性移除，避免离线期间保存出半拆设施。
-    if (!cell || cell.enabled || state.projects.some(p => p.cellIndex === action.cellIndex) || !host.canRemove?.(action.cellIndex))
+    if (!cell || state.projects.some(p => p.cellIndex === action.cellIndex) || !host.canRemove?.(action.cellIndex))
       return failure('busy')
+    if (!action.confirm && host.facilitySupplyWarning?.(action)) return failure('supply-warning')
     state.cells = state.cells.filter(c => c.cellIndex !== action.cellIndex)
     host.replacementFinished?.(action.cellIndex)
     return { ok: true }
   }
   if (action.kind !== 'build' && action.kind !== 'replace' || !isFacility(action.facility)) return failure('invalid-action')
   const old = state.cells.find(c=>c.cellIndex===action.cellIndex)
-  if (action.kind === 'replace' && (!old || old.enabled || old.kind === action.facility || !host.canReplace?.(action.cellIndex))) return failure('busy')
+  if (action.kind === 'replace' && (!old || old.kind === action.facility || !host.canReplace?.(action.cellIndex))) return failure('busy')
+  if (action.kind === 'replace' && !action.confirm && host.facilitySupplyWarning?.(action)) return failure('supply-warning')
   if (!facilityFitsStation(action.facility, host.cellCount?.() ?? 9) || host.unlocked && !host.unlocked(action.facility)) return failure('research')
   if (!Number.isInteger(action.cellIndex) || action.cellIndex < 0 || action.cellIndex >= (host.cellCount?.() ?? 9)
     || old && action.kind !== 'replace' || state.projects.some(p => p.cellIndex === action.cellIndex)) return failure('invalid-cell')
@@ -295,8 +297,12 @@ export function playerStationCommand(state: PlayerStationState, host: PlayerStat
     if (engineerIndex === undefined || operationalPower(state, host).populationCapacity === 0) return failure('engineer')
     project.engineerIndex = engineerIndex
   }
-  if (!playerStationPower(state, [...state.projects, project], host).powered.has(project)) return failure('power')
+  const constructionState = old && action.kind === 'replace'
+    ? { ...state, cells: state.cells.map(cell => cell.cellIndex === old.cellIndex ? { ...cell, enabled: false } : cell) }
+    : state
+  if (!playerStationPower(constructionState, [...state.projects, project], host).powered.has(project)) return failure('power')
   if (!host.take(project.spent)) return failure('materials')
+  if (old && action.kind === 'replace') old.enabled = false
   state.projects.push(project)
   return { ok: true }
 }

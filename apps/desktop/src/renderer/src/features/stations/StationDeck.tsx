@@ -14,7 +14,7 @@ import { StationModule } from './StationModule'
 import { BuildingPreview, CellPower, PowerForecast, SelectionStats, StationEdges, cellName, deckText as l } from './StationBuildingPreview'
 import './stationDeck.css'
 
-type Command=(domain:string,action:unknown)=>{ok:boolean}
+type Command=(domain:string,action:unknown)=>{ok:boolean;reason?:string}
 interface Props {runtime:PlayerStationGameRuntime;view:PlayerStationView;command:Command}
 const starter:FacilityKind[]=['power','life-support','service']
 const link:Record<FacilityKind,StationTab>={power:'construction','life-support':'population',service:'population',refinery:'production',manufacturing:'production',research:'research',training:'crew',selection:'crew',warning:'security',shipyard:'production',berth:'production'}
@@ -93,6 +93,14 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
     return k==='power'?l('supply',c.operational?STATION_OUTPUT[c.level]:0):l('usage',!c.operational?0:k==='life-support'?STATION_LIFE_DRAW[c.level]:jobs?o.workPower*jobs:o.runPower)
   }
   const stopMove=()=>{setMoving(false);setTo(undefined)}
+  const runWithSupplyWarning=(domain:string, action:Record<string, unknown>)=>{
+    const result=command(domain,action)
+    if(!result.ok&&result.reason==='supply-warning'&&window.confirm(l('supplyWarning')))
+      return command(domain,{...action,confirm:true})
+    return result
+  }
+  const runStation=(action:Record<string, unknown>)=>runWithSupplyWarning('station',action)
+  const runDevelopment=(action:Record<string, unknown>)=>runWithSupplyWarning('development',action)
   function focus(i:number){onPick(i);setEditMode(false);setPick(undefined);stopMove()}
   const build=(!selected||editMode)&&!project&&!moving
   const stalledCells=new Set([...runtime.refiningView().runs,...runtime.manufacturingView().runs]
@@ -135,7 +143,7 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
         {swapped&&<><b>{l('preview',cellName(index),cellName(to))}</b>
           <BuildingPreview {...preview} layout={layout}/></>}
         <div className="wh-actions">
-          <button type="button" className="app-btn is-primary" disabled={!swapped} onClick={()=>{if(command('development',{kind:'layout',order:layout}).ok)stopMove()}}>{l('apply')}</button>
+          <button type="button" className="app-btn is-primary" disabled={!swapped} onClick={()=>{if(runDevelopment({kind:'layout',order:layout}).ok)stopMove()}}>{l('apply')}</button>
           <button type="button" className="app-btn" onClick={stopMove}>{text('ui.playerStation.cancel')}</button>
         </div>
       </>}
@@ -173,8 +181,8 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
         <details><summary>{l('replace')}</summary>
           <p>{l('lock')}</p>
           <div className="wh-actions">
-            <button type="button" className="app-btn" disabled={selected.enabled||!runtime.host.canReplace?.(index)} onClick={()=>setEditMode('replace')}>{l('replace')}</button>
-            <button type="button" className="app-btn" disabled={selected.enabled||!runtime.host.canRemove?.(index)} onClick={()=>setEditMode('remove')}>{l('removeFacility')}</button>
+            <button type="button" className="app-btn" disabled={!runtime.host.canReplace?.(index)} onClick={()=>setEditMode('replace')}>{l('replace')}</button>
+            <button type="button" className="app-btn" disabled={!runtime.host.canRemove?.(index)} onClick={()=>setEditMode('remove')}>{l('removeFacility')}</button>
           </div>
         </details>
       </>}
@@ -184,14 +192,14 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
           <p>{l('removeNote',name(selected!.kind))}</p>
           <div className="wh-actions">
             <button type="button" className="app-btn is-primary" disabled={!runtime.host.canRemove?.(index)}
-              onClick={()=>{if(command('station',{kind:'remove',cellIndex:index}).ok)setEditMode(false)}}>{l('removeConfirm')}</button>
+              onClick={()=>{if(runStation({kind:'remove',cellIndex:index}).ok)setEditMode(false)}}>{l('removeConfirm')}</button>
             <button type="button" className="app-btn" onClick={()=>setEditMode(false)}>{text('ui.playerStation.cancel')}</button>
           </div>
         </>:<>
           <div className="wh-actions"><select aria-label={l('select')} value={choice} onChange={e=>setPick(e.target.value as FacilityKind)}>
             {choices.map(k=><option key={k} value={k}>{name(k)}</option>)}</select>
             <button type="button" className="app-btn is-primary" disabled={!def.canBuild||editMode==='replace'&&!runtime.host.canReplace?.(index)}
-              data-station-build={choice} onClick={()=>{if(command('station',{kind:editMode==='replace'?'replace':'build',facility:choice,cellIndex:index}).ok)setEditMode(false)}}>
+              data-station-build={choice} onClick={()=>{const action={kind:editMode==='replace'?'replace':'build',facility:choice,cellIndex:index}; const result=editMode==='replace'?runStation(action):command('station',action); if(result.ok)setEditMode(false)}}>
               {editMode==='replace'?l('confirm'):text('ui.playerStation.buildFacility',{p1:name(choice)})}</button>
             {editMode==='replace'&&<button type="button" className="app-btn" onClick={()=>setEditMode(false)}>{text('ui.playerStation.cancel')}</button>}
           </div>

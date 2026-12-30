@@ -702,6 +702,7 @@ export const PLAYER_STATION_TEXT_IDS: Readonly<Record<string, string>> = {
   "ui.playerStationGame.deck.removeFacility": "ui.stationExpansion.625",
   "ui.playerStationGame.deck.removeConfirm": "ui.stationExpansion.626",
   "ui.playerStationGame.deck.removeNote": "ui.stationExpansion.627",
+  "ui.playerStationGame.deck.supplyWarning": "ui.stationExpansion.628",
   "ui.playerStationGame.deck.current": "ui.stationExpansion.024",
   "ui.playerStationGame.deck.beds": "ui.stationExpansion.025",
   "ui.playerStationGame.deck.slots": "ui.stationExpansion.026",

@@ -34,12 +34,14 @@ export interface StationDevelopmentHost {
   takeRepair?(bill: PlayerStationBill): boolean
   installationHeld?(cellIndex: number): boolean
   give(bill: PlayerStationBill): void
+  /** 迁移后会让当前人口失去正常供养时，要求界面先确认。 */
+  supplyWarning?(action: Extract<DevelopmentAction, { kind: 'layout' }>): boolean
 }
 export type DevelopmentAction = TransferOrder | { kind: 'rescue-power'; cellIndex: number; enabled: boolean }
   | { kind: 'expand' } | { kind: 'battery' | 'install' | 'power-upgrade' | 'life-upgrade' | 'repair'; cellIndex: number }
-  | { kind:'layout'; order:number[] }
+  | { kind:'layout'; order:number[]; confirm?: boolean }
   | { kind: 'pause' | 'resume' | 'cancel'; projectIndex: number }
-export type DevelopmentReason = 'facility' | 'research' | 'engineer' | 'power' | 'materials' | 'busy' | 'invalid-action'
+export type DevelopmentReason = 'facility' | 'research' | 'engineer' | 'power' | 'materials' | 'busy' | 'invalid-action' | 'supply-warning'
 
 const legacyBill = { 'min-tritanium': 500_000, 'part-frame': 30_000, 'part-armor-plate': 20_000, 'part-cable': 15_000, 'part-circuit': 15_000, 'part-coolant': 15_000, 'part-gyro': 2_500, 'part-lens': 2_500 }
 export const DEVELOPMENT_RULES = {
@@ -152,6 +154,7 @@ export function stationDevelopmentCommand(state: StationDevelopment, host: Stati
   }
   if(action.kind==='layout'){
     if(!host.built()||!validLayout(action.order,stationShape(state)))return {ok:false,reason:'invalid-action'}
+    if(!action.confirm&&host.supplyWarning?.(action))return {ok:false,reason:'supply-warning'}
     state.layout=[...action.order]
     return {ok:true}
   }

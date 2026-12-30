@@ -135,10 +135,9 @@ describe('站体与交班 · 终局运行时',()=>{
     const {r,g,run,state}=world()
     g.station.cells=setup(9).map(i=>cell('power',i))
     const action={kind:'replace',facility:'life-support',cellIndex:2}
-    expect(r.command('station',action).ok).toBe(false)
-    run('station',{kind:'toggle',cellIndex:2})
     const stock={...state.warehouse.items}
-    run('station',action)
+    expect(r.command('station',action).ok).toBe(true)
+    expect(g.station.cells.find(c=>c.cellIndex===2)?.enabled).toBe(false)
     expect(cleanPlayerStationGame(g)).toEqual(g)
     run('station',{kind:'cancel',cellIndex:2})
     expect(state.warehouse.items).toEqual(stock)
