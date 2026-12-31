@@ -6,6 +6,9 @@ on:
       source_sha:
         required: true
         type: string
+      save_version:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -34,6 +37,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build web bundle
         working-directory: source/web
+        env:
+          WHALE_DEPLOY_VERSION: ${{ inputs.save_version }}
         run: npm run build
       - name: Record source and artifact checksums
         env:

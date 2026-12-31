@@ -282,6 +282,7 @@ export function SettingsPanel({
       p2: BUILD.time,
       p3: BUILD.sha,
       p4: BUILD_FORM === 'web' ? tr('ui.App.172') : tr('ui.App.173'),
+      p5: BUILD.saveVersion,
     })
   }
   async function copyClientVersion(): Promise<void> {
@@ -318,7 +319,7 @@ export function SettingsPanel({
         <div className="app-settings-heading">
           <div className="app-settings-title">{t('ui.App.010')}</div>
           <div className="app-settings-version">
-            <span title={`${t('ui.App.170')} ${clientVersionLine()}`}>{t('ui.App.168')}: {BUILD.version}</span>
+            <span title={`${t('ui.App.170')} ${clientVersionLine()}`}>{t('ui.App.168')}: {BUILD.version} · {tr('ui.App.200', { p1: BUILD.saveVersion })}</span>
             <button className="app-btn is-small" onClick={() => void copyClientVersion()}>
               {copiedVersion ? tr('ui.App.044') : tr('ui.App.171')}
             </button>

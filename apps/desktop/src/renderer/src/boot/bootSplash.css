@@ -132,6 +132,12 @@
   color: #cbd5e1;
   line-height: 1.7;
 }
+.boot-splash__fail-detail {
+  margin-top: 6px;
+  color: #f8fafc;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
 .boot-splash__fail-code {
   margin-top: 12px;
   color: #fbbf24;

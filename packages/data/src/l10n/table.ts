@@ -11747,7 +11747,7 @@ export const L10N: Readonly<Record<string, L10nEntry>> = {
     en: "This environment cannot reload automatically — refresh the page (or restart the game) manually."
   },
   "ui.App.168": { zh: "客户端版本", en: "Client version" },
-  "ui.App.169": { zh: "{p1} · 构建 {p2} · {p3} · {p4}", en: "{p1} · built {p2} · {p3} · {p4}" },
+  "ui.App.169": { zh: "{p1} · 构建 {p2} · {p3} · {p4} · 存档版本 {p5}", en: "{p1} · built {p2} · {p3} · {p4} · save version {p5}" },
   "ui.App.170": {
     zh: "这一行标明当前运行的版本；反馈问题时请一并提供。",
     en: "This line shows the version currently running; include it when reporting a problem.",
@@ -11757,6 +11757,7 @@ export const L10N: Readonly<Record<string, L10nEntry>> = {
   "ui.App.173": { zh: "桌面版", en: "Desktop" },
   "ui.App.174": { zh: "收窄导航", en: "Collapse navigation" },
   "ui.App.175": { zh: "展开导航", en: "Expand navigation" },
+  "ui.App.200": { zh: "存档版本 {p1}", en: "Save version {p1}" },
   "core.equipment.033": { zh: "该货舰不支持武器、战斗机群、进攻电子或全队护盾装备。", en: "This freighter cannot fit weapons, combat drone systems, offensive electronics, or fleet shield equipment." },
   "core.equipment.034": { zh: "该货舰不能部署战斗无人机，备用无人机可作为货物携带。", en: "This freighter cannot deploy combat drones. Spare drones can be carried as cargo." },
   "core.equipment.035": { zh: "货舰装配已整理：{p1} 件装备退回装备库，{p2} 架无人机退回物品仓库。", en: "Freighter fittings adjusted: {p1} modules returned to Module Storage and {p2} drones returned to the Warehouse." },

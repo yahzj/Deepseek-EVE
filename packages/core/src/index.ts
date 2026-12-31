@@ -1293,6 +1293,8 @@ export type { CoreSettleStats, SettleStats } from './settleStats'
 export {
   SAVE_FORMAT,
   SaveError,
+  setCurrentGameVersion,
+  getCurrentGameVersion,
   serializeSaveFile,
   loadSaveFile,
   MIN_SUPPORTED_SAVE_VERSION,

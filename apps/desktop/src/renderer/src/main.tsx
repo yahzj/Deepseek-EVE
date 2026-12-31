@@ -6,8 +6,12 @@ import { runAutoPerf } from './game/autoPerf'
 import { L10nProvider, tr } from './i18n/locale'
 import { SaveWriterGate } from './panels/SaveWriterGate'
 import { BootGate, bootFail, bootNote, bootReportStage, bootStopWatch } from './boot/BootGate'
+import { BUILD } from './game/buildInfo'
+import { SaveError, setCurrentGameVersion } from '@whale/core'
 
 prebootRenderer()
+
+setCurrentGameVersion(BUILD.saveVersion)
 
 const engine = new GameEngine()
 const root = createRoot(document.getElementById('root')!)
@@ -49,5 +53,6 @@ startGameEngine(engine, { onStage: bootReportStage, onNote: bootNote })
   })
   .catch((err: unknown) => {
     console.error(tr("ui.main.004"), err)
-    bootFail(err instanceof StartupSaveLoadError ? 'SG-06' : 'SG-FF', err instanceof Error ? err.message : String(err))
+    const cause = err instanceof StartupSaveLoadError ? err.cause : err
+    bootFail(cause instanceof SaveError && cause.code === 'GAME_VERSION' ? 'SG-06' : err instanceof StartupSaveLoadError ? 'SG-06' : 'SG-FF', err instanceof Error ? err.message : String(err))
   })

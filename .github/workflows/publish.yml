@@ -37,6 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       source_sha: ${{ steps.plan.outputs.source_sha }}
+      save_version: ${{ steps.plan.outputs.save_version }}
       web: ${{ steps.plan.outputs.web }}
       windows: ${{ steps.plan.outputs.windows }}
       tag_name: ${{ steps.plan.outputs.tag_name }}
@@ -106,6 +107,7 @@ jobs:
     uses: ./.github/workflows/pages.yml
     with:
       source_sha: ${{ needs.resolve.outputs.source_sha }}
+      save_version: ${{ needs.resolve.outputs.save_version }}
 
   build-windows:
     needs: [resolve, checks]
@@ -113,6 +115,7 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       source_sha: ${{ needs.resolve.outputs.source_sha }}
+      save_version: ${{ needs.resolve.outputs.save_version }}
       tag_name: ${{ needs.resolve.outputs.tag_name }}
 
   ready:

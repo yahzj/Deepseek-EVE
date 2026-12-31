@@ -9,6 +9,7 @@ declare global {
   const __APP_VERSION__: string
   const __BUILD_SHA__: string
   const __BUILD_TIME__: string
+  const __SAVE_GAME_VERSION__: string
 
   interface SaveBackupInfo {
     name: string

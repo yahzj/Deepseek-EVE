@@ -359,6 +359,7 @@ import type { BountyWinWorker } from './bountyWinProtocol'
 import { tr, cmdText, paramText, logText } from '../i18n/locale'
 import { aiCoreText } from '../ui/labelsText'
 import { fmtDuration } from '../i18n/fmt'
+import { SaveError } from '@whale/core'
 
 type Listener = () => void
 
@@ -999,7 +1000,9 @@ export class GameEngine {
       primaryError = err
       console.error(tr("ui.engine.019"), err)
     }
+    const futureGameSave = primaryError instanceof SaveError && primaryError.code === 'GAME_VERSION'
     if (primaryError !== null || raw === null) {
+      if (futureGameSave) throw new StartupSaveLoadError(primaryError)
       const rescue = await this.loadSaveRescueCandidate()
       if (rescue !== null) {
         this.state = rescue.parsed.state

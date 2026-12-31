@@ -39,6 +39,8 @@ function resolvePlan({ cwd, target, sourceRef, tagName = '', defaultBranch }) {
   const sourceSha = resolveCommit(cwd, sourceRef)
   assert(SHA.test(sourceSha), '无法解析完整提交SHA')
   git(cwd, ['merge-base', '--is-ancestor', sourceSha, `refs/remotes/origin/${defaultBranch}`])
+  const saveVersion = git(cwd, ['rev-list', '--count', sourceSha])
+  assert(/^\d+$/.test(saveVersion), '无法计算存档部署版本')
   const windows = target !== 'web'
   if (windows || tagName) {
     assert(TAG.test(tagName), 'Windows发布必须提供已推送的v版本标签')
@@ -46,7 +48,7 @@ function resolvePlan({ cwd, target, sourceRef, tagName = '', defaultBranch }) {
     const pkg = JSON.parse(git(cwd, ['show', `${sourceSha}:apps/desktop/package.json`]))
     checkVersion(tagName, pkg.version)
   }
-  return { schemaVersion: 1, sourceRef, sourceSha, defaultBranch, web: target !== 'windows', windows, tagName }
+  return { schemaVersion: 1, sourceRef, sourceSha, saveVersion, defaultBranch, web: target !== 'windows', windows, tagName }
 }
 
 function hashFile(file) { return createHash('sha256').update(fs.readFileSync(file)).digest('hex') }
@@ -114,7 +116,7 @@ function main() {
     const plan = resolvePlan({ cwd: process.cwd(), target: env.RELEASE_TARGET, sourceRef: env.RELEASE_SOURCE_REF,
       tagName: env.RELEASE_TAG || '', defaultBranch: env.RELEASE_DEFAULT_BRANCH })
     fs.writeFileSync('publication-plan.json', `${JSON.stringify(plan, null, 2)}\n`, { encoding: 'utf8', flag: 'wx' })
-    if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `source_sha=${plan.sourceSha}\nweb=${plan.web}\nwindows=${plan.windows}\ntag_name=${plan.tagName}\n`)
+    if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `source_sha=${plan.sourceSha}\nsave_version=${plan.saveVersion}\nweb=${plan.web}\nwindows=${plan.windows}\ntag_name=${plan.tagName}\n`)
     if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `## Publication Plan\n\nSource: ${plan.sourceSha}\n\nWeb: ${plan.web}; Windows: ${plan.windows}; Tag: ${plan.tagName || 'none'}\n`)
     console.log(JSON.stringify(plan))
   } else if (command === 'version') {

@@ -46,6 +46,20 @@ function shortSha(): string {
   }
 }
 
+/** 存档兼容用的部署编号。发布工作流注入已锁定源码的提交序号，本地构建回退到提交总数。 */
+function deploymentVersion(): string {
+  const explicit = process.env.WHALE_DEPLOY_VERSION?.trim()
+  if (explicit && /^\d+$/.test(explicit)) return String(Number(explicit))
+  try {
+    const out = execSync('git rev-list --count HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+    return /^\d+$/.test(out) ? String(Number(out)) : '0'
+  } catch {
+    return '0'
+  }
+}
+
 /** 构建时刻（`YYYY-MM-DD HH:mm`，**固定 UTC+8**） */
 function buildTime(): string {
   const t = new Date(Date.now() + 8 * 3_600_000).toISOString()
@@ -58,5 +72,6 @@ export function buildInfoDefine(): Record<string, string> {
     __APP_VERSION__: JSON.stringify(appVersion()),
     __BUILD_SHA__: JSON.stringify(shortSha()),
     __BUILD_TIME__: JSON.stringify(buildTime()),
+    __SAVE_GAME_VERSION__: JSON.stringify(deploymentVersion()),
   }
 }

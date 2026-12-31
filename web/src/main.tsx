@@ -1,11 +1,13 @@
 import { createRoot } from 'react-dom/client'
 import { App } from '../../apps/desktop/src/renderer/src/App'
-import { GameEngine } from '../../apps/desktop/src/renderer/src/game/engine'
+import { GameEngine, StartupSaveLoadError } from '../../apps/desktop/src/renderer/src/game/engine'
 import { prebootRenderer, startGameEngine } from '../../apps/desktop/src/renderer/src/game/boot'
 import { L10nProvider, tr } from '../../apps/desktop/src/renderer/src/i18n/locale'
 import { SaveWriterGate } from '../../apps/desktop/src/renderer/src/panels/SaveWriterGate'
 import { startUpdatePrompt } from './updatePrompt'
 import { BootGate, bootFail, bootNote, bootReportStage, bootStopWatch } from '../../apps/desktop/src/renderer/src/boot/BootGate'
+import { BUILD } from '../../apps/desktop/src/renderer/src/game/buildInfo'
+import { SaveError, setCurrentGameVersion } from '@whale/core'
 
 /**
  * 网页端环境守卫：防范离线扒取、本地双击 (file://) 及未授权的第三方镜像
@@ -66,6 +68,8 @@ if (checkWebEnvironment() && !window.__WHALE_BOOT__?.unsupported) {
   if (import.meta.env.WHALE_TOY_BUILD !== '1') startUpdatePrompt()
   window.__WHALE_BOOT__?.bundleReady?.()
 
+  setCurrentGameVersion(BUILD.saveVersion)
+
   const engine = new GameEngine()
   const root = createRoot(document.getElementById('root')!)
 
@@ -85,6 +89,7 @@ if (checkWebEnvironment() && !window.__WHALE_BOOT__?.unsupported) {
     })
     .catch((err: unknown) => {
       console.error(tr('ui.main.004'), err)
-      bootFail('SG-FF', err instanceof Error ? err.message : String(err))
+      const cause = err instanceof StartupSaveLoadError ? err.cause : err
+      bootFail(cause instanceof SaveError && cause.code === 'GAME_VERSION' ? 'SG-06' : 'SG-FF', err instanceof Error ? err.message : String(err))
     })
 }

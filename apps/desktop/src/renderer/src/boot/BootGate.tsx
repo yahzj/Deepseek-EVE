@@ -263,6 +263,7 @@ export function BootGate(): ReactElement {
           <>
             <div className="boot-splash__fail-title">{tr(BOOT_CODES[code].titleKey)}</div>
             <div className="boot-splash__fail-advice">{tr(BOOT_CODES[code].adviceKey)}</div>
+            {current.detail ? <div className="boot-splash__fail-detail">{tr('ui.boot.226', { p1: current.detail })}</div> : null}
             <div className="boot-splash__fail-code">
               {tr('ui.boot.205', { p1: code })} · {tr('ui.boot.206', { p1: totalSeconds })}
             </div>

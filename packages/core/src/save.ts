@@ -58,9 +58,25 @@ import { commandShipDeployed } from './combat/command/locks'
 export const SAVE_FORMAT = 'whale-idle-save'
 const FALLBACK_RNG_SEED = 0x5eed
 
+let currentGameVersion: string | null = null
+
+/** 设置当前客户端用于存档兼容判断的部署版本。 */
+export function setCurrentGameVersion(version: string | number | null | undefined): void {
+  if (version === null || version === undefined) {
+    currentGameVersion = null
+    return
+  }
+  const text = String(version).trim()
+  currentGameVersion = /^\d+$/.test(text) ? String(Number(text)) : null
+}
+
+export function getCurrentGameVersion(): string | null {
+  return currentGameVersion
+}
+
 export class SaveError extends Error {
-  readonly code: 'PARSE' | 'FORMAT' | 'VERSION'
-  constructor(code: 'PARSE' | 'FORMAT' | 'VERSION', message: string) {
+  readonly code: 'PARSE' | 'FORMAT' | 'VERSION' | 'GAME_VERSION'
+  constructor(code: 'PARSE' | 'FORMAT' | 'VERSION' | 'GAME_VERSION', message: string) {
     super(message)
     this.name = 'SaveError'
     this.code = code
@@ -2549,12 +2565,14 @@ for (const [key, value] of Object.entries(licensesRaw)) {
 export function serializeSaveFile(state: GameState, nowWallMs: number = Date.now()): string {
   const ledger = Number.isFinite(state.savedAtWallMs) ? state.savedAtWallMs : 0
   const stamp = Math.max(nowWallMs, ledger > 0 ? ledger : 0)
-  return JSON.stringify({
+  const file: Record<string, unknown> = {
     format: SAVE_FORMAT,
     version: state.version,
     savedAtWallMs: stamp,
     state,
-  })
+  }
+  if (currentGameVersion !== null) file.gameVersion = currentGameVersion
+  return JSON.stringify(file)
 }
 
 export function loadSaveFile(text: string): { state: GameState; savedAtWallMs: number } {
@@ -2572,6 +2590,24 @@ export function loadSaveFile(text: string): { state: GameState; savedAtWallMs: n
     typeof file.version === 'number' && Number.isFinite(file.version) ? file.version : 0
   const savedAtWallMs =
     typeof file.savedAtWallMs === 'number' && Number.isFinite(file.savedAtWallMs) ? file.savedAtWallMs : 0
+  const fileGameVersion =
+    typeof file.gameVersion === 'number' && Number.isInteger(file.gameVersion) && file.gameVersion >= 0
+      ? String(file.gameVersion)
+      : typeof file.gameVersion === 'string' && /^\d+$/.test(file.gameVersion.trim())
+        ? String(Number(file.gameVersion.trim()))
+        : file.gameVersion === undefined
+          ? null
+          : ''
+
+  if (fileGameVersion === '') {
+    throw new SaveError('GAME_VERSION', '存档部署版本字段无效，已拒绝读取。请重新导出一份完整存档。')
+  }
+  if (currentGameVersion !== null && fileGameVersion !== null && Number(fileGameVersion) > Number(currentGameVersion)) {
+    throw new SaveError(
+      'GAME_VERSION',
+      `游戏版本过旧：这份存档来自部署版本 ${fileGameVersion}，当前游戏为部署版本 ${currentGameVersion}。请先更新游戏后再读取。`,
+    )
+  }
 
   if (fileVersion < MIN_SUPPORTED_SAVE_VERSION) {
     throw new SaveError('VERSION', `存档版本 v${fileVersion} 早于可读取下限 v${MIN_SUPPORTED_SAVE_VERSION}：不再提供旧档迁移，请新开存档。`)

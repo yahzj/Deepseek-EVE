@@ -6,6 +6,9 @@ on:
       source_sha:
         required: true
         type: string
+      save_version:
+        required: true
+        type: string
       tag_name:
         required: true
         type: string
@@ -43,6 +46,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Build desktop
         working-directory: source
+        env:
+          WHALE_DEPLOY_VERSION: ${{ inputs.save_version }}
         run: npm run build -w @whale/desktop
       - name: Package Windows zip and installer (no publication)
         working-directory: source/apps/desktop
