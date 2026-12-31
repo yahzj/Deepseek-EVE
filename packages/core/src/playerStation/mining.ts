@@ -22,6 +22,7 @@ export interface StationMiningRun {
   rng: { seed: number; count: number }
 }
 export interface StationMining { version: 1; runs: StationMiningRun[]; sequence: number }
+export interface StationMiningRecovery { shipId?: string; cargo: Record<string, number>; reason: string }
 export interface StationMiningHost {
   rate?():number
   held?(shipId: string): boolean
@@ -183,7 +184,7 @@ export function stationMiningView(state: StationMining, host: StationMiningHost)
   return { runs: state.runs.map(run => ({ ...run, cargo: { ...run.cargo }, rng: { ...run.rng },
     blocked: stationMiningBlock(run, host), remainingMs: miningTime(run,host), params: host.params(run.shipId, run.beltId) })) }
 }
-export function cleanStationMining(value: unknown, size = POPULATION_SOURCE_COUNT): StationMining {
+export function cleanStationMining(value: unknown, size = POPULATION_SOURCE_COUNT, repairCompleted = false): StationMining {
   const invalid = (): never => { throw new Error('Invalid station mining snapshot') }
   const record = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : invalid()
   const integer = (n: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): number => typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max ? n : invalid()
@@ -194,7 +195,9 @@ export function cleanStationMining(value: unknown, size = POPULATION_SOURCE_COUN
     const v = record(entry), rng = record(v.rng)
     if (typeof v.shipId !== 'string' || !v.shipId || typeof v.beltId !== 'string' || !v.beltId
       || !['departure', 'mining', 'returning'].includes(String(v.phase)) || typeof v.stopping !== 'boolean' || typeof v.paused !== 'boolean') return invalid()
-    const durationMs = integer(v.durationMs, 1), progressMs = integer(v.progressMs, 0, durationMs - 1)
+    const durationMs = integer(v.durationMs, 1)
+    const savedProgressMs = integer(v.progressMs, 0, repairCompleted ? durationMs : durationMs - 1)
+    const progressMs = savedProgressMs === durationMs ? durationMs - 1 : savedProgressMs
     const phase = v.phase as StationMiningRun['phase']
     if (v.stopping && phase !== 'returning' || phase === 'returning' && v.paused) return invalid()
     const cargo: Record<string, number> = {}
@@ -217,4 +220,40 @@ export function cleanStationMining(value: unknown, size = POPULATION_SOURCE_COUN
   if (new Set(replacements).size !== replacements.length || new Set(runs.map(run => run.shipId)).size !== runs.length || new Set(runs.map(run => run.personIndex)).size !== runs.length
     || new Set(runs.map(run => run.rng.seed)).size !== runs.length) return invalid()
   return { version: 1, sequence, runs }
+}
+
+function recoverableCargo(value: unknown): Record<string, number> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const cargo: Record<string, number> = {}
+  for (const [id, amount] of Object.entries(value)) {
+    if (!id || ['__proto__', 'constructor', 'prototype'].includes(id)
+      || typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 1) continue
+    cargo[id] = amount
+  }
+  return cargo
+}
+
+export function recoverStationMining(value: unknown, size = POPULATION_SOURCE_COUNT): { state: StationMining; recovered: StationMiningRecovery[] } {
+  const recovered: StationMiningRecovery[] = []
+  const raw = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+  const entries = Array.isArray(raw.runs) ? raw.runs : []
+  let sequence = typeof raw.sequence === 'number' && Number.isSafeInteger(raw.sequence) && raw.sequence >= 0 ? raw.sequence : 0
+  const candidates: StationMiningRun[] = []
+  for (const entry of entries) {
+    const item = entry && typeof entry === 'object' && !Array.isArray(entry) ? entry as Record<string, unknown> : {}
+    const shipId = typeof item.shipId === 'string' && item.shipId ? item.shipId : undefined
+    const cargo = recoverableCargo(item.cargo)
+    const rng = item.rng && typeof item.rng === 'object' && !Array.isArray(item.rng) ? item.rng as Record<string, unknown> : {}
+    const seed = typeof rng.seed === 'number' ? rng.seed : 0
+    if (Number.isSafeInteger(seed) && seed > sequence && seed >= 1) sequence = seed
+    try {
+      const run = cleanStationMining({ version: 1, sequence, runs: [entry] }, size, true).runs[0]
+      if (!run || candidates.some(existing => existing.shipId === run.shipId || existing.personIndex === run.personIndex || existing.rng.seed === run.rng.seed)) throw new Error('duplicate mining reference')
+      candidates.push(run)
+    } catch {
+      const duplicateShip = shipId !== undefined && candidates.some(existing => existing.shipId === shipId)
+      recovered.push({ ...(shipId ? { shipId } : {}), cargo: duplicateShip ? {} : cargo, reason: '采矿运行记录无法验证，已安全结束任务' })
+    }
+  }
+  return { state: { version: 1, sequence, runs: candidates }, recovered }
 }

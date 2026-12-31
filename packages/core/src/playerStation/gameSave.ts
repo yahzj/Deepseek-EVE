@@ -26,7 +26,7 @@ import { createStationPopulation, POPULATION_REVIVAL_BILL, POPULATION_SOURCE_COU
 import { cleanStationPopulation } from './populationSave'
 import { cleanStationTraining, createStationTraining } from './training'
 import { cleanStationRefining, createStationRefining } from './refining'
-import { cleanStationMining, createStationMining } from './mining'
+import { cleanStationMining, createStationMining, recoverStationMining, type StationMiningRecovery } from './mining'
 import { cleanStationResearch, createStationResearch, repairResearchOrder, researchCompleted, researchParallelLines, STATION_RESEARCH_CATALOG } from './research'
 import { cleanStationDevelopment, createStationDevelopment } from './development'
 import { cleanStationAcademy, createStationAcademy } from './academy'
@@ -95,7 +95,8 @@ export function validatePlayerStationFleet(game: PlayerStationGame, fleet: Reado
 }
 
 /** 缺字段保留旧档语义；字段存在时任一坏账拒绝整档，不清空已投入资产。 */
-export function cleanPlayerStationGame(value: unknown): PlayerStationGame | undefined {
+export interface PlayerStationRecovery { mining: StationMiningRecovery[] }
+export function cleanPlayerStationGame(value: unknown, recovery?: PlayerStationRecovery): PlayerStationGame | undefined {
   if (value === undefined) return undefined
   const raw = fields(value, 'version discovered active station population training refining mining research development academy manufacturing crew security miningRoutes campaign shipLocks sourceShips stationShips delivery bodyFlights rewardedReportId guardServiceMs history plan trade dock association frontier siege workshopVersion workshop orders contract scienceVersion recoveryVersion field')
   if (raw.recoveryVersion !== undefined && raw.recoveryVersion !== 1) return invalid('recovery version')
@@ -139,7 +140,15 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
   if (!historyKeys.every(key => integer(history[key])) || !integer(raw.rewardedReportId) || raw.rewardedReportId !== security.sequence
     || !integer(raw.guardServiceMs, security.clockMs) || crew.clockMs !== security.clockMs || crew.clockMs > station.clockMs) return invalid('time/report ledger')
   const state: PlayerStationGame = { version: 2, scienceVersion: 1, recoveryVersion: 1, workshopVersion: 1, discovered: raw.discovered, active: raw.active, station, population, training, research, development,
-    refining: cleanStationRefining(raw.refining), mining: cleanStationMining(raw.mining, count), academy,
+    refining: cleanStationRefining(raw.refining), mining: (() => {
+      try { return cleanStationMining(raw.mining, count, true) }
+      catch (error) {
+        if (!recovery || raw.mining === undefined) throw error
+        const repaired = recoverStationMining(raw.mining, count)
+        recovery.mining.push(...repaired.recovered)
+        return repaired.state
+      }
+    })(), academy,
     manufacturing: cleanStationManufacturing(raw.manufacturing), crew, security, miningRoutes: cleanStationMiningRoutes(raw.miningRoutes), frontier: cleanFrontier(raw.frontier, security), siege:newSiege(), campaign: cleanStationCampaign(raw.campaign), shipLocks: {},
     rewardedReportId: raw.rewardedReportId, guardServiceMs: raw.guardServiceMs,
     history: Object.fromEntries(historyKeys.map(key => [key, history[key]])) as PlayerStationGame['history'] }
@@ -295,7 +304,9 @@ export function cleanPlayerStationGame(value: unknown): PlayerStationGame | unde
   if(state.trade?.leg && !state.trade.pickup)claim(state.trade.shipId,'trade')
   const courier = associationShip(state)
   if(courier) claim(courier,'trade')
-  if (Object.keys(locks).length !== expected.size || [...expected].some(([id, kind]) => !Object.hasOwn(locks, id) || locks[id] !== kind)) return invalid('ship lock ledger')
+  const releasedMining = new Set(recovery?.mining.flatMap(entry => entry.shipId ? [entry.shipId] : []))
+  const lockEntries = Object.entries(locks).filter(([id, kind]) => !(kind === 'mining' && releasedMining.has(id)))
+  if (lockEntries.length !== expected.size || [...expected].some(([id, kind]) => !Object.hasOwn(locks, id) || locks[id] !== kind)) return invalid('ship lock ledger')
   for (const [id, kind] of expected) state.shipLocks[id] = kind
 
   state.siege=cleanSiege(raw.siege,state)

@@ -49,7 +49,7 @@ import { cleanPirateEncounter } from './encounters/save'
 import { cleanSignalAutoEstimate, cleanSignalAutoReportDetails } from './signalAuto/save'
 import { cleanMarketRelayState } from './market/relaySave'
 import { applyLegacyCommandCompensation } from './combat/command/compensation'
-import { cleanPlayerStationGame, validatePlayerStationFleet } from './playerStation/gameSave'
+import { cleanPlayerStationGame, validatePlayerStationFleet, type PlayerStationRecovery } from './playerStation/gameSave'
 import { cleanStationSupply } from './playerStation/supply'
 import { restoreBodyFleet } from './saveBodyFleet'
 import { PLAYER_STATION_SITE_ID } from './playerStation/rules'
@@ -2383,8 +2383,9 @@ for (const [key, value] of Object.entries(licensesRaw)) {
   const departure = cleanDeparture(src.departure)
   const battleRangeByCard = cleanBattleRangeRecords(src.battleRangeByCard)
   const pendingBattleRange = cleanPendingBattleRange(src.pendingBattleRange)
+  const stationRecovery: PlayerStationRecovery = { mining: [] }
   const playerStation = (() => {
-    try { return cleanPlayerStationGame(src.playerStation) }
+    try { return cleanPlayerStationGame(src.playerStation, stationRecovery) }
     catch (error) {
       throw new SaveError('FORMAT', `存档中的第二阶段空间站数据无效，已拒绝读取：${error instanceof Error ? error.message : String(error)}`)
     }
@@ -2521,6 +2522,19 @@ for (const [key, value] of Object.entries(licensesRaw)) {
     research,
     achievements,
     logs,
+  }
+  if (stationRecovery.mining.length) {
+    for (const entry of stationRecovery.mining) {
+      const ship = entry.shipId ? normalized.fleet[entry.shipId] : undefined
+      if (ship && Object.keys(entry.cargo).length) {
+        for (const [id, amount] of Object.entries(entry.cargo)) ship.cargo[id] = (ship.cargo[id] ?? 0) + amount
+      }
+      const cargo = Object.entries(entry.cargo).map(([id, amount]) => `${id}×${amount}`).join('、') || '无可验证货物'
+      const lastId = normalized.logs.length ? normalized.logs[normalized.logs.length - 1]!.id : 0
+      normalized.logs.push({ id: lastId + 1, atGameMs: normalized.gameMs, kind: 'warn', text: `${entry.reason}：${entry.shipId ?? '未知矿船'} 已释放占用，货物处理结果：${cargo}。` })
+    }
+    const cap = normalized.logCap > 0 ? normalized.logCap : DEFAULT_LOG_CAP
+    if (normalized.logs.length > cap) normalized.logs.splice(0, normalized.logs.length - cap)
   }
   pruneMarks(normalized)
   reconcileDeparture(normalized)
