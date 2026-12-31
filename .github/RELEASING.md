@@ -22,7 +22,7 @@
 1. 完成代码审阅、玩法验收及公告审核，将已确认版本合入并推送到默认分支。此时只是同步代码，不上线。
 2. 如发布Windows，先确认 `apps/desktop/package.json` 的版本，再创建并推送同版本标签，例如包版本 `0.2.0` 对应 `v0.2.0`。标签必须指向本次发布的同一个提交，标签推送也不自动上线。
 3. 在GitHub Actions选择 **Publish (Manual)** → **Run workflow**，工作流分支选择仓库默认分支。
-4. `target` 选择 `web`、`windows` 或 `both`；`source_ref` 填已推送且已合入默认分支的分支、标签或40位提交SHA。分支与标签同名时用 `refs/heads/...`、`refs/tags/...` 或完整SHA消歧。
+4. `target` 选择 `web`、`windows` 或 `both`；`source_ref` 填已推送且已合入默认分支的分支、标签或**完整40位提交SHA**。发布提交固定时必须使用完整SHA，短SHA会被发布解析器拒绝。分支与标签同名时用 `refs/heads/...`、`refs/tags/...` 或完整SHA消歧。
 5. `tag_name` 发布Windows时必填，例如 `v0.2.0`；它须与 `source_ref` 解析出的SHA、桌面包版本一致。只发网页可留空。
 6. 核对 **Publication Plan** 中锁定的SHA。后续检查、网页和Windows构建都检出该SHA，不随分支后续推送而变化。
 7. 等待检查与所有所选构建通过后，才进入正式发布。Windows产物先校验SHA及文件校验和，上传草稿完整后再转正式Release；网页保留现有 `github-pages` 环境，可在仓库环境设置中另加人工审批。
@@ -46,3 +46,4 @@
 ## 本地验证
 
 `npm run test -w @whale/core -- --run tests/manual-publish-20261102.test.ts` 在独立临时Git仓库验证引用、标签、版本及产物完整性，并解析工作流检查触发器、权限和依赖门槛。它不会读取个人存档、操作GitHub或真正部署。静态通过不能代替首次线上手动发布的验收。
+
