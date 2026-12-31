@@ -9,7 +9,7 @@ const scope = globalThis as unknown as {
 scope.onmessage = ({ data }) => {
   try {
     const { state, from, until, locale } = data
-    const ctx = { ...buildSimContext(locale), stationPreview: true }
+    const ctx = { ...buildSimContext(locale), stationPreview: data.stationPreview ?? true }
     const stats = newSettleStats()
     const events: SettlementResult['events'] = []
     simulateOffline(state, from, until, ctx, undefined, {

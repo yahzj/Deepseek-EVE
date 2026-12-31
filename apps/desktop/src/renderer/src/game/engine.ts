@@ -1723,11 +1723,11 @@ export class GameEngine {
     const before = snapshotBasics(imported)
     const stats = newSettleStats()
     const { overflowMs } = offlineSplit(now - wallFrom, offlineCapMsOf(imported))
-    const importStationWorker = this.ctx.stationPreview
-      && imported.playerStation?.active === true
+    const importStationWorker = imported.playerStation?.active === true
+      && imported.playerStation.station?.built === true
       && now - wallFrom >= 30 * 60_000
     const workerResult = importStationWorker
-      ? await settleStationInBackground({ state: imported, from: wallFrom, until: now, locale: this.locale }, this.ctx, createStationWorker, true)
+      ? await settleStationInBackground({ state: imported, from: wallFrom, until: now, locale: this.locale, stationPreview: this.ctx.stationPreview === true }, this.ctx, createStationWorker, true)
       : null
     if (workerResult) {
       Object.assign(imported, workerResult.state)

@@ -79,7 +79,7 @@ describe('独立网页工程构建依赖', () => {
       expect([...config.resolve.dedupe].sort()).toEqual(Object.keys(json('web/package.json').dependencies).sort())
       expect(config.build.rollupOptions?.external).toBeUndefined()
       expect(config.base).toBe(command === 'build' ? '/Deepseek-EVE/' : '/')
-      expect(config.plugins.map(plugin => plugin.name)).toEqual(['react', 'obfuscator', 'release-rights'])
+      expect(config.plugins.map(plugin => plugin.name)).toEqual(['react', 'obfuscator', 'release-rights', 'whale-relative-web-entry'])
     }
   })
 })

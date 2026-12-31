@@ -116,13 +116,26 @@ export function advanceGame(
     }
     const station = state.playerStation?.active ? new PlayerStationGameRuntime(state, ctx, { offline: opts?.offline }).prepareGameStep() : undefined
     if (station) {
-      step = Math.min(step, Math.max(1, station.until))
+      // 站内运行时会在 advance(ms) 内部精确处理自己的研究、采矿和人口边界。
+      // 在线仍在下一个站内事件处切段。离线采用 1 小时外层窗口，让运行时一次
+      // 消化多个短周期，避免长时间离线时每 14 秒重新构造一次全站快照。
+      step = Math.min(step, opts?.offline === true ? 3_600_000 : Math.max(1, station.until))
       const training = state.skills.queue[0], skill = training && ctx.skills.get(training.skillId)
       if(training&&(state.skillBoostUntilMs??0)>state.gameMs)step=Math.min(step,Math.max(1,Math.ceil(state.skillBoostUntilMs!-state.gameMs)))
       if (training && skill) step = Math.min(step, Math.max(1, Math.ceil(trainingLevelProgress(state, skill, (state.skills.trained[skill.id] ?? 0) + 1, training.progressMs).remainingMs)))
-      for (const run of state.manufacturingRuns) if (run.active) step = Math.min(step, Math.max(1, Math.ceil(manufacturingRemainingMs(state, run))))
-      // 原采集/AI作业同样可能向共仓供料；有限分段保证新物资不补此前站内工时。
-      if (state.mining.active || Object.keys(state.aiAssignments).length > 0 || state.refineRuns.some(run => run.active)) step = Math.min(step, 1000)
+      // 在线需要在每条制造线完成时立即刷新界面和占用状态。离线结算由
+      // advanceManufacturing 的到期循环统一处理，若仍逐批切段，带有高倍率
+      // 循环订单的旧档会把数十小时拆成成千上万次站点快照，阻塞读档。
+      if (opts?.offline !== true) {
+        for (const run of state.manufacturingRuns) if (run.active) step = Math.min(step, Math.max(1, Math.ceil(manufacturingRemainingMs(state, run))))
+      }
+      // 原采集/AI作业同样可能向共仓供料。在线继续按秒切段，离线改为 5 分钟
+      // 的安全窗口，仍会被生产完成、工时耗尽和站内供料边界进一步切小。
+      // 旧版离线也按 1 秒切段，20 条精炼任务加 10 条组装任务会把数十小时
+      // 拆成十几万次循环，浏览器主线程因此长时间无响应。
+      if (state.mining.active || Object.keys(state.aiAssignments).length > 0 || state.refineRuns.some(run => run.active)) {
+        step = Math.min(step, opts?.offline === true ? 300_000 : 1_000)
+      }
     }
     const departing = departureView(state)
     if (departing) step = Math.min(step, Math.max(1, departing.remainingMs))

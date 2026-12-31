@@ -33,9 +33,9 @@ function fixture(options: { save?: () => Promise<boolean>; exported?: () => Prom
     ironmanNoteRescue: vi.fn(async () => ({ ok: true })),
   }
   const repair = vi.fn()
-  const probe = gameSaveMethods(['start', 'persistSnapshot', 'createSaveSnapshot', 'persist', 'currentSaveText', 'exportSaveToFile',
+  const probe = gameSaveMethods(['start', 'loadSaveRescueCandidate', 'persistSnapshot', 'createSaveSnapshot', 'persist', 'currentSaveText', 'exportSaveToFile',
     'ironmanLoadCheck', 'syncIronmanHead', 'prepareImportedState', 'commitLoadedSave', 'restoreBackup', 'importSaveFromFile', 'importSaveText'], {
-    createInitialState, loadSaveFile, SaveError, serializeSaveFile, bumpIronmanSeq, ironmanLoadVerdict, ironmanOn, ironmanSeq,
+    createInitialState, loadSaveFile, SaveError, StartupSaveLoadError: class StartupSaveLoadError extends Error {}, serializeSaveFile, bumpIronmanSeq, ironmanLoadVerdict, ironmanOn, ironmanSeq,
     saveBridge: bridge, debugEnabled: () => false, canWriteSave: () => true, saveStorageProbe: () => ({ ok: true }),
     repairDeprecatedModules: repair, migrateDeprecatedAmmo: vi.fn(), wormholeNormalizeLegacyTemp: vi.fn(),
     repairMisplacedWarehouseModules: vi.fn(), repairHoldForbiddenCargo: vi.fn(),
@@ -90,7 +90,7 @@ describe('C07 真实保存/导出与装载方法', () => {
   it('普通启动拒绝落后铁人档并挂起写入，不覆盖磁盘', async () => {
     const f = fixture({ ledger: 8 })
     const before = f.read()
-    await f.engine.start()
+    await expect(f.engine.start()).rejects.toThrow()
     expect(f.engine.savePaused).toBe(true)
     expect(f.bridge.save).not.toHaveBeenCalled()
     expect(f.read()).toBe(before)

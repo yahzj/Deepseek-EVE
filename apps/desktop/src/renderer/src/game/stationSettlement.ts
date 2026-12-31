@@ -6,6 +6,7 @@ export interface SettlementInput {
   from: number
   until: number
   locale: L10nLocale
+  stationPreview?: boolean
 }
 
 export interface SettlementResult {

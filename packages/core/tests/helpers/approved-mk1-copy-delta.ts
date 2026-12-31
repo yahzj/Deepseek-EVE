@@ -49,6 +49,10 @@ export function approvedMk1CopyDelta(id: string, entry: L10nEntry): L10nEntry {
   }
   // 2026-11-02 船长批准精简配色选项与文案，及字体两档说明；精确保护当前中英文本。
   const approvedUiCopy: Readonly<Record<string, L10nEntry>> = {
+    'ui.App.169': {
+      zh: '{p1} · 构建 {p2} · {p3} · {p4} · 存档版本 {p5}',
+      en: '{p1} · built {p2} · {p3} · {p4} · save version {p5}',
+    },
     'ui.App.132': {
       zh: '深空为经典深色界面，高对比为近黑底加亮字，暖色偏暖且蓝光更少，纯黑夜间底为纯黑、字更柔和，色盲将识别色换为色觉安全色；即时生效，不写入存档。',
       en: 'Deep Space is the original dark interface; High contrast uses a near-black background with brighter text; Warm shifts the palette warm to cut blue light; Night black uses a pure black background with softer text; Color-blind swaps the identity colors for a color-vision-safe set. Applies instantly and is not stored in the save.',

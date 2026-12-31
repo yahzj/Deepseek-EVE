@@ -23,6 +23,19 @@ const alias = {
   '@whale/ui': resolve('../packages/ui/src/index.tsx'),
 }
 
+/**
+ * Vite 生产构建需要保留 Pages 子路径来处理 Worker 和动态资源，
+ * 入口 HTML 本身使用相对地址，才能让同一份产物在本地根路径预览。
+ * 只改入口 HTML，不改打包器生成的模块关系。
+ */
+const relativeWebEntryPlugin = () => ({
+  name: 'whale-relative-web-entry',
+  enforce: 'post' as const,
+  transformIndexHtml(html: string) {
+    return html.replaceAll('/Deepseek-EVE/', './')
+  },
+})
+
 export default defineConfig(({ command }) => {
   const isBuild = command === 'build'
   return {
@@ -48,6 +61,7 @@ export default defineConfig(({ command }) => {
         },
       }),
       releaseRightsPlugin(resolve('.')),
+      relativeWebEntryPlugin(),
     ],
     worker: { plugins: () => [releaseRightsBannerPlugin()] },
     // 共享源码位于 web 外，第三方渲染依赖统一从 web 根解析，不借用桌面工作区安装。
