@@ -19,6 +19,7 @@ const { PLAYER_FACILITIES } = require('../../packages/core/src/playerStation/rul
 const { STATION_SOURCE_SIZE } = require('../../packages/core/src/playerStation/stationLimits.ts')
 const { RESEARCH_OPTIONS, stationResearchCategory } = require('../../packages/core/src/playerStation/research.ts')
 const { isMastery, isReview } = require('../../packages/core/src/playerStation/scienceCatalog.ts')
+const { scienceText } = require('../../apps/desktop/src/renderer/src/features/stations/StationResearchGuide.ts')
 const catalogProjects = RESEARCH_OPTIONS.filter(p => !isMastery(p.id) && !isReview(p.id))
 const { previewSmoke, stationFinale, CHRONICLE, DIALOG } = require('./preview.cjs')
 
@@ -276,16 +277,16 @@ async function main() {
           await page.tap('[data-station-section="catalog"]')
           await page.wait(`!!document.querySelector('${catalog}[open] button')`)
           assert.equal(await page.js(`document.querySelectorAll('${catalog} button').length`), catalogProjects.length)
-          const next = '.wh-catalog-group button:last-child'
-          for (const group of ['engineering', 'industry', 'defense']) {
-            await page.tap(next)
+          const catalogTabs = '.wh-catalog-group [role="tab"]'
+          for (const [index, group] of ['engineering', 'industry', 'defense'].entries()) {
+            await page.tap(`${catalogTabs}:nth-child(${index + 2})`)
             await page.wait(`!!document.querySelector('[data-research-group="${group}"]')`)
           }
           reading.catalog = await inspect(true)
           await checkRawIds(page)
           await page.tap(catalog + ' > div:last-child > div:last-child > button')
-          const target = research + ' select[aria-label=' + JSON.stringify(text('ui.playerStation.science.target')) + ']'
-          await page.wait(`document.querySelector(${JSON.stringify(target)})?.value===${JSON.stringify(catalogProjects.findLast(p => stationResearchCategory(p.id) === 'defense').id)}`)
+          const targetName = scienceText(text, catalogProjects.findLast(p => stationResearchCategory(p.id) === 'defense').id)
+          await page.wait(`([...document.querySelectorAll(${JSON.stringify(research + ' .app-player-station-project-head strong')} )].some(el => el.textContent.includes(${JSON.stringify(targetName)})))`)
           report.screenshots.push(await screenshot(page, `${prefix}${layout}-${width}-research-catalog`))
         }
         tabs.push({ tab, ...reading })
@@ -379,9 +380,21 @@ async function main() {
         await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.population'))
         await page.tap('[data-station-section="reception"]')
         await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="reception"] .app-player-station-population')`)
-        const marked = await page.js(`(()=>{const selects=[...document.querySelectorAll(${JSON.stringify(`${PANEL}[data-station-panel="reception"] .app-player-station-population select`)})];if(selects.length<2)return false;selects[0].setAttribute('data-station-select-probe','mode');selects[1].setAttribute('data-station-select-probe','ship');return selects.map(select=>({value:select.value,options:select.options.length}))})()`)
-        assert(marked && marked.length >= 2, '接手居民下拉框缺失')
+        const marked = await page.js(`(()=>{const mode=document.querySelector(${JSON.stringify(`${PANEL}[data-station-panel="reception"] .app-player-station-population select`)});const ship=document.querySelector(${JSON.stringify(`${PANEL}[data-station-panel="reception"] .app-player-station-population .app-station-choice-trigger`)});if(!mode||!ship)return false;mode.setAttribute('data-station-select-probe','mode');ship.setAttribute('data-station-select-probe','ship');return {mode:{value:mode.value,options:mode.options.length},ship:{value:ship.textContent.trim()}}})()`)
+        assert(marked && marked.mode && marked.ship, '接手居民选择控件缺失')
         const change = async (selector, label) => {
+          if (label === '转运副船') {
+            const before = await page.js(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});return {value:el?.textContent.trim()}})()`)
+            await page.tap(selector)
+            await page.wait('!!document.querySelector(".app-station-choice-modal")')
+            const options = await page.js('[...document.querySelectorAll(".app-station-choice-modal [data-station-choice]:not(:disabled)")].map(el=>el.dataset.stationChoice)')
+            assert(options.length > 1, `${label} 没有可切换选项`)
+            const next = options[1]
+            await page.tap(`[data-station-choice=${JSON.stringify(next)}]`)
+            await page.wait('!document.querySelector(".app-station-choice-modal")')
+            const after = await page.js(`document.querySelector(${JSON.stringify(selector)})?.textContent.trim()`)
+            return { from: before.value, to: after }
+          }
           const state = await page.js(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});return {value:el?.value,values:[...el?.options??[]].filter(option=>!option.disabled).map(option=>option.value)}})()`)
           assert(state.value && state.values.length > 1, `${label} 没有可切换选项`)
           const next = state.values.find(value => value !== state.value)
@@ -420,7 +433,7 @@ async function main() {
         !!document.querySelector('[data-station-section="logistics"][aria-selected="false"]') && !document.querySelector('${PANEL} .wh-logistics')?.getClientRects().length`),
         true, '建成后应默认显示站内布局并收起运输区')
       await page.tap('[data-station-section="logistics"]')
-      await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="logistics"] .wh-logistics select')?.getClientRects().length`)
+      await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="logistics"] .wh-logistics .app-station-choice-trigger')?.getClientRects().length`)
       await checkRawIds(page)
       await page.tap('[data-station-section="deck"]')
       await page.wait(`!!document.querySelector('${DECK}')?.getClientRects().length && !document.querySelector('${PANEL} .wh-logistics')?.getClientRects().length`)

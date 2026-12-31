@@ -3,6 +3,7 @@ import { Ban, Pause, Pickaxe, Play } from 'lucide-react'
 import type { StationMiningAction, stationMiningView } from '../../../../../../../packages/core/src/playerStation/index'
 import type { PlayerStationText } from './PlayerStationPanel'
 import { STATION_NUMBER as NUMBER } from './PlayerStationDetails'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 interface MiningPanelProps {
   view: ReturnType<typeof stationMiningView>
@@ -20,11 +21,18 @@ export function PlayerStationMiningPanel({ view, ships, people, belts, text, ite
   const [personIndex, setPersonIndex] = useState(0)
   const [beltId, setBeltId] = useState(belts[0]?.id ?? '')
   const [reliefs, setReliefs] = useState<Record<string, number>>({})
+  const [choiceModal, setChoiceModal] = useState<'ship' | 'person' | 'belt' | string | null>(null)
   const available = people.filter(p => p.available && !view.runs.some(r => r.personIndex === p.index))
   const reliefAvailable = (index: number) => available.some(p => p.index === index) && !view.runs.some(r => r.replacement === index)
   const ship = ships.find(entry => entry.available && entry.id === shipId) ?? ships.find(entry => entry.available) ?? ships[0]
   const person = available.find(entry => entry.index === personIndex) ?? available[0]
   const belt = belts.find(entry => entry.id === beltId) ?? belts[0]
+  const shipChoices: StationChoiceOption[] = ships.map(entry => ({ id: entry.id, title: entry.name,
+    detail: `${NUMBER.format(entry.capacityM3)} m³ · ${text(entry.available ? 'ui.playerStation.shipIdle' : 'ui.playerStation.shipOccupied')}`,
+    searchText: entry.name, disabled: !entry.available, selected: ship?.id === entry.id }))
+  const personChoices: StationChoiceOption[] = available.map(entry => ({ id: String(entry.index), title: text('ui.playerStation.populationNumber', { p1: entry.index + 1 }),
+    selected: person?.index === entry.index }))
+  const beltChoices: StationChoiceOption[] = belts.map(entry => ({ id: entry.id, title: entry.name, searchText: entry.name, selected: belt?.id === entry.id }))
   return <section className="app-player-station app-player-station-mining" aria-label={text('ui.playerStation.mining.title')}>
     <header className="app-player-station-head">
       <h3 className="app-player-station-title"><Pickaxe size={17} aria-hidden="true" />{text('ui.playerStation.mining.title')}</h3>
@@ -58,14 +66,10 @@ export function PlayerStationMiningPanel({ view, ships, people, belts, text, ite
         </button>
       </div> : <div className="app-player-station-actions">
         <label className="app-player-station-field">{text('ui.playerStationGame.residents.relief')}
-          <select value={reliefs[run.shipId] ?? -1} onChange={event => setReliefs({ ...reliefs, [run.shipId]: Number(event.target.value) })}>
-            <option value={-1}>{text('ui.playerStationGame.residents.noRelief')}</option>
-            {reliefs[run.shipId] >= 0 && !available.some(p => p.index === reliefs[run.shipId]) &&
-              <option value={reliefs[run.shipId]} disabled>{text('ui.playerStation.populationNumber', { p1: reliefs[run.shipId] + 1 })} · {text('ui.playerStation.refining.occupied')}</option>}
-            {available.map(p => <option key={p.index} value={p.index} disabled={view.runs.some(r => r.replacement === p.index)}>
-              {text('ui.playerStation.populationNumber', { p1: p.index + 1 })}
-            </option>)}
-          </select>
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal(run.shipId)}>
+            {reliefs[run.shipId] === undefined || reliefs[run.shipId] < 0 ? text('ui.playerStationGame.residents.noRelief')
+              : text('ui.playerStation.populationNumber', { p1: reliefs[run.shipId] + 1 })}
+          </button>
         </label>
         <button type="button" className="app-btn" disabled={reliefs[run.shipId] >= 0 && !reliefAvailable(reliefs[run.shipId])}
           onClick={() => onCommand({ kind: 'finish-trip', shipId: run.shipId, replacement: reliefs[run.shipId] >= 0 ? reliefs[run.shipId] : undefined })}>
@@ -84,29 +88,41 @@ export function PlayerStationMiningPanel({ view, ships, people, belts, text, ite
     {people.length === 1 && !view.runs.length && <span className="app-dim">{text('ui.playerStationGame.residents.miningHint')}</span>}
     <div className="app-player-station-actions">
       <label className="app-player-station-field">{text('ui.playerStation.mining.ship')}
-        <select aria-label={text('ui.playerStation.mining.ship')} value={ship?.id ?? ''} onChange={event => setShipId(event.target.value)}>
-          {ships.map(entry => <option key={entry.id} value={entry.id} disabled={!entry.available}>
-            {entry.name} · {NUMBER.format(entry.capacityM3)} m³{entry.available ? '' : ` · ${text('ui.playerStation.refining.occupied')}`}
-          </option>)}
-        </select>
+        <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('ship')}>
+          {ship?.name ?? text('ui.playerStation.refining.noShip')}{ship ? ` · ${NUMBER.format(ship.capacityM3)} m³` : ''}
+        </button>
       </label>
       <label className="app-player-station-field">{text('ui.playerStation.mining.person')}
-        <select aria-label={text('ui.playerStation.mining.person')} value={person?.index ?? ''} onChange={event => setPersonIndex(Number(event.target.value))}>
-          {!available.length && <option value="">{text('ui.playerStation.refining.noPerson')}</option>}
-          {available.map(entry => <option key={entry.index} value={entry.index}>
-            {text('ui.playerStation.populationNumber', { p1: entry.index + 1 })}
-          </option>)}
-        </select>
+        <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('person')}>
+          {person ? text('ui.playerStation.populationNumber', { p1: person.index + 1 }) : text('ui.playerStation.refining.noPerson')}
+        </button>
       </label>
       <label className="app-player-station-field">{text('ui.playerStation.mining.belt')}
-        <select aria-label={text('ui.playerStation.mining.belt')} value={belt?.id ?? ''} onChange={event => setBeltId(event.target.value)}>
-          {belts.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-        </select>
+        <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('belt')}>
+          {belt?.name ?? text('ui.playerStation.mining.belt')}
+        </button>
       </label>
       <button type="button" className="app-btn is-primary" disabled={!ship?.available || !person?.available || !belt}
         onClick={() => ship && person && belt && onCommand({ kind: 'assign', shipId: ship.id, personIndex: person.index, beltId: belt.id })}>
         <Play size={14} aria-hidden="true" />{text('ui.playerStation.mining.assign')}
       </button>
     </div>
+    {choiceModal === 'ship' && <StationChoiceModal text={text} title={text('ui.playerStation.mining.ship')} options={shipChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setShipId(id); setChoiceModal(null) }} />}
+    {choiceModal === 'person' && <StationChoiceModal text={text} title={text('ui.playerStation.mining.person')} options={personChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setPersonIndex(Number(id)); setChoiceModal(null) }} />}
+    {choiceModal === 'belt' && <StationChoiceModal text={text} title={text('ui.playerStation.mining.belt')} options={beltChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setBeltId(id); setChoiceModal(null) }} />}
+    {typeof choiceModal === 'string' && !['ship', 'person', 'belt'].includes(choiceModal) && (() => {
+      const run = view.runs.find(entry => entry.shipId === choiceModal)
+      if (!run) return null
+      const reliefChoices: StationChoiceOption[] = [
+        { id: '-1', title: text('ui.playerStationGame.residents.noRelief'), selected: (reliefs[run.shipId] ?? -1) < 0 },
+        ...available.map(entry => ({ id: String(entry.index), title: text('ui.playerStation.populationNumber', { p1: entry.index + 1 }),
+          disabled: view.runs.some(other => other.replacement === entry.index), selected: reliefs[run.shipId] === entry.index })),
+      ]
+      return <StationChoiceModal text={text} title={text('ui.playerStationGame.residents.relief')} options={reliefChoices}
+        onClose={() => setChoiceModal(null)} onSelect={id => { setReliefs({ ...reliefs, [run.shipId]: Number(id) }); setChoiceModal(null) }} />
+    })()}
   </section>
 }

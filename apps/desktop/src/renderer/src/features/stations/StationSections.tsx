@@ -172,7 +172,7 @@ export function useStationSections(milestones: StationMilestones, onLocked: (tab
     const field = target && selectWork(root, section, target)
     const destination = section === 'fleet' && target?.sourceId ? '[data-station-source]:enabled'
       : section === 'routes' && target ? '[data-station-association] > summary'
-        : section === 'lab' ? '.app-player-station-research select'
+      : section === 'lab' ? '[data-research-target][aria-pressed="true"]'
           : tab === 'crew' && section !== 'seats' ? '[data-station-team]' : undefined
     const element = match ?? field ?? (destination && root.querySelector<HTMLElement>(destination)) ?? root
     if (element !== root && !element.hasAttribute('tabindex') && element.tabIndex < 0) element.tabIndex = -1

@@ -11,6 +11,7 @@ import { crewForDisplay } from './stationCrewNames'
 import type { StationGameCommand } from './PlayerStationGameSupport'
 import type { StationTab } from './PlayerStationGamePage'
 import type { SectionOf } from './StationSections'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 import { commandBudgetOf, COMMAND_STANDING_REQUIRED, COMBAT_MAX_SHIPS, shipCommandCostOf } from '../../../../../../../packages/core/src/combat/command/rules'
 import { fleetDefOf, shipDisplayName } from '../../../../../../../packages/core/src/instances'
@@ -103,6 +104,7 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
   const [selectedRouteId, setSelectedRouteId] = useState('')
   const [patrolRouteId, setPatrolRouteId] = useState('')
   const [patrolReserveBatches, setPatrolReserveBatches] = useState(1)
+  const [routeModal, setRouteModal] = useState<'clear' | 'patrol' | null>(null)
   const view = runtime.securityView(), host = runtime.securityDutyHost()
   const miningRoutes = runtime.miningRoutesView()
   const inBattle = runtime.g.frontier.battle?.post
@@ -128,6 +130,14 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
   const patrolRoutes = miningRoutes.filter(route => route.status === 'protected' || route.status === 'contested')
   const patrolTarget = patrolRoutes.find(route => route.galaxyId === patrolRouteId) ?? patrolRoutes[0]
   const patrolMission = patrolTarget && view.missions.find(m => m.kind === 'patrol' && m.routeGalaxyId === patrolTarget.galaxyId)
+  const clearRouteChoices: StationChoiceOption[] = miningRoutes.filter(route => route.availableForClear).map(route => ({
+    id: route.galaxyId, title: route.name, detail: text(`ui.playerStationGame.security.routeStatus.${route.status}`), searchText: route.name,
+    selected: routeTarget?.galaxyId === route.galaxyId,
+  }))
+  const patrolRouteChoices: StationChoiceOption[] = patrolRoutes.map(route => ({
+    id: route.galaxyId, title: route.name, detail: text(`ui.playerStationGame.security.routeStatus.${route.status}`), searchText: route.name,
+    selected: patrolTarget?.galaxyId === route.galaxyId,
+  }))
   const rangeKey=JSON.stringify([sourceId,preview.ok?preview.entry.shipIds:null])
   const rangeReport=range?.key===rangeKey?range.result:undefined
   const guardShort = !!Object.keys(view.guardSupplies?.missing ?? {}).length
@@ -219,21 +229,17 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
         </span>)}
       </div>
       {routeTarget && <div className="app-player-station-actions">
-        <label className="app-player-station-field">{text('ui.playerStationGame.security.routeMission')}
-          <select value={routeTarget.galaxyId} onChange={event => setSelectedRouteId(event.target.value)}>
-            {miningRoutes.filter(route => route.availableForClear).map(route => <option key={route.galaxyId} value={route.galaxyId}>{route.name}</option>)}
-          </select>
-        </label>
+        <div className="app-player-station-field">{text('ui.playerStationGame.security.routeMission')}
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setRouteModal('clear')}>{routeTarget.name}</button>
+        </div>
         <button type="button" className="app-btn" disabled={!ready || !canStart || !selected.length} onClick={clearMiningRoute}>
           <MapPinned size={14} aria-hidden="true" />{text('ui.playerStationGame.security.routeClear')}
         </button>
       </div>}
       {patrolTarget && <div className="app-player-station-actions">
-        <label className="app-player-station-field">{text('ui.playerStationGame.security.routePatrol')}
-          <select value={patrolTarget.galaxyId} onChange={event => setPatrolRouteId(event.target.value)}>
-            {patrolRoutes.map(route => <option key={route.galaxyId} value={route.galaxyId}>{route.name}</option>)}
-          </select>
-        </label>
+        <div className="app-player-station-field">{text('ui.playerStationGame.security.routePatrol')}
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setRouteModal('patrol')}>{patrolTarget.name}</button>
+        </div>
         {!patrolTarget.patrol && <label className="app-player-station-field">{text('ui.playerStationGame.security.routePatrolReserve')}
           <select value={patrolReserveBatches} onChange={event => setPatrolReserveBatches(Number(event.target.value))}>
             {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
@@ -429,6 +435,10 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
     {show('intel') && (!!view.reports.length || !frontier.reports.length) &&
       <SecurityReports reports={view.reports} now={view.clockMs} onSection={onSection} text={text} teamNames={teamNames} materialList={materialList} sourceName={sourceName} shipName={shipName}
         routeName={id => runtime.ctx.galaxies.get(id)?.name ?? id} />}
+    {routeModal === 'clear' && <StationChoiceModal text={text} title={text('ui.playerStationGame.security.routeMission')} options={clearRouteChoices}
+      onClose={() => setRouteModal(null)} onSelect={id => { setSelectedRouteId(id); setRouteModal(null) }} />}
+    {routeModal === 'patrol' && <StationChoiceModal text={text} title={text('ui.playerStationGame.security.routePatrol')} options={patrolRouteChoices}
+      onClose={() => setRouteModal(null)} onSelect={id => { setPatrolRouteId(id); setRouteModal(null) }} />}
   </section>
 }
 

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import type { PopulationAction, stationPopulationView, stationTrainingView } from '../../../../../../../packages/core/src/playerStation/index'
 import type { PlayerStationText } from './PlayerStationPanel'
 import { STATION_NUMBER as NUMBER } from './PlayerStationDetails'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 import { PlayerStationResidentJobs } from './PlayerStationResidentJobs'
 import { receptionIssue, StationReturnHint, type ReturnIssue, type ReturnJump } from './StationReturn'
@@ -71,6 +72,7 @@ export function PlayerStationPopulationPanel(props: StationPopulationPanelProps)
   const [shipId, setShipId] = useState('')
   const [amount, setAmount] = useState({ value: '1', target: false })
   const [beds, setBeds] = useState('0')
+  const [shipModal, setShipModal] = useState(false)
   const [mode, setMode] = useState('once')
   const [stock, setStock] = useState<Record<string, string>>({})
   const trip = view.trip, plan = view.plan
@@ -83,6 +85,14 @@ export function PlayerStationPopulationPanel(props: StationPopulationPanelProps)
     reserve[row.itemId] = Number(stock[row.itemId])
   const selectedShip = ships.find(ship => ship.id === (plan?.shipId ?? shipId))
     ?? (plan ? undefined : ships.find(ship => ship.available && ship.freeM3 >= view.unitM3) ?? ships[0])
+  const shipChoices: StationChoiceOption[] = ships.map(ship => ({
+    id: ship.id,
+    title: ship.name,
+    detail: `${NUMBER.format(ship.freeM3)} m³ · ${text(ship.available ? 'ui.playerStation.shipIdle' : 'ui.playerStation.shipOccupied')}`,
+    searchText: ship.name,
+    disabled: !ship.available,
+    selected: selectedShip?.id === ship.id,
+  }))
   const remaining = view.dormant + view.protected
   const count = linked ? score.target - view.residents : Number(amount.value) - (amount.target ? view.residents : 0)
   const keepFree = view.dispatchUnlocked ? Number(beds) : 0
@@ -155,11 +165,11 @@ export function PlayerStationPopulationPanel(props: StationPopulationPanelProps)
           <option value="prosperity">{text('ui.stationPopulationPlan.014', { p1: score.threshold })}</option>
         </select>
       </label>}
-      <label className="app-player-station-field">{text('ui.playerStation.transferShip')}
-        <select aria-label={text('ui.playerStation.transferShip')} value={selectedShip?.id ?? ''} onChange={event => setShipId(event.target.value)}>
-          {ships.map(ship => <option key={ship.id} value={ship.id}>{ship.name} · {NUMBER.format(ship.freeM3)} m³ · {text(ship.available ? 'ui.playerStation.shipIdle' : 'ui.playerStation.shipOccupied')}</option>)}
-        </select>
-      </label>
+      <div className="app-player-station-field">{text('ui.playerStation.transferShip')}
+        <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setShipModal(true)}>
+          {selectedShip?.name ?? text('ui.playerStationGame.noShip')}{selectedShip ? ` · ${NUMBER.format(selectedShip.freeM3)} m³` : ''}
+        </button>
+      </div>
       {mode === 'once' && <label className="app-player-station-field">{text('ui.stationReception.001')}
         <input type="number" min={1} max={remaining} step={1} value={!amount.target ? amount.value : validCount ? count : ''}
           aria-label={text('ui.stationReception.001')} aria-invalid={!amount.target && !validCount}
@@ -243,5 +253,7 @@ export function PlayerStationPopulationPanel(props: StationPopulationPanelProps)
     {view.jobs && <PlayerStationResidentJobs jobs={view.jobs} text={text} onCommand={onCommand} size={view.people.length}
       construction={props.construction} additionalOccupations={props.additionalOccupations} />}
     <WorkforceSummary view={view} text={text} />
+    {shipModal && <StationChoiceModal text={text} title={text('ui.playerStation.transferShip')} options={shipChoices}
+      onClose={() => setShipModal(false)} onSelect={id => { setShipId(id); setShipModal(false) }} />}
   </section>
 }

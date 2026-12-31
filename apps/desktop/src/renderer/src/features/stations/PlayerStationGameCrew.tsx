@@ -19,6 +19,7 @@ import { CrewDrills } from './PlayerStationGameCrewDrills'
 import { careerText, CrewCareer, CrewMilestones, CrewPlanFields, CrewSummary, type PlanOptions } from './PlayerStationGameCrewCareer'
 import { dutyStatus, queueStatus } from './PlayerStationGameCrewDuty'
 import { crewSeatEstimates } from '../../../../../../../packages/core/src/playerStation/crewSeatEstimate'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 type CrewSection = SectionOf<'crew'>
 interface CrewProps {
@@ -314,6 +315,8 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
   const [fleetOnly, setFleetOnly] = useState(false)
   const [query, setQuery] = useState(''), [filter, setFilter] = useState<Filter>('all')
   const [selectedId, setSelectedId] = useState('')
+  const [teamModal, setTeamModal] = useState(false)
+  const [createShipModal, setCreateShipModal] = useState(false)
   const ships = runtime.shipsView(), raw = runtime.crewView()
   const stationedShips = ships.filter(ship => ship.stationed)
   const display = crewForDisplay(text, runtime.g.crew)
@@ -360,6 +363,20 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
     && (!search || (team.name + ' ' + shipLabel(team)).toLowerCase().includes(search)
       || team.members.some(index => String(index + 1) === search)))
   const team = view.teams.find(team => team.id === selectedId) ?? view.teams[0]
+  const teamChoices: StationChoiceOption[] = view.teams.map(entry => ({
+    id: entry.id,
+    title: entry.name,
+    detail: `${status.get(entry.id)} · ${shipLabel(entry)}${entry.paused ? ` · ${text('ui.playerStation.paused')}` : ''}`,
+    searchText: `${entry.name} ${shipLabel(entry)}`,
+    selected: team?.id === entry.id,
+  }))
+  const createShipChoices: StationChoiceOption[] = eligibleShips.map(entry => ({
+    id: entry.id,
+    title: entry.name,
+    detail: `${text('ui.playerStationGame.crew.shipTier', { p1: entry.tier })}${entry.flagship ? text('ui.playerStationGame.crew.flagship') : ''}`,
+    searchText: entry.name,
+    selected: ship?.id === entry.id,
+  }))
   const createRows = eligibleShips.filter(ship => ship.tier <= createTier && (!fleetOnly || combatShips.has(ship.id))
     && ship.name.toLowerCase().includes(shipQuery.trim().toLowerCase())).map(ship => ({
     key: ship.id, name: ship.name, people: createTier, eligible: true,
@@ -413,12 +430,11 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
   const pending = view.teams.filter(entry => entry.pending)
   return <section className="app-player-station wh-crew" aria-label={text('ui.playerStationGame.crew.title')}>
     <header className="app-player-station-head"><h3 className="app-player-station-title"><Users size={17} aria-hidden="true" />{text('ui.playerStationGame.crew.title')}</h3>
-      {section && teamPage && team && <label className="app-player-station-field">{text('ui.stationSections.029')}
-        <select data-station-team="" value={team.id} onChange={e => setSelectedId(e.target.value)}>
-          {view.teams.map(entry => <option value={entry.id} key={entry.id}>{entry.name} · {status.get(entry.id)} · {shipLabel(entry)}
-            {entry.paused ? ' · ' + text('ui.playerStation.paused') : ''}</option>)}
-        </select>
-      </label>}
+      {section && teamPage && team && <div className="app-player-station-field">{text('ui.stationSections.029')}
+        <button type="button" className="app-btn app-station-choice-trigger" data-station-team="" onClick={() => setTeamModal(true)}>
+          {team.name} · {status.get(team.id)} · {shipLabel(team)}
+        </button>
+      </div>}
       {!!view.teams.length && show('roster') && <strong>{text('ui.playerStationGame.crew.rosterSize',
         { p1: roster.length, p2: roster.reduce((n, entry) => n + entry.members.length, 0) })}</strong>}
       <span>{text('ui.playerStationGame.crew.headcount', { p1: members.size, p2: free })}</span>
@@ -466,13 +482,10 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
       <div className="app-player-station-actions">
         <label className="app-player-station-field">{text('ui.playerStationGame.crew.name')}
           <input maxLength={48} value={name} onChange={event => setName(event.target.value)} placeholder={defaultName} /></label>
-        <label className="app-player-station-field">{text('ui.playerStationGame.crew.targetShip')}
-          <select value={ship?.id ?? ''} onChange={event => setShipId(event.target.value)}>
-            {!eligibleShips.length && <option value="">{text('ui.playerStationGame.noShip')}</option>}
-            {eligibleShips.map(entry => <option key={entry.id} value={entry.id}>
-              {entry.name}{entry.flagship && text('ui.playerStationGame.crew.flagship')} · {text('ui.playerStationGame.crew.shipTier', { p1: entry.tier })}
-            </option>)}
-          </select></label>
+        <div className="app-player-station-field">{text('ui.playerStationGame.crew.targetShip')}
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setCreateShipModal(true)}>
+            {ship?.name ?? text('ui.playerStationGame.noShip')}{ship ? ` · ${text('ui.playerStationGame.crew.shipTier', { p1: ship.tier })}` : ''}
+          </button></div>
         <label className="app-player-station-field">{text('ui.playerStationGame.crew.applyTier')}
           <select value={level} onChange={event => setTier(Number(event.target.value) as 1 | 2 | 3)}>
             {[1, 2, 3].map(n => <option key={n} value={n} disabled={n < (ship?.tier ?? 1)}>{text('ui.playerStationGame.crew.shipTier', { p1: n })}</option>)}
@@ -556,5 +569,9 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
         <CrewRetired view={view} text={text} focus={focusTeam} />
       </div>
     </div>
+    {teamModal && <StationChoiceModal text={text} title={text('ui.stationSections.029')} options={teamChoices}
+      onClose={() => setTeamModal(false)} onSelect={id => { setSelectedId(id); setTeamModal(false); onSection?.(runtime.g.crew.teams.find(entry => entry.id === id)?.selection ? 'selection' : 'training') }} />}
+    {createShipModal && <StationChoiceModal text={text} title={text('ui.playerStationGame.crew.targetShip')} options={createShipChoices}
+      onClose={() => setCreateShipModal(false)} onSelect={id => { setShipId(id); setCreateShipModal(false) }} />}
   </section>
 }

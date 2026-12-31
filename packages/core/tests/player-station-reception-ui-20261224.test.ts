@@ -43,6 +43,7 @@ function panel() {
     if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx }
     if (id === 'lucide-react' || id === './PlayerStationResidentJobs') return {}
     if (id === './PlayerStationDetails') return { STATION_NUMBER: { format: String } }
+    if (id === './StationChoiceModal') return { StationChoiceModal: () => null }
     if (id === './StationReturn') return stationReturn
     if (id.endsWith('/arrivalEstimate')) return estimates
     throw Error(id)

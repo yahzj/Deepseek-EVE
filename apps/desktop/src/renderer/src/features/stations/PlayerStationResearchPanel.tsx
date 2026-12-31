@@ -21,17 +21,20 @@ interface ResearchPanelProps {
   runtime?: PlayerStationGameRuntime
   onNavigate?(tab: StationTab, target?: undefined, anchor?: string): void
   onCommand(action: StationResearchAction): void
+  catalogMode?: boolean
 }
 
 type ResearchView = ResearchPanelProps['view']
 type Project = ResearchView['catalog'][number] | ResearchView['advanced'][number]
 
-export function PlayerStationResearchPanel({ view, facilities, people, text, onCommand, runtime, onNavigate }: ResearchPanelProps) {
+export function PlayerStationResearchPanel({ view, facilities, people, text, onCommand, runtime, onNavigate, catalogMode = false }: ResearchPanelProps) {
   const target=useStationTarget()
   const [cell, setCell] = useState<number | undefined>(target?.cellIndex)
   const [person, setPerson] = useState<number>()
   const projects: Project[] = [...view.catalog, ...view.advanced]
   const [selection, select] = useState<Project['id'] | undefined>(() => projects.find(p => p.id === target?.projectId)?.id)
+  const [researchCategory, setResearchCategory] = useState('basic')
+  const [researchQuery, setResearchQuery] = useState('')
   const advanced=view.advanced.filter(p=>!isMastery(p.id)&&!isReview(p.id))
   const choices:Project[]=[...view.catalog,...advanced]
   const selected = choices.find(p => p.id === selection) ?? choices.find(p => p.id === view.projectId) ?? choices.find(p=>!p.completed) ?? choices[0]
@@ -122,6 +125,8 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
     { label: text('ui.playerStationGame.science.industry'), rows: advanced.filter(row => stationResearchCategory(row.id) === 'industry') },
     { label: text('ui.playerStationGame.science.defense'), rows: advanced.filter(row => stationResearchCategory(row.id) === 'defense') },
   ]
+  const categoryRows = categories.find(group => group.label === researchCategory)?.rows ?? categories[0].rows
+  const shownRows = categoryRows.filter(project => !researchQuery.trim() || name(project.id).toLocaleLowerCase().includes(researchQuery.trim().toLocaleLowerCase()))
   return <section className="app-player-station app-player-station-research" aria-label={text('ui.playerStation.science.title')}>
     <header className="app-player-station-head">
       <h3 className="app-player-station-title"><FlaskConical size={17} aria-hidden="true" />{text('ui.playerStation.science.title')}</h3>
@@ -130,15 +135,27 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
     </header>
     {view.assignment && workbench(project(seats.find(row=>row.rotation)?.id??view.projectId), view.assignment)}
     {parallels.map(line => workbench(project(line.projectId), line, true))}
+    {!catalogMode && <>
+      <div className="app-tasktabs wh-research-tree-tabs" role="tablist">
+        {categories.map(group => <button key={group.label} type="button" role="tab"
+          aria-selected={researchCategory === group.label} className={`app-tasktab${researchCategory === group.label ? ' is-active' : ''}`}
+          onClick={() => setResearchCategory(group.label)}>{group.label} <span className="app-dim">{group.rows.length}</span></button>)}
+      </div>
+      <input className="app-head-search" type="search" value={researchQuery} placeholder={text('ui.SkillsPage.004')}
+        onChange={event => setResearchQuery(event.target.value)} />
+      <div className="wh-research-tree" role="list">
+        {shownRows.map(p => <button key={p.id} type="button" data-research-target={p.id}
+          className={`wh-research-node${selection === p.id ? ' is-selected' : ''}${p.completed ? ' is-complete' : ''}`}
+          aria-pressed={selection === p.id} onClick={() => select(p.id)}>
+          <span className="app-player-station-project-head"><strong>{name(p.id)}</strong><span>{status(p)}</span></span>
+          <span className="app-dim">{pending(p) || scienceText(text, p.id, 'result')}</span>
+          {progress(p)}
+        </button>)}
+        {!shownRows.length && <span className="app-dim">{text('ui.playerStationGame.noShip')}</span>}
+      </div>
+    </>}
     <div className="app-player-station-project">
       <div className="app-player-station-actions">
-        <label className="app-player-station-field">{text('ui.playerStation.science.target')}
-          <select aria-label={text('ui.playerStation.science.target')} value={projectId} onChange={event => select(event.target.value as Project['id'])}>
-            {categories.map(group => <optgroup key={group.label} label={group.label}>
-              {group.rows.map(p => <option key={p.id} value={p.id}>{name(p.id)} · {status(p)}</option>)}
-            </optgroup>)}
-          </select>
-        </label>
         {!paid&&<button type="button" className="app-btn" disabled={selected.completed || queued || projectId === view.projectId || parallel}
           onClick={() => onCommand({ kind: 'enqueue', projectId })}><Plus size={14} aria-hidden="true" />{text('ui.playerStation.science.enqueue')}</button>}
       </div>
