@@ -458,8 +458,9 @@ describe('cloud API', () => {
     expect(connect).toContain(DEFAULT_CLOUD_SERVER)
     expect(connect.some(value => value === 'https:' || value === FALLBACK_CLOUD_SERVER)).toBe(true)
     expect(connect.some(value => value === 'wss:' || value === FALLBACK_CLOUD_SERVER.replace('https:', 'wss:'))).toBe(true)
-    // IPv6 通配不是合法 CSP source（383f1ac9 已从桌面 HTML 移除）；网页版仍有历史遗留，测试不强制要求。
+    // IPv6 通配不是合法 CSP source（383f1ac9 已从桌面 HTML 移除）。网页版只保留显式 IPv4 回环 WS。
     expect(connect).toEqual(expect.arrayContaining(['connect-src', "'self'", 'http://localhost:*', 'http://127.0.0.1:*']))
-    expect(connect.includes('ws:') || ['ws://localhost:*', 'ws://127.0.0.1:*', 'ws://[::1]:*'].every(value => connect.includes(value))).toBe(true)
+    const explicitLoopbackWs = ['ws://localhost:*', 'ws://127.0.0.1:*']
+    expect(connect.includes('ws:') || explicitLoopbackWs.some(value => connect.includes(value))).toBe(true)
   })
 })

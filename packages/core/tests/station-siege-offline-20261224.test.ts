@@ -34,6 +34,7 @@ function counterattack(context = live) {
     if(c.kind==='life-support')g.development.levels[c.cellIndex]=4
   }
   for(const p of g.population.people.slice(0,80))Object.assign(p,{status:'resident',receiveMs:120000})
+  g.training.qualifications.fill('engineer', 0, 80)
   for(const id of ctx.items.keys())if(/^(min|part)-/.test(id))state.warehouse.items[id]=100000
   Object.assign(state.warehouse.items,{'ammo-kinetic-l':50000,'repairkit-civ':100})
   const rt=new Runtime(state,context)

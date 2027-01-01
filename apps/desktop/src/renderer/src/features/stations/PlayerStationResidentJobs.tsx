@@ -9,6 +9,33 @@ type JobProps = Pick<StationPopulationPanelProps, 'text' | 'onCommand' | 'constr
 }
 const roles = ['ordinary', 'engineer', 'researcher'] as const
 
+type BuildingPost = NonNullable<StationPopulationPanelProps['view']['jobs']>['buildingPosts'][number]
+
+export function StationBuildingStaffing({ post, text, onCommand }: {
+  post: BuildingPost
+  text: StationPopulationPanelProps['text']
+  onCommand(action: { kind: 'post'; cellIndex: number; role: 'ordinary' | 'engineer' | 'researcher'; target: number }): void
+}) {
+  const used = post.targets.ordinary + post.targets.engineer + post.targets.researcher
+  return <section className="app-player-station-project" data-station-post-target={post.cellIndex}>
+    <strong>{text('ui.playerStationGame.deck.staffing.title')} · {text('ui.playerStationGame.deck.staffing.target', { p1: `${used}/${post.capacity}` })}</strong>
+    <div className="wh-actions">
+      {roles.map(role => {
+        const target = post.targets[role]
+        return <div className="wh-shift-row" key={role}>
+          <span>{text(`ui.playerStationGame.residents.${role}`)} · {target}</span>
+          <button type="button" className="app-btn is-small" disabled={used >= post.capacity}
+            aria-label={text('ui.playerStationGame.deck.staffing.increase')}
+            onClick={() => onCommand({ kind: 'post', cellIndex: post.cellIndex, role, target: target + 1 })}>+</button>
+          <button type="button" className="app-btn is-small" disabled={!target}
+            aria-label={text('ui.playerStationGame.deck.staffing.decrease')}
+            onClick={() => onCommand({ kind: 'post', cellIndex: post.cellIndex, role, target: target - 1 })}>−</button>
+        </div>
+      })}
+    </div>
+  </section>
+}
+
 export function PlayerStationResidentJobs({ jobs, text, onCommand, size, construction, additionalOccupations }: JobProps) {
   const { targets, current, planned, unreserved, courses, crew } = jobs.staffing
   const [draft, setDraft] = useState<Partial<Record<keyof typeof targets, string>>>({})

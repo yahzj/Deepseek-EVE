@@ -42,6 +42,7 @@ function station(researchers = 2, outer = true, units = 2) {
   g.history.refiningPeak = g.history.manufacturingPeak = 1
   g.population.people.slice(0, 12).forEach(p => Object.assign(p, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS }))
   g.training.qualifications.fill('researcher', 0, researchers)
+  g.training.qualifications.fill('engineer', researchers, 12)
   g.security.sources.forEach(s => { s.cleared = true })
   g.frontier = newFrontier([true, true, true])
   g.crew.sequence = 1
@@ -77,10 +78,13 @@ function sign(rt: Runtime, type: 'normal' | 'large' = 'normal', self = false, tr
   expect(rt.command('contract', { kind: 'sign', type, self, trips }).ok).toBe(true)
 }
 function training(rt: Runtime) {
-  const shipId = addShipToFleet(rt.state, 'sh-falconet')
+  const shipId = addShipToFleet(rt.state, 'sh-humpback')
   addModule(rt.state, 'mod-turret-kin-1', 1)
   expect(fitModule(rt.state, 'mod-turret-kin-1', ctx, { shipId }).ok).toBe(true)
-  expect(rt.command('crew', { kind: 'create', shipId, tier: 3 }).ok).toBe(true)
+  const occupied = new Set(rt.g.crew.teams.flatMap(team => team.members))
+  const availableEngineers = rt.crewHost.residents().filter(index => rt.g.training.qualifications[index] === 'engineer' && !occupied.has(index))
+  const members = (availableEngineers.length >= 3 ? availableEngineers : rt.crewHost.residents().filter(index => !occupied.has(index))).slice(0, 3)
+  expect(rt.command('crew', { kind: 'create', shipId, tier: 3, members }).ok).toBe(true)
   const team = rt.g.crew.teams.at(-1)!
   const exam = stationCrewNextEventMs(rt.g.crew, rt.crewHost)
   expect(team.activity).toBe('qualifying')

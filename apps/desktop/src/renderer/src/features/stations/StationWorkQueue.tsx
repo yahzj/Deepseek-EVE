@@ -9,6 +9,7 @@ import type { DevelopmentKind } from '../../../../../../../packages/core/src/pla
 import { stationGameLabel, stationText as t, type StationGameCommand } from './PlayerStationGameSupport'
 import { STATION_NUMBER as number } from './PlayerStationDetails'
 import { StationProjectOrder } from './StationProjectOrder'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 type Props = { runtime:PlayerStationGameRuntime; onCommand: StationGameCommand }
 const action=(w:PlannedWork,kind:string)=>({ ...w,kind,work:w.kind })
@@ -25,6 +26,7 @@ export function StationWorkQueue({runtime,onCommand,title}:Props & {title:(kind:
   const {g,host}=runtime
   const [kind,setKind]=useState<PlayerFacilityKind>('power')
   const [selected,setSelected]=useState(0)
+  const [choiceModal,setChoiceModal]=useState<'facility'|'cell'>()
   if(!g.station.built) return null
   const plan=g.plan, queue=workSummary(g,host,runtime.developmentHost)
   const count=host.cellCount!()
@@ -35,6 +37,8 @@ export function StationWorkQueue({runtime,onCommand,title}:Props & {title:(kind:
   const facility=options.includes(kind)?kind:options[0]
   const order=workAt(g,'build',cellIndex,facility)
   const bill=playerStationBill(host,PLAYER_FACILITIES[facility].bill)
+  const facilityChoices: StationChoiceOption[] = options.map(k => ({ id:k, title:t(PLAYER_FACILITIES[k].nameId), selected:k===facility }))
+  const cellChoices: StationChoiceOption[] = cells.map(n => ({ id:String(n), title:t('ui.playerStation.377',{p1:n+1}), selected:n===cellIndex }))
   const name=(w:PlannedWork)=>w.kind==='build'
     ? t(PLAYER_FACILITIES[w.facility].nameId)+' · '+t('ui.playerStation.377',{p1:w.cellIndex+1})
     : title(w.kind,w.cellIndex)
@@ -64,15 +68,17 @@ export function StationWorkQueue({runtime,onCommand,title}:Props & {title:(kind:
     {order&&<details>
       <summary>{t('ui.stationWorks.013')}</summary>
       <div className="app-player-station-actions">
-        <select aria-label={t('ui.stationWorks.014')} value={facility} onChange={e=>setKind(e.target.value as PlayerFacilityKind)}>
-          {options.map(k=><option value={k} key={k}>{t(PLAYER_FACILITIES[k].nameId)}</option>)}
-        </select>
-        <select aria-label={t('ui.playerStation.377',{p1:cellIndex+1})} value={cellIndex} onChange={e=>setSelected(+e.target.value)}>
-          {cells.map(n=><option value={n} key={n}>{t('ui.playerStation.377',{p1:n+1})}</option>)}
-        </select>
+        <button type="button" className="app-btn app-station-choice-trigger" aria-label={t('ui.stationWorks.014')}
+          onClick={()=>setChoiceModal('facility')}>{t(PLAYER_FACILITIES[facility].nameId)}</button>
+        <button type="button" className="app-btn app-station-choice-trigger" aria-label={t('ui.playerStation.377',{p1:cellIndex+1})}
+          onClick={()=>setChoiceModal('cell')}>{t('ui.playerStation.377',{p1:cellIndex+1})}</button>
         <ScheduleWork runtime={runtime} onCommand={onCommand} w={order}/>
       </div>
       <span className="app-dim">{Object.entries(bill).map(([id,n])=>label(id,n)).join(' / ')}</span>
     </details>}
+    {choiceModal==='facility'&&<StationChoiceModal text={t} title={t('ui.stationWorks.014')} options={facilityChoices}
+      onClose={()=>setChoiceModal(undefined)} onSelect={id=>{setKind(id as PlayerFacilityKind);setChoiceModal(undefined)}}/>}
+    {choiceModal==='cell'&&<StationChoiceModal text={t} title={t('ui.stationWorks.013')} options={cellChoices}
+      onClose={()=>setChoiceModal(undefined)} onSelect={id=>{setSelected(Number(id));setChoiceModal(undefined)}}/>}
   </section>
 }

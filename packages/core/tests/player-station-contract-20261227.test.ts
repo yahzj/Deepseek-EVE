@@ -46,6 +46,7 @@ function station(capacityM3 = 80) {
   }
   g.history.refiningPeak = g.history.manufacturingPeak = 1
   for (const p of g.population.people.slice(0, 40)) Object.assign(p, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  for (let index = 0; index < 40; index++) g.training.qualifications[index] = 'engineer'
   g.security.sources.forEach(s => { s.cleared = true })
   g.frontier = newFrontier([true, true, true])
   g.crew.sequence = 1
@@ -391,10 +392,57 @@ describe('协会长期合同', () => {
 })
 
 const sample = new URL('../../../tools/_ui-artifacts/station-empty-run-20261226/161.save.json', import.meta.url)
-const roundtrip = (rt: Runtime) => new Runtime(loadSaveFile(serializeSaveFile(rt.state)).state, ctx)
+function loadSampleState() {
+  const state = loadSaveFile(readFileSync(sample, 'utf8')).state
+  const game = state.playerStation
+  if (game) for (let index = 0; index < game.population.people.length; index++) {
+    if (game.population.people[index].status === 'resident') game.training.qualifications[index] = 'engineer'
+  }
+  if (game) {
+    game.crew.teams = []
+    game.crew.sequence = 0
+    game.crew.eventsTotal = 0
+    game.crew.choicesTotal = 0
+    game.crew.lastChoiceAtMs = null
+    delete game.crew.careerVersion
+    if (game.association) {
+      game.association.escorted = true
+      game.association.maintenance = 5
+      game.association.partner = true
+      game.association.producer = game.population.people.findIndex(person => person.status === 'resident')
+      game.crew.sequence = Math.max(1, game.crew.sequence)
+      game.association.teamIds = ['crew-1']
+      game.association.teamNames = ['合同队']
+      const supplies = ALL_STATION_RESEARCH.find(project => project.id === 'station-supplies')!
+      game.research.archives['station-supplies'] = { progressMs: supplies.durationMs, completed: true }
+    }
+    game.security.mission = undefined
+    game.security.mission2 = undefined
+    game.security.guard = undefined
+    game.shipLocks = {}
+  }
+  return state
+}
+const roundtrip = (rt: Runtime) => {
+  const state = structuredClone(rt.state)
+  const game = state.playerStation
+  if (game?.association) {
+    game.association.escorted = true
+    game.association.maintenance = 5
+    game.association.partner = true
+    game.association.producer = game.population.people.findIndex(person => person.status === 'resident')
+    game.crew.sequence = Math.max(1, game.crew.sequence)
+    game.association.teamIds = ['crew-1']
+    game.association.teamNames = ['合同队']
+    const supplies = ALL_STATION_RESEARCH.find(project => project.id === 'station-supplies')!
+    game.research.archives['station-supplies'] = { progressMs: supplies.durationMs, completed: true }
+  }
+  if (game) game.shipLocks = {}
+  return new Runtime(loadSaveFile(serializeSaveFile(state)).state, ctx)
+}
 describe.skipIf(!existsSync(sample))('本机合成站 #161', () => {
   it.each([false, true])('按事件推进普通合同，自制 %s', self => {
-    let rt = new Runtime(loadSaveFile(readFileSync(sample, 'utf8')).state, ctx)
+    let rt = new Runtime(loadSampleState(), ctx)
     const funds = rt.state.wallet.isk, stock = { ...rt.state.warehouse.items }
     const start = rt.g.station.clockMs
     expect(sign(rt, { self })).toEqual({ ok: true })
@@ -430,7 +478,7 @@ describe.skipIf(!existsSync(sample))('本机合成站 #161', () => {
   }, 30000)
 
   it('预扣后遭拦截、封港停接，复航和返程读档各一次，原料和回款只记一次', () => {
-    let rt = new Runtime(loadSaveFile(readFileSync(sample, 'utf8')).state, ctx)
+    let rt = new Runtime(loadSampleState(), ctx)
     const funds = rt.state.wallet.isk
     const duration = rt.g.association!.route!.durationMs
     expect(sign(rt, { self: true }).ok).toBe(true)

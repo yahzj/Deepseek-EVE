@@ -9,6 +9,7 @@ import { operatorStatus, shiftDecision, ShiftControls, ShiftPolicy, stalledTime,
 import type { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import { RESIDENT_ORDER_LIMIT, residentPreview, type ResidentPlan } from '../../../../../../../packages/core/src/playerStation/residentOrders'
 import { OrderPriority, ResidentForecast, StationResidentOrders } from './StationResidentOrders'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 type View = ReturnType<typeof industryView>
 type Order = IndustryAddress & IndustryPlan & { kind: 'assign'; personIndex: number; id: string }
@@ -119,6 +120,7 @@ export function StationIndustryPanel(props: IndustryProps) {
   const [product, setProduct] = useState('')
   const [keep, setKeep] = useState<Record<string, string>>({})
   const [shift, setShift] = useState<'keep' | NonNullable<IndustryPlan['shortage']>>('keep')
+  const [choiceModal, setChoiceModal] = useState<'station' | 'person' | 'recipe' | 'product' | null>(null)
   const occupied = new Set(view.runs.filter(run => run.personIndex !== undefined || run.waitingFor !== undefined).map(address))
   const taken = new Set(view.runs.map(run => run.personIndex))
   const stations = facilities.flatMap(cellIndex => Array.from({ length: industrySlots(host, cellIndex) }, (_, slot) => ({ cellIndex, slot })))
@@ -153,6 +155,13 @@ export function StationIndustryPanel(props: IndustryProps) {
     Number(b.cellIndex === target.cellIndex) - Number(a.cellIndex === target.cellIndex)
     || Number(address(b) === target.sourceId) - Number(address(a) === target.sourceId))
   const availableIndices = available.map(entry => entry.index)
+  const stationChoices: StationChoiceOption[] = stations.map(entry => ({ id: address(entry), title: label(text, entry),
+    detail: occupied.has(address(entry)) ? text('ui.playerStation.refining.occupied') : text('ui.playerStation.standby'), disabled: occupied.has(address(entry)),
+    selected: selected && address(selected) === address(entry) }))
+  const personChoices: StationChoiceOption[] = available.map(entry => ({ id: String(entry.index), title: text('ui.playerStation.populationNumber', { p1: entry.index + 1 }),
+    detail: borrowed.has(entry.index) ? text('ui.stationOrders.028') : text('ui.playerStation.shipIdle'), selected: personIndex === entry.index }))
+  const recipeChoices: StationChoiceOption[] = recipes.map(entry => ({ id: entry.id, title: entry.name, selected: selectedItem?.id === entry.id }))
+  const productChoices: StationChoiceOption[] = outputs.map(id => ({ id, title: itemName(id), selected: targetItemId === id }))
   return <>
     {runtime && onOrder && <StationResidentOrders runtime={runtime} onOrder={onOrder} text={text} itemName={itemName} refining={refining} />}
     {runs.map(run => <IndustryJob key={address(run)} run={run} text={text} refining={refining}
@@ -165,28 +174,26 @@ export function StationIndustryPanel(props: IndustryProps) {
           <button type="button" className={auto ? 'app-btn is-primary' : 'app-btn'} aria-pressed={auto}
             onClick={() => setAutomatic(true)}>{text('ui.stationOrders.002')}</button>
         </div>}
+        {runtime && onOrder && people.length === 0 && <section className="app-player-station-notice" data-industry-training-suggestion>
+          <strong>{text('ui.playerStationGame.deck.staffing.training', { p1: 1 })} · {text('ui.playerStationGame.residents.engineer')}</strong>
+          <div className="app-player-station-actions">
+            <button type="button" className="app-btn" disabled={!runtime.trainingView().ready}
+              onClick={() => onOrder('population', { kind: 'train-plan' })}>{text('ui.playerStationGame.deck.staffing.train')}</button>
+          </div>
+        </section>}
         <div className="app-player-station-actions">
           {!auto && <>
             <label className="app-player-station-field">{text(refining ? 'ui.playerStation.refining.facility' : 'ui.playerStationGame.manufacturing.facility')}
-              <select value={selected ? address(selected) : ''} onChange={event => setStation(event.target.value)}>
-                {stations.map(entry => <option key={address(entry)} value={address(entry)}>
-                  {label(text, entry)}{occupied.has(address(entry)) ? ' · ' + text('ui.playerStation.refining.occupied') : ''}
-                </option>)}
-              </select>
+              <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('station')} disabled={!selected}>{selected ? label(text, selected) : text('ui.playerStationGame.status.facility')}</button>
             </label>
             <label className="app-player-station-field">{text(refining ? 'ui.playerStation.refining.person' : 'ui.playerStationGame.person')}
-              <select value={personIndex ?? ''} onChange={event => setPerson(Number(event.target.value))}>
-                {!available.length && <option value="">{text('ui.playerStationGame.industry.noPerson')}</option>}
-                {available.map(entry => <option key={entry.index} value={entry.index}>
-                  {text('ui.playerStation.populationNumber', { p1: entry.index + 1 })}{borrowed.has(entry.index) ? ' · ' + text('ui.stationOrders.028') : ''}
-                </option>)}
-              </select>
+              <button type="button" className="app-btn app-station-choice-trigger" title={borrowed.has(personIndex ?? -1) ? text('ui.stationOrders.028') : undefined}
+                onClick={() => setChoiceModal('person')} disabled={!available.length}>{personIndex === undefined ? text('ui.playerStationGame.industry.noPerson') : text('ui.playerStation.populationNumber', { p1: personIndex + 1 })}</button>
+              {!!available.some(entry => borrowed.has(entry.index)) && <span className="app-dim">{text('ui.stationOrders.028')}</span>}
             </label>
           </>}
           <label className="app-player-station-field">{text(refining ? 'ui.playerStation.refining.material' : 'ui.playerStationGame.industry.product')}
-            <select value={selectedItem?.id ?? ''} onChange={event => { setItem(event.target.value); setProduct('') }}>
-              {recipes.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-            </select>
+            <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('recipe')} disabled={!recipes.length}>{selectedItem?.name ?? text('ui.playerStationGame.status.recipe')}</button>
           </label>
         </div>
         <div className="app-player-station-actions">
@@ -199,9 +206,7 @@ export function StationIndustryPanel(props: IndustryProps) {
             </select>
           </label>
           {byStock && outputs.length > 1 && <label className="app-player-station-field">{text('ui.playerStationGame.industry.product')}
-            <select value={targetItemId} onChange={event => setProduct(event.target.value)}>
-              {outputs.map(id => <option key={id} value={id}>{itemName(id)}</option>)}
-            </select>
+            <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('product')}>{itemName(targetItemId)}</button>
           </label>}
           {mode !== 'continuous' && <label className="app-player-station-field">
             {text(byStock ? 'ui.playerStationGame.industry.targetUnits' : 'ui.playerStationGame.manufacturing.batches')}
@@ -257,5 +262,13 @@ export function StationIndustryPanel(props: IndustryProps) {
           {!error && preview && !preview.possible && <span className="app-dim">{text('ui.playerStationGame.industry.queue')}</span>}
         </div>
       </div>}
+    {choiceModal === 'station' && <StationChoiceModal text={text} title={text(refining ? 'ui.playerStation.refining.facility' : 'ui.playerStationGame.manufacturing.facility')} options={stationChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setStation(id); setChoiceModal(null) }} />}
+    {choiceModal === 'person' && <StationChoiceModal text={text} title={text(refining ? 'ui.playerStation.refining.person' : 'ui.playerStationGame.person')} options={personChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setPerson(Number(id)); setChoiceModal(null) }} />}
+    {choiceModal === 'recipe' && <StationChoiceModal text={text} title={text(refining ? 'ui.playerStation.refining.material' : 'ui.playerStationGame.industry.product')} options={recipeChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setItem(id); setProduct(''); setChoiceModal(null) }} />}
+    {choiceModal === 'product' && <StationChoiceModal text={text} title={text('ui.playerStationGame.industry.product')} options={productChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setProduct(id); setChoiceModal(null) }} />}
   </>
 }

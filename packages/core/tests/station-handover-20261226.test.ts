@@ -27,6 +27,7 @@ function station() {
   for (let i = 9; i < 16; i++) g.station.cells.push({ kind: 'life-support', cellIndex: i, enabled: true })
   for (const c of g.station.cells) if (c.kind === 'power' || c.kind === 'life-support') g.development.levels[c.cellIndex] = 4
   for (const p of g.population.people.slice(0, 202)) Object.assign(p, { status: 'resident', receiveMs: 120000 })
+  g.training.qualifications.fill('engineer', 0, 202)
   for (const id of ctx.items.keys()) if (/^(min|part)-/.test(id)) state.warehouse.items[id] = 100000
   state.warehouse.items['ammo-kinetic-l'] = 100000
   state.learnedRecipes = ['bp-repairkit-civ']

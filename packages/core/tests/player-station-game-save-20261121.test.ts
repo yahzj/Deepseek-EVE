@@ -152,7 +152,7 @@ describe('第二阶段字段存在时非法整档拒读', () => {
       game => { game.research.queue.push('unknown' as never) },
       game => { game.crew.teams[0].traits.push('unknown') },
       game => { game.station.cells[0].kind = 'unknown' as never },
-      game => { game.training.qualifications[0] = 'engineer' },
+      game => { game.training.qualifications[0] = 'unknown' as never },
       game => { game.station.cells = game.station.cells.filter(cell => cell.kind !== 'training') },
       game => { game.academy.active = { cellIndex: 5, personIndex: 1, course: 'engineer', progressMs: 0, paused: true } },
       game => { game.training.active = { personIndex: 0, course: 'engineer', progressMs: 0, paused: true } },

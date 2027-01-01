@@ -16,6 +16,9 @@ function traffic(crew = false) {
   const seed = gameFixture(crew ? 'crew' : 'ready')
   if (!('minerId' in seed) || !seed.minerId) throw new Error('合成档缺矿船')
   const { state, minerId } = seed
+  const game = state.playerStation!
+  game.training.qualifications[1] = 'engineer'
+  game.training.qualifications[2] = 'engineer'
   const rt = new PlayerStationGameRuntime(state, ctx)
   const belt = rt.belts().find(b => rt.miningHost.params(minerId, b.id))
   expect(rt.command('mining', { kind: 'assign', shipId: minerId, personIndex: 1, beltId: belt!.id })).toEqual({ ok: true })

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowUp, MessageSquare, Pause, Play, Square, Users, X } from 'lucide-react'
 import { CREW_QUALIFICATION_MS, crewCanManage, crewRecruitmentLimit } from '../../../../../../../packages/core/src/playerStation/crew'
 import type { CrewCourse, CrewTeamOperation } from '../../../../../../../packages/core/src/playerStation/crew'
@@ -305,7 +306,6 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
   const show = (key: CrewSection) => !section || section === key
   const teamPage = show('training') || show('talent') || show('skills') || show('career') || show('selection')
   const [shipId, setShipId] = useState(''), [name, setName] = useState('')
-  const [tier, setTier] = useState<1 | 2 | 3>(1)
   const [batch, setBatch] = useState<CrewCourse>('fire-control')
   const [batchPlan, setBatchPlan] = useState<PlanOptions>({})
   const [formation, setFormation] = useState('all')
@@ -317,6 +317,12 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
   const [selectedId, setSelectedId] = useState('')
   const [teamModal, setTeamModal] = useState(false)
   const [createShipModal, setCreateShipModal] = useState(false)
+  const [createModal, setCreateModal] = useState(section === 'create')
+  const createOpen = createModal
+  const closeCreate = () => {
+    setCreateModal(false)
+    onSection?.('roster')
+  }
   const ships = runtime.shipsView(), raw = runtime.crewView()
   const stationedShips = ships.filter(ship => ship.stationed)
   const display = crewForDisplay(text, runtime.g.crew)
@@ -332,7 +338,6 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
     runtime.crewHost.residents().filter(i => !members.has(i) && runtime.crewHost.personAvailable(i)).length)
   const eligibleShips = ships.filter(ship => ship.crewAvailable && !assigned.has(ship.id))
   const ship = eligibleShips.find(entry => entry.id === shipId) ?? eligibleShips[0]
-  const level = tier < (ship?.tier ?? 1) ? ship!.tier : tier
   const defaultName = text('ui.playerStationGame.crew.numbered', { p1: runtime.g.crew.sequence + 1 })
   const group = (team: CrewTeamView): Filter => {
     if (team.archived) return 'archived'
@@ -377,7 +382,7 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
     searchText: entry.name,
     selected: ship?.id === entry.id,
   }))
-  const createRows = eligibleShips.filter(ship => ship.tier <= createTier && (!fleetOnly || combatShips.has(ship.id))
+  const createRows = eligibleShips.filter(ship => ship.tier === createTier && (!fleetOnly || combatShips.has(ship.id))
     && ship.name.toLowerCase().includes(shipQuery.trim().toLowerCase())).map(ship => ({
     key: ship.id, name: ship.name, people: createTier, eligible: true,
     detail: <span>{ship.name}{ship.flagship && text('ui.playerStationGame.crew.flagship')} · {text('ui.playerStationGame.crew.shipTier', { p1: ship.tier })}</span>,
@@ -386,7 +391,7 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
   if (operation === 'restore') {
     const pool = [...eligibleShips].sort((a, b) => b.tier - a.tier || Number(a.flagship) - Number(b.flagship))
     for (const entry of roster.filter(t => t.archived).sort((a, b) => a.tier - b.tier)) {
-      const index = pool.findIndex(ship => ship.tier <= entry.tier)
+    const index = pool.findIndex(ship => ship.tier === entry.tier)
       if (index >= 0) bindings.set(entry.id, pool.splice(index, 1)[0])
     }
   }
@@ -428,6 +433,34 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
   }
   const waiting = view.teams.filter(team => team.queuePosition).sort((a, b) => a.queuePosition - b.queuePosition)
   const pending = view.teams.filter(entry => entry.pending)
+  const createDialog = createOpen && <div className="app-modal-mask" onClick={closeCreate}>
+    <div className="app-modal app-modal-wide app-station-crew-create-modal" role="dialog" aria-modal="true"
+      aria-label={text('ui.playerStationGame.crew.create')} onClick={event => event.stopPropagation()}>
+      <div className="app-modal-head">
+        <strong>{text('ui.playerStationGame.crew.create')}</strong>
+        <button type="button" className="app-btn is-small" onClick={closeCreate}>{text('ui.FitPage.055')}</button>
+      </div>
+      <div className="app-modal-body">
+        <label className="app-player-station-field">{text('ui.playerStationGame.crew.name')}
+          <input maxLength={48} value={name} onChange={event => setName(event.target.value)} placeholder={defaultName} /></label>
+        <div className="app-player-station-field">{text('ui.playerStationGame.crew.targetShip')}
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setCreateShipModal(true)}>
+            {ship?.name ?? text('ui.playerStationGame.noShip')}{ship ? ` · ${text('ui.playerStationGame.crew.shipTier', { p1: ship.tier })}` : ''}
+          </button></div>
+        {ship && <span>{text('ui.playerStationGame.crew.preview', { p1: ship.tier, p2: Math.max(0, free - ship.tier) })}</span>}
+        <div className="app-player-station-actions">
+          <button type="button" className="app-btn is-primary" disabled={!ship || free < (ship?.tier ?? Number.MAX_SAFE_INTEGER)} onClick={() => {
+            if (!ship) return
+            const id = `crew-${runtime.g.crew.sequence + 1}`
+            onCommand('crew', { kind: 'create', tier: ship.tier, shipId: ship.id, name: name.trim() || defaultName })
+            closeCreate()
+            focusTeam(id)
+            setName('')
+          }}><Users size={14} aria-hidden="true" />{text('ui.playerStationGame.crew.create')}</button>
+        </div>
+      </div>
+    </div>
+  </div>
   return <section className="app-player-station wh-crew" aria-label={text('ui.playerStationGame.crew.title')}>
     <header className="app-player-station-head"><h3 className="app-player-station-title"><Users size={17} aria-hidden="true" />{text('ui.playerStationGame.crew.title')}</h3>
       {section && teamPage && team && <div className="app-player-station-field">{text('ui.stationSections.029')}
@@ -437,6 +470,8 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
       </div>}
       {!!view.teams.length && show('roster') && <strong>{text('ui.playerStationGame.crew.rosterSize',
         { p1: roster.length, p2: roster.reduce((n, entry) => n + entry.members.length, 0) })}</strong>}
+      {show('roster') && <button type="button" className="app-btn is-primary" data-crew-create="" onClick={() => setCreateModal(true)}>
+        <Users size={14} aria-hidden="true" />{text('ui.playerStationGame.crew.create')}</button>}
       <span>{text('ui.playerStationGame.crew.headcount', { p1: members.size, p2: free })}</span>
       <span>{text('ui.playerStationGame.crew.seats', { p1: view.seatUsed, p2: view.seatCount })}</span></header>
     <div className="wh-crew-seats" hidden={!show('seats')}>
@@ -477,28 +512,6 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
           onClick={() => onCommand('crew', { kind: 'recall-ship', shipId: ship.id })}>{text('ui.playerStationGame.crew.recallShip')}</button>
       </div>)}
     </section>}
-    <section hidden={!show('create')}>
-      <h4 className="app-player-station-label">{text('ui.playerStationGame.crew.create')}</h4>
-      <div className="app-player-station-actions">
-        <label className="app-player-station-field">{text('ui.playerStationGame.crew.name')}
-          <input maxLength={48} value={name} onChange={event => setName(event.target.value)} placeholder={defaultName} /></label>
-        <div className="app-player-station-field">{text('ui.playerStationGame.crew.targetShip')}
-          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setCreateShipModal(true)}>
-            {ship?.name ?? text('ui.playerStationGame.noShip')}{ship ? ` · ${text('ui.playerStationGame.crew.shipTier', { p1: ship.tier })}` : ''}
-          </button></div>
-        <label className="app-player-station-field">{text('ui.playerStationGame.crew.applyTier')}
-          <select value={level} onChange={event => setTier(Number(event.target.value) as 1 | 2 | 3)}>
-            {[1, 2, 3].map(n => <option key={n} value={n} disabled={n < (ship?.tier ?? 1)}>{text('ui.playerStationGame.crew.shipTier', { p1: n })}</option>)}
-          </select></label>
-        <span>{text('ui.playerStationGame.crew.preview', { p1: level, p2: Math.max(0, free - level) })}</span>
-        <button type="button" className="app-btn" disabled={!ship || free < level} onClick={() => {
-          if (!ship) return
-          const id = `crew-${runtime.g.crew.sequence + 1}`
-          onCommand('crew', { kind: 'create', tier: level, shipId: ship.id, name: name.trim() || defaultName })
-          focusTeam(id); setName('')
-        }}><Users size={14} aria-hidden="true" />{text('ui.playerStationGame.crew.create')}</button>
-      </div>
-    </section>
     <section hidden={!show('bulk')}>
       <h4 className="app-player-station-label">{text('ui.playerStationGame.crew.bulkCreate')}</h4>
       <div className="app-player-station-actions">
@@ -524,7 +537,7 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
     </section>
     {!view.teams.length && (teamPage || show('roster')) && <div className="app-player-station-actions">
       <span className="app-dim">{text('ui.playerStationGame.crew.empty')}</span>
-      {onSection && <button type="button" className="app-btn is-primary" onClick={() => onSection('create')}>{text('ui.playerStationGame.crew.create')}</button>}
+      <button type="button" className="app-btn is-primary" onClick={() => setCreateModal(true)}>{text('ui.playerStationGame.crew.create')}</button>
     </div>}
     {!!view.teams.length && <section hidden={!show('roster')} className="wh-crew-roster">
         <div className="app-player-station-actions">
@@ -571,6 +584,7 @@ export function PlayerStationGameCrew({ runtime, text, onCommand, section, onSec
     </div>
     {teamModal && <StationChoiceModal text={text} title={text('ui.stationSections.029')} options={teamChoices}
       onClose={() => setTeamModal(false)} onSelect={id => { setSelectedId(id); setTeamModal(false); onSection?.(runtime.g.crew.teams.find(entry => entry.id === id)?.selection ? 'selection' : 'training') }} />}
+    {createDialog && (typeof document === 'undefined' ? createDialog : createPortal(createDialog, document.body))}
     {createShipModal && <StationChoiceModal text={text} title={text('ui.playerStationGame.crew.targetShip')} options={createShipChoices}
       onClose={() => setCreateShipModal(false)} onSelect={id => { setShipId(id); setCreateShipModal(false) }} />}
   </section>

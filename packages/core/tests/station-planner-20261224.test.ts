@@ -32,6 +32,8 @@ function fixture(kinds: PlayerFacilityKind[] = ['power', 'life-support', 'servic
   }
   g.training.qualifications[0] = 'engineer'
   g.training.qualifications[2] = 'engineer'
+  g.training.qualifications[1] = 'engineer'
+  g.training.qualifications[3] = 'engineer'
   for (const p of STATION_RESEARCH_CATALOG) if (p.id !== g.research.projectId) {
     g.research.archives[p.id] = { completed: true, progressMs: p.durationMs }
   }

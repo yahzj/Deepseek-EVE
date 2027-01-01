@@ -28,17 +28,19 @@ function station(lines = 1) {
     g.research.archives[id] = { completed: true, progressMs: 3 * hour }
   }
   for (const p of g.population.people.slice(0, 60)) Object.assign(p, { status: 'resident', receiveMs: 120_000 })
+  g.training.qualifications.fill('engineer', 0, 60)
   const rt = new PlayerStationGameRuntime(state, ctx)
   const teams = Array.from({ length: lines }, (_, line) => roster.map(id => {
     const shipId = line ? addShipToFleet(state, state.fleet[id]!.defId!) : id
     if (line) state.fleet[shipId] = structuredClone(state.fleet[id]!)
-    expect(stationCrewCommand(g.crew, rt.crewHost, { kind: 'create', shipId, tier: 3 }).ok).toBe(true)
+    const tier = rt.crewHost.ship(shipId)!.tier
+    expect(stationCrewCommand(g.crew, rt.crewHost, { kind: 'create', shipId, tier }).ok).toBe(true)
     const team = g.crew.teams.at(-1)!
     advanceStationCrew(g.crew, rt.crewHost, CREW_QUALIFICATION_MS)
     const course = rt.crewHost.ship(shipId)!.trainingTags.includes('electronic') ? 'electronic' : 'fire-control'
-    expect(stationCrewCommand(g.crew, rt.crewHost, { kind: 'plan', teamId: team.id, course, target: 48 }).ok).toBe(true)
-    advanceStationCrew(g.crew, rt.crewHost, crewTrainingMs(0, 48))
-    expect(team.growth).toBe(48)
+    expect(stationCrewCommand(g.crew, rt.crewHost, { kind: 'plan', teamId: team.id, course, target: team.potential }).ok).toBe(true)
+    advanceStationCrew(g.crew, rt.crewHost, crewTrainingMs(0, team.potential))
+    expect(team.growth).toBe(team.potential)
     return team.id
   }))
   expect(rt.command('security', { kind: 'guard', teamIds: teams[0] }).ok).toBe(true)
@@ -189,7 +191,7 @@ describe('交班无损演练', () => {
     state.warehouse.items[ammo] = g.siege.remaining
     g.siege.remaining = g.siege.orders.budget
     g.research.archives['station-dispatch'] = { completed: true, progressMs: 2 * hour }
-    const shipId = addShipToFleet(state, 'sh-falconet')
+    const shipId = addShipToFleet(state, 'sh-humpback')
     g.shipLocks[shipId] = 'trade'
     g.trade = cleanTrade({
       version: 1, kind: 'ammo', itemId: ammo, shipId, status: 'stopping', reason: 'stopped',

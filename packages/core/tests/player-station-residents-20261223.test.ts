@@ -63,6 +63,23 @@ function world(size = STATION_SOURCE_SIZE, stock = size) {
 }
 
 describe('古站接收和迁移', () => {
+  it('按建筑详情配置岗位目标，兼容旧全站目标并在重读后保持地块配置', () => {
+    const w = world(6)
+    w.settle(6)
+    w.game.station.cells.push({ kind: 'refinery', enabled: true, cellIndex: 3 })
+    w.host.workstations = () => 2
+    expect(w.view().jobs?.buildingPosts).toEqual(expect.arrayContaining([
+      expect.objectContaining({ cellIndex: 3, kind: 'refinery', capacity: 2, targets: { ordinary: 0, engineer: 0, researcher: 0 } }),
+    ]))
+    expect(w.command({ kind: 'post', cellIndex: 3, role: 'engineer', target: 1 })).toEqual({ ok: true })
+    expect(w.view().jobs?.buildingPosts.find(post => post.cellIndex === 3)?.targets.engineer).toBe(1)
+    expect(w.view().jobs?.staffing.targets.engineer).toBe(1)
+    expect(w.command({ kind: 'post', cellIndex: 3, role: 'researcher', target: 2 })).toEqual({ ok: false, reason: 'invalid-count' })
+    w.reload()
+    expect(w.view().jobs?.buildingPosts.find(post => post.cellIndex === 3)?.targets.engineer).toBe(1)
+    expect(w.command({ kind: 'post', cellIndex: 3, role: 'engineer', target: 0 })).toEqual({ ok: true })
+    expect(w.view().jobs?.staffing.targets.engineer).toBe(0)
+  })
   it('独立六人档仅在正式迁移时扩容，旧资格、逐人预留、船锁及原航程不变', () => {
     const w = world(6)
     w.game.version = 1

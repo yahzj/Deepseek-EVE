@@ -86,7 +86,9 @@ function fixture() {
   const ui: Record<string, (props: Props) => string> = {}
   for (const { code } of modules) runInNewContext(code, { exports: ui, window: dialog, require: (name: string) => {
     if (name === 'react') return { useState }
+    if (name === 'react-dom') return { createPortal: (value: unknown) => value }
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx }
+    if (name === './StationChoiceModal') return { StationChoiceModal: () => null }
     if (name === 'lucide-react' || name.endsWith('/crewBattleEvents')) return {}
     if (name === './PlayerStationGameCrewDuty') return duty
     if (name.endsWith('/crewSeatEstimate')) return estimates

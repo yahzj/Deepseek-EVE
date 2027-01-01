@@ -19,6 +19,7 @@ import { MyOrders } from './MyOrders'
 import { fmtClock, nextSupplyIn, taxTipText } from './readouts'
 import type { PurchaseFocus } from '../stations/stationMaterials'
 import { MarketDetail } from './MarketDetail'
+import { ExchangePage } from '../../pages/ExchangePage'
 
 export function MarketPage({
   engine,
@@ -28,7 +29,21 @@ export function MarketPage({
   onFocusUsed,
   stationPurchase,
   onReturnStation,
-}: PageProps & { stationPurchase?: PurchaseFocus; onReturnStation?: () => void; focusKey?: string | null; focusSeq?: number; onFocusUsed?: () => void }) {
+  exchangeAvailable = false,
+  exchangeOpen = false,
+  onOpenExchange,
+  onCloseExchange,
+}: PageProps & {
+  stationPurchase?: PurchaseFocus
+  onReturnStation?: () => void
+  focusKey?: string | null
+  focusSeq?: number
+  onFocusUsed?: () => void
+  exchangeAvailable?: boolean
+  exchangeOpen?: boolean
+  onOpenExchange?: () => void
+  onCloseExchange?: () => void
+}) {
   const state = engine.state
   const goods = useMemo(() => marketTradingGoods(engine.ctx), [engine])
   const [blackMarketOpen, setBlackMarketOpen] = useState(false)
@@ -154,10 +169,45 @@ export function MarketPage({
   </div>
   const initialQuantity = stationPurchase && activeGood?.key === stationPurchase.key ? stationPurchase.quantity : undefined
 
+  const marketSections = exchangeAvailable ? (
+    <div className="app-subtabs app-mkt-sections" role="tablist" aria-label={tr('ui.App.005')}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={!exchangeOpen}
+        className={`app-subtab${!exchangeOpen ? ' is-active' : ''}`}
+        onClick={onCloseExchange}
+      >
+        <Glyph name="nav-market" size={16} /><span>{tr('ui.App.005')}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={exchangeOpen}
+        className={`app-subtab${exchangeOpen ? ' is-active' : ''}`}
+        onClick={onOpenExchange}
+      >
+        <Glyph name="nav-exchange" size={16} /><span>{tr('ui.Handbook.424')}</span>
+      </button>
+    </div>
+  ) : null
+
+  if (exchangeOpen && exchangeAvailable) {
+    return (
+      <div className="page-stack page-fill app-mkt-page app-mkt-exchange">
+        {marketSections}
+        <div className="app-mkt-exchange-body">
+          <ExchangePage engine={engine} onToast={onToast} />
+        </div>
+      </div>
+    )
+  }
+
   if (blackMarketOpen) return <BlackMarketPage engine={engine} onToast={onToast} onBack={() => setBlackMarketOpen(false)} />
 
   return (
     <div className="page-stack page-fill app-mkt-page">
+      {marketSections}
       {!showModal && returnBar}
       {/* 常驻双栏：左 = 搜索 + 标签 + 商品列表；右 = 市场详情大盘（常驻，无选中时显示引导） */}
       <div className="app-mkt-split">

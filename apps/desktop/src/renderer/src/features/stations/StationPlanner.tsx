@@ -5,6 +5,7 @@ import { isk, MONEY_GLYPH } from '../../pages/common'
 import { stationText as text } from './PlayerStationGameSupport'
 import { STATION_NUMBER, type FacilityKind } from './PlayerStationDetails'
 import { cellName, PowerForecast } from './StationBuildingPreview'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 import {
   newBuilding, projectKey, projectMaterials, purchaseQuote, toggleProject,
   type MaterialProject, type PurchaseFocus,
@@ -86,6 +87,7 @@ export function StationPlanner({ runtime, view, active, onMarket }: Props) {
   const [list, setList] = useState<MaterialProject[]>([])
   const [cell, setCell] = useState<number>()
   const [kind, setKind] = useState<FacilityKind>('power')
+  const [choiceModal, setChoiceModal] = useState<'location' | 'facility'>()
   const [preview, setPreview] = useState(false)
   const report = open ? projectMaterials(runtime, view, list) : undefined
   // 开工后清掉已扣料的项目，日后撤单不会把原选择带回来。
@@ -97,13 +99,15 @@ export function StationPlanner({ runtime, view, active, onMarket }: Props) {
   const available = kinds.filter(k => facilityFitsStation(k, view.cellCount))
   const choice = available.includes(kind) ? kind : available[0]
   const candidate = location === undefined ? undefined : newBuilding(location, choice)
+  const locationChoices: StationChoiceOption[] = empty.map(i => ({ id: String(i), title: cellName(i), selected: i === location }))
+  const facilityChoices: StationChoiceOption[] = available.map(k => ({ id: k, title: name(k), selected: k === choice }))
   const choices = new Map([...(report?.choices ?? []), ...(report?.projects ?? [])].map(p => [projectKey(p), p]))
   const selected = new Set(report?.projects.map(projectKey))
   const forecasts = report?.projects.filter(p => p.kind !== 'body') ?? []
   return <details className="wh-prebuild wh-planner" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary>{text('ui.stationPlanner.001')} · {report?.projects.length ?? list.length}</summary>
+    <summary>{text('ui.playerStationGame.plan.forecastTitle')} · {report?.projects.length ?? list.length}</summary>
     {report && <>
-      <p>{text('ui.stationPlanner.002')}</p>
+      <p>{text('ui.playerStationGame.plan.forecastHint')}</p>
       <div className="wh-plan-choices">
         {Array.from(choices, ([key, p]) => <label key={key} className="app-player-station-toggle">
           <input type="checkbox" checked={selected.has(key)} onChange={() => setList(toggleProject(report.projects, p))} />
@@ -113,12 +117,10 @@ export function StationPlanner({ runtime, view, active, onMarket }: Props) {
       {!choices.size && <small>{text('ui.stationPlanner.041')}</small>}
       <div className="wh-actions">
         {candidate && <>
-          <select aria-label={text('ui.stationPlanner.039')} value={location} onChange={e => setCell(+e.target.value)}>
-            {empty.map(i => <option key={i} value={i}>{cellName(i)}</option>)}
-          </select>
-          <select aria-label={text('ui.stationPlanner.046')} value={choice} onChange={e => setKind(e.target.value as FacilityKind)}>
-            {available.map(k => <option key={k} value={k}>{name(k)}</option>)}
-          </select>
+          <button type="button" className="app-btn app-station-choice-trigger" aria-label={text('ui.stationPlanner.039')}
+            onClick={() => setChoiceModal('location')}>{location === undefined ? text('ui.stationPlanner.039') : cellName(location)}</button>
+          <button type="button" className="app-btn app-station-choice-trigger" aria-label={text('ui.stationPlanner.046')}
+            onClick={() => setChoiceModal('facility')}>{name(choice)}</button>
           <button type="button" className="app-btn" disabled={selected.has(projectKey(candidate))}
             onClick={() => setList(toggleProject(report.projects, candidate))}>{text('ui.stationPlanner.003')}</button>
           {report.projects.some(p => p.cellIndex === location && p.facility !== choice) && <small>{text('ui.stationPlanner.047')}</small>}
@@ -134,5 +136,9 @@ export function StationPlanner({ runtime, view, active, onMarket }: Props) {
         </article>)}</div>}
       </details>}
     </>}
+    {choiceModal === 'location' && <StationChoiceModal text={text} title={text('ui.stationPlanner.039')} options={locationChoices}
+      onClose={() => setChoiceModal(undefined)} onSelect={id => { setCell(Number(id)); setChoiceModal(undefined) }} />}
+    {choiceModal === 'facility' && <StationChoiceModal text={text} title={text('ui.stationPlanner.046')} options={facilityChoices}
+      onClose={() => setChoiceModal(undefined)} onSelect={id => { setKind(id as FacilityKind); setChoiceModal(undefined) }} />}
   </details>
 }

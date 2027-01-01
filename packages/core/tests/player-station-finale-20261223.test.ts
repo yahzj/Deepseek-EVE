@@ -134,7 +134,7 @@ function qualifyTeam() {
   build('refinery', 3)
   build('research', 4)
   w.until(() => !w.game.station.projects.length)
-  w.command('refining', { kind: 'assign', cellIndex: 3, personIndex: 5, itemId: 'ore-veldspar' })
+  w.command('refining', { kind: 'assign', cellIndex: 3, personIndex: 0, itemId: 'ore-veldspar' })
   const ore = w.stock['ore-veldspar']
   const refinery = w.game.refining.runs[0]
   w.advance(refinery.cycleMs)
@@ -182,7 +182,7 @@ function qualifyTeam() {
   build('manufacturing', 9)
   build('training', 10)
   w.until(() => !w.game.station.projects.length)
-  w.command('manufacturing', { kind: 'assign', cellIndex: 9, personIndex: 3, blueprintId: 'bp-part-circuit', batches: 1 })
+  w.command('manufacturing', { kind: 'assign', cellIndex: 9, personIndex: 1, blueprintId: 'bp-part-circuit', batches: 1 })
   const batch = w.game.manufacturing.runs[0]
   const before = { ...w.stock }
   w.advance(workMs(batch.cycleMs) - 1)
@@ -196,9 +196,7 @@ function qualifyTeam() {
 
   w.command('crew', { kind: 'create', shipId: w.ship('sh-hammerhead'), members: [3, 4] })
   w.advance(CREW_QUALIFICATION_MS)
-  w.command('crew', { kind: 'promote', teamId: w.team.id })
-  w.advance(CREW_QUALIFICATION_MS)
-  expect(w.team).toMatchObject({ tier: 3, growth: 0, activity: 'idle' })
+  expect(w.team).toMatchObject({ tier: 2, growth: 0, activity: 'idle' })
   w.checkpoint('settlement', 'industry', 'research', 'expansion')
   return w
 }

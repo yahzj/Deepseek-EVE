@@ -12,7 +12,7 @@ const sections = {
   },
   population: {
     reception: 'ui.stationSections.005', staffing: 'ui.playerStationGame.residents.plan', residents: 'ui.playerStationGame.residents.detail',
-    training: 'ui.stationSections.007', academy: 'ui.stationSections.008',
+    academy: 'ui.stationSections.008',
   },
   production: {
     refinery: 'ui.stationSections.009', mining: 'ui.stationSections.010',
@@ -64,6 +64,7 @@ export function StationSectionTabs({ id, tab, active, built, badges, select, mil
   const options = Object.keys(sections[tab]) as StationSection[]
   return <div className="app-subtabs wh-station-sections" role="tablist" aria-labelledby={id + '-' + tab + '-tab'}>
     {options.map(key => {
+      if (tab === 'crew' && key === 'create') return null
       if (!milestones.allows(tab, key)) return null
       const selected = active === key
       return <button type="button" role="tab" key={key} data-station-section={key}

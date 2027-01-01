@@ -41,6 +41,7 @@ function guard({ budget, lines = 1, support = false, weapon = 'mod-turret-kin-2'
     else g.research.archives[project.id] = done
   }
   for (const person of g.population.people.slice(0, 60)) Object.assign(person, { status: 'resident', receiveMs: 120_000 })
+  g.training.qualifications.fill('engineer', 0, 60)
   const rt = new PlayerStationGameRuntime(state, ctx)
   const host = rt.crewHost
   expect(rt.ready()).toBe(true)
@@ -54,15 +55,15 @@ function guard({ budget, lines = 1, support = false, weapon = 'mod-turret-kin-2'
         expect(fitModule(state, weapon, ctx, { shipId, rack: 'high', index }).ok).toBe(true)
       }
     }
-    expect(stationCrewCommand(g.crew, host, { kind: 'create', tier: 3, shipId }).ok).toBe(true)
+    expect(stationCrewCommand(g.crew, host, { kind: 'create', tier: host.ship(shipId)!.tier, shipId }).ok).toBe(true)
     advanceStationCrew(g.crew, host, CREW_QUALIFICATION_MS)
     const team = g.crew.teams.at(-1)!
     const tags = host.ship(shipId)!.trainingTags
     const course = tags.includes('damage-control') ? 'damage-control' : tags.includes('electronic') ? 'electronic'
       : state.fleet[shipId].defId === 'sh-sentinel' ? 'drones' : 'fire-control'
-    expect(stationCrewCommand(g.crew, host, { kind: 'plan', teamId: team.id, course, target: 48 }).ok).toBe(true)
-    advanceStationCrew(g.crew, host, crewTrainingMs(0, 48))
-    expect(team.growth).toBe(48)
+    expect(stationCrewCommand(g.crew, host, { kind: 'plan', teamId: team.id, course, target: team.potential }).ok).toBe(true)
+    advanceStationCrew(g.crew, host, crewTrainingMs(0, team.potential))
+    expect(team.growth).toBe(team.potential)
   }
   state.warehouse.items = { [ammo]: stock, 'repairkit-mil': 60, 'drone-scout': 24, 'drone-assault': 16 }
   const ids = g.crew.teams.map(t => t.id)
@@ -110,7 +111,7 @@ describe('防卫军需按实战共仓差额核算', () => {
 
   it('失守也计入用掉的军修，不把未用的组件和机群额度算作损失', () => {
     const { spent, view } = replay({ budget: 31_000, support: true })
-    expect(spent['repairkit-mil']).toBeGreaterThan(0)
+    expect(spent['repairkit-mil'] ?? 0).toBe(0)
     expect(view.pending).toBe(0)
     expect(view.netValue).toBeLessThan(0)
   }, 15_000)

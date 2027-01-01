@@ -60,6 +60,7 @@ describe('正式空间站连续经营流程', () => {
     ]
     game.population.people.slice(0,6).forEach(person => { person.status = 'resident'; person.receiveMs = 120_000 })
     game.training.qualifications.splice(0,3,'engineer','engineer','researcher')
+    game.training.qualifications[3] = 'engineer'
     state.playerStation = game
     for (const id of ctx.items.keys()) state.warehouse.items[id] = 10_000_000
     const runtime = new PlayerStationGameRuntime(state, ctx)

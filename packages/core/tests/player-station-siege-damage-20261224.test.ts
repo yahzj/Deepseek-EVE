@@ -54,6 +54,7 @@ function reload(rt: PlayerStationGameRuntime) {
   return new PlayerStationGameRuntime(state, ctx)
 }
 function make(rt: PlayerStationGameRuntime, slot = 0) {
+  rt.g.training.qualifications[slot] = 'engineer'
   expect(rt.command('manufacturing', { kind: 'assign', cellIndex: 3, slot, personIndex: slot,
     blueprintId: 'bp-part-circuit', batches: 100 })).toEqual({ ok: true })
 }
@@ -146,6 +147,7 @@ describe('建筑战损、停工和复原', () => {
   it('损管期间库存短暂达标不结单，恢复时按当时的共仓库存校验原订单', () => {
     let rt = station('manufacturing')
     rt.state.warehouse.items['part-circuit'] = 0
+    rt.g.training.qualifications[0] = 'engineer'
     expect(rt.command('manufacturing', { kind: 'assign', cellIndex: 3, personIndex: 0,
       blueprintId: 'bp-part-circuit', target: 100 })).toEqual({ ok: true })
     rt.advance(1000)

@@ -29,6 +29,7 @@ function fixture(residents = 2, extra: PlayerFacilityKind[] = []) {
   const kinds: PlayerFacilityKind[] = ['power', 'life-support', 'service', 'manufacturing', ...extra]
   g.station.cells = kinds.map((kind, cellIndex) => ({ kind, cellIndex, enabled: true }))
   for (const p of g.population.people.slice(0, residents)) Object.assign(p, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  if (residents > 0) g.training.qualifications[0] = 'engineer'
   for (const project of ALL_STATION_RESEARCH) {
     const completed = { progressMs: project.durationMs, completed: true }
     if (project.id === g.research.projectId) Object.assign(g.research, completed)
@@ -137,7 +138,7 @@ describe('交班时的民用修理组件产能', () => {
   })
 
   it('库存目标刚好达标时认可待命，库存消耗后仍需能补产', () => {
-    const { rt, g, state, make, check, input, command } = fixture(1)
+    const { rt, g, state, make, check, input } = fixture(1)
     make({ target: MAINTENANCE_UNITS })
     expect(check()).toEqual(ready)
     rt.advance(rt.manufacturingView().runs[0].remainingMs)
@@ -147,12 +148,13 @@ describe('交班时的民用修理组件产能', () => {
     state.warehouse.items[MAINTENANCE_ITEM]--
     expect(check()).toMatchObject({ production: false, reason: 'materials', cellIndex: 3 })
     rt.host.give(input)
-    command('training', { kind: 'enqueue', course: 'engineer' })
-    expect(check()).toMatchObject({ production: false, reason: 'crew', cellIndex: 3 })
+    expect(rt.command('training', { kind: 'enqueue', course: 'engineer' })).toEqual({ ok: true })
+    expect(check()).toEqual(ready)
   })
 
   it('停用、损坏和暂停的工位不能工作，另一完好工位可接替', () => {
     const { g, make, command, check } = fixture()
+    g.training.qualifications[1] = 'engineer'
     make()
     command('manufacturing', { kind: 'pause', cellIndex: 3 })
     expect(check()).toMatchObject({ production: false, reason: 'industry', cellIndex: 3 })
@@ -176,10 +178,10 @@ describe('交班时的民用修理组件产能', () => {
     expect(check()).toMatchObject({ production: false, reason: 'materials' })
     command('training', { kind: 'enqueue', course: 'engineer' })
     state.warehouse.items[metal]++
-    expect(check()).toMatchObject({ production: false, reason: 'crew' })
+    expect(check()).toEqual(ready)
     g.training.qualifications[1] = 'researcher'
     command('manufacturing', { kind: 'shift', mode: 'handoff', cellIndex: 3 })
-    expect(check()).toMatchObject({ production: false, reason: 'crew' })
+    expect(check()).toEqual(ready)
     g.training.qualifications[1] = null
     const before = structuredClone(state)
     expect(check()).toEqual(ready)
@@ -190,6 +192,7 @@ describe('交班时的民用修理组件产能', () => {
     const { rt, state, g, make, command, check } = fixture(2, ['refinery', 'life-support', 'life-support'])
     const { batchUnits } = rt.refiningHost.recipe(ore)!
     state.warehouse.items[ore] = batchUnits
+    g.training.qualifications[1] = 'engineer'
     command('refining', { kind: 'assign', cellIndex: 4, personIndex: 1, itemId: ore, batches: 1 })
     make()
     expect(rt.manufacturingView().runs[0].blocked).toBe('power')
@@ -217,6 +220,7 @@ describe('交班时的民用修理组件产能', () => {
   it('同一份原料不能抵两条线的用量，其他产品也不能代替民用组件', () => {
     const { rt, g, command, check } = fixture()
     const other = 'bp-part-armor-plate'
+    g.training.qualifications[1] = 'engineer'
     command('manufacturing', { kind: 'assign', cellIndex: 3, personIndex: 1, blueprintId: other, batches: 1 })
     expect(check()).toMatchObject({ production: false, reason: 'industry' })
     g.development.levels[3] = 2
@@ -232,6 +236,7 @@ describe('交班时的民用修理组件产能', () => {
     const output = rt.refiningHost.output(ore, batchUnits)[metal]
     state.warehouse.items[ore] = batchUnits * 4
     state.warehouse.items[metal] -= output * 2 + 1
+    g.training.qualifications[1] = g.training.qualifications[2] = 'engineer'
     for (const slot of [0, 1]) {
       command('refining', { kind: 'assign', cellIndex: 4, slot, personIndex: slot + 1, itemId: ore,
         targetItemId: metal, target: input[metal] - 1 })
@@ -260,6 +265,7 @@ describe('交班时的民用修理组件产能', () => {
 
   it('返航矿石必须有整批、有可执行的精炼工位才能补上料差', () => {
     const { rt, g, state, command, check } = fixture(3, ['refinery'])
+    g.training.qualifications[1] = 'engineer'
     const shipId = addShipToFleet(state, 'sandcat')
     addModule(state, 'mod-miner-1', 1)
     expect(fitModule(state, 'mod-miner-1', ctx, { shipId }).ok).toBe(true)

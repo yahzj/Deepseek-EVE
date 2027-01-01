@@ -347,14 +347,15 @@ async function runPreview({ layout, width, handoverOnly, supplyOnly, page, boot,
   const includes = (selector, value) => page.wait(`document.querySelector(${JSON.stringify(selector)})?.innerText.includes(${JSON.stringify(value)})`)
   const local = `localStorage.getItem(${JSON.stringify(SAVE_KEY)})`
 
-  async function isolation(enabled) {
+  async function isolation(enabled, stationVisible = enabled) {
     assert.equal(await page.js('location.hostname'), '127.0.0.1')
     assert.equal(await page.js(`localStorage.getItem('${KEY}')`), enabled ? '1' : null)
     const otherFlags = await page.js(`['whale-idle:debug','whale-idle:wh-expedition-test','whale-idle:future-wormhole']
       .filter(key=>localStorage.getItem(key)==='1')`)
     assert.deepEqual(otherFlags, [])
     assert.equal(await page.js('!!(window.__whExpeditionTest || window.__whalePlanetaryTest)'), false)
-    assert.deepEqual(await navState(page), { station: 0, oldStellar: [] })
+    // 空间站已进入正式主导航。预览开启且成长档完成星图扫描时显示入口，关闭预览时仍隐藏。
+    assert.deepEqual(await navState(page), { station: stationVisible ? 1 : 0, oldStellar: [] })
     assert.equal(await count('.app-debug-wrap,.app-debug-pop,[data-nav-page="industryHud"],[data-page="industryHud"],[data-page="planetary"],[data-page="stellar"]'), 0)
     assert.equal(await buttonDisabled(page, '.app-nav-side', text('ui.hud.101')), null)
     assert.equal(await buttonDisabled(page, '.app-header', text('ui.App.058')), null)
@@ -548,7 +549,7 @@ async function runPreview({ layout, width, handoverOnly, supplyOnly, page, boot,
 
   async function lastScan(layout, width, late) {
     const fixture = await boot(late ? 'late-claim' : 'last-scan', layout, width, false, true)
-    await isolation(true)
+    await isolation(true, false)
     await tasks()
     if (!late) {
       await includes(TASKS, '19/20')

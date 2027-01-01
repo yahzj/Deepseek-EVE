@@ -51,7 +51,9 @@ export function prepareHandover(rt: PlayerStationGameRuntime, now: number) {
   const produce = (maintenance: boolean) => {
     const { id, batches, materials } = associationMaterials(rt, maintenance, 0)
     rt.host.give(Object.fromEntries(materials.map(m => [m.itemId, m.amount])))
-    command('manufacturing', { kind: 'assign', personIndex: 101, cellIndex: 9, blueprintId: 'bp-' + id, batches })
+    const engineer = rt.manufacturingHost.residents()[0]
+    assert(engineer !== undefined, '交班夹具缺少工程资格居民')
+    command('manufacturing', { kind: 'assign', personIndex: engineer, cellIndex: 9, blueprintId: 'bp-' + id, batches })
   }
   command('trade', { kind: 'trial', shipId })
   produce(false)

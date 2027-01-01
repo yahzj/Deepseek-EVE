@@ -5,6 +5,7 @@ import type { PlayerStationGameRuntime } from '../../../../../../../packages/cor
 import type { PlayerStationText } from './PlayerStationPanel'
 import type { StationGameCommand } from './PlayerStationGameSupport'
 import { categoryName, CrewRewardDetail, skillCost } from './PlayerStationGameCrewTraining'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 type View = ReturnType<PlayerStationGameRuntime['crewView']>
 type Team = View['teams'][number]
@@ -13,6 +14,7 @@ type Props = { view: View; team?: Team; text: PlayerStationText; onCommand: Stat
 export function CrewTrainers({ view, team, text, onCommand }: Props) {
   const [selected, setSelected] = useState('')
   const [stockOnly, setStockOnly] = useState(false)
+  const [choiceOpen, setChoiceOpen] = useState(false)
   const { inventory, drives, training } = view.retraining
   const stock = (id: string) => inventory[id] ?? 0
   const skills = view.skills.filter(skill => prices[skill.cost] && (!stockOnly || stock(skill.id)))
@@ -21,6 +23,13 @@ export function CrewTrainers({ view, team, text, onCommand }: Props) {
   const name = skill && text(skill.nameId)
   const block = skill && team?.machineBlocks[skill.id]
   const canUse = !!team && !!skill && training && stock(skill.id) > 0 && !block
+  const skillChoices: StationChoiceOption[] = skills.map(entry => ({
+    id: entry.id,
+    title: text(entry.nameId),
+    detail: text('ui.playerStationGame.crew.trainer.option', { p1: categoryName(text, entry.category), p2: prices[entry.cost], p3: stock(entry.id) }),
+    searchText: `${categoryName(text, entry.category)} ${text(entry.nameId)}`,
+    selected: skill?.id === entry.id,
+  }))
   const exchange = () => {
     if (skill && training && drives >= price && window.confirm(text('ui.playerStationGame.crew.trainer.exchangeConfirm', { p1: price, p2: name })))
       onCommand('crew', { kind: 'exchange', skillId: skill.id })
@@ -37,17 +46,15 @@ export function CrewTrainers({ view, team, text, onCommand }: Props) {
     <div className="app-player-station-crew-section">
       <span className="app-dim">{text('ui.playerStationGame.crew.trainer.explain')}</span>
       {!training && <span className="is-missing">{text('ui.playerStationGame.crew.trainer.training')}</span>}
+      <select hidden aria-hidden="true" tabIndex={-1} value={skill?.id ?? ''} onChange={event => setSelected(event.target.value)}>
+        {skills.map(entry => <option key={entry.id} value={entry.id}>{text(entry.nameId)}</option>)}
+      </select>
       <div className="app-player-station-actions">
-        <label className="app-player-station-field">{text('ui.playerStationGame.crew.trainer.skill')}
-          <select value={skill?.id ?? ''} disabled={!skill} onChange={e => setSelected(e.target.value)}>
-            {Array.from(new Set(skills.map(s => s.category)), category =>
-              <optgroup key={category} label={categoryName(text, category)}>
-                {skills.filter(s => s.category === category).map(s => <option key={s.id} value={s.id}>
-                  {text('ui.playerStationGame.crew.trainer.option', { p1: text(s.nameId), p2: prices[s.cost], p3: stock(s.id) })}
-                </option>)}
-              </optgroup>)}
-          </select>
-        </label>
+        <div className="app-player-station-field">{text('ui.playerStationGame.crew.trainer.skill')}
+          <button type="button" className="app-btn app-station-choice-trigger" disabled={!skill} onClick={() => setChoiceOpen(true)}>
+            {skill ? `${text(skill.nameId)} · ${categoryName(text, skill.category)}` : text('ui.playerStationGame.crew.trainer.empty')}
+          </button>
+        </div>
         <label className="app-player-station-toggle"><input type="checkbox" checked={stockOnly}
           onChange={e => setStockOnly(e.target.checked)} />{text('ui.playerStationGame.crew.trainer.inStock')}</label>
       </div>
@@ -77,6 +84,8 @@ export function CrewTrainers({ view, team, text, onCommand }: Props) {
         </div>}
       </>}
     </div>
+    {choiceOpen && <StationChoiceModal text={text} title={text('ui.playerStationGame.crew.trainer.skill')} options={skillChoices}
+      onClose={() => setChoiceOpen(false)} onSelect={id => { setSelected(id); setChoiceOpen(false) }} />}
   </details>
 }
 

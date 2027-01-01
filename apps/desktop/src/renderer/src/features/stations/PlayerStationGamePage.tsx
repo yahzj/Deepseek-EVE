@@ -12,7 +12,6 @@ import { PlayerStationPanel } from './PlayerStationPanel'
 import { StationProgress } from './StationProgress'
 import { StationTransport } from './StationTransport'
 import { PlayerStationPopulationPanel } from './PlayerStationPopulationPanel'
-import { PlayerStationTrainingPanel } from './PlayerStationTrainingPanel'
 import { PlayerStationRefiningPanel } from './PlayerStationRefiningPanel'
 import { PlayerStationMiningPanel } from './PlayerStationMiningPanel'
 import { PlayerStationResearchPanel } from './PlayerStationResearchPanel'
@@ -193,7 +192,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
     const association = key === 'routes' && game.trade?.status !== 'waiting'
     open(next, key, association ? { tab: 'security', section: 'routes' } : undefined, true, true)
   }
-  const crewStart = pendingReplies ? 'seats' : game.crew.teams.length ? 'training' : 'create'
+  const crewStart = pendingReplies ? 'seats' : 'roster'
   const selectTab = (next: StationTab) => {
     if (next === 'crew') setVisitedCrew(true)
     open(next, next === 'crew' && !visitedCrew ? crewStart : undefined)
@@ -253,7 +252,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
         <div><dt>{text('ui.playerStation.supply')}</dt><dd>{NUMBER.format(power.supply)}</dd></div>
         <div className={powerWarning ? 'is-missing' : undefined}>
           <dt>{text('ui.playerStation.demand')}</dt><dd>{NUMBER.format(power.demand)}{powerWarning && <> · {text(powerWarning)}</>}</dd></div>
-        {milestones.allows('population', 'training') && <div><dt>{text('ui.playerStation.engineersAvailable')}</dt><dd>{engineers}</dd></div>}
+        {milestones.allows('population', 'staffing') && <div><dt>{text('ui.playerStation.engineersAvailable')}</dt><dd>{engineers}</dd></div>}
         {milestones.allows('security') && <div className={defenceStatus || !warning.online ? 'is-missing' : undefined}>
           <dt>{text(defenceStatus ? 'ui.stationSiege.001' : 'ui.playerStationGame.warning.title')}</dt><dd>{defenceStatus ?? text(warningStatus)}</dd></div>}
       </dl> : <span className="app-dim app-player-station-hud">{text(bodyStatus)}</span>}
@@ -368,15 +367,12 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
         </div>
         </>}
       </StationPane>
-      <StationPane active={tab === 'population' && section === 'training'}>
-        <PlayerStationTrainingPanel view={training} text={text} onCommand={action => command('training', action)} />
-      </StationPane>
       <StationPane active={section === 'academy'}>
         <PlayerStationGameAcademy runtime={runtime} text={text} onCommand={command} />
       </StationPane>
       <StationPane active={section === 'refinery'} target={target}>
         <div id={id+'-refinery'} tabIndex={-1}><PlayerStationRefiningPanel runtime={runtime} onOrder={command} host={runtime.refiningHost} view={refining} facilities={cells('refinery')} recipes={runtime.refiningItems()}
-          people={residents.map(index => ({ index, available: runtime.refiningHost.personAvailable(index) }))}
+          people={runtime.refiningHost.residents().map(index => ({ index, available: runtime.refiningHost.personAvailable(index) }))}
           text={text} itemName={itemId => runtime.host.itemName(itemId)} onCommand={action => command('refining', action)} /></div>
       </StationPane>
       <StationPane active={section === 'mining'}>
@@ -400,9 +396,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
               returnTo.current = { top: panel.current?.scrollTop ?? 0, button }
               onMarket(focus)
             })} />
-          : <div data-research-group={CATALOG_GROUPS[catalog]} onClick={event => {
-          if (section === 'catalog' && event.target instanceof Element && event.target.closest('.app-player-station-research > details button')) openGoalTab('research')
-        }}>
+          : <div data-research-group={CATALOG_GROUPS[catalog]}>
           {section === 'catalog' && <div className="app-tasktabs wh-catalog-group" role="tablist" aria-label={text('ui.playerStationGame.science.catalog')}>
             {CATALOG_GROUPS.map((key, index) => <button key={key} type="button" role="tab" aria-selected={catalog === index}
               className={`app-tasktab${catalog === index ? ' is-active' : ''}`} onClick={() => setCatalog(index)}>

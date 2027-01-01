@@ -35,6 +35,7 @@ function fixture(kind = 'parts', reserve: Record<string, number> = {}) {
   g.development.levels = { 0: 2, 1: 3, 3: 2, 4: 2, 6: 2 }
   g.training.qualifications.fill('researcher', 0, 2)
   for (const p of g.population.people.slice(0, 18)) Object.assign(p, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  g.training.qualifications.fill('engineer', 2, 18)
   for (const project of ALL_STATION_RESEARCH) {
     const done = { progressMs: project.durationMs, completed: true }
     if (project.id === g.research.projectId) Object.assign(g.research, done)

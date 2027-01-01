@@ -120,6 +120,8 @@ export function stationGrowthJourney(now = 0, checkpoint: 'power' | 'six' | 'goa
   command('training', { kind: 'enqueue', course: 'researcher' })
   until(() => runtime.populationView().residents === POPULATION_SOURCE_COUNT && runtime.trainingView().researchers === 1, '人口或基础资格未完成')
   assert.equal(runtime.trainingView().engineers, 2)
+  const engineer = runtime.refiningHost.residents()[0]
+  assert(engineer !== undefined, '空间站没有可用工程居民')
   reload()
   build('refinery', 3)
   build('research', 4)
@@ -133,7 +135,7 @@ export function stationGrowthJourney(now = 0, checkpoint: 'power' | 'six' | 'goa
   command('mining', { kind: 'stop', shipId: miner })
   until(() => !g().shipLocks[miner], '矿船未到港')
   for (const [id, n] of Object.entries(miningCargo)) assert.equal(state.warehouse.items[id], (priorMining[id] ?? 0) + n)
-  command('refining', { kind: 'assign', cellIndex: 3, personIndex: 5, itemId: 'ore-veldspar' })
+  command('refining', { kind: 'assign', cellIndex: 3, personIndex: engineer, itemId: 'ore-veldspar' })
   until(() => g().history.refiningPeak > 0, '精炼未产出')
   command('refining', { kind: 'stop', cellIndex: 3 })
   for (const project of STATION_RESEARCH_CATALOG) {
@@ -153,14 +155,13 @@ export function stationGrowthJourney(now = 0, checkpoint: 'power' | 'six' | 'goa
   build('warning', 11)
   advance(PLAYER_FACILITIES.warning.durationMs)
   assert(runtime.warningView().online)
-  command('manufacturing', { kind: 'assign', cellIndex: 9, personIndex: 3, blueprintId: 'bp-part-circuit', batches: 1 })
+  command('manufacturing', { kind: 'assign', cellIndex: 9, personIndex: engineer, blueprintId: 'bp-part-circuit', batches: 1 })
   until(() => g().history.manufacturingPeak > 0, '制造未产出')
   command('crew', { kind: 'create', shipId: patrol, members: [3, 4], name: '近域守备队' })
   advance(CREW_QUALIFICATION_MS)
   const teamId = g().crew.teams[0].id
-  command('crew', { kind: 'promote', teamId })
   advance(CREW_QUALIFICATION_MS)
-  assert.equal(g().crew.teams[0].tier, 3)
+  assert.equal(g().crew.teams[0].tier, 2)
   command('crew', { kind: 'plan', teamId, course: 'fire-control' })
   for (let i = 0; i < g().crew.teams[0].potential && !runtime.crewView().teams[0].learnable.length; i++) advance(crewTickMs(g().crew.teams[0].growth))
   const skillId = runtime.crewView().teams[0].learnable[0]

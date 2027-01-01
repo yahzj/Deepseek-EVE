@@ -323,6 +323,7 @@ describe('按有效游戏时长和实际工序续用', () => {
       .map((kind, cellIndex) => ({ kind, cellIndex, enabled: true }))
     g.development.levels = { 0: 2, 1: 3, 3: 2, 4: 2 }
     for (const p of g.population.people.slice(0, 6)) Object.assign(p, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+    g.training.qualifications.fill('engineer', 0, 6)
     for (const project of ALL_STATION_RESEARCH) {
       const done = { progressMs: project.durationMs, completed: true }
       if (project.id === g.research.projectId) Object.assign(g.research, done)

@@ -13,6 +13,7 @@ import { STATION_NUMBER as number } from './PlayerStationDetails'
 import { StationAssociation } from './StationAssociation'
 import { confirmDuty, dutyStatus } from './PlayerStationGameCrewDuty'
 import { associationIssue, portIssue, StationReturnHint, tradeIssue, waitingTradeIssue, type ReturnJump } from './StationReturn'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 interface Props {
   runtime: PlayerStationGameRuntime
@@ -119,6 +120,7 @@ function TradeOrder({ runtime, text, onCommand, kind, jump }: Props & { kind: Tr
   const ships = runtime.shipsView().filter(s => s.auxiliary)
   const [shipId, setShip] = useState(() => ships.find(s => runtime.shipFree(s.id))?.id ?? '')
   const [risk, setRisk] = useState<TradeRisk>('open')
+  const [choiceModal, setChoiceModal] = useState<'ship' | 'item' | null>(null)
   const [collect, setCollect] = useState(false)
   const [draft, edit] = useState<Record<string, string>>({})
   const sale = kind === 'surplus', transfer = kind === 'transfer', single = kind === 'parts'
@@ -141,6 +143,9 @@ function TradeOrder({ runtime, text, onCommand, kind, jump }: Props & { kind: Tr
       max={field === 'trips' ? TRADE_TRIPS_MAX : Number.MAX_SAFE_INTEGER} value={inputs[field]}
       onChange={e => edit({ ...draft, [field]: e.target.value })} />
   </label>
+  const shipChoices: StationChoiceOption[] = ships.map(s => ({ id: s.id, title: s.name,
+    detail: runtime.shipFree(s.id) ? text('ui.playerStation.shipIdle') : text('ui.playerStation.shipOccupied'), disabled: !runtime.shipFree(s.id), selected: shipId === s.id }))
+  const itemChoices: StationChoiceOption[] = TRADE_GOODS[kind].map(id => ({ id, title: runtime.host.itemName(id), selected: itemId === id }))
   return <>
     <div className="app-player-station-actions">
       {sale && runtime.g.association?.route && <label className="app-player-station-toggle">
@@ -148,15 +153,10 @@ function TradeOrder({ runtime, text, onCommand, kind, jump }: Props & { kind: Tr
         {text('ui.stationAssociation.026')}
       </label>}
       {!pickup && <label className="app-player-station-field">{text(prefix + 'vessel')}
-        <select value={shipId} onChange={e => setShip(e.target.value)}>
-          <option value="">{text('ui.playerStationGame.crew.selectShip')}</option>
-          {ships.map(s => <option key={s.id} value={s.id} disabled={!runtime.shipFree(s.id)}>{s.name}</option>)}
-        </select>
+        <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('ship')}>{ships.find(s => s.id === shipId)?.name ?? text('ui.playerStationGame.crew.selectShip')}</button>
       </label>}
       <label className="app-player-station-field">{text(prefix + 'cargo')}
-        <select value={itemId} onChange={e => { setItem(e.target.value); edit({}) }}>
-          {TRADE_GOODS[kind].map(id => <option key={id} value={id}>{runtime.host.itemName(id)}</option>)}
-        </select>
+        <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('item')}>{runtime.host.itemName(itemId)}</button>
       </label>
       {input('quantity', single ? 'target' : 'quantity')}
       {!transfer && <>{input('price', sale ? 'floor' : 'price')}{input('budget', sale ? 'turnover' : 'budget')}</>}
@@ -187,6 +187,10 @@ function TradeOrder({ runtime, text, onCommand, kind, jump }: Props & { kind: Tr
         <Truck size={15} aria-hidden />{text(prefix + (pending ? 'blocked' : 'start'))}</button>
       {problem && <StationReturnHint issue={tradeIssue(text, problem, pickup)} text={text} jump={jump} here="routes" />}
     </div>
+    {choiceModal === 'ship' && <StationChoiceModal text={text} title={text(prefix + 'vessel')} options={shipChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setShip(id); setChoiceModal(null) }} />}
+    {choiceModal === 'item' && <StationChoiceModal text={text} title={text(prefix + 'cargo')} options={itemChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setItem(id); edit({}); setChoiceModal(null) }} />}
   </>
 }
 
@@ -197,6 +201,8 @@ export function StationTrade(props: Props) {
   const busy = plan && plan.status !== 'finished' || associationBusy(runtime.g)
   const showTradeFirst = plan?.status === 'waiting' && !runtime.g.siege.closed
   const issue = portIssue(runtime, text) ?? associationIssue(runtime, text)
+  const [groupModal, setGroupModal] = useState(false)
+  const groupChoices: StationChoiceOption[] = groups.map(id => ({ id, title: text(prefix + id), detail: text(prefix + 'help.' + id), selected: group === id }))
   return <section className="app-player-station" data-station-trade aria-label={text(prefix + 'title')}>
     <header className="app-player-station-head">
       <h3 className="app-player-station-title"><Truck size={17} aria-hidden />{text(prefix + 'title')}</h3>
@@ -212,12 +218,12 @@ export function StationTrade(props: Props) {
     </div> : <>
       <div className="app-player-station-actions">
         <label className="app-player-station-field">{text(prefix + 'order')}
-          <select value={group} onChange={e => change(e.target.value as Group)}>
-            {groups.map(id => <option value={id} key={id}>{text(prefix + id)}</option>)}
-          </select>
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setGroupModal(true)}>{text(prefix + group)}</button>
         </label>
         <span className="app-dim">{text(prefix + 'help.' + group)}</span>
       </div>
+      {groupModal && <StationChoiceModal text={text} title={text(prefix + 'order')} options={groupChoices}
+        onClose={() => setGroupModal(false)} onSelect={id => { change(id as Group); setGroupModal(false) }} />}
       {group === 'local' || group === 'harbor' ? <EscortOrder {...props} route={group} /> : busy
         ? !runtime.g.siege.closed && <span className="app-dim">{reason(text, 'busy')}</span> : <TradeOrder key={group} {...props} kind={group} />}
     </>}

@@ -201,9 +201,10 @@ describe('站体工程 · 在原建筑内加装', () => {
 describe('站体工程 · 故障工位转产', () => {
   it('转产命令复核居民单已占用的工位，空出后才允许移交', () => {
     const rt = station('manufacturing', 'manufacturing')
+    rt.g.training.qualifications[0] = 'engineer'
     rt.state.learnedRecipes = ['bp-repairkit-civ']
     rt.g.history.refiningPeak = 1
-    expect(rt.command('manufacturing', { kind: 'assign', cellIndex: 3, slot: 0, personIndex: 0, batches: 3,
+    expect(rt.command('manufacturing', { kind: 'assign', cellIndex: 3, slot: 0, personIndex: 5, batches: 3,
       blueprintId: 'bp-part-circuit' }).ok).toBe(true)
     rt.advance(13)
     rt.g.development.damaged.push(3)
@@ -222,7 +223,7 @@ describe('站体工程 · 故障工位转产', () => {
     const kind = work === 'refining' ? 'refinery' : 'manufacturing'
     let rt = station(kind, kind, 'service')
     const recipe = work === 'refining' ? { itemId: [...ctx.items.values()].find(i => i.refine?.length)!.id } : { blueprintId: 'bp-part-circuit' }
-    const assign = { kind: 'assign', cellIndex: 3, slot: 0, personIndex: 0, batches: 3, ...recipe }
+    const assign = { kind: 'assign', cellIndex: 3, slot: 0, personIndex: 5, batches: 3, ...recipe }
     expect(rt.command(work, assign)).toEqual({ ok: true })
     const order = { kind: 'transfer', work, cellIndex: 3, slot: 0, toCell: 4, toSlot: 0 }
     expect(rt.command('development', order).ok).toBe(false)

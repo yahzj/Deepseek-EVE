@@ -49,7 +49,7 @@ import { bodyIncoming } from './bodyCargo'
 import { advanceBodyShips, bodyArrivalMs, dispatchBodyShips } from './bodyFlights'
 import { returnBodyFleet, startBodyFleet, stopBodyFleet } from './bodyFleet'
 import type { PlayerStationGame } from './gameTypes'
-import type { PlayerStationHost, PlayerStationAction, PlayerStationBill } from './types'
+import type { PlayerStationHost, PlayerStationAction, PlayerStationBill, PlayerStationRemoveReason } from './types'
 import { PLAYER_STATION_GALAXY_ID } from './rules'
 import { playerStationBill, playerStationCommand, playerStationView, playerStationPower, playerStationNextEventMs, advancePlayerStation, reconcilePlayerStation, takePlayerStationRecovery } from './runtime'
 import { stationPopulationCommand, stationPopulationView, stationPopulationNextEventMs, advanceStationPopulation, reconcileStationPopulation, POPULATION_LOCAL_TRAVEL_MS } from './population'
@@ -149,6 +149,12 @@ export class PlayerStationGameRuntime {
         if (![...g.refining.runs, ...g.manufacturing.runs].every(run => run.cellIndex !== cell || run.waitingFor === undefined)) return false
         return replaceable(g,cell) && !g.population.trip
       },
+      removeReason:cell=>{
+        if (!g.station.cells.some(entry => entry.cellIndex === cell)) return 'invalid-cell' as PlayerStationRemoveReason
+        if (g.population.trip) return 'population-transfer'
+        if (!replaceable(g,cell) || [...g.refining.runs, ...g.manufacturing.runs].some(run => run.cellIndex === cell)) return 'active-work'
+        return undefined
+      },
       facilitySupplyWarning: action => this.stationSupplyWarning(action),
       replacementFinished:cell=>{
         delete g.development.levels[cell]
@@ -198,14 +204,14 @@ export class PlayerStationGameRuntime {
       online:cell=>this.operational(cell),factor,reserved:()=>academyJobs(g.academy).length+crewBusyPeople(g.crew).length,targets:()=>g.population.staffing }
     const shiftHost = (work: 'refining' | 'manufacturing') => ({
       damageHeld:(cell:number,slot:number)=>damageHeld(g,cell,slot),
-      automaticWorker: (index: number, substitute: boolean) => (!substitute || g.training.qualifications[index] === null)
+      automaticWorker: (index: number, substitute: boolean) => g.training.qualifications[index] === 'engineer'
         && !g.population.handovers?.some(plan => plan.personIndex === index)
         && !g.mining.runs.some(run => run.replacement === index),
       manualHandover: (cell: number, slot: number) =>
         !!g.population.handovers?.some(plan => plan.work === work && plan.cellIndex === cell && plan.slot === slot),
     })
     this.refiningHost = { factor,slots, ...shiftHost('refining'),
-      residents: () => this.residents(), personAvailable: index => this.personFree(index, 'refining'),
+      residents: () => this.residents().filter(index => g.training.qualifications[index] === 'engineer'), personAvailable: index => this.personFree(index, 'refining'),
       facilityAvailable: index => this.facility(index, 'refinery'), powered: index => this.ready() && this.operational(index),
       recipe: id => refiningRecipe(state, ctx, id), output: (id, n) => refiningOutput(state, ctx, id, n),
       available: this.host.available, settle: (input, output) => {
@@ -252,7 +258,7 @@ export class PlayerStationGameRuntime {
     }
     const inventory=stationManufacturingInventory(state,ctx)
     this.manufacturingHost = { factor,slots, ...shiftHost('manufacturing'),
-      residents: () => this.residents(), personAvailable: index => this.personFree(index, 'manufacturing'),
+      residents: () => this.residents().filter(index => g.training.qualifications[index] === 'engineer'), personAvailable: index => this.personFree(index, 'manufacturing'),
       facilityAvailable: index => this.facility(index, 'manufacturing'), powered: index => this.ready() && this.operational(index),
       recipe: id => manufacturingRecipe(state, ctx, id), available: inventory.available,
       settle:(input,output)=>{
@@ -262,14 +268,15 @@ export class PlayerStationGameRuntime {
         return true
       },
     }
-    this.crewHost = { factor,tutored:id=>fieldTutored(g,id), professional:()=>researchCompleted(g.research,'station-simulation'),
+    this.crewHost = { strictShipTier: true, factor,tutored:id=>fieldTutored(g,id), professional:()=>researchCompleted(g.research,'station-simulation'),
       serviceOnline:()=>g.station.cells.some(c=>c.kind==='service' && this.operational(c.cellIndex)),
       trainingOnline:()=>g.station.cells.some(c=>c.kind==='training' && this.operational(c.cellIndex)),
       selectionCells:()=>g.station.cells.filter(c=>c.kind==='selection').map(({cellIndex})=>({
         cellIndex,level:slots(cellIndex),online:!damageHeld(g,cellIndex)&&this.operational(cellIndex),factor:factor(cellIndex,'selection') })),
       recruitLimit:()=>crewRecruitmentLimit(g),
       seats:()=>installedSeats(g.station,g.development,g.academy).map(s=>({...s,online:this.operational(s.cellIndex)&&!damageHeld(g,s.cellIndex,s.slot)})),
-      residents: () => this.residents(), personAvailable: index => g.training.qualifications[index] === null && this.personFree(index, 'crew'),
+      residents: () => this.residents(), personAvailable: index => this.personFree(index, 'crew'),
+      personPriority: index => g.training.qualifications[index] === null ? 0 : 1,
       ship: id => { const ship = stationCrewShip(state, ctx, id); return ship ? { ...ship, available: this.shipFree(id) } : undefined },
       claimShip: id => this.claimShip(id, 'training'), releaseShip: id => { delete g.shipLocks[id] }, ready: () => this.ready(),
       trainingReady: () => !g.academy.active && this.trainingCell() !== undefined && this.operational(this.trainingCell()!),
@@ -731,7 +738,8 @@ export class PlayerStationGameRuntime {
       if (!team.shipId && (team.activity === 'idle' || team.activity === 'qualifying')) continue
       if (!team.shipId) throw new Error('Unbound active station crew')
       const ship = stationCrewShip(this.state, this.ctx, team.shipId)
-      if (!ship || ship.tier > team.tier || team.activity === 'training' && !ship.trainingTags.includes(team.course)) throw new Error('Invalid station crew content')
+      if (this.crewHost.strictShipTier && (!ship || ship.tier !== team.tier
+        || team.activity === 'training' && !ship.trainingTags.includes(team.course))) throw new Error('Invalid station crew content')
     }
     const patrolTeams = new Set<string>()
     for (const route of g.miningRoutes?.routes ?? []) {

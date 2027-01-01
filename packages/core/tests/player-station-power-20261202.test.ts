@@ -22,6 +22,7 @@ function world() {
     { kind: 'training', cellIndex: 4, enabled: true },
   ]
   game.population.people[0] = { status: 'resident', receiveMs: 120000 }
+  game.training.qualifications[0] = 'engineer'
   state.warehouse.items['ore-veldspar'] = 10000
   const ctx = buildSimContext()
   return { state, game, ctx, runtime: new PlayerStationGameRuntime(state, ctx) }

@@ -12909,6 +12909,11 @@ input.app-wh-template-name { min-height: 36px; padding: var(--wui-sp-6) var(--wu
 .app-skilltree-hex.is-dimmed { opacity: 0.22; }
 .app-skilltree-empty { padding: var(--wui-sp-6) var(--wui-sp-4); }
 .app-skilltree-modal { width: 520px; max-width: calc(100vw - 40px); }
+.app-station-research-modal { width: 720px; max-width: calc(100vw - 40px); }
+.app-station-research-modal .wh-science { margin-top: var(--wui-sp-10); }
+.app-station-research-description { min-height: 3.2em; }
+.app-station-research-modal-actions { display:flex; gap:var(--wui-sp-10); align-items:center; margin-top:var(--wui-sp-14); flex-wrap:wrap; }
+.app-station-crew-create-modal { width: 560px; max-width: calc(100vw - 40px); }
 .app-skilltree-row { display: flex; gap: var(--wui-sp-8); align-items: baseline; margin-top: var(--wui-sp-8); font-size: var(--wui-fs-s); flex-wrap: wrap; }
 .app-skilltree-row-value { color: var(--wui-text, rgb(var(--wui-text-bright))); font-variant-numeric: tabular-nums; }
 .app-skilltree-desc { margin-top: var(--wui-sp-8); font-size: var(--wui-fs-sm); line-height: 1.6; color: var(--wui-text, rgb(var(--wui-text-bright))); }
@@ -13544,7 +13549,11 @@ input.app-wh-template-name { min-height: 36px; padding: var(--wui-sp-6) var(--wu
 .app-root.is-mobile-layout .app-mkt-trade-row input { min-width: 0; max-width: 100%; box-sizing: border-box; }
 
 /* 黑市入口同市场子标签；九件货架固定三行，过小窗口才在货架内部滚动。 */
-.app-mkt-tabs { flex: 0 0 auto; }
+.app-mkt-tabs,
+.app-mkt-sections { flex: 0 0 auto; }
+.app-mkt-exchange { min-width: 0; min-height: 0; overflow: hidden; }
+.app-mkt-exchange-body { flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
+.app-mkt-exchange-body > .ex-page { height: 100%; min-height: 0; }
 .app-bm-page { min-height: 0; min-width: 0; overflow: hidden; }
 .app-bm-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
 .app-bm-head h2 { font-size: 18px; margin: 0; letter-spacing: 0; }

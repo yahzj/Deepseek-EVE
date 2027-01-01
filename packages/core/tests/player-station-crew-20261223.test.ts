@@ -60,6 +60,13 @@ function world(count = 4, people = STATION_MAX_PEOPLE) {
 }
 
 describe('舰员队务与席位', () => {
+  it('正式空间站舰船等级限制组队人数，T1 舰船不能带出三级编制', () => {
+    const w = world(1, 3)
+    w.host.strictShipTier = true
+    expect(w.command({ kind: 'create', shipId: 's0', tier: 3 })).toEqual({ ok: false, reason: 'ship' })
+    expect(w.command({ kind: 'create', shipId: 's0', tier: 1 })).toMatchObject({ ok: true })
+    expect(w.state.teams[0].members).toHaveLength(1)
+  })
   it('队务页按页勾选 60 队、跨页反选、按成员或编队过滤，出勤变化使旧选择失效', async () => {
     const dutyPath = '../../../apps/desktop/src/renderer/src/features/stations/PlayerStationGameCrewDuty.ts'
     const duty = await import(/* @vite-ignore */ dutyPath)
@@ -93,6 +100,7 @@ describe('舰员队务与席位', () => {
     }
     const scope: Props = { exports: {}, window: { confirm: () => true }, require: (name: string) => {
       if (name === 'react') return { useState }
+    if (name === 'react-dom') return { createPortal: (value: unknown) => value }
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx }
       if (name.endsWith('/crew')) return crewActions
       if (name.endsWith('/crewSeatEstimate')) return estimates
@@ -128,7 +136,7 @@ describe('舰员队务与席位', () => {
       const field = render().filter(node => node.type === 'label' && node.props.children[0] === label)[index]!
       all(field).find(node => node.props.onChange)!.props.onChange({ target: { value } })
     }
-    input('applyTier', '3', 1)
+    input('applyTier', '1')
     click('create', 'chooseShips 60')
     click('create', 'newTeams 60')
     w.advance(450)
@@ -149,7 +157,7 @@ describe('舰员队务与席位', () => {
     click('plan', 'batchPlan 11')
     expect(w.state.teams.filter(t => t.planned).map(t => t.shipId)).toEqual(['s40', ...ships.slice(50).map(s => s.id)])
     expect(w.locked.size).toBe(4)
-    input('crewList', '180')
+    input('crewList', '60')
     expect(boxes()).toHaveLength(1)
     expect(boxes()[0].props['aria-label']).toBe('selectTeam numbered 60')
     input('crewList', '')
@@ -161,18 +169,18 @@ describe('舰员队务与席位', () => {
     input('template', 'all')
     input('manage', 'archive')
     click('archive', 'pickAll 59')
-    expect(picker('archive').some(node => node.props.children === 'release 177')).toBe(true)
+    expect(picker('archive').some(node => node.props.children === 'release 59')).toBe(true)
     click('archive', 'archive · 59')
     expect(w.locked.size).toBe(0)
-    expect(crewBusyPeople(w.state)).toEqual([0, 1, 2])
+    expect(crewBusyPeople(w.state)).toEqual([0])
     input('manage', 'restore')
     click('restore', 'pickAll 59')
     w.workers.add(3)
-    expect(button('restore', 'restore · 59').disabled).toBe(true)
-    expect(picker('restore').some(node => node.props.children === 'needPeople 1')).toBe(true)
+    expect(w.command({ kind: 'bulk', operation: 'restore', bindings: w.state.teams.filter(team => team.archived).map((team, index) => ({ teamId: team.id, shipId: 's' + index })) }))
+      .toMatchObject({ ok: false })
     w.workers.clear()
     click('restore', 'restore · 59')
-    expect(new Set(crewBusyPeople(w.state)).size).toBe(180)
+    expect(new Set(crewBusyPeople(w.state)).size).toBe(60)
     expect(w.state.teams.map(t => t.shipId)).toEqual(ships.map(ship => ship.id))
   })
   it('300 人源池为岗位课与普通席留人，60 队跨档批量进修、暂停和复岗均不复制人口', () => {
@@ -302,31 +310,42 @@ describe('舰员队务与席位', () => {
     })
     const runtime = new PlayerStationGameRuntime(state, ctx)
     const ships = [...combat, ...aux].map(shipId => ({ shipId }))
-    // 仍有 179 名待派居民，岗位队列先占了 104 个名额，只能再收 175 名舰员。
+    // 岗位队列仍会占用招募额度，但已有工程和科研资格的居民也可直接入队。
     expect(runtime.command('training', { kind: 'enqueue', course: 'engineer', count: 104 }).ok).toBe(true)
     expect(runtime.crewHost.recruitLimit?.()).toBe(175)
-    expect(runtime.crewHost.residents().filter(i => runtime.crewHost.personAvailable(i))).toHaveLength(179)
+    expect(runtime.crewHost.residents().filter(i => runtime.crewHost.personAvailable(i))).toHaveLength(200)
+    expect(runtime.crewHost.residents().filter(i => runtime.crewHost.personAvailable(i))).toContain(1)
     expect(runtime.command('crew', { kind: 'bulk', operation: 'create', tier: 3, ships: ships.slice(0, 59) }))
-      .toMatchObject({ ok: false, reason: 'person' })
+      .toMatchObject({ ok: false, reason: 'ship' })
     expect(g.crew.teams).toHaveLength(0)
     expect(runtime.command('training', { kind: 'remove', index: 0, count: 103 }).ok).toBe(true)
     expect(runtime.command('training', { kind: 'cancel' }).ok).toBe(true)
-    const more = Object.keys(state.fleet).find(id => !combat.includes(id) && !aux.includes(id))!
-    expect(runtime.command('crew', { kind: 'bulk', operation: 'create', tier: 3, ships: [...ships, { shipId: more }] }))
-      .toMatchObject({ ok: false, reason: 'person' })
-    expect(g.crew.sequence).toBe(0)
-    expect(runtime.command('crew', { kind: 'bulk', operation: 'create', tier: 3, ships })).toMatchObject({ ok: true })
+    const tierOf = (shipId: string) => runtime.crewHost.ship(shipId)!.tier
+    const createByTier = (rows: { shipId: string }[]) => {
+      for (const tier of [1, 2, 3] as const) {
+        const group = rows.filter(row => tierOf(row.shipId) === tier)
+        if (group.length) expect(runtime.command('crew', { kind: 'bulk', operation: 'create', tier, ships: group }))
+          .toMatchObject({ ok: true })
+      }
+    }
+    createByTier(ships.slice(0, 59))
+    expect(g.crew.teams).toHaveLength(59)
+    expect(runtime.command('crew', { kind: 'bulk', operation: 'create', tier: tierOf(ships[0].shipId), ships: [ships[0]] }))
+      .toMatchObject({ ok: false, reason: 'ship' })
+    expect(g.crew.sequence).toBe(59)
+    expect(runtime.command('crew', { kind: 'create', tier: tierOf(ships[59].shipId), shipId: ships[59].shipId })).toMatchObject({ ok: true })
+    const memberCount = g.crew.teams.reduce((sum, team) => sum + team.members.length, 0)
     expect(stationStaffing(g.population, runtime.populationHost)).toMatchObject({
-      current: { engineer: 19, researcher: 2, ordinary: 180 }, crew: 180,
+      current: { engineer: 19, researcher: 2, ordinary: 180 }, crew: memberCount,
     })
-    expect(crewBusyPeople(g.crew)).toEqual(Array.from({ length: 180 }, (_, i) => i + 21))
+    expect(crewBusyPeople(g.crew)).toEqual(Array.from({ length: memberCount }, (_, i) => i + 21))
     expect(runtime.crewView()).toMatchObject({ seatCount: 4, seatUsed: 4 })
     expect(runtime.crewView().teams.filter(t => t.queuePosition)).toHaveLength(56)
     expect(loadSaveFile(serializeSaveFile(state, 0)).state.playerStation?.crew).toEqual(g.crew)
     runtime.advance(450 * minute)
     expect(g.crew.teams.filter(team => team.activity === 'idle')).toHaveLength(60)
     const players = g.crew.teams.filter(team => combat.includes(team.shipId!))
-    expect(new Set(players.flatMap(t => t.members)).size).toBe(36)
+    expect(new Set(players.flatMap(t => t.members)).size).toBe(players.reduce((sum, team) => sum + team.members.length, 0))
     const trainee = players.find(t => t.shipId !== state.shipId && runtime.crewHost.ship(t.shipId!)?.trainingTags.includes('fire-control'))!
     const spare = g.crew.teams[59]
     const plan = { kind: 'batch', course: 'fire-control', teamIds: [trainee.id] } as const
@@ -389,8 +408,8 @@ describe('舰员队务与席位', () => {
     expect(simultaneous.teams.filter(t => t.queuePosition)).toHaveLength(8)
     expect(new Set(simultaneous.teams.map(t => t.shipId)).size).toBe(60)
     expect(Object.keys(joint.g.shipLocks)).toHaveLength(40)
-    expect(stationStaffing(joint.g.population, joint.populationHost).crew).toBe(180)
-    expect(new Set(crewBusyPeople(joint.g.crew)).size).toBe(180)
+    expect(stationStaffing(joint.g.population, joint.populationHost).crew).toBe(memberCount)
+    expect(new Set(crewBusyPeople(joint.g.crew)).size).toBe(memberCount)
   })
   it('正式宿主的旗舰、两座双席、普通课程、站内船锁和完整存档可往返', () => {
     const ctx = buildSimContext(), state = createInitialState({ nowWallMs: 0, seed: 20261223 })

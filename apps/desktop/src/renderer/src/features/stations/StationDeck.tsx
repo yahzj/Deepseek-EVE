@@ -12,6 +12,8 @@ import { FacilityDetails, ProjectDetails,projectStatus,type FacilityKind } from 
 import type { StationTab } from './PlayerStationGamePage'
 import { StationModule } from './StationModule'
 import { BuildingPreview, CellPower, PowerForecast, SelectionStats, StationEdges, cellName, deckText as l } from './StationBuildingPreview'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
+import { StationBuildingStaffing } from './PlayerStationResidentJobs'
 import './stationDeck.css'
 
 type Command=(domain:string,action:unknown)=>{ok:boolean;reason?:string}
@@ -30,7 +32,7 @@ export function StationQueue({runtime,view,command}:Props){
   const name=(kind:FacilityKind)=>text(view.facilityOptions[kind].nameId)
   if(!queue.length&&(!selected||cellIndex===undefined||!view.built&&!view.bodyApproved))return null
   return <section className="wh-prebuild">
-    <h3 className="app-player-station-title">{l('plan')} · {queue.length}</h3>
+    <h3 className="app-player-station-title">{text('ui.playerStationGame.plan.queueTitle')} · {queue.length}</h3>
     {/* ⟪文案调整 2026-12-24⟫ 开启并行施工后可同时开工。 */}
     <p>{l('planHint')}</p>
     <label className="app-player-station-toggle"><input type="checkbox" checked={!!plan?.parallel}
@@ -54,6 +56,7 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
   const [pick,setPick]=useState<FacilityKind>()
   const [editMode,setEditMode]=useState<'replace'|'remove'|false>(false)
   const [moving,setMoving]=useState(false)
+  const [choiceOpen,setChoiceOpen]=useState(false)
   const [to,setTo]=useState<number>()
   const [origin, setOrigin] = useState(active)
   if (origin !== active) {
@@ -80,10 +83,20 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
     layout[a]=to;layout[b]=index
   }
   const preview={runtime,view,index,online,installed}
+  const population=runtime.populationView()
+  const training=runtime.trainingView()
   const queued=g.plan?.queue??[]
   const choices=(Object.keys(view.facilityOptions) as FacilityKind[]).filter(k=>selected?.kind!==k)
   const choice=pick&&choices.includes(pick)?pick:starter.find(k=>choices.includes(k)&&![...view.cells,...view.projects].some(c=>c.kind===k))??choices[0]
   const def=view.facilityOptions[choice]
+  const choiceOptions: StationChoiceOption[] = choices.map(kind => ({
+    id: kind,
+    title: name(kind),
+    detail: trReason('station', view.facilityOptions[kind].reason),
+    searchText: name(kind),
+    selected: choice === kind,
+    disabled: !facilityFitsStation(kind, view.cellCount) || !view.facilityOptions[kind].canBuild || editMode === 'replace' && !runtime.host.canReplace?.(index),
+  }))
   const fits=facilityFitsStation(choice,view.cellCount)
   const residents=runtime.trainingHost.residents()
   const work=(c:NonNullable<typeof selected>)=>{
@@ -101,8 +114,19 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
   }
   const runStation=(action:Record<string, unknown>)=>runWithSupplyWarning('station',action)
   const runDevelopment=(action:Record<string, unknown>)=>runWithSupplyWarning('development',action)
-  function focus(i:number){onPick(i);setEditMode(false);setPick(undefined);stopMove()}
+  function focus(i:number){
+    const emptyCell = !byId(i) && !view.projects.some(project => project.cellIndex === i) && !(g.plan?.queue ?? []).some(item => item.cellIndex === i)
+    onPick(i)
+    setEditMode(false)
+    setPick(undefined)
+    stopMove()
+    if (emptyCell) setChoiceOpen(true)
+  }
   const build=(!selected||editMode)&&!project&&!moving
+  const buildingPost=selected ? population.jobs?.buildingPosts.find(post => post.cellIndex === selected.cellIndex) : undefined
+  const trainingRole = selected && (selected.kind === 'research' ? 'researcher' : ['refinery','manufacturing','shipyard','berth'].includes(selected.kind) ? 'engineer' : undefined)
+  const trainingGap = trainingRole && buildingPost ? Math.max(0, buildingPost.targets[trainingRole] - population.jobs!.staffing.current[trainingRole]) : 0
+  const retrainCandidate = trainingRole === undefined ? undefined : training.qualified.find(index => runtime.personFree(index, 'jobs') && training.qualifications[index] !== trainingRole)
   const stalledCells=new Set([...runtime.refiningView().runs,...runtime.manufacturingView().runs]
     .filter(run=>run.blocked==='materials').map(run=>run.cellIndex))
   const short = (k:FacilityKind)=>['training','selection','refinery','manufacturing','research'].includes(k)?l(k):name(k)
@@ -178,12 +202,24 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
           {installed&&view.cells.flatMap(c=>stationEffects(g,c.cellIndex,online).filter(e=>e.ids.includes(index)).map(e=><div key={c.cellIndex+e.work}>
             {e.work==='capacity'?l('housingHelp',cellName(c.cellIndex)):l('helps',cellName(c.cellIndex),l('work.'+e.work))}</div>))}
         </section>
+        {buildingPost && <StationBuildingStaffing post={buildingPost} text={text} onCommand={action=>command('population',action)} />}
+        {!!trainingRole && trainingGap > 0 && <section className="app-player-station-project" data-station-training-suggestion>
+          <strong>{text('ui.playerStationGame.deck.staffing.training', { p1: trainingGap })}</strong>
+          <div className="app-player-station-actions">
+            {retrainCandidate !== undefined
+              ? <button type="button" className="app-btn" onClick={() => command('training', { kind: 'retrain', personIndex: retrainCandidate, course: trainingRole })}>
+                {text('ui.playerStationGame.deck.staffing.retrain', { p1: retrainCandidate + 1, p2: text(`ui.playerStationGame.residents.${trainingRole}`) })}</button>
+              : <button type="button" className="app-btn" disabled={!training.ready} onClick={() => command('population', { kind: 'train-plan' })}>
+                {text('ui.playerStationGame.deck.staffing.train')}</button>}
+          </div>
+        </section>}
         <details><summary>{l('replace')}</summary>
           <p>{l('lock')}</p>
           <div className="wh-actions">
             <button type="button" className="app-btn" disabled={!runtime.host.canReplace?.(index)} onClick={()=>setEditMode('replace')}>{l('replace')}</button>
             <button type="button" className="app-btn" disabled={!runtime.host.canRemove?.(index)} onClick={()=>setEditMode('remove')}>{l('removeFacility')}</button>
           </div>
+          {!runtime.host.canRemove?.(index) && <p className="is-missing">{text(`ui.playerStationGame.deck.removeBlocked.${runtime.host.removeReason?.(index) === 'population-transfer' ? 'populationTransfer' : runtime.host.removeReason?.(index) === 'active-work' ? 'activeWork' : 'facilityBusy'}`)}</p>}
         </details>
       </>}
       {build&&<>
@@ -196,8 +232,7 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
             <button type="button" className="app-btn" onClick={()=>setEditMode(false)}>{text('ui.playerStation.cancel')}</button>
           </div>
         </>:<>
-          <div className="wh-actions"><select aria-label={l('select')} value={choice} onChange={e=>setPick(e.target.value as FacilityKind)}>
-            {choices.map(k=><option key={k} value={k}>{name(k)}</option>)}</select>
+          <div className="wh-actions"><button type="button" className="app-btn app-station-choice-trigger" onClick={()=>setChoiceOpen(true)}>{name(choice)}</button>
             <button type="button" className="app-btn is-primary" disabled={!def.canBuild||editMode==='replace'&&!runtime.host.canReplace?.(index)}
               data-station-build={choice} onClick={()=>{const action={kind:editMode==='replace'?'replace':'build',facility:choice,cellIndex:index}; const result=editMode==='replace'?runStation(action):command('station',action); if(result.ok)setEditMode(false)}}>
               {editMode==='replace'?l('confirm'):text('ui.playerStation.buildFacility',{p1:name(choice)})}</button>
@@ -211,6 +246,15 @@ export function StationDeck({runtime,view,command,onNavigate,active,onPick,canNa
           <details><summary>{text('ui.playerStation.facilityMaterials')}</summary>
             <FacilityDetails view={view} kind={choice} text={text}/>
           </details>
+          {choiceOpen && <StationChoiceModal text={text} title={l('select')} options={choiceOptions}
+            onClose={()=>setChoiceOpen(false)} onSelect={id=>{
+              const facility = id as FacilityKind
+              setPick(facility)
+              setChoiceOpen(false)
+              const action = { kind: editMode === 'replace' ? 'replace' : 'build', facility, cellIndex: index }
+              const result = editMode === 'replace' ? runStation(action) : command('station', action)
+              if (result.ok) setEditMode(false)
+            }} />}
         </>}
       </>}
     </aside>

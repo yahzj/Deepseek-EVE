@@ -12,7 +12,7 @@ require('tsx/cjs')
 const { gameFixture } = require('./fixture.ts')
 const { L10N } = require('../../packages/data/src/index.ts')
 const { PLAYER_STATION_TEXT_IDS } = require('../../packages/data/src/playerStationText.ts')
-const { loadSaveFile } = require('../../packages/core/src/save.ts')
+const { loadSaveFile, serializeSaveFile } = require('../../packages/core/src/save.ts')
 const { CREW_CHOICE_EVENTS, CREW_SKILLS, CREW_TRAITS } = require('../../packages/core/src/playerStation/crewContent.ts')
 const { STATION_STAGE_GOALS } = require('../../packages/core/src/playerStation/campaign.ts')
 const { PLAYER_FACILITIES } = require('../../packages/core/src/playerStation/rules.ts')
@@ -53,15 +53,21 @@ async function screenshot(page, name) {
 
 async function dismiss(page) {
   const flagship = '.app-modal-mask .app-modal-head:has(.app-report-title) > button'
+  const stationResearch = '.app-station-research-modal .app-modal-head > button'
+  const stationCrewCreate = '.app-station-crew-create-modal .app-modal-head > button'
+  const stationChoice = '.app-station-choice-modal .app-modal-head > button'
+  const mapComm = '.app-comm-mask .app-comm-foot button'
   const log = '.app-log-side:not(.is-collapsed) .app-log-head-right button'
-  const popups = [flagship, '.wh-lesson-dialog .ex-ob-actions > .ex-ob-btn.is-quiet',
+  await page.js(`document.querySelector(${JSON.stringify(mapComm)})?.click()`)
+  const popups = [stationResearch, stationCrewCreate, stationChoice, flagship, '.wh-lesson-dialog .ex-ob-actions > .ex-ob-btn.is-quiet',
     '.app-comm-pop .app-comms-eave-extra button', '.app-comm-mask .app-comm-foot button', '.app-modal-mask .app-comms-eave-extra button']
   const deadline = Date.now() + 20_000
   let quiet = 0
   while (Date.now() < deadline) {
     // 入侵警报期间游戏暂时隐藏通讯队列，警报退场后才有可点击的关闭按钮。
     const selector = await page.js(`(()=>{
-      if (document.querySelector('.app-alarm')) return false
+      if (document.querySelector('.app-alarm') &&
+          !document.querySelector('.app-station-research-modal, .app-station-crew-create-modal, .app-station-choice-modal')) return false
       let blocked = false
       for (const selector of ${JSON.stringify(quiet < 5 ? popups : [...popups, log])}) {
         const button = document.querySelector(selector)
@@ -77,7 +83,7 @@ async function dismiss(page) {
     })()`)
     if (!selector) {
       if (selector === false) quiet = 0
-      else if (quiet++ >= 5) return
+      else if (quiet++ >= 15) return
       await sleep(100)
       continue
     }
@@ -88,16 +94,26 @@ async function dismiss(page) {
     try {
       await page.tap(selector, { timeout: 800 })
     } catch (error) {
+      if ([stationResearch, stationCrewCreate, stationChoice, mapComm].includes(selector)) {
+        const closed = await page.js(`(()=>{const button=document.querySelector(${JSON.stringify(selector)});if(!button||button.disabled)return false;button.click();return true})()`)
+        if (closed) { quiet = 0; await sleep(120); continue }
+      }
       // 活动提示可在命中检查和点击之间替换通讯弹窗。只对这里的收起操作重新识别顶层按钮。
       if (!/"reason":"(occluded|missing|replaced)"/.test(error.message)) throw error
       quiet = 0
       continue
     }
+    if ([stationResearch, stationCrewCreate, stationChoice, mapComm].includes(selector) &&
+        await page.js(`!!document.querySelector(${JSON.stringify(selector)})`)) {
+      const closed = await page.js(`(()=>{const button=document.querySelector(${JSON.stringify(selector)});if(!button||button.disabled)return false;button.click();return true})()`)
+      if (closed) { quiet = 0; await sleep(120); continue }
+    }
     if (selector === flagship) console.log('已关闭活动提示', text('ui.weekend.090'))
     if (selector === log) return
     quiet = 0
   }
-  assert.fail('弹窗或日志收起按钮持续被遮挡')
+  const blocked = await page.js(`(()=>${JSON.stringify([...popups, log])}.map(selector=>{const button=document.querySelector(selector);if(!button)return null;const box=button.getBoundingClientRect();const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);return {selector,box:box.toJSON(),hit:hit?.outerHTML?.slice(0,240),display:getComputedStyle(button).display}}).filter(Boolean))()`)
+  assert.fail('弹窗或日志收起按钮持续被遮挡 ' + JSON.stringify(blocked))
 }
 
 async function openMap(page) {
@@ -108,6 +124,42 @@ async function openMap(page) {
 
 async function navState(page) {
   return page.js(`(()=>{const buttons=[...document.querySelectorAll('.app-nav-side .app-nav-item')];return {station:buttons.filter(b=>b.textContent.trim()===${JSON.stringify(text('ui.playerStationGame.pageTitle'))}).length,oldStellar:buttons.filter(b=>b.dataset.navPage==='stellar'||b.dataset.navPage==='planetary'||b.textContent.trim()==='星系').map(b=>b.textContent.trim())}})()`)
+}
+
+async function checkMarketNavigation(page) {
+  const marketSections = '.app-mkt-sections [role="tab"]'
+  const saved = await page.js(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`)
+  assert(saved, '市场导航检查缺少临时存档')
+  const marketSave = loadSaveFile(saved).state
+  marketSave.importantTasks['first-produce'] = { done: true }
+  const reload = async (nextSave) => {
+    const old = await page.js('performance.timeOrigin')
+    const injection = await page.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(nextSave)})`,
+    })
+    try {
+      await page.send('Page.reload')
+      await page.wait(`performance.timeOrigin!==${old}&&!!document.querySelector('.app-root')`, 30_000)
+      await page.wait(`document.querySelector('.app-root').classList.contains('is-mobile-rot')===${page.touch}`)
+      await dismiss(page)
+    } finally {
+      await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: injection.identifier })
+    }
+  }
+  try {
+    await reload(serializeSaveFile(marketSave, Date.now()))
+    await page.text('.app-nav-side', text('ui.App.005'))
+    await page.wait('document.querySelector("[data-page=market]") && document.querySelectorAll(".app-mkt-sections [role=tab]").length===2')
+    const labels = await page.js(`([...document.querySelectorAll(${JSON.stringify(marketSections)} )].map(button => button.textContent.trim()))`)
+    assert.deepEqual(labels, [text('ui.App.005'), text('ui.Handbook.424')], '股市没有归入市场页签')
+    await page.tap(`${marketSections}:nth-child(2)`)
+    await page.wait('!!document.querySelector(".app-mkt-exchange")')
+    await page.tap(`${marketSections}:nth-child(1)`)
+    await page.wait('!!document.querySelector(".app-mkt-split") && !document.querySelector(".app-mkt-exchange")')
+    await checkRawIds(page)
+  } finally {
+    await reload(saved)
+  }
 }
 
 async function openAncientCard(page) {
@@ -142,34 +194,22 @@ async function persistAndRead(page) {
 
 async function buildFromDeck(page, cell, facility) {
   const square = `${DECK} button[data-cell="${cell}"]`
-  const select = DECK + ' aside select'
+  const modalChoices = '.app-station-choice-modal [data-station-choice]'
   const before = await page.snapshot()
   await page.tap(square + '[data-state="empty"]')
-  await page.wait(`!!document.querySelector('${square}[aria-pressed="true"]') && !!document.querySelector('${select}')`)
-  const choices = await page.js(`[...document.querySelector('${select}').options].map(option=>option.value)`)
+  await page.wait(`!!document.querySelector('${square}[aria-pressed="true"]') && !!document.querySelector('.app-station-choice-modal')`)
+  await page.wait(`document.querySelectorAll('${modalChoices}').length===${Object.keys(PLAYER_FACILITIES).length}`)
+  const choices = await page.js(`[...document.querySelectorAll('${modalChoices}')].map(option=>option.getAttribute('data-station-choice'))`)
   assert.deepEqual([...choices].sort(), Object.keys(PLAYER_FACILITIES).sort())
 
-  // 新版默认推荐下一座基础设施。先切到另一项，再用原生选择框切回，验证料单确实随选择变化。
-  await page.js(`document.querySelector('${select}').focus()`)
-  const press = async (key, windowsVirtualKeyCode) => {
-    for (const type of ['rawKeyDown', 'keyUp']) {
-      await page.send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode })
-    }
-  }
-  await press('Home', 36)
-  await page.wait(`!!document.querySelector('${DECK} aside [data-facility-detail="${choices[0]}"]')`)
-  for (let i = 0; i < choices.indexOf(facility); i++) await press('ArrowDown', 40)
-  const preview = `${DECK} aside [data-facility-detail="${facility}"]`
-  await page.wait(`!!document.querySelector('${preview} p')?.textContent.trim() && !!document.querySelector('${preview} table')?.getClientRects().length`)
-  const rowCount = await page.js(`document.querySelectorAll('${preview} tbody tr').length`)
-  assert.equal(rowCount, Object.keys(PLAYER_FACILITIES[facility].bill).length)
-  const previewState = await page.snapshot()
-  assert.deepEqual(previewState.warehouse.items, before.warehouse.items, '预览料单提前扣料')
-  assert.deepEqual(previewState.playerStation.station.projects.map(project => project.kind), before.playerStation.station.projects.map(project => project.kind), '预览料单启动了施工')
+  // 空地直接打开建筑卡片，选择卡片立即登记施工。
+  await page.tap(`${modalChoices}[data-station-choice="${facility}"]`)
+  await page.wait(`!!document.querySelector('${square}[data-state="building"] progress') && !document.querySelector('.app-station-choice-modal')`)
+  const started = await page.snapshot()
+  assert.equal(started.playerStation.station.projects.at(-1).kind, facility, '建筑卡片选择没有登记施工')
+  assert(started.playerStation.station.projects.length > before.playerStation.station.projects.length, '建筑卡片选择没有增加施工计划')
   await checkRawIds(page)
-  await page.tap(`${DECK} button[data-station-build="${facility}"]`)
-  await page.wait(`!!document.querySelector('${square}[data-state="building"] progress') && !document.querySelector('${DECK} [data-station-build]')`)
-  return rowCount
+  return Object.keys(PLAYER_FACILITIES[facility].bill).length
 }
 
 async function geometry(page) {
@@ -182,7 +222,7 @@ async function geometry(page) {
     const last=controls.at(-1);let lastReachable=true;if(last){last.scrollIntoView({block:'nearest',inline:'nearest'});const a=last.getBoundingClientRect(),b=panel.getBoundingClientRect();lastReachable=a.left>=b.left-2&&a.right<=b.right+2&&a.top>=b.top-2&&a.bottom<=b.bottom+2}
     panel.scrollTop=before;
     const nav=document.querySelector('.app-nav-side'),navBox=nav.getBoundingClientRect(),rootBox=root.getBoundingClientRect();
-    const navigation=[...nav.querySelectorAll('.app-nav-item')].map(el=>{const box=el.getBoundingClientRect(),x=(box.left+box.right)/2,y=(box.top+box.bottom)/2,hit=document.elementFromPoint(x,y);return {name:el.textContent.trim(),width:el.clientWidth,scroll:el.scrollWidth,reachable:box.left>=Math.max(navBox.left,rootBox.left)-2&&box.right<=Math.min(navBox.right,rootBox.right)+2&&box.top>=Math.max(navBox.top,rootBox.top)-2&&box.bottom<=Math.min(navBox.bottom,rootBox.bottom)+2&&!!hit&&(hit===el||el.contains(hit))}});
+    const navigation=[...nav.querySelectorAll('.app-nav-item')].map(el=>{const box=el.getBoundingClientRect(),x=(box.left+box.right)/2,y=(box.top+box.bottom)/2,hit=document.elementFromPoint(x,y);return {name:el.textContent.trim(),width:el.clientWidth,scroll:el.scrollWidth,reachable:box.left>=Math.max(navBox.left,rootBox.left)-2&&box.right<=Math.min(navBox.right,rootBox.right)+2&&box.top>=Math.max(navBox.top,rootBox.top)-2&&box.bottom<=Math.min(navBox.bottom,rootBox.bottom)+2&&!!hit&&(hit===el||el.contains(hit)),hit:hit?.outerHTML?.slice(0,180)}});
     const rootOverflow=[...root.querySelectorAll('*')].filter(el=>el.clientWidth>0&&el.scrollWidth>el.clientWidth+2&&!panel.contains(el)&&getComputedStyle(el).overflowX!=='auto'&&getComputedStyle(el).overflowX!=='scroll').map(el=>({tag:el.tagName,class:el.className,width:el.clientWidth,scroll:el.scrollWidth,overflowX:getComputedStyle(el).overflowX})).slice(0,12);
     return {rootWidth:root.clientWidth,rootScroll:root.scrollWidth,rootScrollLeft:root.scrollLeft,rootOverflow,navigation,documentWidth:document.documentElement.clientWidth,documentScroll:document.documentElement.scrollWidth,outerHeight:outer.clientHeight,outerScrollHeight:outer.scrollHeight,panelWidth:panel.clientWidth,panelScrollWidth:panel.scrollWidth,panelHeight:panel.clientHeight,panelScrollHeight:panel.scrollHeight,overflowY:getComputedStyle(panel).overflowY,bottom,lastReachable,overflow,rotated:root.classList.contains('is-mobile-rot'),viewport:{width:innerWidth,height:innerHeight}};
   })()`)
@@ -191,6 +231,7 @@ async function geometry(page) {
 async function main() {
   let socket, page, connection, injection
   let currentCase = 'startup'
+  let marketNavigationChecked = false
   try {
     let portFile
     for (let n = 0; n < 100; n++) {
@@ -236,6 +277,10 @@ async function main() {
       await navigate(layout, preview, debug)
       await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: injection }); injection = null
       await dismiss(page)
+      if (!marketNavigationChecked) {
+        await checkMarketNavigation(page)
+        marketNavigationChecked = true
+      }
       return fixture
     }
 
@@ -284,10 +329,20 @@ async function main() {
           }
           reading.catalog = await inspect(true)
           await checkRawIds(page)
-          await page.tap(catalog + ' > div:last-child > div:last-child > button')
-          const targetName = scienceText(text, catalogProjects.findLast(p => stationResearchCategory(p.id) === 'defense').id)
-          await page.wait(`([...document.querySelectorAll(${JSON.stringify(research + ' .app-player-station-project-head strong')} )].some(el => el.textContent.includes(${JSON.stringify(targetName)})))`)
-          report.screenshots.push(await screenshot(page, `${prefix}${layout}-${width}-research-catalog`))
+          const targetProject = catalogProjects.findLast(p => stationResearchCategory(p.id) === 'defense')
+          await page.tap(`${research} [data-research-catalog=${JSON.stringify(targetProject.id)}]`)
+          const targetName = scienceText(text, targetProject.id)
+          await page.wait(`document.querySelector('.app-station-research-modal .app-report-title')?.textContent.includes(${JSON.stringify(targetName)})`)
+          report.screenshots.push(await screenshot(page, `${prefix}${layout}-${width}-research-catalog-modal`))
+          await page.tap('.app-station-research-modal .app-modal-head .app-btn')
+          await page.wait('!document.querySelector(".app-station-research-modal")')
+          await page.tap('[data-station-section="mastery"]')
+          await page.wait('!!document.querySelector(".wh-science-directions [data-study-key]")')
+          await page.tap('.wh-science-directions [data-study-key]:not(:disabled)')
+          await page.wait('!!document.querySelector(".app-station-research-modal")')
+          report.screenshots.push(await screenshot(page, `${prefix}${layout}-${width}-research-mastery-modal`))
+          await page.tap('.app-station-research-modal .app-modal-head .app-btn')
+          await page.wait('!document.querySelector(".app-station-research-modal")')
         }
         tabs.push({ tab, ...reading })
       }
@@ -372,9 +427,19 @@ async function main() {
 
     if (shard.debug) {
       const openStation = async () => {
-        await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
-        await page.wait(`!!document.querySelector(${JSON.stringify(PANEL)})`)
-        await dismiss(page)
+        const visible = `!!document.querySelector(${JSON.stringify(PANEL)})?.getClientRects().length`
+        for (let attempt = 0; attempt < 3; attempt++) {
+          await dismiss(page)
+          try {
+            await page.text('.app-nav-side', text('ui.playerStationGame.pageTitle'))
+            await page.wait(visible, 5_000)
+            await dismiss(page)
+            return
+          } catch (error) {
+            if (attempt === 2) throw error
+            await dismiss(page)
+          }
+        }
       }
       const populationSelects = async () => {
         await page.text(`${CONTENT} .wh-station-tabs[role="tablist"]`, text('ui.playerStationGame.tab.population'))
@@ -521,13 +586,13 @@ async function main() {
       assert.deepEqual((await page.snapshot()).playerStation.crew.teams[0].pending, pending)
       const shown = await page.js(`(()=>{
         const dispatch=document.querySelector(${JSON.stringify(DISPATCH)}),crew=dispatch.closest('.wh-crew');
-        const name=crew.querySelector('input[placeholder]');
         const buttons=[...dispatch.querySelectorAll('button')];
-        return { text:dispatch.innerText, top:name && crew.querySelector('.wh-crew-seats').firstElementChild===dispatch &&
-            !name.getClientRects().length && !!(dispatch.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING),
+        const seats=crew.querySelector('.wh-crew-seats');
+        return { text:dispatch.innerText, top:seats.firstElementChild===dispatch &&
+            !document.querySelector('.app-station-crew-create-modal'),
           buttons:buttons.map(b=>({text:b.innerText,title:b.title,width:b.clientWidth,scrollWidth:b.scrollWidth,height:b.offsetHeight})) };
       })()`)
-      assert(shown.top, '待回复通讯没有显示在建队表单前')
+      assert(shown.top, `待回复通讯没有显示在舰位区首位 ${JSON.stringify(shown)}`)
       assert(shown.text.includes(initialTeam.name) && shown.text.includes(text(event.descId)))
       assert.equal(shown.buttons.length, 2)
       for (const [index, reward] of pending.options.entries()) {
@@ -562,8 +627,29 @@ async function main() {
       assert.equal(reloadedTeam.pending, undefined)
       assert(crewHasReward(reloadedTeam, pending.options[choice]))
       assert(!crewHasReward(reloadedTeam, pending.options[1 - choice]))
+      await page.tap('[data-station-section="roster"]')
+      await page.wait(`!!document.querySelector('${PANEL}[data-station-panel="roster"] .wh-crew-roster')?.getClientRects().length`)
+      await page.tap(`${CONTENT} .wh-crew > header button.app-btn.is-primary`)
+      await page.wait('!!document.querySelector(".app-station-crew-create-modal")')
+      assert.equal(await page.js('!!document.querySelector(".app-station-crew-create-modal select:not([hidden])")'), false,
+        '组建团队弹窗仍显示等级下拉框')
+      report.screenshots.push(await screenshot(page, `${layout}-${width}-crew-create-modal`))
+      await page.tap('.app-station-crew-create-modal .app-modal-head .app-btn')
+      await page.wait('!document.querySelector(".app-station-crew-create-modal")')
+      await page.wait(`!!document.querySelector('${CONTENT} [data-station-section="roster"][aria-selected="true"]')`)
+      await page.tap('[data-station-section="skills"]')
+      await page.js(`document.querySelector('[data-station-section="skills"]')?.click()`)
+      await sleep(500)
+      const skillNavigation = await page.js(`(()=>({sections:[...document.querySelectorAll('${CONTENT} [data-station-section]')].map(el=>({key:el.dataset.stationSection,selected:el.getAttribute('aria-selected'),display:getComputedStyle(el).display,rect:!!el.getClientRects().length})),service:[...document.querySelectorAll('${CONTENT} .app-player-station-crew-service')].map(el=>({rect:!!el.getClientRects().length,hidden:el.closest('[hidden]')?.getAttribute('class')??null}))}))()`)
+      assert(skillNavigation.sections.some(entry => entry.key === 'skills' && entry.selected === 'true') &&
+        skillNavigation.service.some(entry => entry.rect), `技能子页未切换 ${JSON.stringify(skillNavigation)}`)
+      await page.tap(`${PANEL}[data-station-panel="skills"] .app-player-station-crew-service .app-station-choice-trigger`)
+      await page.wait('!!document.querySelector(".app-station-choice-modal")')
+      await page.tap('.app-station-choice-modal .app-modal-head .app-btn')
+      await page.wait('!document.querySelector(".app-station-choice-modal")')
       report.cases.push({ case: currentCase, crewDispatch: { outcomesVisibleWithoutHover: true, geometry: shown.buttons,
-        choice, eventId: event.id, selectedReward: pending.options[choice], savedAndReloaded: true } })
+        choice, eventId: event.id, selectedReward: pending.options[choice], savedAndReloaded: true,
+        createTeamModal: true, trainerSkillModal: true } })
 
       const sourceFixture = await boot('source', layout, width)
       const sourceLoaded = loadSaveFile(sourceFixture.save).state

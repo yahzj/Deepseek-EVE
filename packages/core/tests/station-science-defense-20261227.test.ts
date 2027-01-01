@@ -49,9 +49,10 @@ function setup(unlocked = true, squad = false, context = ctx) {
     else g.research.archives[def.id] = done
   }
   for (const p of g.population.people.slice(0, 60)) Object.assign(p, { status: 'resident', receiveMs: 120_000 })
+  g.training.qualifications.fill('engineer', 0, 60)
   const rt = new Runtime(state, context)
   const teams = roster.map(shipId => {
-    expect(stationCrewCommand(g.crew, rt.crewHost, { kind: 'create', tier: 3, shipId }).ok).toBe(true)
+    expect(stationCrewCommand(g.crew, rt.crewHost, { kind: 'create', tier: rt.crewHost.ship(shipId)!.tier, shipId }).ok).toBe(true)
     advanceStationCrew(g.crew, rt.crewHost, CREW_QUALIFICATION_MS)
     return g.crew.teams.at(-1)!.id
   })

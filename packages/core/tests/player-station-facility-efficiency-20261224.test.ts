@@ -40,6 +40,9 @@ function world(...extra: PlayerFacilityKind[]) {
   }
   const runtime = new PlayerStationGameRuntime(state, ctx)
   const run = (domain: string, action: Record<string, unknown>) =>
+    (domain === 'refining' || domain === 'manufacturing') && typeof action.personIndex === 'number'
+      ? (g.training.qualifications[action.personIndex] = 'engineer', expect(runtime.command(domain, action), JSON.stringify(action)).toMatchObject({ ok: true }))
+      :
     expect(runtime.command(domain, action), JSON.stringify(action)).toMatchObject({ ok: true })
   return { state, g, runtime, run }
 }

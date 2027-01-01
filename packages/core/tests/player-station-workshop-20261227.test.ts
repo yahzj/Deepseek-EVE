@@ -30,6 +30,7 @@ function fixture(people = 22) {
     .map((kind, cellIndex) => ({ cellIndex, kind, enabled: true }))
   g.development.levels = { 0: 2, 1: 3, 3: 2, 4: 2 }
   for (const p of g.population.people.slice(0, people)) Object.assign(p, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  g.training.qualifications.fill('engineer', 0, people)
   for (const project of ALL_STATION_RESEARCH) {
     const done = { progressMs: project.durationMs, completed: true }
     if (project.id === g.research.projectId) Object.assign(g.research, done)

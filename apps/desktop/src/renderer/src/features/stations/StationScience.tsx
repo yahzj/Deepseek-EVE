@@ -15,6 +15,7 @@ import { scienceText } from './StationResearchGuide'
 import type { PlayerStationText } from './PlayerStationPanel'
 import { STATION_NUMBER as number } from './PlayerStationDetails'
 import './stationScience.css'
+import { StationResearchProjectModal } from './StationResearchProjectModal'
 
 type Basic = { runtime: Runtime; text: PlayerStationText }
 type Props = Basic & { onCommand(action:StationResearchAction):void }
@@ -122,6 +123,7 @@ export function StudyControls({ runtime:r, text:t, onCommand, ids, cellIndex, pe
 export function ResearchPlans(props:Props) {
   const {runtime:r,text:t}=props, s=r.g.research
   const [selected,choose]=useState<Id[]>([])
+  const [modalId,setModalId]=useState<Id>()
   const chosen=selected.filter(id=>!researchProgress(s,id).completed)
   const active=scienceTiming(s,r.researchHost).seats
   return <section className="app-player-station wh-science" data-science-mastery="">
@@ -132,7 +134,10 @@ export function ResearchPlans(props:Props) {
       const task=active.find(row=>row.id===id), next=s.program?.goals[id]?.level
       const offered=chosen.includes(id), full=job.completed||!r.g.development.expanded&&stage>=1
       return <button key={id} type="button" className="app-player-station-project" data-study-key={id} aria-pressed={offered} disabled={full}
-        onClick={()=>choose(offered?chosen.filter(key=>key!==id):[...chosen,id])}>
+        onClick={()=>{
+          choose(offered?chosen.filter(key=>key!==id):[...chosen,id])
+          setModalId(id)
+        }}>
         <strong>{scienceText(t,id)} {roman[stage]} · {t('ui.stationScience.105',{p1:Number(masteryGain(job.progressMs).toFixed(3))})}</strong>
         <progress max={MASTERY_HOURS[Math.min(5,stage+1)]} value={job.progressMs/HOUR} aria-label={scienceText(t,id)}/>
         <span className="app-dim">{scienceText(t,id,'result')}</span>
@@ -141,6 +146,19 @@ export function ResearchPlans(props:Props) {
       </button>
     })}</div>
     <StudyControls {...props} ids={chosen} cellIndex={r.g.station.cells.find(c=>c.kind==='research'&&(r.researchHost.slots?.(c.cellIndex)??1)>1)?.cellIndex}/>
+    {modalId && (() => {
+      const requirement = MASTERY_RESEARCH.find(row => row.id === modalId)?.requirements[0]
+      const job = researchProgress(s, modalId)
+      const task = active.find(row => row.id === modalId)
+      const stage = masteryStage(job.progressMs)
+      return <StationResearchProjectModal text={t} title={scienceText(t, modalId)}
+        category={t('ui.stationScience.053')} status={task ? studyStatus(t, r, task) : roman[stage]}
+        description={scienceText(t, modalId, 'result')}
+        requirements={requirement ? t('ui.stationScience.084', { p1: scienceText(t, requirement) }) : undefined}
+        onClose={() => setModalId(undefined)}>
+        <StudyControls {...props} ids={[modalId]} cellIndex={r.g.station.cells.find(c=>c.kind==='research'&&(r.researchHost.slots?.(c.cellIndex)??1)>1)?.cellIndex}/>
+      </StationResearchProjectModal>
+    })()}
   </section>
 }
 

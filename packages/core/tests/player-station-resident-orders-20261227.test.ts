@@ -36,6 +36,7 @@ function fixture(level: 1 | 2 | 3 = 2) {
   const kinds: PlayerFacilityKind[] = ['power', 'life-support', 'service', 'manufacturing', 'refinery']
   g.station.cells = kinds.map((kind, cellIndex) => ({ kind, cellIndex, enabled: true }))
   for (const person of g.population.people.slice(0, 10)) Object.assign(person, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  g.training.qualifications.splice(0, 10, ...Array(10).fill('engineer'))
   for (const project of ALL_STATION_RESEARCH) {
     const done = { progressMs: project.durationMs, completed: true }
     if (project.id === g.research.projectId) Object.assign(g.research, done)

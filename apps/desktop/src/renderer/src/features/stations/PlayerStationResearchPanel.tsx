@@ -12,6 +12,8 @@ import { workRemaining } from '../../../../../../../packages/core/src/playerStat
 import type { PlayerStationGameRuntime } from '../../../../../../../packages/core/src/playerStation/gameRuntime'
 import type { StationTab } from './PlayerStationGamePage'
 import { researchDestination, scienceText } from './StationResearchGuide'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
+import { StationResearchProjectModal } from './StationResearchProjectModal'
 
 interface ResearchPanelProps {
   view: ReturnType<typeof stationResearchView>
@@ -33,8 +35,10 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
   const [person, setPerson] = useState<number>()
   const projects: Project[] = [...view.catalog, ...view.advanced]
   const [selection, select] = useState<Project['id'] | undefined>(() => projects.find(p => p.id === target?.projectId)?.id)
+  const [modalProjectId, setModalProjectId] = useState<Project['id'] | undefined>()
   const [researchCategory, setResearchCategory] = useState('basic')
   const [researchQuery, setResearchQuery] = useState('')
+  const [choiceModal, setChoiceModal] = useState<'facility' | 'person' | null>(null)
   const advanced=view.advanced.filter(p=>!isMastery(p.id)&&!isReview(p.id))
   const choices:Project[]=[...view.catalog,...advanced]
   const selected = choices.find(p => p.id === selection) ?? choices.find(p => p.id === view.projectId) ?? choices.find(p=>!p.completed) ?? choices[0]
@@ -50,6 +54,12 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
   const selectedCell = cell !== undefined && facilities.includes(cell) ? cell
     : (view.assignment && doubleLab !== undefined ? doubleLab : facilities[0])
   const selectedPerson = free.find(p => p.index === person)?.index ?? free[0]?.index
+  const facilityChoices: StationChoiceOption[] = facilities.map(index => ({ id: String(index), title: text('ui.playerStation.cell', { p1: index + 1 }),
+    detail: text('ui.playerStationGame.science.slots', { p1: slots(index) }), selected: selectedCell === index }))
+  const personChoices: StationChoiceOption[] = people.map(entry => ({ id: String(entry.index),
+    title: text('ui.playerStation.populationNumber', { p1: entry.index + 1 }),
+    detail: entry.available ? text('ui.playerStation.shipIdle') : text('ui.playerStation.refining.occupied'), disabled: !entry.available,
+    selected: selectedPerson === entry.index }))
   const needs = (p: Project) => 'needs' in p ? p.needs : []
   const gate=(id:string)=>!scienceProject(id)?text(`ui.playerStationGame.science.gate.${id}`):
     isReview(id)?text('ui.stationScience.114'):id==='station-calibrate'&&runtime?.g.development.expanded?text('ui.stationScience.115'):text('ui.stationScience.069')
@@ -67,6 +77,10 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
   const anchor = dock ? 'dock' : destination === 'production' ? 'manufacturing'
     : ['station-truss','station-power-2','station-life-2','station-expansion-1','station-grid'].includes(projectId) ? 'development' : undefined
   const project = (id: string) => projects.find(p => p.id === id)!
+  const openProject = (p: Project) => {
+    select(p.id)
+    setModalProjectId(p.id)
+  }
   const remaining = (p: Project, index?: number) => {
     const defense = stationResearchCategory(p.id) === 'defense'
     const row=seats.find(task=>task.id===p.id)
@@ -146,7 +160,7 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
       <div className="wh-research-tree" role="list">
         {shownRows.map(p => <button key={p.id} type="button" data-research-target={p.id}
           className={`wh-research-node${selection === p.id ? ' is-selected' : ''}${p.completed ? ' is-complete' : ''}`}
-          aria-pressed={selection === p.id} onClick={() => select(p.id)}>
+          aria-pressed={selection === p.id} onClick={() => openProject(p)}>
           <span className="app-player-station-project-head"><strong>{name(p.id)}</strong><span>{status(p)}</span></span>
           <span className="app-dim">{pending(p) || scienceText(text, p.id, 'result')}</span>
           {progress(p)}
@@ -163,7 +177,7 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
         <summary>{text('ui.stationWorks.018',{p1:sequence.length})}</summary>
         <p>{sequence.map(name).join(' → ')}</p>
         <p className="app-dim">{text(!view.assignment?'ui.stationWorks.019':prior?'ui.stationWorks.020':'ui.stationWorks.021')}</p>
-        <button className="app-btn is-small" type="button" onClick={()=>{onCommand({kind:'sequence',projectId});select(prior?view.projectId:sequence[0])}}>
+        <button className="app-btn is-small" type="button" onClick={()=>{onCommand({kind:'sequence',projectId});openProject(project(prior?view.projectId:sequence[0]))}}>
           {text('ui.stationWorks.022')}
         </button>
       </details>}
@@ -175,7 +189,7 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
       <p className="app-player-station-notice app-dim">{scienceText(text,projectId,'result')}</p>
       {'requirements' in selected && selected.requirements.length > 0 && <div className="app-player-station-actions">
         {text('ui.playerStationGame.science.prerequisites')}
-        {selected.requirements.map(id => <button type="button" className="app-btn is-small" key={id} onClick={() => select(project(id).id)}>
+        {selected.requirements.map(id => <button type="button" className="app-btn is-small" key={id} onClick={() => openProject(project(id))}>
           {name(id)} · {status(project(id))}</button>)}
       </div>}
       {!!needs(selected).length && <span role="status" className="is-missing">{text('ui.playerStationGame.science.needs', { p1: pending(selected) })}</span>}
@@ -186,19 +200,12 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
     <div className="app-player-station-project">
       <div className="app-player-station-actions">
         <label className="app-player-station-field">{text('ui.playerStation.science.facility')}
-          <select aria-label={text('ui.playerStation.science.facility')} value={selectedCell ?? ''} onChange={event => setCell(Number(event.target.value))}>
-            {!facilities.length && <option value="">{text('ui.playerStation.science.noFacility')}</option>}
-            {facilities.map(index => <option key={index} value={index}>{text('ui.playerStation.cell', { p1: index + 1 })}
-              {' · '}{text('ui.playerStationGame.science.slots', { p1: slots(index) })}</option>)}
-          </select>
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('facility')} disabled={!facilities.length}>
+            {selectedCell === undefined ? text('ui.playerStation.science.noFacility') : text('ui.playerStation.cell', { p1: selectedCell + 1 })}</button>
         </label>
         <label className="app-player-station-field">{text('ui.playerStation.science.person')}
-          <select aria-label={text('ui.playerStation.science.person')} value={selectedPerson ?? ''} onChange={event => setPerson(Number(event.target.value))}>
-            {!free.length && <option value="">{text('ui.playerStation.science.noPerson')}</option>}
-            {people.map(entry => <option key={entry.index} value={entry.index} disabled={!free.includes(entry)}>
-              {text('ui.playerStation.populationNumber', { p1: entry.index + 1 })}{free.includes(entry) ? '' : ` · ${text('ui.playerStation.refining.occupied')}`}
-            </option>)}
-          </select>
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('person')} disabled={!people.length}>
+            {selectedPerson === undefined ? text('ui.playerStation.science.noPerson') : text('ui.playerStation.populationNumber', { p1: selectedPerson + 1 })}</button>
         </label>
         {!paid && !view.assignment && <button type="button" className="app-btn is-primary" disabled={!canWork}
           onClick={() => selectedCell !== undefined && selectedPerson !== undefined && onCommand({ kind: 'assign', cellIndex: selectedCell, personIndex: selectedPerson, projectId })}>
@@ -216,7 +223,7 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
     {view.queue.length > 0 && <>
       <strong>{text('ui.playerStationGame.science.queue')}</strong>
       <ol>{view.queue.map((id, index) => <li key={id} className="app-player-station-project-head">
-        <button type="button" className="app-btn" disabled={isMastery(id)||isReview(id)} onClick={() => select(id)}>{index + 1} · {name(id)}</button>
+        <button type="button" className="app-btn" disabled={isMastery(id)||isReview(id)} onClick={() => openProject(project(id))}>{index + 1} · {name(id)}</button>
         {!!needs(project(id)).length && <span className="is-missing">{pending(project(id))}</span>}
         <div className="app-player-station-actions">
           <button type="button" className="app-btn" aria-label={text('ui.playerStation.science.move')} title={text('ui.playerStation.science.move')} disabled={index === 0}
@@ -231,10 +238,36 @@ export function PlayerStationResearchPanel({ view, facilities, people, text, onC
       {categories.map(group => <div key={group.label} className="app-player-station-project">
         <strong>{group.label}</strong>
         {group.rows.map(p => <div className="app-player-station-project-head" key={p.id}>
-          <button type="button" className="app-btn is-small" onClick={() => select(p.id)}>{name(p.id)} · {status(p)}</button>
+          <button type="button" className="app-btn is-small" data-research-catalog={p.id} onClick={() => openProject(p)}>{name(p.id)} · {status(p)}</button>
           <span className="app-dim">{pending(p) || scienceText(text,p.id,'result')}</span>
         </div>)}
       </div>)}
     </details>
+    {choiceModal === 'facility' && <StationChoiceModal text={text} title={text('ui.playerStation.science.facility')} options={facilityChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setCell(Number(id)); setChoiceModal(null) }} />}
+    {choiceModal === 'person' && <StationChoiceModal text={text} title={text('ui.playerStation.science.person')} options={personChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setPerson(Number(id)); setChoiceModal(null) }} />}
+    {modalProjectId && project(modalProjectId) && (() => {
+      const modalProject = project(modalProjectId)
+      const modalPaid = !!scienceProject(modalProject.id)
+      const modalQueued = view.queue.includes(modalProject.id)
+      const modalParallel = parallels.some(line => line.projectId === modalProject.id)
+      const modalDuration = remaining(modalProject, selectedCell)
+      return <StationResearchProjectModal text={text} title={name(modalProject.id)}
+        category={stationResearchCategory(modalProject.id)} status={status(modalProject)} duration={modalDuration}
+        description={scienceText(text, modalProject.id, 'result')}
+        requirements={needs(modalProject).length ? pending(modalProject) : undefined}
+        onClose={() => setModalProjectId(undefined)}
+        onQueue={!modalPaid ? () => { onCommand({ kind: 'enqueue', projectId: modalProject.id }); setModalProjectId(undefined) } : undefined}
+        queueDisabled={modalProject.completed || modalQueued || modalProject.id === view.projectId || modalParallel}
+        onNavigate={onNavigate ? () => {
+          setModalProjectId(undefined)
+          onNavigate(destination, undefined, anchor)
+        } : undefined}
+        >
+        {modalPaid && runtime && !modalProject.completed && <StudyControls key={modalProject.id} ids={[modalProject.id]} runtime={runtime}
+          cellIndex={selectedCell} personIndex={selectedPerson} text={text} onCommand={onCommand} />}
+      </StationResearchProjectModal>
+    })()}
   </section>
 }

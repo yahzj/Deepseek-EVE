@@ -45,7 +45,7 @@ export function workBlock(rt: Runtime, key: string): Block | undefined {
 
 function invalid(): never { throw new Error('Invalid station workshop') }
 const index = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
-export function cleanWorkshop(value: unknown, g: PlayerStationGame, person: (i: number, q: null) => void): Workshop {
+export function cleanWorkshop(value: unknown, g: PlayerStationGame, person: (i: number, q: 'engineer' | null) => void): Workshop {
   if (!industryRecord(value) || !Array.isArray(value.lanes) || !value.lanes.length || value.lanes.length > 4096) invalid()
   const occupied = new Map<string, { key: string; count: number }>()
   const tasks = new Map<string, { recipe: string; refine: boolean; remaining: number; paused: boolean; cycle?: number }>()
@@ -99,7 +99,7 @@ export function cleanWorkshop(value: unknown, g: PlayerStationGame, person: (i: 
       const found = occupied.get(address) ?? { key: task.recipe, count: 0 }
       if (found.key !== task.recipe || ++found.count > level) invalid()
       occupied.set(address, found)
-      person(personIndex, null)
+      person(personIndex, 'engineer')
       lane.seat = { personIndex, cellIndex, slot }
     }
     return lane
@@ -186,7 +186,7 @@ export function assignWorkshop(rt: Runtime) {
   const operator = rt.manufacturingHost
   let candidate = 0
   const nextWorker = () => {
-    while (candidate < g.population.people.length && (g.training.qualifications[candidate] !== null
+    while (candidate < g.population.people.length && (g.training.qualifications[candidate] !== null && g.training.qualifications[candidate] !== 'engineer'
       || g.population.people[candidate].status !== 'resident' || !rt.personFree(candidate, 'workshop')
       || operator.automaticWorker?.(candidate, true) === false)) candidate++
     return candidate < g.population.people.length ? candidate : undefined

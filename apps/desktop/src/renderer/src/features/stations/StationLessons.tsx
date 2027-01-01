@@ -23,7 +23,7 @@ const lessons: Lesson[] = [
   { id: 'service', Icon: HeartPulse, title: 'ui.stationLesson.015', body: 'ui.stationLesson.104', tab: 'construction', section: 'deck' },
   { id: 'receive', Icon: Users, title: 'ui.stationLesson.017', body: 'ui.stationLesson.105', tab: 'population', section: 'reception' },
   { id: 'arrival', Icon: Ship, title: 'ui.stationLesson.019', body: 'ui.stationLesson.106', tab: 'population', section: 'reception' },
-  { id: 'staff', Icon: GraduationCap, title: 'ui.stationLesson.021', body: 'ui.stationLesson.107', tab: 'population', section: 'training' },
+  { id: 'staff', Icon: GraduationCap, title: 'ui.stationLesson.021', body: 'ui.stationLesson.107', tab: 'population', section: 'staffing' },
   { id: 'industry', Icon: Pickaxe, title: 'ui.stationLesson.023', body: 'ui.stationLesson.024', tab: 'production', section: 'mining' },
   { id: 'lab', Icon: FlaskConical, title: 'ui.stationLesson.025', body: 'ui.stationLesson.108', tab: 'research', section: 'lab' },
   { id: 'crew', Icon: UsersRound, title: 'ui.stationLesson.027', body: 'ui.stationLesson.028', tab: 'crew', section: 'create' },
