@@ -99,7 +99,8 @@ export function cleanWorkshop(value: unknown, g: PlayerStationGame, person: (i: 
       const found = occupied.get(address) ?? { key: task.recipe, count: 0 }
       if (found.key !== task.recipe || ++found.count > level) invalid()
       occupied.set(address, found)
-      person(personIndex, 'engineer')
+      // 生产线快照兼容普通居民和工程师，读取时按存档资格核对。
+      person(personIndex, g.training.qualifications[personIndex] === 'engineer' ? 'engineer' : null)
       lane.seat = { personIndex, cellIndex, slot }
     }
     return lane

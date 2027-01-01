@@ -179,4 +179,16 @@ describe('居民常备与协会共用产线', () => {
     bad.workshop!.lanes[0].key = 'c999inspect'
     expect(() => cleanPlayerStationGame(bad)).toThrow()
   })
+
+  it('兼容旧版普通居民占用生产线的玩家存档', () => {
+    const r = fixture()
+    expect(r.command('residentOrders', { ...order, batches: 2 }).ok).toBe(true)
+    r.advance(1000)
+    const worker = r.g.workshop?.lanes.find(lane => lane.seat)?.seat?.personIndex
+    expect(worker).toBeDefined()
+    r.g.training.qualifications[worker!] = null
+
+    const restored = cleanPlayerStationGame(structuredClone(r.g))
+    expect(restored?.workshop?.lanes.some(lane => lane.seat?.personIndex === worker)).toBe(true)
+  })
 })
