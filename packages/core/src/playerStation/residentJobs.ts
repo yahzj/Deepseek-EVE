@@ -12,6 +12,7 @@ import { stationTrainingJobs } from './training'
 import { missingPeople, type RescueWorker } from './siegeRescueModel'
 
 export interface StationStaffing { engineer: number; researcher: number; ordinary: number }
+type StationPostRole = keyof StationStaffing
 interface Post { work: 'refining' | 'manufacturing'; cellIndex: number; slot: number }
 export interface StationHandover extends Post {
   personIndex: number
@@ -20,7 +21,9 @@ export interface StationHandover extends Post {
   progressMs?: number
   remainder?: number
 }
-export type StationJobAction = { kind: 'staff'; targets: StationStaffing } | { kind: 'train-plan' }
+export type StationJobAction = { kind: 'staff'; targets: StationStaffing }
+  | { kind: 'post'; cellIndex: number; role: StationPostRole; target: number }
+  | { kind: 'train-plan' }
   | (Post & { kind: 'handover'; mode: 'after' | 'leave' | 'resume' | 'cancel' })
 
 const samePost = (a: Post, b: Post) => a.work === b.work && a.cellIndex === b.cellIndex && a.slot === b.slot
@@ -29,6 +32,19 @@ const validWork = (work: Post['work']) => work === 'refining' || work === 'manuf
 function validTargets(t: StationStaffing, size: number) {
   return t && typeof t === 'object' && !Array.isArray(t) && [t.engineer, t.researcher, t.ordinary].every(n => valid(n, size))
     && t.engineer + t.researcher + t.ordinary <= size
+}
+const postRoles: readonly StationPostRole[] = ['engineer', 'researcher', 'ordinary']
+const postCapacity = (g: PlayerStationGame, host: PopulationHost, cellIndex: number) =>
+  Math.max(1, Math.floor(host.workstations?.(cellIndex) ?? stationSlots(g.development, cellIndex)))
+function postTotals(state: PlayerStationPopulation) {
+  const totals: StationStaffing = { engineer: 0, researcher: 0, ordinary: 0 }
+  const managed = new Set<StationPostRole>()
+  for (const entry of Object.values(state.postTargets ?? {})) for (const role of postRoles) {
+    if (entry?.[role] === undefined) continue
+    if (Number.isSafeInteger(entry[role]) && entry[role]! >= 0) totals[role] += entry[role]!
+    managed.add(role)
+  }
+  return { totals, managed }
 }
 const line = (g: PlayerStationGame, post: Post): IndustryRun | undefined =>
   g[post.work].runs.find(run => run.cellIndex === post.cellIndex && (run.slot ?? 0) === post.slot)
@@ -75,6 +91,8 @@ export function dispatchAvailable(host: PopulationHost) {
 export function stationStaffing(state: PlayerStationPopulation, host: PopulationHost) {
   const g = host.game?.()
   const targets = { engineer: 0, researcher: 0, ordinary: 0, ...state.staffing }
+  const perBuilding = postTotals(state)
+  for (const role of perBuilding.managed) targets[role] = perBuilding.totals[role]
   const residents = state.people.filter(p => p.status === 'resident').length
   const current = { engineer: 0, researcher: 0, ordinary: residents }
   if (g) for (const qualification of g.training.qualifications) if (qualification) {
@@ -131,8 +149,13 @@ export function stationJobView(state: PlayerStationPopulation, host: PopulationH
   })
   const reserved = state.people.filter(p => p.status !== 'resident' && p.status !== 'dormant').length
   const staffing = stationStaffing(state, host)
+  const buildingPosts = g.station.cells.filter(cell => !['power', 'life-support'].includes(cell.kind)).map(cell => {
+    const target = state.postTargets?.[String(cell.cellIndex)] ?? {}
+    return { cellIndex: cell.cellIndex, kind: cell.kind, capacity: postCapacity(g, host, cell.cellIndex),
+      targets: { ordinary: target.ordinary ?? 0, engineer: target.engineer ?? 0, researcher: target.researcher ?? 0 } }
+  })
   return { posts, slots, idle, workforce: host.workforce?.(), held: posts.filter(p => p.held).length, waiting: waiting.length,
-    staffing: { ...staffing, unreserved: Math.max(0, staffing.gap - reserved) },
+    buildingPosts, staffing: { ...staffing, unreserved: Math.max(0, staffing.gap - reserved) },
     last: state.lastHandover && { ...state.lastHandover } }
 }
 
@@ -196,6 +219,18 @@ export function stationJobCommand(state: PlayerStationPopulation, host: Populati
     state.staffing = { engineer, researcher, ordinary }
     return
   }
+  if (action.kind === 'post') {
+    if (!Number.isSafeInteger(action.cellIndex) || !postRoles.includes(action.role) || !valid(action.target, state.people.length)) return 'invalid-count'
+    const cell = g.station.cells.find(entry => entry.cellIndex === action.cellIndex)
+    if (!cell || ['power', 'life-support'].includes(cell.kind)) return 'invalid-action'
+    const capacity = postCapacity(g, host, action.cellIndex)
+    const current = { ordinary: 0, engineer: 0, researcher: 0, ...(state.postTargets?.[String(action.cellIndex)] ?? {}) }
+    current[action.role] = action.target
+    if (current.ordinary + current.engineer + current.researcher > capacity) return 'invalid-count'
+    state.postTargets = { ...(state.postTargets ?? {}), [String(action.cellIndex)]: current }
+    state.staffing = { ...stationStaffing(state, host).targets }
+    return
+  }
   if (action.kind === 'train-plan') {
     const { courses, planned, crew } = stationStaffing(state, host)
     const count = courses.engineer + courses.researcher
@@ -235,6 +270,24 @@ export function cleanStationJobs(raw: Record<string, unknown>, state: PlayerStat
     const t = raw.staffing as StationStaffing
     if (!validTargets(t, state.people.length)) return invalid()
     state.staffing = { engineer: t.engineer, researcher: t.researcher, ordinary: t.ordinary }
+  }
+  if (raw.postTargets !== undefined) {
+    if (!raw.postTargets || typeof raw.postTargets !== 'object' || Array.isArray(raw.postTargets)) return invalid()
+    const postTargets: Record<string, Partial<StationStaffing>> = {}
+    for (const [cellIndex, value] of Object.entries(raw.postTargets as Record<string, unknown>)) {
+      if (!/^\d+$/.test(cellIndex) || !value || typeof value !== 'object' || Array.isArray(value)) return invalid()
+      const target: Partial<StationStaffing> = {}
+      let total = 0
+      for (const role of postRoles) if (Object.hasOwn(value, role)) {
+        const n = (value as Record<string, unknown>)[role]
+        if (!valid(n as number, state.people.length)) return invalid()
+        target[role] = n as number
+        total += n as number
+      }
+      if (!Object.keys(target).length || total > state.people.length) return invalid()
+      postTargets[cellIndex] = target
+    }
+    if (Object.keys(postTargets).length) state.postTargets = postTargets
   }
   if (raw.lastHandover !== undefined) {
     const last = raw.lastHandover as NonNullable<PlayerStationPopulation['lastHandover']>

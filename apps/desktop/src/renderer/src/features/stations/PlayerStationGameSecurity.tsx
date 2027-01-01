@@ -11,6 +11,7 @@ import { crewForDisplay } from './stationCrewNames'
 import type { StationGameCommand } from './PlayerStationGameSupport'
 import type { StationTab } from './PlayerStationGamePage'
 import type { SectionOf } from './StationSections'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 import { commandBudgetOf, COMMAND_STANDING_REQUIRED, COMBAT_MAX_SHIPS, shipCommandCostOf } from '../../../../../../../packages/core/src/combat/command/rules'
 import { fleetDefOf, shipDisplayName } from '../../../../../../../packages/core/src/instances'
@@ -103,6 +104,8 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
   const [selectedRouteId, setSelectedRouteId] = useState('')
   const [patrolRouteId, setPatrolRouteId] = useState('')
   const [patrolReserveBatches, setPatrolReserveBatches] = useState(1)
+  const [routeModal, setRouteModal] = useState<'clear' | 'patrol' | null>(null)
+  const [choiceModal, setChoiceModal] = useState<'source' | 'template' | null>(null)
   const view = runtime.securityView(), host = runtime.securityDutyHost()
   const miningRoutes = runtime.miningRoutesView()
   const inBattle = runtime.g.frontier.battle?.post
@@ -116,6 +119,9 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
   const setSelected = (ids: string[]) => setDrafts({ ...drafts, [slot]: ids })
   const available = new Set(teams.filter(t => host.team(t.id)?.available).map(t => t.id))
   const sourceName = (id: string) => text(`ui.playerStationGame.security.sourceName.${id}`)
+  const sourceChoices: StationChoiceOption[] = view.sources.map(entry => ({ id: entry.id, title: sourceName(entry.id),
+    detail: entry.cleared ? text('ui.playerStationGame.status.cleared') : text('ui.playerStationGame.status.idle'), disabled: entry.cleared, selected: source?.id === entry.id }))
+  const templateChoices: StationChoiceOption[] = SECURITY_TEMPLATES.map(index => ({ id: String(index), title: text('ui.playerStationGame.security.slot', { p1: index + 1 }), selected: template === index }))
   const shipName = (id: string) => runtime.state.fleet[id] ? shipDisplayName(runtime.state,runtime.ctx,id) : text('ui.playerStationGame.security.lost')
   const teamNames = (ids: readonly string[]) => ids.map(id => teamMap.get(id)?.name ?? text('ui.playerStationGame.security.unknownTeam')).join(' / ')
   const materialList = (items: Record<string, number>) => Object.entries(items).filter(([, n]) => n > 0)
@@ -128,6 +134,14 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
   const patrolRoutes = miningRoutes.filter(route => route.status === 'protected' || route.status === 'contested')
   const patrolTarget = patrolRoutes.find(route => route.galaxyId === patrolRouteId) ?? patrolRoutes[0]
   const patrolMission = patrolTarget && view.missions.find(m => m.kind === 'patrol' && m.routeGalaxyId === patrolTarget.galaxyId)
+  const clearRouteChoices: StationChoiceOption[] = miningRoutes.filter(route => route.availableForClear).map(route => ({
+    id: route.galaxyId, title: route.name, detail: text(`ui.playerStationGame.security.routeStatus.${route.status}`), searchText: route.name,
+    selected: routeTarget?.galaxyId === route.galaxyId,
+  }))
+  const patrolRouteChoices: StationChoiceOption[] = patrolRoutes.map(route => ({
+    id: route.galaxyId, title: route.name, detail: text(`ui.playerStationGame.security.routeStatus.${route.status}`), searchText: route.name,
+    selected: patrolTarget?.galaxyId === route.galaxyId,
+  }))
   const rangeKey=JSON.stringify([sourceId,preview.ok?preview.entry.shipIds:null])
   const rangeReport=range?.key===rangeKey?range.result:undefined
   const guardShort = !!Object.keys(view.guardSupplies?.missing ?? {}).length
@@ -219,21 +233,17 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
         </span>)}
       </div>
       {routeTarget && <div className="app-player-station-actions">
-        <label className="app-player-station-field">{text('ui.playerStationGame.security.routeMission')}
-          <select value={routeTarget.galaxyId} onChange={event => setSelectedRouteId(event.target.value)}>
-            {miningRoutes.filter(route => route.availableForClear).map(route => <option key={route.galaxyId} value={route.galaxyId}>{route.name}</option>)}
-          </select>
-        </label>
+        <div className="app-player-station-field">{text('ui.playerStationGame.security.routeMission')}
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setRouteModal('clear')}>{routeTarget.name}</button>
+        </div>
         <button type="button" className="app-btn" disabled={!ready || !canStart || !selected.length} onClick={clearMiningRoute}>
           <MapPinned size={14} aria-hidden="true" />{text('ui.playerStationGame.security.routeClear')}
         </button>
       </div>}
       {patrolTarget && <div className="app-player-station-actions">
-        <label className="app-player-station-field">{text('ui.playerStationGame.security.routePatrol')}
-          <select value={patrolTarget.galaxyId} onChange={event => setPatrolRouteId(event.target.value)}>
-            {patrolRoutes.map(route => <option key={route.galaxyId} value={route.galaxyId}>{route.name}</option>)}
-          </select>
-        </label>
+        <div className="app-player-station-field">{text('ui.playerStationGame.security.routePatrol')}
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setRouteModal('patrol')}>{patrolTarget.name}</button>
+        </div>
         {!patrolTarget.patrol && <label className="app-player-station-field">{text('ui.playerStationGame.security.routePatrolReserve')}
           <select value={patrolReserveBatches} onChange={event => setPatrolReserveBatches(Number(event.target.value))}>
             {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
@@ -322,9 +332,7 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
       </div>
       <div className="app-player-station-actions">
         <label className="app-player-station-field">{text('ui.playerStationGame.security.template')}
-          <select value={template} onChange={e => setTemplate(Number(e.target.value))}>
-            {SECURITY_TEMPLATES.map(i => <option key={i} value={i}>{text('ui.playerStationGame.security.slot', { p1: i + 1 })}</option>)}
-          </select></label>
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('template')}>{text('ui.playerStationGame.security.slot', { p1: template + 1 })}</button></label>
         <button type="button" className="app-btn" disabled={!preview.ok} onClick={() => onCommand('security',{ kind: 'save-template', slot: template, teamIds: selected })}>
           {text(saved ? 'ui.playerStationGame.security.replace' : 'ui.playerStationGame.security.save')}</button>
         <button type="button" className="app-btn" disabled={!saved || changed} onClick={() => saved && setSelected([...saved.teamIds])}>
@@ -378,11 +386,8 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
         {onSection && (view.guard || closed) && <button type="button" className="app-btn is-small" onClick={() => onSection('defense')}>
           {view.guard?.paused && <>{text('ui.stationSiege.109')} · </>}{text('ui.stationSiege.097')}</button>}
         <label className="app-player-station-field">{text('ui.playerStationGame.security.source')}
-          <select data-station-source="" value={source?.id ?? ''} disabled={!source} onChange={event => setSource(event.target.value)}>
-            {!source && <option value="">{text('ui.playerStationGame.status.cleared')}</option>}
-            {view.sources.map(entry => <option key={entry.id} value={entry.id} disabled={entry.cleared}>
-              {sourceName(entry.id)}{entry.cleared && ` · ${text('ui.playerStationGame.status.cleared')}`}
-            </option>)}</select></label>
+          <button type="button" data-station-source="" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('source')} disabled={!view.sources.length}>
+            {source ? sourceName(source.id) : text('ui.playerStationGame.status.cleared')}</button></label>
         <button type="button" className="app-btn" disabled={closed || !canStart || !source || source.reserved} onClick={() => start('patrol')}>
           <Play size={14} aria-hidden="true" />{text('ui.playerStationGame.security.patrol')}</button>
         <button type="button" className="app-btn" disabled={!canStart || !source || source.reserved} onClick={() => start('clear')}>
@@ -429,6 +434,14 @@ export function PlayerStationGameSecurity({ runtime, text, onCommand, section, o
     {show('intel') && (!!view.reports.length || !frontier.reports.length) &&
       <SecurityReports reports={view.reports} now={view.clockMs} onSection={onSection} text={text} teamNames={teamNames} materialList={materialList} sourceName={sourceName} shipName={shipName}
         routeName={id => runtime.ctx.galaxies.get(id)?.name ?? id} />}
+    {routeModal === 'clear' && <StationChoiceModal text={text} title={text('ui.playerStationGame.security.routeMission')} options={clearRouteChoices}
+      onClose={() => setRouteModal(null)} onSelect={id => { setSelectedRouteId(id); setRouteModal(null) }} />}
+    {routeModal === 'patrol' && <StationChoiceModal text={text} title={text('ui.playerStationGame.security.routePatrol')} options={patrolRouteChoices}
+      onClose={() => setRouteModal(null)} onSelect={id => { setPatrolRouteId(id); setRouteModal(null) }} />}
+    {choiceModal === 'template' && <StationChoiceModal text={text} title={text('ui.playerStationGame.security.template')} options={templateChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setTemplate(Number(id)); setChoiceModal(null) }} />}
+    {choiceModal === 'source' && <StationChoiceModal text={text} title={text('ui.playerStationGame.security.source')} options={sourceChoices}
+      onClose={() => setChoiceModal(null)} onSelect={id => { setSource(id); setChoiceModal(null) }} />}
   </section>
 }
 

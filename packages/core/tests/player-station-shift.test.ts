@@ -199,7 +199,8 @@ function runtimeFixture() {
   game.station.cells = [{ kind: 'power', cellIndex: 0, enabled: true }, { kind: 'life-support', cellIndex: 1, enabled: true },
     { kind: 'service', cellIndex: 2, enabled: true }, { kind: 'refinery', cellIndex: 3, enabled: true }]
   for (let i = 0; i < 3; i++) game.population.people[i] = { status: 'resident', receiveMs: 120000 }
-  game.training.qualifications[1] = 'researcher'
+  game.training.qualifications[0] = 'engineer'
+  game.training.qualifications[2] = 'engineer'
   const runtime = new PlayerStationGameRuntime(state, ctx)
   const itemId = 'ore-veldspar', order = { ...assign, itemId }
   const { cycleMs, batchUnits } = runtime.refiningHost.recipe(itemId)!
@@ -219,12 +220,12 @@ describe('runtime dispatch priority', () => {
     expect(runtime.command('training', { kind: 'enqueue', course: 'engineer' }).ok).toBe(true)
     Object.assign(state.warehouse.items, recipe.input, { [itemId]: batchUnits })
     runtime.advance(0)
-    expect(game.training.active?.personIndex).toBe(0)
+    expect(game.training.active?.personIndex).toBe(1)
     expect(game.manufacturing.runs[0].personIndex).toBe(2)
-    expect(game.refining.runs[0].personIndex).toBeUndefined()
-    expect(runtime.refiningView().runs[0].blocked).toBe('person')
+    expect(game.refining.runs[0].personIndex).toBe(0)
+    expect(runtime.refiningView().runs[0].blocked).toBeUndefined()
     runtime.command('manufacturing', { kind: 'stop', cellIndex: 4 })
-    expect(game.refining.runs[0].personIndex).toBe(2)
+    expect(game.refining.runs[0].personIndex).toBe(0)
     expect(game.manufacturing.runs[0].personIndex).toBeUndefined()
   })
 
@@ -235,14 +236,14 @@ describe('runtime dispatch priority', () => {
       w.state.warehouse.items[w.itemId] = w.batchUnits
       w.runtime.command('refining', { ...w.order, shortage: 'return' })
       expect(w.runtime.command('training', { kind: 'enqueue', course: 'engineer' }).ok).toBe(true)
-      expect(w.game.training.active).toBeUndefined()
+      expect(w.game.training.active?.personIndex).toBe(1)
       return w
     }
     const a = setup(), b = setup()
     const batch = a.runtime.refiningView().runs[0].remainingMs
     a.runtime.advance(batch + minute)
     b.runtime.advance(batch)
-    expect(b.game.training.active).toMatchObject({ personIndex: 0, progressMs: 0 })
+    expect(b.game.training.active).toMatchObject({ personIndex: 1 })
     b.runtime.advance(minute)
     expect(a.game.training.active?.progressMs).toBeGreaterThan(0)
     expect(a.game.training).toEqual(b.game.training)
@@ -252,23 +253,23 @@ describe('runtime dispatch priority', () => {
   it('persists released orders, rejects absent operators and lets an ordinary substitute work while the owner trains', () => {
     const { runtime, game, order, state, batchUnits, itemId } = runtimeFixture()
     expect(runtime.command('refining', { ...order, shortage: 'handoff', batches: 2 }).ok).toBe(true)
-    expect(runtime.populationView().jobs).toMatchObject({ idle: { ordinary: 2, researcher: 1 }, held: 0, waiting: 1 })
+    expect(runtime.populationView().jobs).toMatchObject({ idle: { ordinary: 1, engineer: 2, researcher: 0 }, held: 0, waiting: 1 })
     expect(cleanPlayerStationGame(game)).toEqual(game)
     const invalid = structuredClone(game)
     invalid.refining.runs[0].waitingFor = 5
     expect(() => cleanPlayerStationGame(invalid)).toThrow()
     expect(runtime.command('training', { kind: 'enqueue', course: 'engineer' }).ok).toBe(true)
-    expect(game.training.active?.personIndex).toBe(0)
+    expect(game.training.active?.personIndex).toBe(1)
     state.warehouse.items[itemId] = batchUnits
     runtime.advance(0)
     const { remainingMs } = runtime.refiningView().runs[0]
     expect(remainingMs).toBeGreaterThan(1)
     runtime.advance(remainingMs - 1)
-    expect(game.refining.runs[0]).toMatchObject({ personIndex: 2, batchesDone: 0 })
-    expect(game.training.active?.personIndex).toBe(0)
+    expect(game.refining.runs[0]).toMatchObject({ personIndex: 0, batchesDone: 0 })
+    expect(game.training.active?.personIndex).toBe(1)
     runtime.advance(1)
-    expect(game.refining.runs[0]).toMatchObject({ waitingFor: 2, batchesDone: 1 })
-    expect(runtime.populationView().jobs?.idle).toEqual({ ordinary: 1, engineer: 0, researcher: 1 })
+    expect(game.refining.runs[0]).toMatchObject({ waitingFor: 0, batchesDone: 1 })
+    expect(runtime.populationView().jobs?.idle).toEqual({ ordinary: 0, engineer: 2, researcher: 0 })
     expect(cleanPlayerStationGame(game)).toEqual(game)
   })
 

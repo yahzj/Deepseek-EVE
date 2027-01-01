@@ -77,6 +77,7 @@ describe('空间站设施地块拆除', () => {
     const { game, runtime } = fixture()
     game.population.people[0].status = 'resident'
     game.population.people[0].receiveMs = 120_000
+    game.training.qualifications[0] = 'engineer'
     const item = runtime.refiningItems()[0]!
     expect(runtime.command('refining', { kind: 'assign', cellIndex: 3, personIndex: 0, itemId: item.id, batches: 1 })).toMatchObject({ ok: true })
 

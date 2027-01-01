@@ -142,7 +142,7 @@ async function runBrowser(entry, shard, report, signal) {
     hosted = await staticServer(report.target)
     report.url = hosted.url
     child = spawn(process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
-      '--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
+      '--headless=new', '--no-sandbox', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
     ], { windowsHide: true, stdio: 'ignore', signal })
     report.ownedPid = child.pid
     console.log(shard.id, '自建 Chrome PID', child.pid, '输出', report.output)

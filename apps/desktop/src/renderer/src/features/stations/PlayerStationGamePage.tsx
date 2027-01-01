@@ -12,7 +12,6 @@ import { PlayerStationPanel } from './PlayerStationPanel'
 import { StationProgress } from './StationProgress'
 import { StationTransport } from './StationTransport'
 import { PlayerStationPopulationPanel } from './PlayerStationPopulationPanel'
-import { PlayerStationTrainingPanel } from './PlayerStationTrainingPanel'
 import { PlayerStationRefiningPanel } from './PlayerStationRefiningPanel'
 import { PlayerStationMiningPanel } from './PlayerStationMiningPanel'
 import { PlayerStationResearchPanel } from './PlayerStationResearchPanel'
@@ -41,6 +40,7 @@ import { researchParallelLines } from '../../../../../../../packages/core/src/pl
 import { PlayerStationGameSecurity } from './PlayerStationGameSecurity'
 import { stationMilestones, stationRequirement } from './stationMilestones'
 import { StationLessons, stationLessonGoal } from './StationLessons'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 const TABS = [
   { id: 'construction', Icon: Hammer }, { id: 'population', Icon: Users },
@@ -65,6 +65,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
   const milestones = stationMilestones(game)
   const [deliveryShip, setDeliveryShip] = useState('')
   const [sourceShipId, setSourceShipId] = useState('')
+  const [choiceModal, setChoiceModal] = useState<'delivery' | 'source' | 'development' | null>(null)
   const [feedback, setFeedback] = useState<{ text: string; error: boolean } | null>(null)
   const { tab, section, choices, target, panel, open, back } = useStationSections(milestones, (next, key) => {
     const message = text(stationRequirement(next, key, game.station.built))
@@ -140,6 +141,22 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
   })
   const sourceShips = populationShips.filter(ship => sourceShipIds.includes(ship.id))
   const selectedSourceShip = sourceShips.find(ship => ship.id === sourceShipId) ?? sourceShips.find(ship => ship.available) ?? sourceShips[0]
+  const deliveryChoices: StationChoiceOption[] = deliveryShips.map(ship => ({
+    id: ship.id,
+    title: ship.name,
+    detail: `${NUMBER.format(ship.freeM3)} m³ · ${text(`ui.playerStation.shipLocation.${ship.location}`)} · ${text(ship.available ? 'ui.playerStation.shipIdle' : 'ui.playerStation.shipOccupied')}`,
+    searchText: ship.name,
+    disabled: sourceShipIds.includes(ship.id) ? !runtime.populationHost.ship(ship.id)?.available : !ship.available || ship.location !== 'home',
+    selected: selectedShip?.id === ship.id,
+  }))
+  const sourceChoices: StationChoiceOption[] = sourceShips.map(ship => ({
+    id: ship.id,
+    title: ship.name,
+    detail: text(ship.available ? 'ui.playerStation.shipIdle' : 'ui.playerStation.shipOccupied'),
+    searchText: ship.name,
+    disabled: !ship.available,
+    selected: selectedSourceShip?.id === ship.id,
+  }))
   const residents = runtime.trainingHost.residents()
   // 页头 HUD 与页签标记全部复用正式运行视图与既有文案，不新增计算规则或玩家字符串。
   const power = view.power
@@ -150,6 +167,13 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
   const sites = Array.from(new Set([...development.projects, ...development.options]
     .flatMap(entry => entry.cellIndex === undefined ? [] : [entry.cellIndex])))
   const site = sites.includes(selection) ? selection : sites[0]
+  const developmentChoices: StationChoiceOption[] = sites.map(index => {
+    const cell = view.cells.find(entry => entry.cellIndex === index)
+    const project = development.projects.find(entry => entry.cellIndex === index)
+    return { id: String(index), title: text('ui.playerStation.cell', { p1: index + 1 }),
+      detail: [cell && text(view.facilityOptions[cell.kind].nameId), project && text(project.paused ? 'ui.playerStation.paused' : 'ui.playerStation.building'),
+        cell?.damaged && text('ui.stationDamage.003')].filter(Boolean).join(' · '), selected: site === index }
+  })
   const warning = runtime.warningView()
   const defenceStatus = game.siege.closed ? text('ui.stationSiege.079')
     : game.siege.war.phase !== 'idle' ? siegeHeading(warView(runtime), text) : undefined
@@ -168,7 +192,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
     const association = key === 'routes' && game.trade?.status !== 'waiting'
     open(next, key, association ? { tab: 'security', section: 'routes' } : undefined, true, true)
   }
-  const crewStart = pendingReplies ? 'seats' : game.crew.teams.length ? 'training' : 'create'
+  const crewStart = pendingReplies ? 'seats' : 'roster'
   const selectTab = (next: StationTab) => {
     if (next === 'crew') setVisitedCrew(true)
     open(next, next === 'crew' && !visitedCrew ? crewStart : undefined)
@@ -228,7 +252,7 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
         <div><dt>{text('ui.playerStation.supply')}</dt><dd>{NUMBER.format(power.supply)}</dd></div>
         <div className={powerWarning ? 'is-missing' : undefined}>
           <dt>{text('ui.playerStation.demand')}</dt><dd>{NUMBER.format(power.demand)}{powerWarning && <> · {text(powerWarning)}</>}</dd></div>
-        {milestones.allows('population', 'training') && <div><dt>{text('ui.playerStation.engineersAvailable')}</dt><dd>{engineers}</dd></div>}
+        {milestones.allows('population', 'staffing') && <div><dt>{text('ui.playerStation.engineersAvailable')}</dt><dd>{engineers}</dd></div>}
         {milestones.allows('security') && <div className={defenceStatus || !warning.online ? 'is-missing' : undefined}>
           <dt>{text(defenceStatus ? 'ui.stationSiege.001' : 'ui.playerStationGame.warning.title')}</dt><dd>{defenceStatus ?? text(warningStatus)}</dd></div>}
       </dl> : <span className="app-dim app-player-station-hud">{text(bodyStatus)}</span>}
@@ -281,15 +305,11 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
           <StationTransport runtime={runtime} ships={ships} view={view} summary={summary} command={command}
             onDeck={() => open('construction', 'deck', undefined, true)} />
           {(view.built || Object.values(view.recoveryMaterials).some(n => n > 0)) &&
-          <div className="app-player-station-actions"><label className="app-player-station-field">
+          <div className="app-player-station-actions"><div className="app-player-station-field">
             {text(view.built ? 'ui.playerStationGame.deliveryShip' : 'ui.stationTransport.037')}
-            <select value={selectedShip?.id ?? ''} onChange={event => setDeliveryShip(event.target.value)}>
-              {!selectedShip && <option value="">{text('ui.playerStationGame.noShip')}</option>}
-              {deliveryShips.map(ship => <option key={ship.id} value={ship.id}
-                disabled={sourceShipIds.includes(ship.id) ? !runtime.populationHost.ship(ship.id)?.available : !ship.available || ship.location !== 'home'}>
-                {ship.name} · {NUMBER.format(ship.freeM3)} m³ · {text(`ui.playerStation.shipLocation.${ship.location}`)} · {text(ship.available ? 'ui.playerStation.shipIdle' : 'ui.playerStation.shipOccupied')}
-              </option>)}
-            </select></label>
+            <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('delivery')}>
+              {selectedShip?.name ?? text('ui.playerStationGame.noShip')}{selectedShip ? ` · ${NUMBER.format(selectedShip.freeM3)} m³` : ''}
+            </button></div>
             {view.built ? <button type="button" className="app-btn" disabled={!!port || !selectedShip?.available || selectedShip.location !== 'home' || !!game.delivery}
               onClick={() => transport('delivery')}><Truck size={14} aria-hidden="true" />{text('ui.playerStationGame.deliverSource')}</button>
               : <button type="button" className="app-btn" disabled={!selectedShip?.available || selectedShip.location !== 'home' || !!game.delivery}
@@ -313,20 +333,12 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
       </StationPane>
       <StationPane active={section === 'development'}>
         <div id={id + '-development'} tabIndex={-1} data-development-site={site}>
-          {site !== undefined && <label className="app-player-station-field wh-development-site">
+          {site !== undefined && <div className="app-player-station-field wh-development-site">
             {stationGridLabel(text, view.cellCount)}
-            <select value={site} onChange={event => setSelection(Number(event.target.value))}>
-              {sites.map(index => {
-                const cell = view.cells.find(entry => entry.cellIndex === index)
-                const project = development.projects.find(entry => entry.cellIndex === index)
-                return <option key={index} value={index}>{text('ui.playerStation.cell', { p1: index + 1 })}
-                  {cell && ' · ' + text(view.facilityOptions[cell.kind].nameId)}
-                  {project && ' · ' + text(project.paused ? 'ui.playerStation.paused' : 'ui.playerStation.building')}
-                  {cell?.damaged && ' · ' + text('ui.stationDamage.003')}
-                </option>
-              })}
-            </select>
-          </label>}
+            <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('development')}>
+              {text('ui.playerStation.cell', { p1: site + 1 })}
+            </button>
+          </div>}
           {site !== undefined && <style>{`.wh-station [data-development-site="${site}"] [data-development-cell]:not([data-development-cell="${site}"]) { display: none }`}</style>}
           <PlayerStationGameDevelopment runtime={runtime} text={text} onCommand={command} />
         </div>
@@ -342,12 +354,11 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
         </div>
         {section === 'reception' && <>
         <div className="app-player-station-actions">
-          <label className="app-player-station-field">{text('ui.playerStationGame.sourceShip')}
-            <select value={selectedSourceShip?.id ?? ''} onChange={event => setSourceShipId(event.target.value)}>
-              {!sourceShips.length && <option value="">{text('ui.playerStationGame.noSourceShip')}</option>}
-              {sourceShips.map(ship => <option key={ship.id} value={ship.id} disabled={!ship.available}>{ship.name}</option>)}
-            </select>
-          </label>
+          <div className="app-player-station-field">{text('ui.playerStationGame.sourceShip')}
+            <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('source')}>
+              {selectedSourceShip?.name ?? text('ui.playerStationGame.noSourceShip')}
+            </button>
+          </div>
           <button type="button" className="app-btn" disabled={!selectedSourceShip?.available || !!game.delivery}
             onClick={() => selectedSourceShip && command('population-return', { shipId: selectedSourceShip.id })}>
             <Undo2 size={14} aria-hidden="true" />{text('ui.playerStationGame.returnSourceShip')}</button>
@@ -356,15 +367,12 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
         </div>
         </>}
       </StationPane>
-      <StationPane active={tab === 'population' && section === 'training'}>
-        <PlayerStationTrainingPanel view={training} text={text} onCommand={action => command('training', action)} />
-      </StationPane>
       <StationPane active={section === 'academy'}>
         <PlayerStationGameAcademy runtime={runtime} text={text} onCommand={command} />
       </StationPane>
       <StationPane active={section === 'refinery'} target={target}>
         <div id={id+'-refinery'} tabIndex={-1}><PlayerStationRefiningPanel runtime={runtime} onOrder={command} host={runtime.refiningHost} view={refining} facilities={cells('refinery')} recipes={runtime.refiningItems()}
-          people={residents.map(index => ({ index, available: runtime.refiningHost.personAvailable(index) }))}
+          people={runtime.refiningHost.residents().map(index => ({ index, available: runtime.refiningHost.personAvailable(index) }))}
           text={text} itemName={itemId => runtime.host.itemName(itemId)} onCommand={action => command('refining', action)} /></div>
       </StationPane>
       <StationPane active={section === 'mining'}>
@@ -388,20 +396,14 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
               returnTo.current = { top: panel.current?.scrollTop ?? 0, button }
               onMarket(focus)
             })} />
-          : <div data-research-group={CATALOG_GROUPS[catalog]} onClick={event => {
-          if (section === 'catalog' && event.target instanceof Element && event.target.closest('.app-player-station-research > details button')) openGoalTab('research')
-        }}>
-          {section === 'catalog' && <div className="app-player-station-actions wh-catalog-group">
-            <label className="app-player-station-field">{text('ui.playerStationGame.science.catalog')}
-              <select value={CATALOG_GROUPS[catalog]} onChange={event => setCatalog(event.target.selectedIndex)}>
-                {CATALOG_GROUPS.map(key => <option key={key} value={key}>{text('ui.playerStationGame.science.' + key)}</option>)}
-              </select>
-            </label>
-            <button className="app-btn" type="button" disabled={!catalog} onClick={() => setCatalog(catalog - 1)}>{text('ui.playerStationGame.residents.prev')}</button>
-            <span aria-live="polite">{text('ui.playerStationGame.residents.page', { p1: catalog + 1, p2: CATALOG_GROUPS.length })}</span>
-            <button className="app-btn" type="button" disabled={catalog === CATALOG_GROUPS.length - 1} onClick={() => setCatalog(catalog + 1)}>{text('ui.playerStationGame.residents.next')}</button>
+          : <div data-research-group={CATALOG_GROUPS[catalog]}>
+          {section === 'catalog' && <div className="app-tasktabs wh-catalog-group" role="tablist" aria-label={text('ui.playerStationGame.science.catalog')}>
+            {CATALOG_GROUPS.map((key, index) => <button key={key} type="button" role="tab" aria-selected={catalog === index}
+              className={`app-tasktab${catalog === index ? ' is-active' : ''}`} onClick={() => setCatalog(index)}>
+              {text('ui.playerStationGame.science.' + key)}
+            </button>)}
           </div>}
-          <PlayerStationResearchPanel runtime={runtime} onNavigate={openGoalTab} view={research} facilities={cells('research')}
+          <PlayerStationResearchPanel runtime={runtime} catalogMode={section === 'catalog'} onNavigate={openGoalTab} view={research} facilities={cells('research')}
             people={runtime.researchHost.researchers().map(index => ({ index, available: runtime.researchHost.personAvailable(index)||runtime.personFree(index,'field') }))}
             text={text} onCommand={action => command('research', action)} />
         </div>}
@@ -429,6 +431,12 @@ export function PlayerStationGamePage({ engine, onToast, marketAway, onMarket, l
         <StationSiege runtime={runtime} text={text} onCommand={command}/>
       </StationPane>
       </div>
+      {choiceModal === 'delivery' && <StationChoiceModal text={text} title={text('ui.playerStationGame.deliveryShip')}
+        options={deliveryChoices} onClose={() => setChoiceModal(null)} onSelect={id => { setDeliveryShip(id); setChoiceModal(null) }} />}
+      {choiceModal === 'source' && <StationChoiceModal text={text} title={text('ui.playerStationGame.sourceShip')}
+        options={sourceChoices} onClose={() => setChoiceModal(null)} onSelect={id => { setSourceShipId(id); setChoiceModal(null) }} />}
+      {choiceModal === 'development' && <StationChoiceModal text={text} title={stationGridLabel(text, view.cellCount)} options={developmentChoices}
+        onClose={() => setChoiceModal(null)} onSelect={id => { setSelection(Number(id)); setChoiceModal(null) }} />}
     </div>
   </section>
 }

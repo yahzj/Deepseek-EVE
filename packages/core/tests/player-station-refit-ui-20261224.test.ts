@@ -89,6 +89,8 @@ function fixture() {
   for (const source of sources) runInNewContext(source, { exports: ui, require: (name: string) => {
     if (name === 'react') return { useState }
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx }
+    if (name.endsWith('/StationChoiceModal')) return { StationChoiceModal: ({ options, onSelect }: { options: Array<{ id: string }>; onSelect(id: string): void }) =>
+      options.map(option => jsx('button', { children: 'choice:' + option.id, onClick: () => onSelect(option.id) })) }
     const key = name.split('/').at(-1)!
     if (Object.hasOwn(modules, key)) return modules[key]
     throw Error(name)
@@ -102,7 +104,11 @@ function fixture() {
     if (!item) throw Error(type + ' ' + label)
     return item
   }
-  const selectShip = (value: string) => control('select', t.ship).onChange({ target: { value } })
+  const selectShip = (value: string) => {
+    control('button', t.ship).onClick()
+    render()
+    control('button', 'choice:' + value).onClick()
+  }
   const choose = (value: string) => control('select', t.choose).onChange({ target: { value } })
   const click = (label: string) => {
     const button = control('button', label)

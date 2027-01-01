@@ -1,5 +1,6 @@
 export type PlayerFacilityKind = 'power' | 'life-support' | 'service' | 'refinery' | 'research' | 'manufacturing' | 'training' | 'warning' | 'shipyard' | 'berth' | 'selection'
 export type PlayerStationBill = Readonly<Record<string, number>>
+export type PlayerStationRemoveReason = 'invalid-cell' | 'active-work' | 'population-transfer' | 'facility-busy'
 
 /** 宿主负责真实库存/货舱与互斥；模块不拥有第二套生产或运输实现。 */
 export interface PlayerStationHost {
@@ -17,6 +18,7 @@ export interface PlayerStationHost {
   canReplace?(cellIndex: number): boolean
   /** 已停用且没有关联工作时，是否允许原子拆除设施地块。 */
   canRemove?(cellIndex: number): boolean
+  removeReason?(cellIndex: number): PlayerStationRemoveReason | undefined
   /** 改建或拆除后会让当前人口失去正常供养时，要求界面先确认。 */
   facilitySupplyWarning?(action: Extract<PlayerStationAction, { kind: 'replace' | 'remove' }>): boolean
   replacementFinished?(cellIndex: number): void

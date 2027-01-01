@@ -85,7 +85,7 @@ describe('扩建升级页', () => {
     const path = '../../../apps/desktop/src/renderer/src/features/stations/PlayerStationGamePage.tsx'
     const { PlayerStationGamePage } = await import(/* @vite-ignore */ path)
     const html = renderToStaticMarkup(createElement(PlayerStationGamePage as ComponentType<typeof props>, props))
-    expect(html).toMatch(new RegExp(`wh-development-site[^>]*>${side}×${side}\\s*地块<select`))
+    expect(html).toMatch(new RegExp(`wh-development-site[^>]*>${side}×${side}\\s*地块<button`))
     expect(html).toContain(`当前地块 ${side ** 2}`)
     if (side < 5) {
       expect(html).toContain(`站体扩建 · ${side}×${side} → ${side + 1}×${side + 1}`)

@@ -35,6 +35,9 @@ function station() {
     else g.research.archives[project.id] = progress
   }
   for (const person of g.population.people.slice(0, 3)) Object.assign(person, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  g.training.qualifications[0] = 'engineer'
+  g.training.qualifications[1] = 'researcher'
+  g.training.qualifications[2] = 'engineer'
   for (const source of g.security.sources) source.cleared = true
   g.security.exposure = g.guardServiceMs = STATION_SECURITY_JOB_MS
   g.crew.sequence = 1

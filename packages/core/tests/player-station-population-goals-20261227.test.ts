@@ -24,6 +24,7 @@ function station(residents: number, stock: number) {
   g.discovered = g.active = g.station.built = true
   g.station.cells = (['power', 'service', 'life-support'] as const).map((kind, cellIndex) => ({ kind, cellIndex, enabled: true }))
   for (const person of g.population.people.slice(0, residents)) Object.assign(person, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  if (residents > 0) g.training.qualifications[0] = 'engineer'
   state.warehouse.items = bill(stock)
   const rt = new Runtime(state, ctx)
   return { rt, g, state, shipId, start: (count: number, options = {}) => rt.command('population', { kind: 'start', shipId, count, ...options }) }

@@ -5,14 +5,15 @@ import { ROOT } from './helpers/save-shell'
 import { L10N } from '@whale/data'
 
 describe('股市跨布局导航', () => {
-  it('classic 与 modern 共用主导航，股市位于末位；仅在交易所不可用时隐藏入口', () => {
+  it('classic 与 modern 共用市场入口，股市作为市场内页签；交易所不可用时隐藏页签', () => {
     const app = readFileSync(resolve(ROOT, 'apps/desktop/src/renderer/src/App.tsx'), 'utf8')
-    expect(app).toContain("{ key: 'exchange', label: 'ui.Handbook.424', icon: 'nav-exchange' }")
+    const market = readFileSync(resolve(ROOT, 'apps/desktop/src/renderer/src/features/market/MarketPage.tsx'), 'utf8')
+    expect(app).not.toContain("{ key: 'exchange', label: 'ui.Handbook.424', icon: 'nav-exchange' }")
     expect(L10N['ui.Handbook.424']).toEqual({ zh: '股市', en: 'Stock Exchange' })
-    // 2026-11-08 船长令「交易所不可用时自动隐藏股市入口」：可用时仍传完整 NAV_ITEMS，
-    // 不可用时只过滤掉 exchange 这一项；两种布局共用同一份导航。
-    expect(app).toContain(
-      "navItems={exchangeAvailable ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.key !== 'exchange')}",
-    )
+    expect(market).toContain("tr('ui.Handbook.424')")
+    expect(market).toContain('exchangeOpen && exchangeAvailable')
+    expect(app).toContain("const target = p === 'exchange' ? 'market' : p")
+    expect(app).toContain('const PLAYER_STATION_NAV_ITEM')
+    expect(app).toContain("const stationNavVisible = stationPreviewEnabled() && stationMapComplete(state, engine.ctx)")
   })
 })

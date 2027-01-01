@@ -45,7 +45,6 @@ import { OnlineChatPage } from './pages/OnlineChatPage'
 import { CommsEave, CommsScreen } from './panels/CommsReader'
 import { TaskCenterPage } from './pages/TaskCenterPage'
 import { AchievementsPage } from './pages/AchievementsPage'
-import { ExchangePage } from './pages/ExchangePage'
 import { useOnlineChat } from './features/cloud/useOnlineChat'
 import { useMarketRelay } from './features/market/relay/useMarketRelay'
 import type { MapGotoTarget, MapTab, TaskFocusTarget } from './pages/MapPage'
@@ -93,11 +92,15 @@ const NAV_ITEMS: Array<{ key: PageKey; label: string; icon: string }> = [
   { key: 'achieve', label: 'ui.App.119', icon: 'ach-first' },
   { key: 'comms', label: 'ui.App.009', icon: 'nav-mail' },
   { key: 'chat', label: 'ui.chat.019', icon: 'nav-chat' },
-  { key: 'exchange', label: 'ui.Handbook.424', icon: 'nav-exchange' },
 ]
 
+const PLAYER_STATION_NAV_ITEM: { key: PageKey; label: string; icon: string } = {
+  key: 'playerStation',
+  label: 'ui.playerStation.001',
+  icon: 'nav-industry',
+}
+
 const DEBUG_NAV_ITEMS: Array<{ key: PageKey; label: string; icon: string }> = [
-  { key: 'playerStation', label: 'ui.playerStation.001', icon: 'nav-industry' },
   { key: 'industryHud', label: 'ui.hud.101', icon: 'nav-industry' },
 ]
 
@@ -371,6 +374,7 @@ export function App({ engine, embeddedMobileViewport = false }: { engine: GameEn
   const commsUnread = engine.commsUnread()
   const [page, setPage] = useState<PageKey>('map')
   const exchangeAvailable = useExchangeAvailable()
+  const [marketSection, setMarketSection] = useState<'goods' | 'exchange'>('goods')
   const [navBeat, setNavBeat] = useState<{ key: PageKey; seq: number } | null>(null)
   const navBeatTimer = useRef<number | null>(null)
   const bountyNew = page === 'task' ? 0 : engine.bountyNewCount()
@@ -427,6 +431,12 @@ export function App({ engine, embeddedMobileViewport = false }: { engine: GameEn
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.lowSecNotified])
   const [debugOn, setDebugOn] = useState<boolean>(readDebugEnabled)
+
+  const stationNavVisible = stationPreviewEnabled() && stationMapComplete(state, engine.ctx)
+  const availableNavItems = NAV_ITEMS
+  const navItems = stationNavVisible
+    ? availableNavItems.flatMap((item) => item.key === 'industry' ? [item, PLAYER_STATION_NAV_ITEM] : [item])
+    : availableNavItems
 
 const POPUP_ARM_MS = 450
 const [layoutKind] = useState<LayoutKind>(readLayoutPref)
@@ -843,18 +853,21 @@ async function applyLayoutAndReload(): Promise<void> {
     [],
   )
   const changePage = (p: PageKey, origin?: 'activity'): void => {
-
-    if (!unlocked(state, p)) {
-      showToast(tr("ui.App.110", { p1: unlockNeedTitle(p) ?? tr('ui.App.116') }), true)
+    if (p === 'exchange' && !exchangeAvailable) return
+    const target = p === 'exchange' ? 'market' : p
+    if (!unlocked(state, target)) {
+      showToast(tr("ui.App.110", { p1: unlockNeedTitle(target) ?? tr('ui.App.116') }), true)
       return
     }
-    if (p === page) pulseNav(p)
+    if (target === page) pulseNav(target)
     else setNavBeat(null)
-    if (p === 'playerStation' && origin === 'activity') setStationLogistics(seq => seq + 1)
-    else if (p !== 'playerStation') setStationLogistics(0)
+    if (target === 'playerStation' && origin === 'activity') setStationLogistics(seq => seq + 1)
+    else if (target !== 'playerStation') setStationLogistics(0)
+    if (p === 'exchange') setMarketSection('exchange')
+    else if (p === 'market') setMarketSection('goods')
     hideActivityWin()
-    if (p !== 'skills') setSkillsFocus(null)
-    setPage(p)
+    if (target !== 'skills') setSkillsFocus(null)
+    setPage(target)
   }
   const changeMapTab = (t: MapTab): void => {
 
@@ -975,7 +988,7 @@ async function applyLayoutAndReload(): Promise<void> {
         promosNow={promosNow}
         tuningsNow={tuningsNow}
         tuningTick={tuningTick}
-        navItems={exchangeAvailable ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.key !== 'exchange')}
+        navItems={navItems}
         debugNavItems={DEBUG_NAV_ITEMS}
         readDebugEnabled={readDebugEnabled}
         qqGroup={QQ_GROUP}
@@ -1057,6 +1070,10 @@ async function applyLayoutAndReload(): Promise<void> {
             {page === 'market' ? (
             <MarketPage
             {...pageProps}
+            exchangeAvailable={exchangeAvailable}
+            exchangeOpen={marketSection === 'exchange'}
+            onOpenExchange={() => setMarketSection('exchange')}
+            onCloseExchange={() => setMarketSection('goods')}
             stationPurchase={stationMarket ? stationOrder : undefined}
             onReturnStation={() => changePage('playerStation')}
             focusKey={mktFocus?.key ?? null}
@@ -1074,7 +1091,6 @@ async function applyLayoutAndReload(): Promise<void> {
                 }}
               />
             ) : null}
-            {page === 'exchange' ? <ExchangePage {...pageProps} /> : null}
             {(page === 'playerStation' || stationMarket) && stationPreviewEnabled() ? <PlayerStationGamePage
               engine={engine} onToast={showToast} marketAway={stationMarket} logisticsRequest={stationLogistics}
               onMarket={order => {

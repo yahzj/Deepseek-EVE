@@ -34,6 +34,7 @@ function station(items: Record<string, number> = { [silver]: 4000, [gel]: 1000 }
   g.development.levels = { 0: 2, 1: 3, 3: 2, 4: 2 }
   g.history.refiningPeak = 1
   for (const p of g.population.people.slice(0, 12)) Object.assign(p, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  for (let index = 0; index < 10; index++) g.training.qualifications[index] = 'engineer'
   for (const project of ALL_STATION_RESEARCH) {
     const done = { progressMs: project.durationMs, completed: true }
     if (project.id === g.research.projectId) Object.assign(g.research, done)

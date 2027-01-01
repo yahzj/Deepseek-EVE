@@ -4,7 +4,7 @@ import { researchCompleted } from '../../../../../../../packages/core/src/player
 type StationTab = 'construction' | 'population' | 'production' | 'research' | 'crew' | 'security'
 type SectionNames = {
   construction: 'deck' | 'logistics' | 'plan' | 'watch' | 'development'
-  population: 'reception' | 'staffing' | 'residents' | 'training' | 'academy'
+  population: 'reception' | 'staffing' | 'residents' | 'academy'
   production: 'refinery' | 'mining' | 'manufacturing' | 'dock'
   research: 'lab' | 'catalog' | 'mastery' | 'supplyLab' | 'field' | 'assistance'
   crew: 'roster' | 'create' | 'bulk' | 'seats' | 'training' | 'talent' | 'skills' | 'career' | 'selection'
@@ -45,7 +45,7 @@ export function stationMilestones(game: PlayerStationGame) {
     },
     population: {
       reception: receiving, staffing: staffed || !!population.staffing, residents: receiving && (staffed || !!population.trip),
-      training: staffed || !!game.training.active || !!game.training.additional?.length || !!game.training.queue.length, academy: training,
+      academy: training,
     },
     production: {
       refinery: facilities.has('refinery') || !!game.refining.runs.length || history.refiningPeak > 0,
@@ -57,7 +57,7 @@ export function stationMilestones(game: PlayerStationGame) {
       lab, catalog: lab, mastery: scienceStarted, supplyLab: scienceStarted, field: scienceStarted, assistance: scienceStarted,
     },
     crew: {
-      create: recruitment, bulk: teams || training, roster: teams, seats: teams || training, training: teams,
+      create: recruitment, bulk: teams || training, roster: recruitment, seats: teams || training, training: teams,
       talent: teams, skills: teams, career: teams, selection: facilities.has('selection') || crew.teams.some(team => !!team.selection),
     },
     security: {

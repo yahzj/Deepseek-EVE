@@ -49,7 +49,7 @@ function fixture(seats = 1) {
 }
 
 function recruit(rt: PlayerStationGameRuntime, tier = 1) {
-  const shipId = addShipToFleet(rt.state, 'sh-falconet')
+  const shipId = addShipToFleet(rt.state, tier === 3 ? 'sh-humpback' : tier === 2 ? 'sh-hammerhead' : 'sh-falconet')
   addModule(rt.state, 'mod-turret-kin-1')
   expect(fitModule(rt.state, 'mod-turret-kin-1', ctx, { shipId }).ok).toBe(true)
   const count = rt.g.crew.teams.reduce((n, t) => n + t.members.length, 0)

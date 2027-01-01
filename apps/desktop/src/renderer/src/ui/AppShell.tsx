@@ -382,7 +382,7 @@ export function AppShell(ctx: ShellCtx): JSX.Element {
          * 现改为**把出港单独摘出、其余项按数量对半分成左右两组** ⇒ 与它在数组里的位置无关。
          */
         /** 稳定槽位分槽：左组固定内政资产，右组固定成长社会，杜绝跨出港瞬移 */
-        const LEFT_KEYS = new Set(['ship', 'fit', 'items', 'market', 'industry', 'industryHud'])
+        const LEFT_KEYS = new Set(['ship', 'fit', 'items', 'market', 'industry', 'playerStation', 'industryHud'])
         const feat = shown.find((it) => it.key === 'map') ?? null
         const left = shown.filter((it) => LEFT_KEYS.has(it.key))
         const right = shown.filter((it) => it.key !== 'map' && !LEFT_KEYS.has(it.key))

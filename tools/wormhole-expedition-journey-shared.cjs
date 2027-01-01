@@ -202,7 +202,8 @@ class JourneyPage {
         if(r-l<1||b-t<1)return {reason:'clipped',rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}};
         const candidates=[[(l+r)/2,(t+b)/2],[l+(r-l)*.35,t+(b-t)*.35],[l+(r-l)*.65,t+(b-t)*.65]];
         for(const [x,y] of candidates){const hit=document.elementFromPoint(x,y);if(hit&&(hit===el||el.contains(hit)))return {point:{x,y}}}
-        return {reason:'occluded'};
+        const hit=document.elementFromPoint((l+r)/2,(t+b)/2)
+        return {reason:'occluded',hit:hit?.outerHTML?.slice(0,240),rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height}};
       })()`)
       if (result.point) { point = result.point; break }
       reason = JSON.stringify(result)

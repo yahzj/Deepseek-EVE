@@ -30,6 +30,8 @@ export interface PlayerStationPopulation {
   plan?: ReceptionOptions & { shipId: string; remaining: number; stopped: boolean }
   trip?: PopulationTrip
   staffing?: StationStaffing
+  /** 按设施地块保存的岗位目标。缺省时继续使用旧版全站目标。 */
+  postTargets?: Record<string, Partial<StationStaffing>>
   handovers?: StationHandover[]
   lastHandover?: { personIndex: number; work: StationHandover['work']; cellIndex: number; returned: boolean }
 }

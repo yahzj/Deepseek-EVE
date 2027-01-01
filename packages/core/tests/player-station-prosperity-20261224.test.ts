@@ -22,6 +22,7 @@ function station(kinds: PlayerFacilityKind[], residents = 0) {
   state.exploredGalaxies = [...ctx.galaxies.keys()]
   g.station.cells = kinds.map((kind, cellIndex) => ({ cellIndex, kind, enabled: true }))
   for (const person of g.population.people.slice(0, residents)) Object.assign(person, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  g.training.qualifications.fill('engineer', 0, residents)
   return new PlayerStationGameRuntime(state, ctx)
 }
 

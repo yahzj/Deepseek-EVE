@@ -10,6 +10,7 @@ import { shipDisplayName } from '../../../../../../../packages/core/src/instance
 import type { StationGameCommand } from './PlayerStationGameSupport'
 import type { PlayerStationText } from './PlayerStationPanel'
 import { STATION_NUMBER as number } from './PlayerStationDetails'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 interface Props {
   runtime: PlayerStationGameRuntime
@@ -27,16 +28,17 @@ function estimate(text: PlayerStationText, duration: number, factor: number) {
 function Site({ view, kind, selected, choose, text }: {
   view: View; kind: 'shipyard' | 'berth'; selected: number; choose: (cell: number) => void; text: PlayerStationText
 }) {
+  const [open, setOpen] = useState(false)
   const cells = view.cells.filter(c => c.kind === kind && !c.busy)
-  return <label className="app-player-station-field">{text('ui.playerStationGame.dock.site')}
-    <select value={selected} onChange={e => choose(Number(e.target.value))}>
-      {cells.map(c => <option key={c.cellIndex} value={c.cellIndex}>
-        {text('ui.playerStationGame.dock.cell', { p1: c.cellIndex + 1 })}
-        {c.slots > 1 && text('ui.scienceEngineering.020', { p1: c.slot + 1 })}
-        {!c.online && text('ui.playerStationGame.dock.offline')}
-      </option>)}
-    </select>
-  </label>
+  const options: StationChoiceOption[] = cells.map(c => ({ id: String(c.cellIndex), title: text('ui.playerStationGame.dock.cell', { p1: c.cellIndex + 1 }),
+    detail: `${c.slots > 1 ? text('ui.scienceEngineering.020', { p1: c.slot + 1 }) : ''}${!c.online ? text('ui.playerStationGame.dock.offline') : ''}`, selected: selected === c.cellIndex }))
+  return <>
+    <label className="app-player-station-field">{text('ui.playerStationGame.dock.site')}
+      <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setOpen(true)} disabled={!cells.length}>{text('ui.playerStationGame.dock.cell', { p1: selected + 1 })}</button>
+    </label>
+    {open && <StationChoiceModal text={text} title={text('ui.playerStationGame.dock.site')} options={options}
+      onClose={() => setOpen(false)} onSelect={id => { choose(Number(id)); setOpen(false) }} />}
+  </>
 }
 
 function DockJob({ runtime, text, onCommand, run }: Props & { run: View['runs'][number] }) {
@@ -142,6 +144,7 @@ function Berth({ runtime, text, onCommand, view }: Props & { view: View }) {
   const [cell, setCell] = useState(-1)
   const [uid, setUid] = useState('')
   const [supply, setSupply] = useState('')
+  const [choiceModal, setChoiceModal] = useState<'ship' | 'supply'>()
   const [target, setTarget] = useState('1000')
   const [limit, setLimit] = useState('500')
   const open = view.cells.filter(c => c.kind === 'berth' && !c.busy)
@@ -152,6 +155,10 @@ function Berth({ runtime, text, onCommand, view }: Props & { view: View }) {
   if (!ship) return <span className="app-dim">{text('ui.playerStationGame.dock.noShip')}</span>
   const cellIndex = site.cellIndex, shipId = ship.id
   const item = view.supplies.find(row => row.id === supply) ?? view.supplies[0]
+  const shipChoices: StationChoiceOption[] = view.ships.map(row => ({ id: row.id,
+    title: view.refit ? text(t.ship, { p1: row.name, p2: row.damagePlugs.length }) : row.name,
+    detail: text('ui.playerStationGame.dock.condition', { p1: number.format(row.armor * 100), p2: number.format(row.hull * 100), p3: number.format(row.freeM3) }), selected: row.id === shipId }))
+  const supplyChoices: StationChoiceOption[] = view.supplies.map(row => ({ id: row.id, title: row.name, selected: row.id === item?.id }))
   const load = item && dockLoad(runtime, shipId, item.id, Number(target), Number(limit))
   const blocked = !site.online ? 'power' : !view.people.length ? 'person' : undefined
   const loadBlock = load ? load.blocked : 'invalid-count'
@@ -159,9 +166,9 @@ function Berth({ runtime, text, onCommand, view }: Props & { view: View }) {
     <div className="app-player-station-actions">
       <Site view={view} kind="berth" selected={cellIndex} choose={setCell} text={text} />
       <label className="app-player-station-field">{text('ui.playerStationGame.dock.vessel')}
-        <select value={shipId} onChange={e => setUid(e.target.value)}>
-          {view.ships.map(row => <option key={row.id} value={row.id}>{view.refit ? text(t.ship, { p1: row.name, p2: row.damagePlugs.length }) : row.name}</option>)}
-        </select>
+        <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('ship')}>
+          {view.refit ? text(t.ship, { p1: ship.name, p2: ship.damagePlugs.length }) : ship.name}
+        </button>
       </label>
     </div>
     <div className="app-dim">{text('ui.playerStationGame.dock.condition', {
@@ -179,9 +186,9 @@ function Berth({ runtime, text, onCommand, view }: Props & { view: View }) {
       {...{ runtime, text, onCommand, view, ship, cellIndex }} blocked={!!blocked} />
     <div className="app-player-station-actions">
       <label className="app-player-station-field">{text('ui.playerStationGame.dock.supply')}
-        <select value={item?.id ?? ''} onChange={e => setSupply(e.target.value)}>
-          {view.supplies.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-        </select>
+        <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('supply')}>
+          {item?.name ?? text('ui.playerStationGame.dock.supply')}
+        </button>
       </label>
       <label className="app-player-station-field">{text('ui.playerStationGame.dock.target')}
         <input type="number" min="1" step="1" value={target} onChange={e => setTarget(e.target.value)} />
@@ -201,6 +208,10 @@ function Berth({ runtime, text, onCommand, view }: Props & { view: View }) {
         {text('ui.playerStationGame.dock.restock')}
       </button>
     </div>
+    {choiceModal === 'ship' && <StationChoiceModal text={text} title={text('ui.playerStationGame.dock.vessel')} options={shipChoices}
+      onClose={() => setChoiceModal(undefined)} onSelect={id => { setUid(id); setChoiceModal(undefined) }} />}
+    {choiceModal === 'supply' && <StationChoiceModal text={text} title={text('ui.playerStationGame.dock.supply')} options={supplyChoices}
+      onClose={() => setChoiceModal(undefined)} onSelect={id => { setSupply(id); setChoiceModal(undefined) }} />}
   </div>
 }
 
@@ -264,12 +275,16 @@ export function StationDock(props: Props) {
   const { runtime, text, onCommand } = props
   const [cell, setCell] = useState(-1)
   const [selected, setSelected] = useState('')
+  const [blueprintModal, setBlueprintModal] = useState(false)
   const view = dockView(runtime, selected)
   const recipe = view.blueprints.find(row => row.id === view.blueprintId)
   const open = view.cells.filter(c => c.kind === 'shipyard' && !c.busy)
   const site = open.find(c => c.cellIndex === cell) ?? open.find(c => c.online) ?? open[0]
   const blocked = !site?.online ? 'power' : view.people.length < 2 ? 'person' : recipe?.blocked
   const { last } = view
+  const blueprintChoices: StationChoiceOption[] = view.blueprints.map(row => ({ id: row.id,
+    title: row.name, detail: text('ui.playerStationGame.dock.option', { p1: row.tier, p2: row.permit ? text('ui.playerStationGame.dock.learned') : text('ui.playerStationGame.dock.locked'), p3: '' }),
+    disabled: !row.permit, selected: recipe?.id === row.id }))
   return <section className="app-player-station" aria-label={text('ui.playerStationGame.dock.title')}>
     <h3 className="app-player-station-title"><Ship size={17} aria-hidden="true" />{text('ui.playerStationGame.dock.title')}</h3>
     <span className="app-dim">{text('ui.playerStationGame.dock.staff', { p1: view.people.length })}</span>
@@ -287,13 +302,11 @@ export function StationDock(props: Props) {
       <div className="app-player-station-actions">
         <Site view={view} kind="shipyard" selected={site.cellIndex} choose={setCell} text={text} />
         <label className="app-player-station-field">{text('ui.playerStationGame.dock.blueprint')}
-          <select value={recipe.id} onChange={e => setSelected(e.target.value)}>
-            {view.blueprints.map(row => <option key={row.id} value={row.id}>{text('ui.playerStationGame.dock.option', {
-              p1: row.tier, p2: row.name, p3: row.permit ? '' : text('ui.playerStationGame.dock.locked'),
-            })}</option>)}
-          </select>
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setBlueprintModal(true)}>{recipe.name}</button>
         </label>
       </div>
+      {blueprintModal && <StationChoiceModal text={text} title={text('ui.playerStationGame.dock.blueprint')} options={blueprintChoices}
+        onClose={() => setBlueprintModal(false)} onSelect={id => { setSelected(id); setBlueprintModal(false) }} />}
       <div className="app-player-station-project-head">
         <span>{text(!recipe.permit ? 'ui.playerStationGame.dock.license' : recipe.book ? 'ui.playerStationGame.dock.oneTime' : 'ui.playerStationGame.dock.learned')}</span>
         {view.durationMs && <span className="app-dim">{text('ui.scienceEngineering.034', {

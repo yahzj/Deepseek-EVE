@@ -14,6 +14,7 @@ import { objective, stageName } from './StationDebrief'
 import { siegeShipName } from './StationSiegeOrders'
 import { reportTime } from './StationSiegeSummary'
 import { actionName } from './StationPirates'
+import { StationChoiceModal, type StationChoiceOption } from './StationChoiceModal'
 
 type Props = { runtime: Runtime; text: PlayerStationText; onCommand: StationGameCommand }
 const pointId = (p: WavePoint) => [p.line, p.round, p.wave].join('/')
@@ -27,6 +28,7 @@ function teamNames(names: ReadonlyMap<string, string>, text: PlayerStationText, 
 function Ammunition({ runtime: rt, text, onCommand }: Props) {
   const { g } = rt
   const [open, setOpen] = useState(false)
+  const [shipModal, setShipModal] = useState(false)
   const [selected, select] = useState('')
   const names = crewNameMap(text, g.crew)
   const ships = g.crew.teams.flatMap(t => t.shipId && rt.state.fleet[t.shipId] && !t.archived
@@ -35,13 +37,14 @@ function Ammunition({ runtime: rt, text, onCommand }: Props) {
   const rows = open && shipId ? fallbackChoices(rt, shipId) : []
   const busy = g.siege.critical || !!g.siege.assigned.rescue || !!g.frontier.battle || !!g.security.raid
     || [g.security.mission, g.security.mission2].some(m => m?.shipIds.includes(shipId))
+  const shipChoices: StationChoiceOption[] = ships.map(ship => ({ id: ship.id, title: siegeShipName(rt, text, ship.id), detail: ship.team,
+    selected: ship.id === shipId }))
   const item = (id: string) => text('ui.scienceDefense.004', { p1: rt.host.itemName(id), p2: number.format(rt.host.available(id)) })
   return <details className="app-player-station-project" onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>{text('ui.scienceDefense.001')}</summary>
     <p className="app-dim">{text('ui.scienceDefense.002')}</p>
     {!!ships.length && <label className="app-player-station-field">{text('ui.scienceDefense.003')}
-      <select value={shipId} onChange={e => select(e.target.value)}>{ships.map(({ id, team }) =>
-        <option key={id} value={id}>{siegeShipName(rt, text, id)} · {team}</option>)}</select></label>}
+      <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setShipModal(true)}>{siegeShipName(rt, text, shipId)} · {ships.find(ship => ship.id === shipId)?.team}</button></label>}
     {busy && <p className="is-missing">{text('ui.scienceDefense.005')}</p>}
     {!rows.length && <p className="app-dim">{text('ui.scienceDefense.006')}</p>}
     {rows.map(row => <div className="app-player-station-actions" key={row.type}>
@@ -55,16 +58,20 @@ function Ammunition({ runtime: rt, text, onCommand }: Props) {
         </select>
       </label>
     </div>)}
+    {shipModal && <StationChoiceModal text={text} title={text('ui.scienceDefense.003')} options={shipChoices}
+      onClose={() => setShipModal(false)} onSelect={id => { select(id); setShipModal(false) }} />}
   </details>
 }
 
 function WaveOrders({ runtime: rt, text, onCommand }: Props) {
   const z = rt.g.siege
   const [open, setOpen] = useState(false)
+  const [pointModal, setPointModal] = useState(false)
   const [selected, select] = useState(z.wavePlan ? pointId(z.wavePlan) : '')
   const [damaged, setDamaged] = useState(z.wavePlan?.condition === 'damaged')
   const choices = open ? PLAN_LINES.flatMap(wavePositions).filter(p => validReliefPoint(p) && waveAvailable(rt, p)) : []
   const point = choices.find(p => pointId(p) === selected) ?? choices[0]
+  const pointChoices: StationChoiceOption[] = choices.map(p => ({ id: pointId(p), title: pointName(text, p), selected: pointId(p) === (point ? pointId(point) : '') }))
   const check = point && reserveCheck(rt)
   const busy = z.critical || !!z.assigned.rescue || !!rt.g.security.raid || !!rt.g.frontier.battle
   return <details className="app-player-station-project" onToggle={e => setOpen(e.currentTarget.open)}>
@@ -78,8 +85,7 @@ function WaveOrders({ runtime: rt, text, onCommand }: Props) {
     {!point || !check ? <p className="is-missing">{text('ui.scienceDefense.020')}</p> : <>
       <div className="app-player-station-actions">
         <label className="app-player-station-field">{text('ui.scienceDefense.021')}
-          <select value={pointId(point)} onChange={e => select(e.target.value)}>{choices.map(p =>
-            <option key={pointId(p)} value={pointId(p)}>{pointName(text, p)}</option>)}</select>
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setPointModal(true)}>{pointName(text, point)}</button>
         </label>
         <label className="app-player-station-toggle"><input type="checkbox" checked={damaged}
           onChange={e => setDamaged(e.target.checked)} />{text('ui.scienceDefense.018')}</label>
@@ -90,6 +96,8 @@ function WaveOrders({ runtime: rt, text, onCommand }: Props) {
       {(busy || !check.ok) && <span className="is-missing">{busy ? text('ui.scienceDefense.005')
         : !check.ok && stationGameLabel(text, check.reason)}</span>}
     </>}
+    {pointModal && <StationChoiceModal text={text} title={text('ui.scienceDefense.021')} options={pointChoices}
+      onClose={() => setPointModal(false)} onSelect={id => { select(id); setPointModal(false) }} />}
   </details>
 }
 
@@ -136,6 +144,7 @@ export function PracticeForm({ runtime: rt, text, onCommand }: Props) {
   const [left, setLeft] = useState('')
   const [right, setRight] = useState('')
   const [sample, setSample] = useState('')
+  const [choiceModal, setChoiceModal] = useState<'left' | 'right' | 'sample'>()
   const [result, setResult] = useState<PracticeResult>()
   const { g } = rt
   const names = crewNameMap(text, g.crew)
@@ -156,7 +165,8 @@ export function PracticeForm({ runtime: rt, text, onCommand }: Props) {
       + ' · ' + reportTime(text, c.at, g.security.clockMs) : pointName(text, c.order)
     return text(sources[c.source]) + ' · ' + label
   }
-  const options = (rows: PracticeGroup[]) => rows.map(t => <option value={t.key} key={t.key}>{groupName(t)}</option>)
+  const options = (rows: PracticeGroup[]): StationChoiceOption[] => rows.map(t => ({ id: t.key, title: groupName(t), selected: t.key === (rows === groups ? left : right) }))
+  const sampleOptions: StationChoiceOption[] = cases.map(c => ({ id: c.key, title: caseName(c), selected: c.key === sample }))
   const events = (rows: CrewBattleEvent[]) => rows.map((e, i) => <div key={i}>
     {teamNames(names, text, [e.teamId])} · {crewBattleEventText(e, text, id => siegeShipName(rt, text, id))}
   </div>)
@@ -173,18 +183,17 @@ export function PracticeForm({ runtime: rt, text, onCommand }: Props) {
       {text(g.siege.drillWaves ? 'ui.scienceDefense.033' : 'ui.scienceDefense.032')}</button>}
     {!a ? <p className="is-missing">{text('ui.scienceDefense.034')}</p> : <>
       <label className="app-player-station-field">{text('ui.scienceDefense.026')}
-        <select value={a.key} onChange={e => setLeft(e.target.value)}>{options(groups)}</select>
+        <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('left')}>{groupName(a)}</button>
       </label>
       {wave && <div className="app-player-station-actions">
         <label className="app-player-station-field">{text('ui.scienceDefense.035')}
-          <select value={wave.key} onChange={e => setSample(e.target.value)}>
-            {cases.map(c => <option value={c.key} key={c.key}>{caseName(c)}</option>)}</select>
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('sample')}>{caseName(wave)}</button>
         </label>
         <button className="app-btn" type="button" onClick={() => play(false)}>{text('ui.scienceDefense.036')}</button>
       </div>}
       {researchCompleted(g.research, 'station-spar') && (b ? <div className="app-player-station-actions">
         <label className="app-player-station-field">{text('ui.scienceDefense.037')}
-          <select value={b.key} onChange={e => setRight(e.target.value)}>{options(other)}</select>
+          <button type="button" className="app-btn app-station-choice-trigger" onClick={() => setChoiceModal('right')}>{groupName(b)}</button>
         </label>
         <button className="app-btn" type="button" onClick={() => play(true)}>{text('ui.scienceDefense.038')}</button>
       </div> : <p className="app-dim">{text('ui.scienceDefense.039')}</p>)}
@@ -208,5 +217,11 @@ export function PracticeForm({ runtime: rt, text, onCommand }: Props) {
         </div>)}
       </>}
     </div>}
+    {choiceModal === 'left' && <StationChoiceModal text={text} title={text('ui.scienceDefense.026')} options={options(groups)}
+      onClose={() => setChoiceModal(undefined)} onSelect={id => { setLeft(id); setChoiceModal(undefined) }} />}
+    {choiceModal === 'right' && <StationChoiceModal text={text} title={text('ui.scienceDefense.037')} options={options(other)}
+      onClose={() => setChoiceModal(undefined)} onSelect={id => { setRight(id); setChoiceModal(undefined) }} />}
+    {choiceModal === 'sample' && <StationChoiceModal text={text} title={text('ui.scienceDefense.035')} options={sampleOptions}
+      onClose={() => setChoiceModal(undefined)} onSelect={id => { setSample(id); setChoiceModal(undefined) }} />}
   </>
 }

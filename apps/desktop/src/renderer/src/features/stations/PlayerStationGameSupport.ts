@@ -19,7 +19,7 @@ export interface StationGameCommand {
   (domain: 'manufacturing', action: StationManufacturingAction): void
   (domain: 'crew', action: StationCrewAction): void
   (domain: 'security', action: StationSecurityAction): void
-  (domain: 'trade'|'dock'|'plan'|'siege'|'contract'|'residentOrders'|'field'|'science-supply', action: Record<string, unknown>): void
+  (domain: 'trade'|'dock'|'plan'|'siege'|'contract'|'residentOrders'|'field'|'science-supply'|'population', action: Record<string, unknown>): void
   (domain: 'declare', action: Record<string, never>): void
 }
 

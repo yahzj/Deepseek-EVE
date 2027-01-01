@@ -84,6 +84,10 @@ export interface StationCrewHost {
   /** 返回已接收居民；personAvailable 只在新招募时判断普通身份与外部岗位互斥。 */
   residents(): readonly number[]
   personAvailable(index: number): boolean
+  /** 正式空间站运行时启用舰船等级上限，旧的纯队务夹具保留兼容解析。 */
+  strictShipTier?: boolean
+  /** 长列表默认优先普通居民，只有普通池不足时才使用已有专业资格。 */
+  personPriority?(index: number): number
   recruitLimit?(): number
   ship(id: string): StationCrewShip | undefined
   claimShip(id: string): boolean
@@ -148,13 +152,14 @@ export function crewRecruitmentLimit(g: Pick<PlayerStationGame, 'population' | '
 }
 function newPeople(state: StationCrew, host: StationCrewHost): number[] {
   const occupied = new Set(crewBusyPeople(state))
-  return [...new Set(host.residents())].filter(index => nonnegative(index) && index < STATION_MAX_PEOPLE && !occupied.has(index) && host.personAvailable(index)).sort((a, b) => a - b)
+  return [...new Set(host.residents())].filter(index => nonnegative(index) && index < STATION_MAX_PEOPLE && !occupied.has(index) && host.personAvailable(index))
+    .sort((a, b) => (host.personPriority?.(a) ?? 0) - (host.personPriority?.(b) ?? 0) || a - b)
 }
 const availableForCrew = (ship?: StationCrewShip) => !!ship?.home && (ship.crewAvailable ?? ship.available)
 function validShip(state: StationCrew, host: StationCrewHost, id: string | undefined, tier: CrewTier, except?: string): boolean {
   if (!id) return false
   const ship = host.ship(id)
-  return !!ship && isTier(ship.tier) && ship.tier <= tier && availableForCrew(ship)
+  return !!ship && isTier(ship.tier) && (!host.strictShipTier ? ship.tier <= tier : ship.tier === tier) && availableForCrew(ship)
     && !state.teams.some(team => team.id !== except && team.shipId === id)
 }
 function inUse(team: CrewTeam, host: StationCrewHost) {
@@ -674,7 +679,9 @@ export function cleanStationCrew(value: unknown, host: StationCrewHost): Station
       || !nonnegative(raw.eventProgress) || raw.eventProgress >= (raw.eventThreshold as number)
       || (raw.progressMs === 0 ? raw.tickTag !== '' : !validTag(raw.tickTag))) return invalid()
     const team = raw as unknown as CrewTeam, ship = team.shipId === undefined ? undefined : host.ship(team.shipId)
-    if (team.shipId === undefined ? team.activity !== 'idle' && team.activity !== 'qualifying' : !ship || !isTier(ship.tier) || ship.tier > team.tier) return invalid()
+    const shipTierInvalid = !!ship && (host.strictShipTier ? ship.tier !== team.tier : ship.tier > team.tier)
+    if (team.shipId === undefined ? team.activity !== 'idle' && team.activity !== 'qualifying'
+      : !ship || !isTier(ship.tier) || shipTierInvalid) return invalid()
     if (!validRemainder(team.qualificationRemainder) || team.qualificationRemainder && team.qualificationMs >= CREW_QUALIFICATION_MS
       || team.archived && (team.activity !== 'idle' || team.shipId !== undefined || team.planned || team.paused)
       || !team.archived && (team.activity === 'qualifying') !== (!!team.selection || team.qualificationMs < CREW_QUALIFICATION_MS)

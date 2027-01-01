@@ -12,7 +12,7 @@ import { POPULATION_RECEIVE_MS, POPULATION_REVIVAL_BILL } from '../../packages/c
 import { advanceGame } from '../../packages/core/src/engine'
 import assert from 'node:assert/strict'
 import { lastScanState } from './lastScan'
-import { STATION_RESEARCH_CATALOG } from '../../packages/core/src/playerStation/research'
+import { ALL_STATION_RESEARCH } from '../../packages/core/src/playerStation/research'
 import { stationGrowthJourney } from './growthJourney'
 import { prepareHandover } from './handoverFixture'
 
@@ -60,11 +60,15 @@ export function gameFixture(mode: 'unexplored' | 'discovered' | 'ready' | 'sourc
       { cellIndex: 8, kind: 'power', enabled: true },
     ]
     game.population.people.slice(0,6).forEach(p=>{p.status='resident';p.receiveMs=120_000})
-    for (const project of STATION_RESEARCH_CATALOG.filter(project => ['station-manufacturing', 'station-training', 'station-warning'].includes(project.id))) {
+    // 正式站点夹具按现行职责模型分配人员，首人负责科研，其余人员负责工程。
+    game.training.qualifications[0] = 'researcher'
+    for (let index = 1; index < 6; index++) game.training.qualifications[index] = 'engineer'
+    for (const project of ALL_STATION_RESEARCH.filter(project => ['station-manufacturing', 'station-training', 'station-warning', 'station-simulation'].includes(project.id))) {
       game.research.archives[project.id] = { progressMs: project.durationMs, completed: true }
     }
     if (mode === 'source') {
       game.population.people[0] = { status: 'protected', receiveMs: 0 }
+      game.training.qualifications[0] = null
       game.sourceShips = [shipId]
       game.shipLocks[shipId] = 'population'
       game.population.plan = { shipId, remaining: 1, stopped: false }

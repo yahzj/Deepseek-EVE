@@ -184,6 +184,7 @@ describe('第二阶段正式游戏宿主', () => {
   })
   it('结算异常回滚正式库存/人口/船锁，未取走半单产物', () => {
     const w = ready(); w.runtime.g.population.people[0] = { status: 'resident', receiveMs: 120000 }
+    w.runtime.g.training.qualifications[0] = 'engineer'
     w.runtime.g.station.cells.push({ kind: 'refinery', cellIndex: 3, enabled: true })
     w.state.warehouse.items['ore-veldspar'] = 100
     expect(w.command('refining', { kind: 'assign', cellIndex: 3, personIndex: 0, itemId: 'ore-veldspar' }).ok).toBe(true)

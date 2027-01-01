@@ -36,6 +36,7 @@ function station(count = 20, multi = false) {
   g.station.cells = cells.map((kind, cellIndex) => ({ kind, cellIndex, enabled: true }))
   for (let i = 0; i < count; i++) g.population.people[i] = { status: 'resident', receiveMs: 2 * minute }
   g.training.qualifications[0] = 'engineer'
+  if (multi) g.training.qualifications.fill('engineer', 0, Math.min(6, count))
   const rt = new Runtime(state, ctx)
   const blueprintId = 'bp-part-circuit'
   for (const id of Object.keys(rt.manufacturingHost.recipe(blueprintId)!.input)) state.warehouse.items[id] = 100000
@@ -131,6 +132,7 @@ describe('登陆艇撤离与暂离人口', () => {
 
   it('接班人沿用原工作进度，原操作者回站后待命', () => {
     const rt = station()
+    rt.g.training.qualifications[1] = 'engineer'
     rt.advance(999)
     const { progressMs } = rt.g.manufacturing.runs[0]
     expect(loss(rt)).toEqual([0])
@@ -144,6 +146,7 @@ describe('登陆艇撤离与暂离人口', () => {
 
   it('精炼保留已做工时，暂停的制造工和未安置居民不会被带走', () => {
     const rt = station()
+    rt.g.training.qualifications[1] = 'engineer'
     rt.g.manufacturing.runs[0].paused = true
     rt.state.warehouse.items['ore-veldspar'] = 10000
     expect(rt.command('refining', { kind: 'assign', cellIndex: 4, personIndex: 1, itemId: 'ore-veldspar', batches: 5 }).ok).toBe(true)

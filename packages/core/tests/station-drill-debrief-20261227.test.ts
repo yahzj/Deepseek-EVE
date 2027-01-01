@@ -44,7 +44,8 @@ function station(full = false) {
   for (const p of g.population.people.slice(0, 60)) Object.assign(p, { status: 'resident', receiveMs: 120_000 })
   const rt = new Runtime(state, ctx)
   const teamIds = roster.map(shipId => {
-    expect(stationCrewCommand(g.crew, rt.crewHost, { kind: 'create', shipId, tier: 3 }).ok).toBe(true)
+    const tier = rt.crewHost.ship(shipId)!.tier
+    expect(stationCrewCommand(g.crew, rt.crewHost, { kind: 'create', shipId, tier }).ok).toBe(true)
     advanceStationCrew(g.crew, rt.crewHost, CREW_QUALIFICATION_MS)
     const teamId = g.crew.teams.at(-1)!.id
     const course = rt.crewHost.ship(shipId)!.trainingTags.includes('electronic') ? 'electronic' : 'fire-control'

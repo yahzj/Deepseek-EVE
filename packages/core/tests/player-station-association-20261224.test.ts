@@ -46,6 +46,7 @@ function fixture(count = 4) {
   }
   g.history.refiningPeak = 1
   for (const p of g.population.people.slice(0, count)) Object.assign(p, { status: 'resident', receiveMs: POPULATION_RECEIVE_MS })
+  for (let index = 0; index < count; index++) g.training.qualifications[index] = 'engineer'
   const shipId = addShipToFleet(state, 'whale-king')
   ensureMarket(state, ctx)
   state.market.npcSell[ammo] = [ask(50, 5)]

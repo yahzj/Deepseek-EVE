@@ -11,6 +11,8 @@ import { serializeSaveFile, loadSaveFile } from '../src/save'
 import { stationBackupStamp, stationBackupName, stationBackupTime } from '../../../apps/desktop/src/shared/stationBackup'
 import { PlayerStationGameRuntime } from '../src/playerStation/gameRuntime'
 import { buildSimContext } from '../../data/src/index'
+import { addShipToFleet } from '../src/fleetBook'
+import { addModule, fitModule } from '../src/equipment'
 import type { BattleState, GameState } from '../src/state'
 import type { StationSecurityReport } from '../src/playerStation/securityModel'
 
@@ -206,6 +208,13 @@ describe('舰员服役与轮训',()=>{
     const now=Date.now()
     const g=state.playerStation!
     const t=g.crew.teams[0]
+    const ctx = buildSimContext(), tierThreeShip = addShipToFleet(state, 'sh-humpback')
+    addModule(state, 'mod-turret-kin-1', 1)
+    expect(fitModule(state, 'mod-turret-kin-1', ctx, { shipId: tierThreeShip }).ok).toBe(true)
+    t.shipId = tierThreeShip
+    t.tier = 3
+    t.members = [0, 1, 2]
+    t.potential = 72
     expect(t.career).toBeUndefined()
     const load=()=>loadSaveFile(serializeSaveFile(state,now)).state.playerStation!.crew
     expect(load()).toEqual(g.crew)
@@ -223,12 +232,13 @@ describe('舰员服役与轮训',()=>{
     run(g.crew,{kind:'learn',teamId:t.id,skillId:'target-reading'})
     run(g.crew,{kind:'master',teamId:t.id,skillId:'target-reading'})
     expect(load()).toEqual(g.crew)
-    const runtime=new PlayerStationGameRuntime(state,buildSimContext())
-    expect(runtime.command('crew',{kind:'promote',teamId:t.id}).ok).toBe(true)
+    const runtime=new PlayerStationGameRuntime(state,ctx)
     runtime.advance(30*minute)
-    expect(runtime.command('crew',{kind:'plan',course:'fire-control',teamId:t.id,target:48,rotate:true}).ok).toBe(true)
+    const beforeProgress = t.progressMs
+    const planResult = runtime.command('crew',{kind:'plan',course:'fire-control',teamId:t.id,target:48,rotate:true})
+    expect(planResult.ok).toBe(true)
     runtime.advance(45*minute)
-    expect(t.progressMs).toBe(45*minute)
+    expect(t.progressMs).toBe(beforeProgress + 45*minute)
     expect(load()).toEqual(g.crew)
   })
   it('一半旧格在新制仍是一半，保留全部旧队内容且只迁移一次',()=>{

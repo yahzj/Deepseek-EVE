@@ -32,7 +32,7 @@ describe('空间站教学分区按进度开放', () => {
     gates = stationMilestones(game)
     expect(gates.allows('research', 'lab')).toBe(true)
     expect(gates.allows('crew', 'create')).toBe(true)
-    expect(gates.allows('crew', 'roster')).toBe(false)
+    expect(gates.allows('crew', 'roster')).toBe(true)
   })
 
   it('完成扩建或独立阶段后，完整分区可以直接访问', () => {

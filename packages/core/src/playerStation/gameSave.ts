@@ -124,7 +124,7 @@ export function cleanPlayerStationGame(value: unknown, recovery?: PlayerStationR
   const seats=installedSeats(station,development,academy)
   const crew = cleanStationCrew(raw.crew, {
     seats:()=>seats, professional:()=>researchCompleted(research,'station-simulation'),
-    residents: () => residents, personAvailable: index => training.qualifications[index] === null,
+    residents: () => residents, personAvailable: index => residents.includes(index),
     ship: id => identity(id) ? { tier: 1, available: false, home: true, trainingTags: ['fire-control', 'damage-control', 'drones','maneuver','electronic','formation'] } : undefined,
     claimShip: () => false, releaseShip: () => {}, ready: () => false, trainingReady: () => false, teamAvailable: () => false,
   })
@@ -232,7 +232,8 @@ export function cleanPlayerStationGame(value: unknown, recovery?: PlayerStationR
     cell(job.cellIndex,'training');person(job.personIndex,null)
     if(!seats.some(s=>s.cellIndex===job.cellIndex&&s.slot===(job.seatIndex??0)))return invalid('academy seat')
   }
-  for (const team of crew.teams) for (const index of team.members) person(index, null)
+  // 工程师和科研人员现在允许直接编入舰员团队，舰员归属本身不清除资格。
+  for (const team of crew.teams) for (const index of team.members) person(index)
   if(stationCourseLoad(training)+academyJobs(academy).length+crew.teams.reduce((n,t)=>n+t.members.length,0)>count) return invalid('training seat')
   validateStationJobs(state)
   for(const project of station.projects) if(project.replace && !replaceable(state,project.cellIndex!))return invalid('occupied replacement')
