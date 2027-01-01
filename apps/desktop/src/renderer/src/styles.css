@@ -12900,10 +12900,12 @@ input.app-wh-template-name { min-height: 36px; padding: var(--wui-sp-6) var(--wu
 .app-skilltree-empty { padding: var(--wui-sp-6) var(--wui-sp-4); }
 .app-skilltree-modal { width: 520px; max-width: calc(100vw - 40px); }
 .app-station-research-modal { width: 720px; max-width: calc(100vw - 40px); }
+.app-root.is-mobile-rot .app-station-research-modal { max-width: calc(var(--mob-w, 1200px) - 40px); }
 .app-station-research-modal .wh-science { margin-top: var(--wui-sp-10); }
 .app-station-research-description { min-height: 3.2em; }
 .app-station-research-modal-actions { display:flex; gap:var(--wui-sp-10); align-items:center; margin-top:var(--wui-sp-14); flex-wrap:wrap; }
 .app-station-crew-create-modal { width: 560px; max-width: calc(100vw - 40px); }
+.app-root.is-mobile-rot .app-station-crew-create-modal { max-width: calc(var(--mob-w, 1200px) - 40px); }
 .app-skilltree-row { display: flex; gap: var(--wui-sp-8); align-items: baseline; margin-top: var(--wui-sp-8); font-size: var(--wui-fs-s); flex-wrap: wrap; }
 .app-skilltree-row-value { color: var(--wui-text, rgb(var(--wui-text-bright))); font-variant-numeric: tabular-nums; }
 .app-skilltree-desc { margin-top: var(--wui-sp-8); font-size: var(--wui-fs-sm); line-height: 1.6; color: var(--wui-text, rgb(var(--wui-text-bright))); }
