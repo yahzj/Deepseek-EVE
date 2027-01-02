@@ -738,8 +738,9 @@ export class PlayerStationGameRuntime {
       if (!team.shipId && (team.activity === 'idle' || team.activity === 'qualifying')) continue
       if (!team.shipId) throw new Error('Unbound active station crew')
       const ship = stationCrewShip(this.state, this.ctx, team.shipId)
-      if (this.crewHost.strictShipTier && (!ship || ship.tier !== team.tier
-        || team.activity === 'training' && !ship.trainingTags.includes(team.course))) throw new Error('Invalid station crew content')
+      // 新绑定由队务命令拦截，旧档仍允许已绑定的低等级舰船继续运行。
+      if (!ship || ship.tier > team.tier
+        || team.activity === 'training' && !ship.trainingTags.includes(team.course)) throw new Error('Invalid station crew content')
     }
     const patrolTeams = new Set<string>()
     for (const route of g.miningRoutes?.routes ?? []) {

@@ -10,6 +10,7 @@ import { PLAYER_FACILITIES, PLAYER_STATION_BODY_BILL } from '../src/playerStatio
 import { loadSaveFile, serializeSaveFile } from '../src/save'
 import { shipOperationBlockReason } from '../src/shipActionPolicy'
 import { stationCrewShip } from '../src/playerStation/gameShips'
+import { CREW_QUALIFICATION_MS } from '../src/playerStation/crew'
 import { STATION_RESEARCH_CATALOG } from '../src/playerStation/research'
 
 function world() {
@@ -42,6 +43,26 @@ function ready() {
   return w
 }
 describe('第二阶段正式游戏宿主', () => {
+  it('旧档的低等级舰船编入高等级舰员队后仍可完成离线补算', () => {
+    const w = world()
+    const g = w.state.playerStation!
+    g.discovered = true; g.active = true; g.station.built = true
+    for (let index = 0; index < 3; index++) {
+      g.population.people[index] = { status: 'resident', receiveMs: 0 }
+    }
+    const tierThreeShip = addShipToFleet(w.state, 'sh-humpback')
+    const tierTwoShip = addShipToFleet(w.state, 'sh-hammerhead')
+    const team = {
+      id: 'crew-1', name: '旧档队伍', members: [0, 1, 2], shipId: tierTwoShip, tier: 3 as const,
+      activity: 'idle' as const, course: 'fire-control' as const, progressMs: 0, qualificationMs: CREW_QUALIFICATION_MS,
+      attributes: { fireControl: 0, piloting: 0, engineering: 0, command: 0 }, earnedPoints: 0, spentPoints: 0,
+      growth: 0, potential: 72, opportunities: [], skills: [], traits: [], eventCount: 0, choiceCount: 0,
+      planned: false, paused: false, tickTag: '', eventProgress: 0, eventThreshold: 2 as const, rng: 1,
+    }
+    g.crew = { version: 1, careerVersion: 1, clockMs: 0, sequence: 1, teams: [team], eventsTotal: 0, choicesTotal: 0, lastChoiceAtMs: null }
+    expect(tierThreeShip).not.toBe(tierTwoShip)
+    expect(() => w.runtime.prepareGameStep()).not.toThrow()
+  })
   it('全星图才可发现并激活，不赠材料/人口/舰船；空旧档自动发现只建空账', () => {
     const w = world(), inventory = structuredClone(w.state.warehouse.items), fleet = structuredClone(w.state.fleet)
     w.state.exploredGalaxies.pop()
